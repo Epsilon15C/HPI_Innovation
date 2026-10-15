@@ -1,0 +1,22 @@
+# Dependencias Node
+node_modules/
+dist/
+build/
+.npm/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.venv/
+env/
+
+# Variables de entorno y credenciales
+.env
+.env.local
+*.log
+
+# IDE
+.vscode/
+.idea/

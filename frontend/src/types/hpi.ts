@@ -1,0 +1,131 @@
+export type Status = 'Borrador' | 'En revisión' | 'Aprobada' | 'Emitida';
+
+export type TipoCilindro = 
+  | 'Cilindro hidráulico simple'
+  | 'Cilindro hidráulico telescópico / multietapa'
+  | 'Cilindro neumático'
+  | 'Cilindro especial';
+
+export type CategoriaComponente = 
+  | 'Principales' 
+  | 'Intermedios' 
+  | 'Mecánicos' 
+  | 'Conexiones' 
+  | 'Sellado';
+
+export type EstadoComponente = 
+  | 'Conforme' 
+  | 'Conforme con observaciones' 
+  | 'No conforme' 
+  | 'Fuera de servicio' 
+  | 'No evaluable';
+
+export interface PhotoItem {
+  id: string;
+  nombre: string;
+  dataUrl: string; // Base64 o URL para previsualización real
+}
+
+export interface Spare {
+  item: number;
+  descripcion: string;
+  np: string;
+  cantidad: string;
+}
+
+export interface HallazgoRegistrado {
+  id: string;
+  idHallazgoCatalogo: string; // Ej: 'DS-001'
+  zona: string;
+  severidad: string;
+  extension: string;
+  medicion?: string;
+  observacion?: string;
+  redaccionGenerada: string;
+}
+
+export interface RecomendacionRegistrada {
+  id: string;
+  idRecomendacionCatalogo: string; // Ej: 'REC-003'
+  texto: string;
+  aprobada: boolean;
+  prioridad: 'Principal' | 'Alternativa';
+  condicion?: string;
+}
+
+export interface ComponenteEvaluado {
+  id: string; // UUID
+  tipo: string; // Ej: 'Cilindro / camisa', 'Cuerpo intermedio', 'Vástago', etc.
+  categoria: CategoriaComponente;
+  posicion?: string; // Ej: 'Etapa 1', 'Etapa 2', '#1', 'Posterior', etc.
+  fotos: PhotoItem[]; // 2 a 6
+  hallazgos?: HallazgoRegistrado[];
+  recomendaciones?: RecomendacionRegistrada[];
+  comentario: string; // Texto redactado editable
+  recomendacion: string; // Texto redactado editable
+  numeroParte?: string;
+  material?: string;
+  cantidad?: number;
+  estadoGeneral?: EstadoComponente;
+  mediciones?: Record<string, string>;
+}
+
+// Mantener para compatibilidad
+export type ComponentName = string;
+
+export interface ComponentInfo {
+  fotos: PhotoItem[];
+  comentario: string;
+  recomendacion: string;
+}
+
+export interface Evaluation {
+  id: string;
+  ev: string;
+  ot: string;
+  cil?: string;
+  cliente: string;
+  fecha: string;
+  atencion: string;
+  referencia: string;
+  guia: string;
+  descripcion: string;
+  modelo: string;
+  marca: string;
+  aplicacion: string;
+  serie: string;
+  parte: string;
+  horas: string;
+
+  // Clasificación del Componente Principal (Punto 5 CONTEXTO 1.md)
+  tipoCilindro: TipoCilindro;
+  numeroEtapas: number;
+
+  maquinaDescripcion: string;
+  maquinaModelo: string;
+  maquinaMarca: string;
+  maquinaSerie: string;
+  horometro: string;
+  estado: Status;
+  revision: number;
+  recepcionFoto: PhotoItem | null;
+
+  // Modelo dinámico puro (Punto 8, 9 y 31 CONTEXTO 1.md)
+  componentesEvaluados: ComponenteEvaluado[];
+
+  // Propiedad legacy opcional para retrocompatibilidad
+  componentes?: Record<string, ComponentInfo>;
+
+  repuestos: Spare[];
+  trabajos: string[];
+  conclusiones: string[];
+  dimensiones?: Record<string, Record<string, string>>;
+  docx: string;
+  pdf: string;
+  motivo: string;
+  emitidos: string[];
+}
+
+export type PageId = 'inicio' | 'evaluaciones' | 'formulario' | 'documentos' | 'revision' | 'historial';
+
+export type FormTab = 'generales' | 'componentes' | 'dimensiones' | 'repuestos' | 'validacion';
