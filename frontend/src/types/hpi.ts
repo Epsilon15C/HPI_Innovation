@@ -26,6 +26,17 @@ export interface PhotoItem {
   dataUrl: string; // Base64 o URL para previsualización real
 }
 
+export interface EvaluatedPhotoItem extends PhotoItem {
+  componenteSugerido?: string;
+  zonaDetectada?: string;
+  hallazgosDetectados?: string[];
+  descripcionVisual?: string;
+  esCaratulaRecepcion?: boolean;
+  confianza?: 'alta' | 'media' | 'baja';
+  asignadoAComponenteId?: string | null;
+  esEvidenciaDeHallazgo?: boolean;
+}
+
 export interface Spare {
   item: number;
   descripcion: string;
@@ -112,6 +123,9 @@ export interface Evaluation {
 
   // Modelo dinámico puro (Punto 8, 9 y 31 CONTEXTO 1.md)
   componentesEvaluados: ComponenteEvaluado[];
+
+  // Bandeja de fotografías de la orden clasificadas por IA
+  galeriaFotos?: EvaluatedPhotoItem[];
 
   // Propiedad legacy opcional para retrocompatibilidad
   componentes?: Record<string, ComponentInfo>;

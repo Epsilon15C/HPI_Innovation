@@ -248,3 +248,53 @@ export async function suggestAiRecommendationsApi(
 
   return await res.json();
 }
+
+export interface ClassifyPhotosRequestItem {
+  id: string;
+  nombre: string;
+  dataUrl: string;
+}
+
+export interface ClassifyPhotosComponentContext {
+  id: string;
+  tipo: string;
+  comentario?: string;
+}
+
+export interface ClassifyPhotosResponse {
+  success: boolean;
+  data: Array<{
+    id: string;
+    nombre?: string;
+    componenteDetectado: string;
+    zona: string;
+    hallazgosVisuales: string[];
+    descripcionVisual: string;
+    esCaratulaRecepcion: boolean;
+    confianza: 'alta' | 'media' | 'baja';
+    componenteCoincidenteId?: string | null;
+    esEvidenciaDeHallazgo?: boolean;
+  }>;
+  source: string;
+  note?: string;
+}
+
+export async function classifyPhotosApi(
+  photos: ClassifyPhotosRequestItem[],
+  componentes?: ClassifyPhotosComponentContext[],
+  contextoCilindro?: ContextoCilindro
+): Promise<ClassifyPhotosResponse> {
+  const res = await fetch(`${API_BASE_URL}/ai/classify-photos`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ photos, componentes, contextoCilindro })
+  });
+
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new Error(errorData.message || 'Error al clasificar fotografías con Gemini');
+  }
+
+  return await res.json();
+}
+

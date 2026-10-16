@@ -23,6 +23,20 @@ interface SuggestBody {
   };
 }
 
+interface ClassifyPhotosBody {
+  photos: Array<{
+    id: string;
+    nombre: string;
+    dataUrl: string;
+  }>;
+  componentes?: Array<{
+    id: string;
+    tipo: string;
+    comentario?: string;
+  }>;
+  contextoCilindro?: any;
+}
+
 export async function aiRoutes(fastify: FastifyInstance) {
   fastify.post('/api/ai/suggest-recommendations', async (req: FastifyRequest<{ Body: SuggestBody }>, reply: FastifyReply) => {
     try {
@@ -50,4 +64,27 @@ export async function aiRoutes(fastify: FastifyInstance) {
       });
     }
   });
+
+  fastify.post('/api/ai/classify-photos', async (req: FastifyRequest<{ Body: ClassifyPhotosBody }>, reply: FastifyReply) => {
+    try {
+      const { photos, componentes, contextoCilindro } = req.body || {};
+
+      if (!photos || !Array.isArray(photos) || photos.length === 0) {
+        return reply.status(400).send({
+          error: 'Bad Request',
+          message: 'Se requiere un arreglo de fotos con id, nombre y dataUrl.'
+        });
+      }
+
+      const result = await aiService.classifyPhotos(photos, componentes, contextoCilindro);
+      return reply.status(200).send(result);
+    } catch (err: any) {
+      req.log.error(err);
+      return reply.status(500).send({
+        error: 'Internal Server Error',
+        message: err?.message || 'Error procesando la clasificación multimodal de fotos.'
+      });
+    }
+  });
 }
+
