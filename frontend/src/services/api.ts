@@ -205,19 +205,40 @@ export interface AiSuggestionResponse {
     recomendacionesSugeridas: AiRecomendacionSugerida[];
     trabajosTallerSugeridos: string[];
   };
-  source: 'gemini-3.6-flash' | 'fallback_matrix';
+  source: 'gemini-3.8-flash' | 'gemini-3.7-flash' | 'gemini-3.6-flash' | 'fallback_matrix';
   note?: string;
+}
+
+export interface ContextoCilindro {
+  // 2. Datos del componente hidráulico
+  descripcion?: string;
+  tipoCilindro?: string;
+  numeroEtapas?: number;
+  aplicacion?: string;
+  marca?: string;
+  modelo?: string;
+  serie?: string;
+  parte?: string;
+  horas?: string | number;
+
+  // 3. Datos de la máquina / equipo
+  maquinaDescripcion?: string;
+  maquinaMarca?: string;
+  maquinaModelo?: string;
+  maquinaSerie?: string;
+  horometro?: string | number;
 }
 
 export async function suggestAiRecommendationsApi(
   componente: string,
   textoHallazgos: string,
-  posicion?: string
+  posicion?: string,
+  contextoCilindro?: ContextoCilindro
 ): Promise<AiSuggestionResponse> {
   const res = await fetch(`${API_BASE_URL}/ai/suggest-recommendations`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ componente, textoHallazgos, posicion })
+    body: JSON.stringify({ componente, textoHallazgos, posicion, contextoCilindro })
   });
 
   if (!res.ok) {
@@ -227,3 +248,53 @@ export async function suggestAiRecommendationsApi(
 
   return await res.json();
 }
+
+export interface ClassifyPhotosRequestItem {
+  id: string;
+  nombre: string;
+  dataUrl: string;
+}
+
+export interface ClassifyPhotosComponentContext {
+  id: string;
+  tipo: string;
+  comentario?: string;
+}
+
+export interface ClassifyPhotosResponse {
+  success: boolean;
+  data: Array<{
+    id: string;
+    nombre?: string;
+    componenteDetectado: string;
+    zona: string;
+    hallazgosVisuales: string[];
+    descripcionVisual: string;
+    esCaratulaRecepcion: boolean;
+    confianza: 'alta' | 'media' | 'baja';
+    componenteCoincidenteId?: string | null;
+    esEvidenciaDeHallazgo?: boolean;
+  }>;
+  source: string;
+  note?: string;
+}
+
+export async function classifyPhotosApi(
+  photos: ClassifyPhotosRequestItem[],
+  componentes?: ClassifyPhotosComponentContext[],
+  contextoCilindro?: ContextoCilindro
+): Promise<ClassifyPhotosResponse> {
+  const res = await fetch(`${API_BASE_URL}/ai/classify-photos`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ photos, componentes, contextoCilindro })
+  });
+
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new Error(errorData.message || 'Error al clasificar fotografías con Gemini');
+  }
+
+  return await res.json();
+}
+

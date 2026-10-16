@@ -15,7 +15,8 @@ import {
   Boxes,
   Maximize2,
   Minimize2,
-  Copy
+  Copy,
+  Camera
 } from 'lucide-react';
 import {
   Evaluation,
@@ -24,7 +25,8 @@ import {
   TipoCilindro,
   CategoriaComponente,
   PageId,
-  PhotoItem
+  PhotoItem,
+  EvaluatedPhotoItem
 } from '../types/hpi';
 import {
   getMissingRequirements,
@@ -37,6 +39,7 @@ import {
 import { processImageFile } from '../utils/imageUtils';
 import { getStatusClass } from './EvaluationsTable';
 import { ComponentAutomationAssistant } from './ComponentAutomationAssistant';
+import { PhotoHubManager } from './PhotoHubManager';
 import { consolidarInformeDesdeRecomendaciones } from '../utils/automationEngine';
 
 interface EvaluationFormViewProps {
@@ -79,6 +82,9 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
   const [selectedCatFilter, setSelectedCatFilter] = useState<string>('Todos');
   const [customPosicion, setCustomPosicion] = useState<string>('');
 
+  // Modal para seleccionar fotos de la orden para un componente
+  const [activeGalleryModalCompId, setActiveGalleryModalCompId] = useState<string | null>(null);
+
   const missing = getMissingRequirements(current);
   const comps = current.componentesEvaluados || [];
 
@@ -93,6 +99,26 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
       componentesEvaluados: updated,
       componentes: syncLegacyComponentsMap(updated)
     });
+  };
+
+  // Añadir una foto proveniente de la galería masiva a un componente
+  const handleAddFotoFromGaleria = (componenteId: string, foto: EvaluatedPhotoItem) => {
+    const comp = comps.find(c => c.id === componenteId);
+    if (!comp) return;
+    if (comp.fotos.length >= 6) {
+      alert('Este componente ya cuenta con el máximo de 6 fotos permitidas.');
+      return;
+    }
+    if (comp.fotos.some(f => f.id === foto.id)) return;
+
+    const nuevasFotos = [...comp.fotos, { id: foto.id, nombre: foto.nombre, dataUrl: foto.dataUrl }];
+    updateComponenteEvaluado(componenteId, { fotos: nuevasFotos });
+
+    // Marcar como asignada en la galería
+    if (current.galeriaFotos) {
+      const nuevaGaleria = current.galeriaFotos.map(f => f.id === foto.id ? { ...f, asignadoAComponenteId: componenteId } : f);
+      onUpdate({ galeriaFotos: nuevaGaleria });
+    }
   };
 
   const handleAddComponente = (tipo: string, categoria: CategoriaComponente, posicion: string = '') => {
@@ -591,6 +617,32 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                 </div>
               )}
 
+              {/* Bandeja de Fotografías de la Orden (Carga Masiva WhatsApp + Clasificación IA) */}
+              <PhotoHubManager
+                galeriaFotos={current.galeriaFotos || []}
+                componentes={comps}
+                recepcionFoto={current.recepcionFoto}
+                contextoCilindro={{
+                  descripcion: current.descripcion,
+                  tipoCilindro: current.tipoCilindro,
+                  numeroEtapas: current.numeroEtapas,
+                  aplicacion: current.aplicacion,
+                  marca: current.marca,
+                  modelo: current.modelo,
+                  serie: current.serie,
+                  parte: current.parte,
+                  horas: current.horas,
+                  maquinaDescripcion: current.maquinaDescripcion,
+                  maquinaMarca: current.maquinaMarca,
+                  maquinaModelo: current.maquinaModelo,
+                  maquinaSerie: current.maquinaSerie,
+                  horometro: current.horometro
+                }}
+                onUpdateGaleria={fotos => onUpdate({ galeriaFotos: fotos })}
+                onUpdateComponenteFotos={(compId, fotos) => updateComponenteEvaluado(compId, { fotos })}
+                onSetRecepcionFoto={foto => onUpdate({ recepcionFoto: foto })}
+              />
+
               {/* Lista Dinámica con Acordeón */}
               {comps.map((c, i) => {
                 const isExpanded = !!expandedCompIds[c.id];
@@ -678,27 +730,144 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                             ))}
 
                             {c.fotos.length < 6 && (
-                              <label className="photo-add-label">
-                                <Plus size={24} />
-                                <span>Añadir fotografía ({c.fotos.length + 1}/6)</span>
-                                <small style={{ color: '#88a3ac' }}>Subir imagen local</small>
-                                <input
-                                  type="file"
-                                  accept="image/*"
-                                  onChange={e => handleUploadComponentPhoto(c, e)}
-                                  disabled={processingPhoto}
-                                />
-                              </label>
+                              <>
+                                <label className="photo-add-label">
+                                  <Plus size={24} />
+                                  <span>Añadir fotografía ({c.fotos.length + 1}/6)</span>
+                                  <small style={{ color: '#88a3ac' }}>Subir imagen local</small>
+                                  <input
+                                    type="file"
+                                    accept="image/*"
+                                    onChange={e => handleUploadComponentPhoto(c, e)}
+                                    disabled={processingPhoto}
+                                  />
+                                </label>
+
+                                {current.galeriaFotos && current.galeriaFotos.length > 0 && (
+                                  <div
+                                    className="photo-add-label"
+                                    onClick={() => setActiveGalleryModalCompId(c.id)}
+                                    style={{ cursor: 'pointer', background: '#f0f9ff', borderColor: '#7dd3fc' }}
+                                    title="Seleccionar entre las fotos cargadas de la orden"
+                                  >
+                                    <ImageIcon size={24} color="#0284c7" />
+                                    <span style={{ color: '#0369a1', fontWeight: 600 }}>Elegir de Bandeja</span>
+                                    <small style={{ color: '#0284c7' }}>Fotos WhatsApp ({current.galeriaFotos.length})</small>
+                                  </div>
+                                )}
+                              </>
                             )}
                           </div>
+
+                          {/* Fotos Recomendadas por IA en la Bandeja de WhatsApp para este componente */}
+                          {(() => {
+                            const galeria = current.galeriaFotos || [];
+                            const tipoComp = c.tipo.toLowerCase();
+                            const sugeridas = galeria.filter(f => {
+                              if (c.fotos.some(cf => cf.id === f.id)) return false;
+                              const compSug = (f.componenteSugerido || '').toLowerCase();
+                              if (tipoComp.includes('camisa') || tipoComp.includes('cilindro')) return compSug.includes('camisa') || compSug.includes('cilindro');
+                              if (tipoComp.includes('vástago') || tipoComp.includes('vastago')) return compSug.includes('vástago') || compSug.includes('vastago');
+                              if (tipoComp.includes('tapa')) return compSug.includes('tapa');
+                              if (tipoComp.includes('pistón') || tipoComp.includes('piston')) return compSug.includes('pistón') || compSug.includes('piston');
+                              if (tipoComp.includes('bocina')) return compSug.includes('bocina');
+                              if (tipoComp.includes('rótula') || tipoComp.includes('rotula')) return compSug.includes('rótula') || compSug.includes('rotula');
+                              if (tipoComp.includes('cuerpo intermedio')) return compSug.includes('intermedio');
+                              return false;
+                            });
+
+                            if (sugeridas.length === 0) return null;
+
+                            return (
+                              <div style={{ marginTop: '10px', background: '#f8fafc', border: '1px dashed #7dd3fc', borderRadius: '6px', padding: '10px 12px' }}>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                                  <span style={{ fontSize: '12px', fontWeight: 700, color: '#0369a1', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                    <Sparkles size={14} /> Fotos recomendadas por IA en la bandeja de la orden ({sugeridas.length}):
+                                  </span>
+                                  <button
+                                    type="button"
+                                    className="outline"
+                                    style={{ fontSize: '11px', padding: '2px 8px' }}
+                                    onClick={() => setActiveGalleryModalCompId(c.id)}
+                                  >
+                                    Ver todas las fotos ({galeria.length})
+                                  </button>
+                                </div>
+
+                                <div style={{ display: 'flex', gap: '8px', overflowX: 'auto', paddingBottom: '6px' }}>
+                                  {sugeridas.map(f => (
+                                    <div
+                                      key={f.id}
+                                      style={{
+                                        display: 'flex',
+                                        flexDirection: 'column',
+                                        alignItems: 'center',
+                                        background: '#ffffff',
+                                        border: f.esEvidenciaDeHallazgo ? '2px solid #0284c7' : '1px solid #cbd5e1',
+                                        borderRadius: '6px',
+                                        padding: '4px',
+                                        width: '110px',
+                                        flexShrink: 0
+                                      }}
+                                    >
+                                      <img src={f.dataUrl} alt={f.nombre} style={{ width: '102px', height: '70px', objectFit: 'cover', borderRadius: '4px' }} />
+                                      {f.esEvidenciaDeHallazgo && (
+                                        <span style={{ fontSize: '9px', background: '#0284c7', color: '#ffffff', padding: '1px 4px', borderRadius: '3px', marginTop: '3px', fontWeight: 700 }}>
+                                          🎯 Evidencia
+                                        </span>
+                                      )}
+                                      <span style={{ fontSize: '10px', color: '#475569', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap', width: '100px', textAlign: 'center', marginTop: '2px' }} title={f.zonaDetectada || f.nombre}>
+                                        {f.zonaDetectada || f.nombre}
+                                      </span>
+                                      <button
+                                        type="button"
+                                        disabled={c.fotos.length >= 6}
+                                        onClick={() => handleAddFotoFromGaleria(c.id, f)}
+                                        style={{
+                                          marginTop: '4px',
+                                          fontSize: '10px',
+                                          padding: '2px 6px',
+                                          width: '100%',
+                                          background: c.fotos.length >= 6 ? '#cbd5e1' : '#0284c7',
+                                          color: '#ffffff',
+                                          border: 'none',
+                                          borderRadius: '4px',
+                                          cursor: c.fotos.length >= 6 ? 'not-allowed' : 'pointer',
+                                          fontWeight: 600
+                                        }}
+                                      >
+                                        + Usar foto
+                                      </button>
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            );
+                          })()}
                         </div>
 
-                        {/* Asistente de Matriz Maestra adaptado al tipo de componente */}
+                        {/* Asistente de Matriz Maestra adaptado al tipo de componente con Contexto Operativo */}
                         <ComponentAutomationAssistant
                           componentName={c.tipo}
                           posicion={c.posicion}
                           currentComentario={c.comentario}
                           currentRecomendacion={c.recomendacion}
+                          contextoCilindro={{
+                            descripcion: current.descripcion,
+                            tipoCilindro: current.tipoCilindro,
+                            numeroEtapas: current.numeroEtapas,
+                            aplicacion: current.aplicacion,
+                            marca: current.marca,
+                            modelo: current.modelo,
+                            serie: current.serie,
+                            parte: current.parte,
+                            horas: current.horas,
+                            maquinaDescripcion: current.maquinaDescripcion,
+                            maquinaMarca: current.maquinaMarca,
+                            maquinaModelo: current.maquinaModelo,
+                            maquinaSerie: current.maquinaSerie,
+                            horometro: current.horometro
+                          }}
                           onApply={(nuevoComentario, nuevaRecomendacion, _idRecs) => {
                             updateComponenteEvaluado(c.id, {
                               comentario: nuevoComentario,
@@ -1087,6 +1256,152 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
           </div>
         </aside>
       </div>
+
+      {/* Modal para seleccionar fotos de la orden para un componente */}
+      {activeGalleryModalCompId && (() => {
+        const targetComp = comps.find(c => c.id === activeGalleryModalCompId);
+        if (!targetComp) return null;
+        const galeria = current.galeriaFotos || [];
+
+        return (
+          <div
+            onClick={() => setActiveGalleryModalCompId(null)}
+            style={{
+              position: 'fixed',
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              background: 'rgba(15, 23, 42, 0.75)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              zIndex: 9999,
+              padding: '20px'
+            }}
+          >
+            <div
+              onClick={e => e.stopPropagation()}
+              style={{
+                background: '#ffffff',
+                borderRadius: '8px',
+                maxWidth: '920px',
+                width: '100%',
+                maxHeight: '85vh',
+                display: 'flex',
+                flexDirection: 'column',
+                boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.5)'
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 20px', borderBottom: '1px solid #e2e8f0', background: '#f8fafc' }}>
+                <div>
+                  <h3 style={{ margin: 0, fontSize: '16px', color: '#0369a1' }}>
+                    Fotos de la Orden para: {targetComp.tipo} {targetComp.posicion ? `(${targetComp.posicion})` : ''}
+                  </h3>
+                  <span style={{ fontSize: '12px', color: '#64748b' }}>
+                    {targetComp.fotos.length} de 6 fotos seleccionadas (haz clic en una foto para añadir o quitar)
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  className="outline"
+                  onClick={() => setActiveGalleryModalCompId(null)}
+                  style={{ padding: '4px 10px', fontSize: '12px' }}
+                >
+                  <X size={16} /> Cerrar
+                </button>
+              </div>
+
+              <div style={{ padding: '16px', overflowY: 'auto', flex: 1 }}>
+                {galeria.length === 0 ? (
+                  <div style={{ textAlign: 'center', padding: '40px 20px', color: '#64748b' }}>
+                    <Camera size={36} color="#94a3b8" style={{ marginBottom: '10px' }} />
+                    <p style={{ margin: 0, fontWeight: 600 }}>No hay fotos cargadas en la bandeja de la orden.</p>
+                    <small>Sube las fotos descargadas de WhatsApp desde la cabecera de la sección de componentes.</small>
+                  </div>
+                ) : (
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(170px, 1fr))', gap: '12px' }}>
+                    {galeria.map(foto => {
+                      const isSelected = targetComp.fotos.some(f => f.id === foto.id);
+                      return (
+                        <div
+                          key={foto.id}
+                          onClick={() => {
+                            if (isSelected) {
+                              updateComponenteEvaluado(targetComp.id, {
+                                fotos: targetComp.fotos.filter(f => f.id !== foto.id)
+                              });
+                            } else {
+                              if (targetComp.fotos.length >= 6) {
+                                alert('Máximo 6 fotos permitidas por componente.');
+                                return;
+                              }
+                              handleAddFotoFromGaleria(targetComp.id, foto);
+                            }
+                          }}
+                          style={{
+                            border: isSelected ? '2px solid #0284c7' : foto.esEvidenciaDeHallazgo ? '2px solid #38bdf8' : '1px solid #cbd5e1',
+                            borderRadius: '6px',
+                            overflow: 'hidden',
+                            cursor: 'pointer',
+                            background: isSelected ? '#f0f9ff' : '#ffffff',
+                            position: 'relative',
+                            transition: 'all 0.15s ease'
+                          }}
+                        >
+                          <div style={{ height: '110px', background: '#f8fafc', overflow: 'hidden' }}>
+                            <img src={foto.dataUrl} alt={foto.nombre} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                          </div>
+                          <div style={{ padding: '8px', fontSize: '11px', display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                            <div style={{ fontWeight: 700, color: '#0369a1', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>
+                              {foto.componenteSugerido || 'Componente'}
+                            </div>
+                            <div style={{ fontSize: '10px', color: '#64748b', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>
+                              {foto.zonaDetectada || foto.nombre}
+                            </div>
+                            {foto.esEvidenciaDeHallazgo && (
+                              <span style={{ fontSize: '9px', background: '#0284c7', color: '#ffffff', padding: '1px 4px', borderRadius: '3px', alignSelf: 'flex-start', fontWeight: 600 }}>
+                                🎯 Evidencia de daño
+                              </span>
+                            )}
+                            <div style={{ marginTop: '4px', textAlign: 'center' }}>
+                              <span style={{
+                                display: 'block',
+                                fontSize: '10px',
+                                fontWeight: 700,
+                                padding: '3px 6px',
+                                borderRadius: '4px',
+                                background: isSelected ? '#0284c7' : '#f1f5f9',
+                                color: isSelected ? '#ffffff' : '#475569'
+                              }}>
+                                {isSelected ? '✓ Seleccionada' : '+ Añadir a este comp.'}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              <div style={{ padding: '12px 20px', borderTop: '1px solid #e2e8f0', background: '#f8fafc', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span style={{ fontSize: '12px', color: '#475569' }}>
+                  Total en componente: <strong>{targetComp.fotos.length} de 6 fotos</strong>
+                </span>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={() => setActiveGalleryModalCompId(null)}
+                >
+                  Aceptar y Volver
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </>
   );
 };
+
