@@ -1,5 +1,10 @@
 import { config } from '../config/env.js';
-import { buildSystemInstruction, HPI_RESPONSE_SCHEMA } from '../ai/hpiPromptBuilder.js';
+import {
+  buildSystemInstruction,
+  buildPromptText,
+  HPI_RESPONSE_SCHEMA,
+  ContextoCilindroPrompt
+} from '../ai/hpiPromptBuilder.js';
 import {
   CATALOGO_RECOMENDACIONES,
   REGLAS_MATRIZ,
@@ -32,16 +37,18 @@ export interface AiSuggestionResult {
 
 export class AiService {
   /**
-   * Analiza las observaciones técnicas del evaluador y sugiere recomendaciones oficiales de la Matriz HPI.
+   * Analiza las observaciones técnicas del evaluador y sugiere recomendaciones oficiales de la Matriz HPI
+   * con conciencia del contexto operativo y variante de diseño del cilindro.
    */
   public async suggestRecommendations(
     componente: string,
     textoHallazgos: string,
-    posicion?: string
+    posicion?: string,
+    contextoCilindro?: ContextoCilindroPrompt
   ): Promise<{
     success: boolean;
     data: AiSuggestionResult;
-    source: 'gemini-3.6-flash' | 'gemini-2.5-flash' | 'fallback_matrix';
+    source: 'gemini-3.8-flash' | 'gemini-3.7-flash' | 'gemini-3.6-flash' | 'fallback_matrix';
     note?: string;
   }> {
     const textoLimpio = (textoHallazgos || '').trim();
@@ -59,22 +66,17 @@ export class AiService {
       };
     }
 
-    // 1. Intentar llamar a Gemini (con tolerancia a fallos entre gemini-3.6-flash y gemini-2.5-flash)
+    // 1. Intentar llamar a Gemini (Prioridad 1: gemini-3.8-flash, Prioridad 2: gemini-3.7-flash, Prioridad 3: gemini-3.6-flash)
     if (config.geminiApiKey && config.geminiApiKey !== 'tu_api_key_de_google_aqui') {
       try {
         // @ts-ignore
         const { GoogleGenAI } = await import('@google/genai');
         const ai = new GoogleGenAI({ apiKey: config.geminiApiKey });
 
-        const promptText = `Componente HPI a evaluar: ${componente}${posicion ? ` (Posición / Ubicación: ${posicion})` : ''}
-Observaciones técnicas del evaluador:
-"${textoLimpio}"
+        const promptText = buildPromptText(componente, textoLimpio, posicion, contextoCilindro);
 
-Recuerda:
-1. "comentarioNormalizado" debe reformular con formato técnico impecable y viñetas (• ...) ÚNICAMENTE lo que el usuario observó, sin inventar partes ni daños adicionales.
-2. "recomendacionesSugeridas" debe seleccionar las recomendaciones oficiales de HPI compatibles con la anatomía de un ${componente}.`;
-
-        const modelsToTry = ['gemini-3.6-flash', 'gemini-2.5-flash'];
+        // Modelos ordenados por prioridad solicitada
+        const modelsToTry = ['gemini-3.8-flash', 'gemini-3.7-flash', 'gemini-3.6-flash'];
         let lastError: any = null;
 
         for (const modelCode of modelsToTry) {
@@ -105,7 +107,7 @@ Recuerda:
         }
 
         if (lastError) {
-          console.error('[HPI-AI] Fallaron ambos modelos de Gemini:', lastError?.message || lastError);
+          console.error('[HPI-AI] Fallaron los modelos de Gemini:', lastError?.message || lastError);
         }
       } catch (err: any) {
         console.warn(
@@ -247,7 +249,7 @@ Recuerda:
           aplicaTaller: true
         });
       }
-    } 
+    }
     // CASO 2: CILINDRO / CAMISA
     else if (esCamisa) {
       if (lower.includes('raya') || lower.includes('superficie interna') || lower.includes('bruñid')) {

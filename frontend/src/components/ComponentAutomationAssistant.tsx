@@ -10,13 +10,14 @@ import {
   RecomendacionSugerida
 } from '../utils/automationEngine';
 import { HallazgoCatalogo } from '../data/hpiMasterMatrix';
-import { suggestAiRecommendationsApi, AiSuggestionResponse } from '../services/api';
+import { suggestAiRecommendationsApi, AiSuggestionResponse, ContextoCilindro } from '../services/api';
 
 interface ComponentAutomationAssistantProps {
   componentName: string;
   posicion?: string;
   currentComentario: string;
   currentRecomendacion: string;
+  contextoCilindro?: ContextoCilindro;
   onApply: (nuevoComentario: string, nuevaRecomendacion: string, idRecomendaciones: string[]) => void;
 }
 
@@ -25,6 +26,7 @@ export const ComponentAutomationAssistant: React.FC<ComponentAutomationAssistant
   posicion,
   currentComentario,
   currentRecomendacion,
+  contextoCilindro,
   onApply
 }) => {
   const [isOpen, setIsOpen] = useState(true);
@@ -99,7 +101,12 @@ export const ComponentAutomationAssistant: React.FC<ComponentAutomationAssistant
     setLoadingAi(true);
     setAiError(null);
     try {
-      const response = await suggestAiRecommendationsApi(componentName, aiInputText.trim(), posicion);
+      const response = await suggestAiRecommendationsApi(
+        componentName, 
+        aiInputText.trim(), 
+        posicion,
+        contextoCilindro
+      );
       setAiResult(response);
       // Preseleccionar todas las recomendaciones principales
       const recs = response.data?.recomendacionesSugeridas || [];
@@ -196,7 +203,7 @@ export const ComponentAutomationAssistant: React.FC<ComponentAutomationAssistant
             borderRadius: '12px',
             fontWeight: 700
           }}>
-            Gemini 3.6 Flash + Matriz V2
+            Gemini 3.8 Flash + Matriz V2
           </span>
         </div>
         <button 
@@ -258,6 +265,71 @@ export const ComponentAutomationAssistant: React.FC<ComponentAutomationAssistant
           {/* ======================================================== */}
           {activeMode === 'ai' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              {/* Chip informativo de Contexto Operativo del Cilindro */}
+              {/* Chip informativo de Contexto Operativo del Cilindro */}
+              {contextoCilindro && (
+                <div style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '4px',
+                  background: '#f8fafc',
+                  border: '1px solid #e2e8f0',
+                  borderRadius: '6px',
+                  padding: '8px 12px',
+                  fontSize: '11px',
+                  color: '#475569'
+                }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <strong style={{ color: '#0369a1' }}>Contexto Operativo (Sec. 2 y 3):</strong>
+                    <span style={{ color: '#64748b' }}>
+                      (La IA analiza esta ficha técnica para interpretar cinemática, arquitectura y severidad)
+                    </span>
+                  </div>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '2px' }}>
+                    {contextoCilindro.descripcion && (
+                      <span style={{ background: '#e0f2fe', color: '#0369a1', padding: '2px 6px', borderRadius: '4px' }}>
+                        Cilindro: {contextoCilindro.descripcion}
+                      </span>
+                    )}
+                    {contextoCilindro.tipoCilindro && (
+                      <span style={{ background: '#f1f5f9', color: '#334155', padding: '2px 6px', borderRadius: '4px' }}>
+                        {contextoCilindro.tipoCilindro}{contextoCilindro.numeroEtapas && contextoCilindro.numeroEtapas > 1 ? ` (${contextoCilindro.numeroEtapas} etapas)` : ''}
+                      </span>
+                    )}
+                    {contextoCilindro.aplicacion && (
+                      <span style={{ background: '#f1f5f9', color: '#334155', padding: '2px 6px', borderRadius: '4px' }}>
+                        Función: {contextoCilindro.aplicacion}
+                      </span>
+                    )}
+                    {(contextoCilindro.maquinaDescripcion || contextoCilindro.maquinaModelo) && (
+                      <span style={{ background: '#fef3c7', color: '#92400e', padding: '2px 6px', borderRadius: '4px' }}>
+                        Equipo: {[contextoCilindro.maquinaDescripcion, contextoCilindro.maquinaMarca, contextoCilindro.maquinaModelo].filter(Boolean).join(' ')}
+                      </span>
+                    )}
+                    {(contextoCilindro.marca || contextoCilindro.modelo) && (
+                      <span style={{ background: '#f1f5f9', color: '#334155', padding: '2px 6px', borderRadius: '4px' }}>
+                        Marca/Mod: {[contextoCilindro.marca, contextoCilindro.modelo].filter(Boolean).join(' ')}
+                      </span>
+                    )}
+                    {contextoCilindro.horas && (
+                      <span style={{ background: '#f1f5f9', color: '#334155', padding: '2px 6px', borderRadius: '4px' }}>
+                        Horas Comp: {contextoCilindro.horas}h
+                      </span>
+                    )}
+                    {contextoCilindro.horometro && (
+                      <span style={{ background: '#f1f5f9', color: '#334155', padding: '2px 6px', borderRadius: '4px' }}>
+                        Horómetro Eq: {contextoCilindro.horometro}h
+                      </span>
+                    )}
+                    {!contextoCilindro.descripcion && !contextoCilindro.aplicacion && !contextoCilindro.maquinaDescripcion && (
+                      <span style={{ color: '#94a3b8', fontStyle: 'italic' }}>
+                        Sin datos específicos en Pestaña 1 (se asume cilindro estándar)
+                      </span>
+                    )}
+                  </div>
+                </div>
+              )}
+
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
                   <span style={{ fontSize: '13px', fontWeight: 600, color: '#334155' }}>
@@ -316,7 +388,7 @@ export const ComponentAutomationAssistant: React.FC<ComponentAutomationAssistant
                 >
                   {loadingAi ? (
                     <>
-                      <Loader2 size={16} className="animate-spin" /> Analizando con Gemini 3.6 Flash...
+                      <Loader2 size={16} className="animate-spin" /> Analizando con Gemini 3.8 Flash...
                     </>
                   ) : (
                     <>
@@ -339,17 +411,22 @@ export const ComponentAutomationAssistant: React.FC<ComponentAutomationAssistant
                   {/* Badge de fuente */}
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <span style={{ fontSize: '12px', fontWeight: 700, color: '#0369a1' }}>
-                      Resultados del Análisis Técnico:
+                       Resultados del Análisis Técnico:
                     </span>
                     <span style={{
                       fontSize: '11px',
                       fontWeight: 600,
                       padding: '2px 8px',
                       borderRadius: '12px',
-                      background: aiResult.source === 'gemini-3.6-flash' ? '#dcfce7' : '#fef3c7',
-                      color: aiResult.source === 'gemini-3.6-flash' ? '#15803d' : '#b45309'
+                      background: aiResult.source.startsWith('gemini') ? '#dcfce7' : '#fef3c7',
+                      color: aiResult.source.startsWith('gemini') ? '#15803d' : '#b45309'
                     }}>
-                      Motor: {aiResult.source === 'gemini-3.6-flash' ? 'Google Gemini 3.6 Flash' : 'Matriz HPI V2 (Modo Determinístico)'}
+                      Motor: {
+                        aiResult.source === 'gemini-3.8-flash' ? 'Google Gemini 3.8 Flash' :
+                        aiResult.source === 'gemini-3.7-flash' ? 'Google Gemini 3.7 Flash' :
+                        aiResult.source === 'gemini-3.6-flash' ? 'Google Gemini 3.6 Flash' :
+                        'Matriz HPI V2 (Modo Determinístico)'
+                      }
                     </span>
                   </div>
 

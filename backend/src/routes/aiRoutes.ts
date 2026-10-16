@@ -5,12 +5,28 @@ interface SuggestBody {
   componente: string;
   textoHallazgos: string;
   posicion?: string;
+  contextoCilindro?: {
+    descripcion?: string;
+    tipoCilindro?: string;
+    numeroEtapas?: number;
+    aplicacion?: string;
+    marca?: string;
+    modelo?: string;
+    serie?: string;
+    parte?: string;
+    horas?: string | number;
+    maquinaDescripcion?: string;
+    maquinaMarca?: string;
+    maquinaModelo?: string;
+    maquinaSerie?: string;
+    horometro?: string | number;
+  };
 }
 
 export async function aiRoutes(fastify: FastifyInstance) {
   fastify.post('/api/ai/suggest-recommendations', async (req: FastifyRequest<{ Body: SuggestBody }>, reply: FastifyReply) => {
     try {
-      const { componente, textoHallazgos, posicion } = req.body || {};
+      const { componente, textoHallazgos, posicion, contextoCilindro } = req.body || {};
 
       if (!componente) {
         return reply.status(400).send({
@@ -19,7 +35,12 @@ export async function aiRoutes(fastify: FastifyInstance) {
         });
       }
 
-      const result = await aiService.suggestRecommendations(componente, textoHallazgos || '', posicion);
+      const result = await aiService.suggestRecommendations(
+        componente, 
+        textoHallazgos || '', 
+        posicion,
+        contextoCilindro
+      );
       return reply.status(200).send(result);
     } catch (err: any) {
       req.log.error(err);

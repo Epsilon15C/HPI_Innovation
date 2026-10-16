@@ -693,12 +693,28 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                           </div>
                         </div>
 
-                        {/* Asistente de Matriz Maestra adaptado al tipo de componente */}
+                        {/* Asistente de Matriz Maestra adaptado al tipo de componente con Contexto Operativo */}
                         <ComponentAutomationAssistant
                           componentName={c.tipo}
                           posicion={c.posicion}
                           currentComentario={c.comentario}
                           currentRecomendacion={c.recomendacion}
+                          contextoCilindro={{
+                            descripcion: current.descripcion,
+                            tipoCilindro: current.tipoCilindro,
+                            numeroEtapas: current.numeroEtapas,
+                            aplicacion: current.aplicacion,
+                            marca: current.marca,
+                            modelo: current.modelo,
+                            serie: current.serie,
+                            parte: current.parte,
+                            horas: current.horas,
+                            maquinaDescripcion: current.maquinaDescripcion,
+                            maquinaMarca: current.maquinaMarca,
+                            maquinaModelo: current.maquinaModelo,
+                            maquinaSerie: current.maquinaSerie,
+                            horometro: current.horometro
+                          }}
                           onApply={(nuevoComentario, nuevaRecomendacion, _idRecs) => {
                             updateComponenteEvaluado(c.id, {
                               comentario: nuevoComentario,
