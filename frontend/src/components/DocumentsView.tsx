@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { FileText, FileCheck2, Upload, Download, AlertTriangle, Info, Loader2 } from 'lucide-react';
 import { Evaluation } from '../types/hpi';
 import { downloadGeneratedDocxApi } from '../services/api';
+import { generateHpiDocxClient, triggerDocxDownload } from '../utils/docxClientGenerator';
 
 interface DocumentsViewProps {
   records: Evaluation[];
@@ -23,22 +24,33 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
 
   const handleDownloadWord = async () => {
     setIsGenerating(true);
-    onNotify('Solicitando generación del Word oficial HPI...');
+    onNotify('Generando documento Word oficial HPI en el navegador...');
     try {
-      const result = await downloadGeneratedDocxApi(current);
-      onNotify(result.message);
-      if (result.success) {
-        const safeOt = (current.ot || 'HPI').replace(/[^a-zA-Z0-9_-]/g, '_');
-        onUpdate({
-          docx: `Informe_${safeOt}_R${String(current.revision || 1).padStart(2, '0')}.docx`
-        });
+      const blob = await generateHpiDocxClient(current);
+      const safeOt = (current.ot || 'HPI').replace(/[^a-zA-Z0-9_-]/g, '_');
+      const fileName = `Informe_${safeOt}_R${String(current.revision || 1).padStart(2, '0')}.docx`;
+      triggerDocxDownload(blob, fileName);
+      onUpdate({ docx: fileName });
+      onNotify(`¡Documento Word "${fileName}" generado y descargado exitosamente!`);
+    } catch (clientErr: any) {
+      console.warn('Generación en cliente falló, intentando vía backend:', clientErr);
+      try {
+        const result = await downloadGeneratedDocxApi(current);
+        onNotify(result.message);
+        if (result.success) {
+          const safeOt = (current.ot || 'HPI').replace(/[^a-zA-Z0-9_-]/g, '_');
+          onUpdate({
+            docx: `Informe_${safeOt}_R${String(current.revision || 1).padStart(2, '0')}.docx`
+          });
+        }
+      } catch (err: any) {
+        onNotify(`Error al generar documento: ${err.message || clientErr.message}`);
       }
-    } catch (err: any) {
-      onNotify(`Error al generar documento: ${err.message}`);
     } finally {
       setIsGenerating(false);
     }
   };
+
 
   return (
     <>
