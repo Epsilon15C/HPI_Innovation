@@ -1,0 +1,20 @@
+---
+name: hpi-sdd
+description: Define y mantiene especificaciones ejecutables del flujo de informes HPI, contratos, decisiones y aceptación trazable. Usar antes de implementar o al cambiar alcance; SDD significa desarrollo guiado por especificación.
+---
+
+# SDD para HPI
+
+Leer el pedido vigente, `ESTADO.md` y `specs/001-flujo-local.md`. Identificar el cambio observable y su fuente: decisión de Bryan, PDF original, extracción o propuesta. Conservar el alcance azul actual y la preparación verde; no convertir una muestra documental en un requisito industrial aprobado.
+
+Usar el [diagrama original y su mapa de bloques](../../../specs/references/flujo-azul-verde.md) para reconstruir el alcance. La imagen original permanece junto al mapa. No reducir el pedido a un subconjunto del azul por priorizar una mejora de UX.
+
+Actualizar la especificación antes del código: entrada, salida, estados, errores, persistencia, datos ausentes y aceptación. Usar identificadores de requisito para relacionar pruebas y contrato. No imponer una plantilla nueva si la especificación existente alcanza.
+
+Conservar contratos clave: guardar exige revisión esperada; exportar conserva snapshot pendiente de aprobación; cada imagen tiene fuente y hash; cada bloque del corpus tiene página/texto literal/revisión pendiente. OT no es llave única de documento. El formato visual no determina las columnas PostgreSQL.
+
+Leer [contrato JSON](../../../specs/report-content.schema.json) al modificar campos. Si cambia, actualizar validador, interfaz, migración cuando corresponda y pruebas afectadas. La integración ERP exige identidad/fuente de verdad e interfaz confirmadas, sin suponer escritura directa.
+
+Registrar decisiones y límites en el plan. Cerrar con evidencia y pendientes concretos en el estado, conservando otros frentes. No marcar terminado un requisito por haber escrito su plan.
+
+Decisión de Bryan: aprobaciones y cambios relevantes de estado llevan ventana flotante con Aceptar/Cancelar, identidad del informe y revisión. Cancelar no muta; Aceptar valida revisión y espera persistencia. Leer R19 en la especificación al implementar ese frente. No presentar el requisito documentado como función ya implementada.

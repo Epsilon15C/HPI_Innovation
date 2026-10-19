@@ -94,6 +94,7 @@ export interface Evaluation {
   id: string;
   ev: string;
   ot: string;
+  nombreOt?: string;
   cil?: string;
   cliente: string;
   fecha: string;
@@ -138,6 +139,8 @@ export interface Evaluation {
   pdf: string;
   motivo: string;
   emitidos: string[];
+  // UI review of current page content; does not grant technical approval.
+  pageReviews?: Record<string,{checked:boolean;fingerprint:string;notApplicable?:boolean}>;
 }
 
 export type PageId = 'inicio' | 'evaluaciones' | 'formulario' | 'documentos' | 'revision' | 'historial';

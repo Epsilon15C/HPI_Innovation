@@ -40,6 +40,8 @@ import { processImageFile } from '../utils/imageUtils';
 import { getStatusClass } from './EvaluationsTable';
 import { ComponentAutomationAssistant } from './ComponentAutomationAssistant';
 import { PhotoHubManager } from './PhotoHubManager';
+import {ReportPagesPreview} from './ReportPagesPreview';
+import {workOrderName} from '../../../shared/work-order-name';
 import { consolidarInformeDesdeRecomendaciones } from '../utils/automationEngine';
 
 interface EvaluationFormViewProps {
@@ -87,6 +89,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
 
   const missing = getMissingRequirements(current);
   const comps = current.componentesEvaluados || [];
+  const otName=workOrderName({name:current.nombreOt,ot:current.ot,component:current.descripcion,model:current.modelo});
 
   const handleFieldChange = (key: keyof Evaluation, value: any) => {
     onUpdate({ [key]: value } as Partial<Evaluation>);
@@ -248,16 +251,12 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
     setTimeout(() => setConsolidadoMsg(null), 6000);
   };
 
-  const renderTextField = (label: string, key: keyof Evaluation, placeholder = '') => (
-    <label className="field" key={String(key)}>
-      <span>{label}</span>
-      <input
-        value={String(current[key] || '')}
-        placeholder={placeholder}
-        onChange={e => handleFieldChange(key, e.target.value)}
-      />
-    </label>
-  );
+  const requiredFields=new Set<keyof Evaluation>(['cliente','ot','fecha','descripcion','modelo','marca','aplicacion','maquinaDescripcion','maquinaModelo','maquinaMarca']);
+  const renderTextField = (label: string, key: keyof Evaluation, placeholder = '') => {
+    const filled=String(current[key]??'').trim().length>0;
+    const state=filled?'green':requiredFields.has(key)?'red':'yellow';
+    return <label className={'field field-'+state} key={String(key)}><span>{label}<small className="field-state">{filled?'✓ Registrado':requiredFields.has(key)?'Obligatorio · falta completar':'Pendiente · dato complementario'}</small></span><input value={String(current[key]||'')} placeholder={placeholder} aria-required={requiredFields.has(key)} onChange={e=>handleFieldChange(key,e.target.value)}/></label>;
+  };
 
   return (
     <>
@@ -314,6 +313,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                   </span>
                 </div>
                 <p className="subtle">Campos de cabecera de la orden y del cliente según formato físico oficial.</p>
+                <label className={'field field-'+(otName.generated?'yellow':'green')}><span>Nombre de la OT<small className="field-state">{otName.generated?'Nombre sugerido desde los datos disponibles; no consta como nombre de origen':'Nombre registrado por el usuario'}</small></span><input value={otName.value} onChange={e=>onUpdate({nombreOt:e.target.value})}/></label>
                 <div className="form-grid">
                   {renderTextField('Cliente / Razón Social', 'cliente', 'Nombre de la empresa')}
                   {renderTextField('Orden de Trabajo (OT)', 'ot', 'Ej: 2045')}
@@ -1206,55 +1206,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
           )}
         </div>
 
-        {/* Panel lateral derecho */}
-        <aside className="right-panel">
-          <h3>Estado actual</h3>
-          <span className={`status ${getStatusClass(current.estado)}`}>
-            {current.estado}
-          </span>
-
-          <div className="panel-box">
-            <h4>Requisitos de validación</h4>
-            <div className="panel-stat">
-              <b>{missing.length}</b>
-              <span>Campos pendientes para pasar a revisión</span>
-            </div>
-            {missing.length > 0 && (
-              <small style={{ color: '#d97706', display: 'block', marginTop: '6px' }}>
-                Revisa la pestaña 5 para el detalle completo.
-              </small>
-            )}
-          </div>
-
-          <div className="panel-box">
-            <h4>Arquitectura del equipo</h4>
-            <div style={{ fontSize: '12px', color: '#334155', display: 'flex', flexDirection: 'column', gap: '4px' }}>
-              <div><strong>Tipo:</strong> {current.tipoCilindro || 'Simple'}</div>
-              {current.tipoCilindro === 'Cilindro hidráulico telescópico / multietapa' && (
-                <div><strong>Etapas:</strong> {current.numeroEtapas || 2} etapas</div>
-              )}
-              <div><strong>Componentes evaluados:</strong> {comps.length}</div>
-            </div>
-          </div>
-
-          <div className="panel-box">
-            <h4>Acciones del informe</h4>
-            <button
-              className="primary"
-              style={{ width: '100%', marginBottom: '8px' }}
-              onClick={onSubmitToReview}
-            >
-              Enviar a revisión
-            </button>
-            <button
-              className="outline"
-              style={{ width: '100%' }}
-              onClick={() => onNavigate('documentos')}
-            >
-              Ir a documentos
-            </button>
-          </div>
-        </aside>
+        <ReportPagesPreview current={current} onUpdate={onUpdate}/>
       </div>
 
       {/* Modal para seleccionar fotos de la orden para un componente */}

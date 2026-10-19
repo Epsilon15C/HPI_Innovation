@@ -1,0 +1,7 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {pageFingerprint,pageState} from '../../shared/page-progress.js';
+test('Página: obligatorio vacío permanece rojo aunque se marque check',()=>{const value={cliente:''};assert.equal(pageState(['Cliente'],value,{checked:true,fingerprint:pageFingerprint(value)}),'red');});
+test('Página: contenido completo pendiente de check es amarillo; revisado es verde',()=>{const value={cliente:'Cliente de prueba'};assert.equal(pageState([],value,undefined),'yellow');assert.equal(pageState([],value,{checked:true,fingerprint:pageFingerprint(value)}),'green');});
+test('Página: una edición invalida el check anterior; borrar un obligatorio vuelve a rojo',()=>{const original={cliente:'A',nota:'Sin corrosión'};const review={checked:true,fingerprint:pageFingerprint(original)};assert.equal(pageState([],{...original,nota:'Revisar medición'},review),'yellow');assert.equal(pageState(['Cliente'],{...original,cliente:''},review),'red');});
+test('Página opcional: un check no completa datos pendientes; no aplica debe ser explícito',()=>{const payload={mediciones:[]},review={checked:true,fingerprint:pageFingerprint(payload)};assert.equal(pageState([],payload,review,true),'yellow');assert.equal(pageState([],payload,{...review,notApplicable:true},true),'green');assert.equal(pageState(['Cliente'],payload,{...review,notApplicable:true},true),'red');});

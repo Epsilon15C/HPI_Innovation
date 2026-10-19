@@ -1,0 +1,4 @@
+interface:
+  display_name: "HPI · SDD"
+  short_description: "Especificaciones y aceptación del flujo HPI"
+  default_prompt: "Usa $hpi-sdd para especificar el cambio y relacionar requisitos, contrato y pruebas antes del código."

@@ -1,0 +1,18 @@
+{
+  "schemaVersion":1,
+  "sourceSystem":"ERP-ARCHIVO-LOCAL",
+  "externalId":"EJEMPLO-OT-LOCAL-001",
+  "ot":"EJEMPLO-LOCAL-001",
+  "content":{
+    "title":"Ejemplo local · Evaluación de cilindro",
+    "reportType":"evaluacion",
+    "chart":"lecturas",
+    "header":{"ot":"EJEMPLO-LOCAL-001","cliente":"DATOS FICTICIOS PARA PRUEBA","component_description":"Cilindro hidráulico","component_model":"MODELO DE PRUEBA","component_serial":null,"part_number":null,"fecha_original":null},
+    "components":[
+      {"id":"camisa-1","name":"Camisa","observation":"Caso ficticio para probar el recorrido. Sin diagnóstico industrial.","recommendation":"Revisar contra la evidencia real.","plannedWork":"Pendiente de decisión","completedWork":"","measurements":[{"label":"Lectura A","value":"100.00","unit":"mm","criterion":null},{"label":"Lectura B","value":"100.02","unit":"mm","criterion":null}],"photos":[]},
+      {"id":"vastago-1","name":"Vástago","observation":"Pendiente de inspección.","recommendation":"","plannedWork":"","completedWork":"","measurements":[{"label":"Diámetro","value":null,"unit":null,"criterion":null}],"photos":[]}
+    ],
+    "conclusions":"Ejemplo sintético; no autoriza reparación ni acredita condición real.",
+    "notes":"Este JSON prueba un contrato de archivo. No procede de una consulta a un ERP conectado."
+  }
+}

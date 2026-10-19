@@ -15,5 +15,7 @@ export const config = {
   host: process.env.HOST || '0.0.0.0',
   databaseUrl: process.env.DATABASE_URL || 'postgresql://postgres:postgres@localhost:5432/hpi_db',
   corsOrigin: process.env.CORS_ORIGIN || '*',
-  geminiApiKey: process.env.GEMINI_API_KEY || ''
+  // Desactivado por decisión de Bryan (19-10-2026). Ignorar cualquier clave heredada.
+  geminiEnabled: false,
+  geminiApiKey: ''
 };
