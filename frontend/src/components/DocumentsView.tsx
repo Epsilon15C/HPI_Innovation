@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { FileText, FileCheck2, Upload, Download, AlertTriangle, Info, Loader2 } from 'lucide-react';
-import { Evaluation } from '../types/hpi';
+import { FileText, FileCheck2, Upload, Download, AlertTriangle, Info, Loader2, Check, Clock } from 'lucide-react';
+import { Evaluation, PageId } from '../types/hpi';
 import { downloadGeneratedDocxApi } from '../services/api';
 import { generateHpiDocxClient, triggerDocxDownload } from '../utils/docxClientGenerator';
+import { EvaluationStepper } from './EvaluationStepper';
 
 interface DocumentsViewProps {
   records: Evaluation[];
@@ -10,6 +11,7 @@ interface DocumentsViewProps {
   onSelectEvaluation: (id: string) => void;
   onUpdate: (changes: Partial<Evaluation>) => void;
   onNotify: (msg: string) => void;
+  onNavigate?: (page: PageId) => void;
 }
 
 export const DocumentsView: React.FC<DocumentsViewProps> = ({
@@ -17,7 +19,8 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
   selectedId,
   onSelectEvaluation,
   onUpdate,
-  onNotify
+  onNotify,
+  onNavigate
 }) => {
   const [isGenerating, setIsGenerating] = useState(false);
   const current = records.find(r => r.id === selectedId) || records[0];
@@ -29,9 +32,16 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
       const blob = await generateHpiDocxClient(current);
       const safeOt = (current.ot || 'HPI').replace(/[^a-zA-Z0-9_-]/g, '_');
       const fileName = `Informe_${safeOt}_R${String(current.revision || 1).padStart(2, '0')}.docx`;
+      const timestamp = new Date().toLocaleString('es-PE', {
+        day: '2-digit', month: '2-digit', year: 'numeric',
+        hour: '2-digit', minute: '2-digit'
+      });
       triggerDocxDownload(blob, fileName);
-      onUpdate({ docx: fileName });
-      onNotify(`¡Documento Word "${fileName}" generado y descargado exitosamente!`);
+      onUpdate({
+        docxBaseGenerado: fileName,
+        docxBaseFecha: timestamp
+      });
+      onNotify(`¡Word base "${fileName}" descargado! Ajusta el formato visual en Word si lo requieres y luego sube aquí tu versión final (.docx y .pdf).`);
     } catch (clientErr: any) {
       console.warn('Generación en cliente falló, intentando vía backend:', clientErr);
       try {
@@ -39,8 +49,14 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
         onNotify(result.message);
         if (result.success) {
           const safeOt = (current.ot || 'HPI').replace(/[^a-zA-Z0-9_-]/g, '_');
+          const fileName = `Informe_${safeOt}_R${String(current.revision || 1).padStart(2, '0')}.docx`;
+          const timestamp = new Date().toLocaleString('es-PE', {
+            day: '2-digit', month: '2-digit', year: 'numeric',
+            hour: '2-digit', minute: '2-digit'
+          });
           onUpdate({
-            docx: `Informe_${safeOt}_R${String(current.revision || 1).padStart(2, '0')}.docx`
+            docxBaseGenerado: fileName,
+            docxBaseFecha: timestamp
           });
         }
       } catch (err: any) {
@@ -63,6 +79,14 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
           </p>
         </div>
       </div>
+
+      {onNavigate && (
+        <EvaluationStepper
+          current={current}
+          activeStep="documentos"
+          onStepClick={(step) => onNavigate(step.page)}
+        />
+      )}
 
       <div className="section form-section">
         <label className="field max-width">
@@ -96,9 +120,24 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
           <div className="upload-card">
             <FileText size={32} />
             <b>Archivo DOCX de trabajo</b>
-            <small>{current.docx || 'Ningún archivo .docx seleccionado'}</small>
+
+            {current.docx ? (
+              <div className="doc-status-badge doc-status-success">
+                <Check size={14} />
+                <span>Word final cargado: <strong>{current.docx}</strong></span>
+              </div>
+            ) : current.docxBaseGenerado ? (
+              <div className="doc-status-badge doc-status-pending">
+                <Clock size={14} />
+                <span>Base generado: <strong>{current.docxBaseGenerado}</strong></span>
+                <small>Descargado el {current.docxBaseFecha}. Pendiente de subir versión con formato final.</small>
+              </div>
+            ) : (
+              <small>Ningún archivo .docx generado ni cargado</small>
+            )}
+
             <label className="upload-button">
-              <Upload size={16} /> Seleccionar Word
+              <Upload size={16} /> {current.docx ? 'Reemplazar Word final (.docx)' : 'Subir Word final ajustado (.docx)'}
               <input
                 type="file"
                 accept=".docx"
@@ -106,7 +145,7 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
                   const file = e.target.files?.[0];
                   if (file) {
                     onUpdate({ docx: file.name });
-                    onNotify(`Archivo DOCX registrado: ${file.name}`);
+                    onNotify(`Archivo DOCX final registrado: ${file.name}`);
                   }
                 }}
               />
@@ -117,9 +156,18 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
           <div className="upload-card">
             <FileCheck2 size={32} />
             <b>Archivo PDF de trabajo</b>
-            <small>{current.pdf || 'Ningún archivo .pdf seleccionado'}</small>
+
+            {current.pdf ? (
+              <div className="doc-status-badge doc-status-success">
+                <Check size={14} />
+                <span>PDF final cargado: <strong>{current.pdf}</strong></span>
+              </div>
+            ) : (
+              <small>Pendiente de subir el PDF exportado desde Word</small>
+            )}
+
             <label className="upload-button">
-              <Upload size={16} /> Seleccionar PDF
+              <Upload size={16} /> {current.pdf ? 'Reemplazar PDF oficial (.pdf)' : 'Subir PDF exportado (.pdf)'}
               <input
                 type="file"
                 accept=".pdf"
@@ -127,7 +175,7 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
                   const file = e.target.files?.[0];
                   if (file) {
                     onUpdate({ pdf: file.name });
-                    onNotify(`Archivo PDF registrado: ${file.name}`);
+                    onNotify(`Archivo PDF oficial registrado: ${file.name}`);
                   }
                 }}
               />
@@ -136,9 +184,10 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
         </div>
 
         <div className="upload-disclaimer">
-          <Info size={17} />
-          Una vez descargado y ajustado el formato en Word, exporta el PDF en tu computadora y carga ambos
-          archivos aquí para habilitar la aprobación técnica.
+          <Info size={18} style={{ flexShrink: 0 }} />
+          <span>
+            <strong>Flujo de maquetación oficial HPI:</strong> 1. Descarga el Word base oficial con el botón inferior. ➔ 2. Abre el archivo en Word y afina saltos de página o espaciados visuales. ➔ 3. Exporta a PDF y carga ambos archivos finales arriba para habilitar la aprobación técnica.
+          </span>
         </div>
 
         <button

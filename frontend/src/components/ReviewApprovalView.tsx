@@ -1,7 +1,8 @@
 import React from 'react';
-import { ListChecks, Check, FileCheck2, Info } from 'lucide-react';
-import { Evaluation } from '../types/hpi';
+import { ListChecks, Check, FileCheck2, Info, RotateCcw } from 'lucide-react';
+import { Evaluation, PageId } from '../types/hpi';
 import { getMissingRequirements } from '../utils/hpiRules';
+import { EvaluationStepper } from './EvaluationStepper';
 
 interface ReviewApprovalViewProps {
   records: Evaluation[];
@@ -10,6 +11,8 @@ interface ReviewApprovalViewProps {
   onSubmitToReview: () => void;
   onApprove: () => void;
   onIssue: () => void;
+  onOpenReopenModal: () => void;
+  onNavigate?: (page: PageId) => void;
 }
 
 export const ReviewApprovalView: React.FC<ReviewApprovalViewProps> = ({
@@ -18,7 +21,9 @@ export const ReviewApprovalView: React.FC<ReviewApprovalViewProps> = ({
   onSelectEvaluation,
   onSubmitToReview,
   onApprove,
-  onIssue
+  onIssue,
+  onOpenReopenModal,
+  onNavigate
 }) => {
   const current = records.find(r => r.id === selectedId) || records[0];
   const missing = getMissingRequirements(current);
@@ -35,6 +40,14 @@ export const ReviewApprovalView: React.FC<ReviewApprovalViewProps> = ({
           </p>
         </div>
       </div>
+
+      {onNavigate && (
+        <EvaluationStepper
+          current={current}
+          activeStep="emision"
+          onStepClick={(step) => onNavigate(step.page)}
+        />
+      )}
 
       <div className="section form-section">
         <label className="field max-width">
@@ -114,6 +127,15 @@ export const ReviewApprovalView: React.FC<ReviewApprovalViewProps> = ({
           >
             <FileCheck2 size={16} /> Emitir oficialmente
           </button>
+          {(current.estado === 'Aprobada' || current.estado === 'Emitida') && (
+            <button
+              className="outline"
+              onClick={onOpenReopenModal}
+              style={{ borderColor: '#d97706', color: '#b45309', display: 'flex', alignItems: 'center', gap: '6px' }}
+            >
+              <RotateCcw size={16} /> Corregir / Reabrir evaluación
+            </button>
+          )}
         </div>
 
         <div className="notice-security" style={{ marginTop: '22px' }}>

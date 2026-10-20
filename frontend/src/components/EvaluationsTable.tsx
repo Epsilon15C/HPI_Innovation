@@ -1,11 +1,12 @@
 import React from 'react';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, Copy } from 'lucide-react';
 import { Evaluation, Status } from '../types/hpi';
 import { normalizeOt } from '../utils/hpiRules';
 
 interface EvaluationsTableProps {
   rows: Evaluation[];
   onOpen: (id: string) => void;
+  onClone?: (evaluation: Evaluation) => void;
 }
 
 export function getStatusClass(status: Status): string {
@@ -23,7 +24,7 @@ export function getStatusClass(status: Status): string {
   }
 }
 
-export const EvaluationsTable: React.FC<EvaluationsTableProps> = ({ rows, onOpen }) => {
+export const EvaluationsTable: React.FC<EvaluationsTableProps> = ({ rows, onOpen, onClone }) => {
   return (
     <div className="table-wrap">
       <table>
@@ -53,12 +54,25 @@ export const EvaluationsTable: React.FC<EvaluationsTableProps> = ({ rows, onOpen
                   </span>
                 </td>
                 <td>
-                  <button 
-                    className="row-open" 
-                    onClick={() => onOpen(r.id)}
-                  >
-                    Abrir <ChevronRight size={15} />
-                  </button>
+                  <div style={{ display: 'flex', gap: '6px', justifyContent: 'flex-end', alignItems: 'center' }}>
+                    {onClone && (
+                      <button
+                        type="button"
+                        className="outline"
+                        onClick={() => onClone(r)}
+                        title="Crear cilindro gemelo a partir de esta orden"
+                        style={{ fontSize: '11px', padding: '5px 8px', display: 'flex', alignItems: 'center', gap: '4px', borderColor: '#cbd5e1' }}
+                      >
+                        <Copy size={13} /> Gemelo
+                      </button>
+                    )}
+                    <button 
+                      className="row-open" 
+                      onClick={() => onOpen(r.id)}
+                    >
+                      Abrir <ChevronRight size={15} />
+                    </button>
+                  </div>
                 </td>
               </tr>
             ))

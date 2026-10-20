@@ -8,13 +8,15 @@ interface DashboardViewProps {
   onCreate: () => void;
   onOpen: (id: string) => void;
   onViewAll: () => void;
+  onClone?: (evaluation: Evaluation) => void;
 }
 
 export const DashboardView: React.FC<DashboardViewProps> = ({
   records,
   onCreate,
   onOpen,
-  onViewAll
+  onViewAll,
+  onClone
 }) => {
   const totalCount = records.length;
   const draftCount = records.filter(r => r.estado === 'Borrador').length;
@@ -64,7 +66,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             Ver todas <ChevronRight size={16} />
           </button>
         </div>
-        <EvaluationsTable rows={records.slice(0, 5)} onOpen={onOpen} />
+        <EvaluationsTable rows={records.slice(0, 5)} onOpen={onOpen} onClone={onClone} />
       </div>
 
       <div className="info-panel">

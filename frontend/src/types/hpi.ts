@@ -136,6 +136,8 @@ export interface Evaluation {
   dimensiones?: Record<string, Record<string, string>>;
   docx: string;
   pdf: string;
+  docxBaseGenerado?: string;
+  docxBaseFecha?: string;
   motivo: string;
   emitidos: string[];
 }
@@ -143,3 +145,31 @@ export interface Evaluation {
 export type PageId = 'inicio' | 'evaluaciones' | 'formulario' | 'documentos' | 'revision' | 'historial';
 
 export type FormTab = 'generales' | 'componentes' | 'dimensiones' | 'repuestos' | 'validacion';
+
+export interface MissingRequirementItem {
+  id: string;
+  label: string;
+  sectionTitle: string;
+  tab: FormTab;
+  targetId?: string;
+  compIndex?: number;
+  compId?: string;
+}
+
+export type EvaluationStepId = 'datos' | 'componentes' | 'repuestos' | 'documentos' | 'emision';
+
+export type StepStatus = 'completed' | 'current' | 'warning' | 'locked' | 'pending';
+
+export interface EvaluationStepInfo {
+  id: EvaluationStepId;
+  stepTag: string;
+  title: string;
+  label: string;
+  shortLabel: string;
+  description: string;
+  status: StepStatus;
+  page: PageId;
+  tab?: FormTab;
+  missingCount?: number;
+}
+
