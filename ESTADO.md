@@ -95,6 +95,6 @@ Pedido vigente: 19-10-2026, America/Lima. Guardar el avance en un PR desde `code
 
 - [x] Comparar contra `origin/main`: Documentos fue sustituido por Informes guardados; Revisión y aprobación está oculto. Conservar la decisión de cuatro secciones; registrar recuperación como pantalla independiente y contratos R19 pendientes.
 - [x] Crear [detalle del hito](docs/HITO-01-flujo-informes-local.md) con alcance, comprobaciones, arranque y límites. Corregir README desactualizado sobre PostgreSQL en la app principal.
-- [ ] Crear commit del hito, publicar la rama autorizada y abrir/adjuntar PR contra main. No fusionar.
+- [x] Hito guardado en commit `100451a`; rama publicada y [PR #2](https://github.com/Epsilon15C/HPI_Innovation/pull/2) abierto en borrador contra main y adjuntado al chat. Sin fusión. Suite repetida: 61 aprobadas, 0 fallidas.
 
-Siguiente paso de este frente: comprobar contenido versionado y publicar el PR solicitado. Código/datos de trabajo separados: `.local`, `.env` y volumen PostgreSQL no se publican.
+Siguiente paso de este frente: revisar el PR #2 y continuar los pendientes explícitos de navegación cuando se retomen. Actualizado: 19-10-2026 20:49, America/Lima (UTC-05:00). Código/datos de trabajo separados: `.local`, `.env` y volumen PostgreSQL no se publican.
