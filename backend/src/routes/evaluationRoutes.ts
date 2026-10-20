@@ -2,7 +2,6 @@ import { FastifyPluginAsync } from 'fastify';
 import { query, withTransaction } from '../db/index.js';
 import { normalizeCil, normalizeOt, calculateNextCil } from '../utils/cilNormalizer.js';
 import { validateSubmitToReview } from '../services/validationService.js';
-import { generateDocxReport } from '../services/docGenService.js';
 import { EvaluationPayload, Status } from '../types/backend.js';
 
 export const evaluationRoutes: FastifyPluginAsync = async (fastify) => {
@@ -349,42 +348,6 @@ export const evaluationRoutes: FastifyPluginAsync = async (fastify) => {
         mensaje: `Evaluación reabierta exitosamente. Iniciada revisión R${String(nextRevision).padStart(2, '0')}.`
       };
     });
-  });
-
-  // 9. Generar y descargar Word de trabajo (DOCX) usando el generador Python
-  fastify.post('/api/evaluations/:id/generate-docx', async (request, reply) => {
-    const { id } = request.params as { id: string };
-    const bodyPayload = request.body as EvaluationPayload | undefined;
-
-    let payload: EvaluationPayload;
-
-    if (bodyPayload && Object.keys(bodyPayload).length > 0) {
-      payload = bodyPayload;
-    } else {
-      const evalRes = await query(
-        `SELECT d.payload FROM evaluations e 
-         LEFT JOIN evaluation_drafts d ON d.evaluation_id = e.id 
-         WHERE e.id = $1`,
-        [id]
-      );
-      if (evalRes.rowCount === 0) {
-        return reply.status(404).send({ error: 'Evaluación no encontrada' });
-      }
-      payload = evalRes.rows[0].payload || {};
-    }
-
-    try {
-      const result = await generateDocxReport(id, payload);
-      reply.header('Content-Type', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
-      reply.header('Content-Disposition', `attachment; filename="${result.fileName}"`);
-      return reply.send(result.buffer);
-    } catch (err: any) {
-      request.log.error(err);
-      return reply.status(500).send({ 
-        error: 'Error al generar el documento Word', 
-        details: err.message 
-      });
-    }
   });
 };
 

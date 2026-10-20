@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { FileText, FileCheck2, Upload, Download, AlertTriangle, Info, Loader2, Check, Clock } from 'lucide-react';
 import { Evaluation, PageId } from '../types/hpi';
-import { downloadGeneratedDocxApi } from '../services/api';
 import { generateHpiDocxClient, triggerDocxDownload } from '../utils/docxClientGenerator';
 import { EvaluationStepper } from './EvaluationStepper';
 
@@ -42,26 +41,9 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
         docxBaseFecha: timestamp
       });
       onNotify(`¡Word base "${fileName}" descargado! Ajusta el formato visual en Word si lo requieres y luego sube aquí tu versión final (.docx y .pdf).`);
-    } catch (clientErr: any) {
-      console.warn('Generación en cliente falló, intentando vía backend:', clientErr);
-      try {
-        const result = await downloadGeneratedDocxApi(current);
-        onNotify(result.message);
-        if (result.success) {
-          const safeOt = (current.ot || 'HPI').replace(/[^a-zA-Z0-9_-]/g, '_');
-          const fileName = `Informe_${safeOt}_R${String(current.revision || 1).padStart(2, '0')}.docx`;
-          const timestamp = new Date().toLocaleString('es-PE', {
-            day: '2-digit', month: '2-digit', year: 'numeric',
-            hour: '2-digit', minute: '2-digit'
-          });
-          onUpdate({
-            docxBaseGenerado: fileName,
-            docxBaseFecha: timestamp
-          });
-        }
-      } catch (err: any) {
-        onNotify(`Error al generar documento: ${err.message || clientErr.message}`);
-      }
+    } catch (err: any) {
+      console.error('Error al generar documento Word en el navegador:', err);
+      onNotify(`Error al generar documento Word: ${err.message || 'Error desconocido'}`);
     } finally {
       setIsGenerating(false);
     }
