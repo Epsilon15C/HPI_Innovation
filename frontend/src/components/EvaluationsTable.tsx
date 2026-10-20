@@ -60,10 +60,10 @@ export const EvaluationsTable: React.FC<EvaluationsTableProps> = ({ rows, onOpen
                         type="button"
                         className="outline"
                         onClick={() => onClone(r)}
-                        title="Crear cilindro gemelo a partir de esta orden"
+                        title="Duplicar evaluación como plantilla para cilindro gemelo"
                         style={{ fontSize: '11px', padding: '5px 8px', display: 'flex', alignItems: 'center', gap: '4px', borderColor: '#cbd5e1' }}
                       >
-                        <Copy size={13} /> Gemelo
+                        <Copy size={13} /> Duplicar
                       </button>
                     )}
                     <button 

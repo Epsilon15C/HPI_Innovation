@@ -72,11 +72,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       <div className="info-panel">
         <LockKeyhole size={20} />
         <div>
-          <strong>Acceso interno HPI (Decisión D-HPI-027)</strong>
+          <strong>Plataforma Interna HPI Manufacturing</strong>
           <p>
-            El sistema no requiere inicio de sesión ni administración de roles. Todo usuario que acceda
-            a la plataforma tiene idénticos privilegios de edición, aprobación y emisión. La delimitación
-            de red (VPN/perímetro privado) se resolverá en la etapa de infraestructura antes de cargar datos reales.
+            Sistema de uso interno para la evaluación técnica, control dimensional, maquetación documental y emisión oficial de informes de cilindros hidráulicos.
           </p>
         </div>
       </div>

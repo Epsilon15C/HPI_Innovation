@@ -142,8 +142,7 @@ export const ReviewApprovalView: React.FC<ReviewApprovalViewProps> = ({
         <div className="notice-security" style={{ marginTop: '22px' }}>
           <Info size={18} />
           <span>
-            <strong>Decisión D-HPI-027:</strong> Cualquier usuario con acceso puede aprobar o emitir.
-            No existe firma electrónica individual ni control por roles en el MVP.
+            <strong>Control de Emisión Oficial:</strong> Al emitir el informe se generará un registro inmutable en el historial.
           </span>
         </div>
 

@@ -61,8 +61,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </nav>
 
       <div className="side-bottom">
-        <div className="demo-dot" /> Entorno de demostración
-        <small>Sin sesión obligatoria · sin AWS · datos ficticios</small>
+        <div className="demo-dot" style={{ background: '#10b981' }} /> <strong>HPI Manufacturing</strong>
+        <small>Plataforma de Informes Técnicos · 2026</small>
       </div>
     </aside>
   );

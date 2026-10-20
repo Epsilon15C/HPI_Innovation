@@ -583,7 +583,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                   </span>
                 </div>
                 <p className="subtle">
-                  Registro del ingreso del equipo a planta. <strong>Requisito obligatorio (D-HPI-028)</strong> para enviar a revisión.
+                  Registro del ingreso del equipo a planta. <strong>Requisito obligatorio</strong> para enviar a revisión.
                 </p>
 
                 <div className="reception-container">
@@ -1069,55 +1069,6 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                   </div>
                 );
               })}
-
-              {/* Banner de consolidación automática hacia Repuestos y Trabajos */}
-              <div className="section form-section" style={{
-                background: 'linear-gradient(90deg, #0284c7 0%, #0369a1 100%)',
-                color: '#ffffff',
-                padding: '20px',
-                borderRadius: '8px',
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                flexWrap: 'wrap',
-                gap: '16px'
-              }}>
-                <div>
-                  <h3 style={{ margin: 0, color: '#ffffff', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <Sparkles size={20} /> Sincronización Automática con Repuestos y Trabajos
-                  </h3>
-                  <p style={{ margin: '4px 0 0 0', fontSize: '13px', opacity: 0.9 }}>
-                    Traslada automáticamente las recomendaciones aprobadas en los <strong>{comps.length} componentes evaluados</strong> hacia la <strong>Tabla de Repuestos (Bloque 7)</strong>, los <strong>Maquinados y Recuperaciones (Bloque 8)</strong> y las <strong>Conclusiones (Bloque 9)</strong>.
-                  </p>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  <button
-                    type="button"
-                    onClick={handleConsolidarTodo}
-                    style={{
-                      background: '#ffffff',
-                      color: '#0369a1',
-                      border: 'none',
-                      padding: '10px 18px',
-                      borderRadius: '6px',
-                      fontWeight: 700,
-                      fontSize: '13px',
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '8px',
-                      boxShadow: '0 2px 6px rgba(0,0,0,0.15)'
-                    }}
-                  >
-                    <Sparkles size={16} /> Consolidar Repuestos y Trabajos
-                  </button>
-                </div>
-                {consolidadoMsg && (
-                  <div style={{ width: '100%', marginTop: '6px', padding: '8px 12px', background: 'rgba(255,255,255,0.2)', borderRadius: '4px', fontSize: '12px', fontWeight: 600 }}>
-                    {consolidadoMsg}
-                  </div>
-                )}
-              </div>
             </>
           )}
 
@@ -1214,7 +1165,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
               <div className="section form-section" id="section-repuestos-requeridos">
                 <h2>7. Listado de repuestos requeridos</h2>
                 <p className="subtle">
-                  Campos confirmados: <strong>ITEM · DESCRIPCIÓN · N/P · CANT.</strong> (Decisión D-HPI-029).
+                  Campos requeridos: <strong>ITEM · DESCRIPCIÓN · N/P · CANT.</strong>
                 </p>
                 <div className="spare-head">
                   <span>ÍTEM</span>
@@ -1480,9 +1431,9 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                 className="outline"
                 style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', fontSize: '12px', marginBottom: onOpenHistoryModal ? '8px' : '0' }}
                 onClick={() => onClone(current)}
-                title="Crear un cilindro gemelo a partir de esta orden"
+                title="Duplicar evaluación (plantilla para cilindro gemelo)"
               >
-                <Copy size={14} /> Clonar como gemelo
+                <Copy size={14} /> Duplicar evaluación
               </button>
             )}
             {onOpenHistoryModal && (
