@@ -1,12 +1,12 @@
 import React, { useState, useRef } from 'react';
-import { 
-  Upload, 
-  Sparkles, 
-  Check, 
-  X, 
-  ChevronDown, 
-  ChevronRight, 
-  Loader2, 
+import {
+  Upload,
+  Sparkles,
+  Check,
+  X,
+  ChevronDown,
+  ChevronRight,
+  Loader2,
   AlertCircle,
   Camera,
   Trash2,
@@ -170,7 +170,7 @@ export const PhotoHubManager: React.FC<PhotoHubManagerProps> = ({
       const candidatas = nuevaGaleria.filter(f => {
         if (f.asignadoAComponenteId) return false;
         const compSug = (f.componenteSugerido || '').toLowerCase();
-        
+
         if (tipoComp.includes('camisa') || tipoComp.includes('cilindro')) {
           return compSug.includes('camisa') || compSug.includes('cilindro');
         }
@@ -308,7 +308,7 @@ export const PhotoHubManager: React.FC<PhotoHubManagerProps> = ({
       overflow: 'hidden'
     }}>
       {/* Cabecera del Gestor de Fotos */}
-      <div 
+      <div
         onClick={() => setIsOpen(!isOpen)}
         style={{
           display: 'flex',
@@ -572,7 +572,7 @@ export const PhotoHubManager: React.FC<PhotoHubManagerProps> = ({
                     </button>
 
                     {/* Imagen miniatura */}
-                    <div 
+                    <div
                       onClick={() => setPreviewPhoto(f)}
                       style={{ height: '120px', background: '#f8fafc', cursor: 'zoom-in', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
                     >
@@ -680,10 +680,10 @@ export const PhotoHubManager: React.FC<PhotoHubManagerProps> = ({
                 Carga de Fotos en Lote (WhatsApp o Desarme)
               </h4>
               <p style={{ margin: 0, fontSize: '13px', color: '#64748b' }}>
-                Arrastra aquí las 20 a 40 fotos del desarme descargadas de WhatsApp o haz clic para seleccionarlas de una sola vez.
+                Arrastra aquí las fotos del desarme descargadas de WhatsApp o haz clic para seleccionarlas de una sola vez.
               </p>
               <div style={{ marginTop: '10px', fontSize: '11px', color: '#0284c7', fontWeight: 600 }}>
-                Gemini 3.8 Flash clasificará automáticamente cada componente y detectará las evidencias de daño.
+                El asistente de IA clasificará automáticamente cada componente y detectará las evidencias de daño.
               </div>
             </div>
           ) : (
