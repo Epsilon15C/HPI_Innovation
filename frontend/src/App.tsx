@@ -4,7 +4,8 @@ import { Evaluation, PageId } from './types/hpi';
 import { 
   createEmptyEvaluation, 
   getMissingRequirements,
-  cloneEvaluationAsTwin
+  cloneEvaluationAsTwin,
+  generateNextEvId
 } from './utils/hpiRules';
 import { loadEvaluations, saveEvaluations } from './utils/storage';
 import { 
@@ -19,10 +20,11 @@ import { EvaluationsListView } from './components/EvaluationsListView';
 import { EvaluationFormView } from './components/EvaluationFormView';
 import { DocumentsView } from './components/DocumentsView';
 import { ReviewApprovalView } from './components/ReviewApprovalView';
-import { HistoryView } from './components/HistoryView';
+import { HistoryModal } from './components/HistoryModal';
 import { ReopenModal } from './components/ReopenModal';
 import { UnsavedChangesModal } from './components/UnsavedChangesModal';
 import { CloneEvaluationModal } from './components/CloneEvaluationModal';
+import { NewEvaluationModal } from './components/NewEvaluationModal';
 import './styles.css';
 
 export const App: React.FC = () => {
@@ -39,7 +41,6 @@ export const App: React.FC = () => {
   type PendingAction =
     | { type: 'navigate'; page: PageId }
     | { type: 'openEval'; id: string }
-    | { type: 'selectEval'; id: string }
     | { type: 'create' };
 
   const [hasUnsyncedChanges, setHasUnsyncedChanges] = useState<boolean>(false);
@@ -47,6 +48,8 @@ export const App: React.FC = () => {
   const [isUnsavedModalOpen, setIsUnsavedModalOpen] = useState<boolean>(false);
   const [cloneSource, setCloneSource] = useState<Evaluation | null>(null);
   const [isCloneModalOpen, setIsCloneModalOpen] = useState<boolean>(false);
+  const [isHistoryModalOpen, setIsHistoryModalOpen] = useState<boolean>(false);
+  const [isNewEvalModalOpen, setIsNewEvalModalOpen] = useState<boolean>(false);
 
   // Proteger contra recarga (F5) o cierre de pestaña si existen cambios pendientes de sincronizar
   useEffect(() => {
@@ -127,22 +130,14 @@ export const App: React.FC = () => {
     handleOpenEvaluation(id);
   };
 
-  const attemptSelectEvaluation = (id: string) => {
-    if (id === selectedId) return;
-    if (hasUnsyncedChanges) {
-      setPendingAction({ type: 'selectEval', id });
-      setIsUnsavedModalOpen(true);
-      return;
-    }
-    setSelectedId(id);
-  };
-
-  const handleCreateNew = () => {
+  const handleConfirmCreateNew = () => {
     const newEval = createEmptyEvaluation(records);
     setRecords(prev => [newEval, ...prev]);
+    saveDraftApi(newEval);
     setSelectedId(newEval.id);
     handleNavigate('formulario');
     setHasUnsyncedChanges(false);
+    setIsNewEvalModalOpen(false);
     showToast(`Nuevo borrador creado (${newEval.ev}).`);
   };
 
@@ -152,7 +147,7 @@ export const App: React.FC = () => {
       setIsUnsavedModalOpen(true);
       return;
     }
-    handleCreateNew();
+    setIsNewEvalModalOpen(true);
   };
 
   const executePendingAction = (action: PendingAction | null) => {
@@ -162,10 +157,8 @@ export const App: React.FC = () => {
     } else if (action.type === 'openEval') {
       setSelectedId(action.id);
       handleNavigate('formulario');
-    } else if (action.type === 'selectEval') {
-      setSelectedId(action.id);
     } else if (action.type === 'create') {
-      handleCreateNew();
+      setIsNewEvalModalOpen(true);
     }
   };
 
@@ -375,39 +368,29 @@ export const App: React.FC = () => {
               onOpenReopenModal={() => setIsReopenModalOpen(true)}
               hasUnsyncedChanges={hasUnsyncedChanges}
               onClone={handleOpenCloneModal}
+              onOpenHistoryModal={() => setIsHistoryModalOpen(true)}
             />
           )}
 
           {activePage === 'documentos' && current && (
             <DocumentsView
-              records={records}
-              selectedId={selectedId}
-              onSelectEvaluation={attemptSelectEvaluation}
+              current={current}
               onUpdate={handleUpdate}
               onNotify={showToast}
               onNavigate={attemptNavigate}
+              onOpenHistoryModal={() => setIsHistoryModalOpen(true)}
             />
           )}
 
           {activePage === 'revision' && current && (
             <ReviewApprovalView
-              records={records}
-              selectedId={selectedId}
-              onSelectEvaluation={attemptSelectEvaluation}
+              current={current}
               onSubmitToReview={handleSubmitToReview}
               onApprove={handleApprove}
               onIssue={handleIssue}
               onOpenReopenModal={() => setIsReopenModalOpen(true)}
               onNavigate={attemptNavigate}
-            />
-          )}
-
-          {activePage === 'historial' && current && (
-            <HistoryView
-              records={records}
-              selectedId={selectedId}
-              onSelectEvaluation={attemptSelectEvaluation}
-              onOpenReopenModal={() => setIsReopenModalOpen(true)}
+              onOpenHistoryModal={() => setIsHistoryModalOpen(true)}
             />
           )}
         </main>
@@ -424,6 +407,16 @@ export const App: React.FC = () => {
         isOpen={isReopenModalOpen}
         onClose={() => setIsReopenModalOpen(false)}
         onConfirm={handleConfirmReopen}
+      />
+
+      <HistoryModal
+        isOpen={isHistoryModalOpen}
+        onClose={() => setIsHistoryModalOpen(false)}
+        evaluation={current}
+        onOpenReopenModal={() => {
+          setIsHistoryModalOpen(false);
+          setIsReopenModalOpen(true);
+        }}
       />
 
       <UnsavedChangesModal
@@ -443,6 +436,13 @@ export const App: React.FC = () => {
           setCloneSource(null);
         }}
         onConfirm={handleConfirmClone}
+      />
+
+      <NewEvaluationModal
+        isOpen={isNewEvalModalOpen}
+        onClose={() => setIsNewEvalModalOpen(false)}
+        onConfirm={handleConfirmCreateNew}
+        nextEv={generateNextEvId(records)}
       />
     </div>
   );

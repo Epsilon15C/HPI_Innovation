@@ -2,9 +2,6 @@ import React from 'react';
 import { 
   LayoutDashboard, 
   ClipboardList, 
-  FileText, 
-  CircleCheck, 
-  History, 
   X 
 } from 'lucide-react';
 import { PageId } from '../types/hpi';
@@ -18,10 +15,7 @@ interface SidebarProps {
 
 export const navigationItems = [
   { id: 'inicio' as PageId, label: 'Resumen', icon: LayoutDashboard },
-  { id: 'evaluaciones' as PageId, label: 'Evaluaciones', icon: ClipboardList },
-  { id: 'documentos' as PageId, label: 'Documentos', icon: FileText },
-  { id: 'revision' as PageId, label: 'Revisión y aprobación', icon: CircleCheck },
-  { id: 'historial' as PageId, label: 'Historial', icon: History }
+  { id: 'evaluaciones' as PageId, label: 'Evaluaciones', icon: ClipboardList }
 ];
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -52,7 +46,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       <nav>
         {navigationItems.map(item => {
           const Icon = item.icon;
-          const isActive = active === item.id;
+          const isActive = active === item.id || (item.id === 'evaluaciones' && (active === 'formulario' || active === 'documentos' || active === 'revision' || active === 'historial'));
           return (
             <button
               key={item.id}

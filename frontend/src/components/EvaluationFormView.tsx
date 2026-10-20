@@ -19,7 +19,8 @@ import {
   Camera,
   RotateCcw,
   Lock,
-  AlertCircle
+  AlertCircle,
+  History
 } from 'lucide-react';
 import {
   Evaluation,
@@ -58,6 +59,7 @@ interface EvaluationFormViewProps {
   onOpenReopenModal: () => void;
   hasUnsyncedChanges?: boolean;
   onClone?: (evaluation: Evaluation) => void;
+  onOpenHistoryModal?: () => void;
 }
 
 const TIPOS_CILINDRO: { value: TipoCilindro; label: string }[] = [
@@ -75,7 +77,8 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
   onNavigate,
   onOpenReopenModal,
   hasUnsyncedChanges,
-  onClone
+  onClone,
+  onOpenHistoryModal
 }) => {
   const [tab, setTab] = useState<FormTab>('generales');
   const [processingPhoto, setProcessingPhoto] = useState(false);
@@ -352,6 +355,17 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
             <span style={{ fontSize: '11px', fontWeight: 600, color: '#166534', background: '#f0fdf4', padding: '3px 8px', borderRadius: '12px', border: '1px solid #bbf7d0', whiteSpace: 'nowrap' }}>
               ✓ Sincronizado
             </span>
+          )}
+          {onOpenHistoryModal && (
+            <button
+              type="button"
+              className="outline"
+              onClick={onOpenHistoryModal}
+              title="Ver historial de revisiones y trazabilidad de esta orden"
+              style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '12px' }}
+            >
+              <History size={14} /> Historial
+            </button>
           )}
           {(current.estado === 'Aprobada' || current.estado === 'Emitida') ? (
             <button
@@ -1464,11 +1478,22 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
               <button
                 type="button"
                 className="outline"
-                style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', fontSize: '12px' }}
+                style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', fontSize: '12px', marginBottom: onOpenHistoryModal ? '8px' : '0' }}
                 onClick={() => onClone(current)}
                 title="Crear un cilindro gemelo a partir de esta orden"
               >
                 <Copy size={14} /> Clonar como gemelo
+              </button>
+            )}
+            {onOpenHistoryModal && (
+              <button
+                type="button"
+                className="outline"
+                style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', fontSize: '12px' }}
+                onClick={onOpenHistoryModal}
+                title="Consultar la trazabilidad, motivos de reapertura y actas de emisión"
+              >
+                <History size={14} /> Ver historial de la orden
               </button>
             )}
           </div>
