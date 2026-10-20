@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Info, Wifi, WifiOff } from 'lucide-react';
+import { Info } from 'lucide-react';
 import { Evaluation, PageId } from './types/hpi';
 import { 
   createEmptyEvaluation, 
@@ -35,7 +35,6 @@ export const App: React.FC = () => {
   const [mobileOpen, setMobileOpen] = useState<boolean>(false);
   const [isReopenModalOpen, setIsReopenModalOpen] = useState<boolean>(false);
   const [isOnline, setIsOnline] = useState<boolean>(false);
-  const [connectionText, setConnectionText] = useState<string>('Modo Local (localStorage)');
 
   // Fase 3: Gestión de cambios locales sin sincronizar en el servidor (isDirty) y clonación
   type PendingAction =
@@ -73,7 +72,6 @@ export const App: React.FC = () => {
       const status = await checkBackendHealth();
       if (isMounted) {
         setIsOnline(status.online);
-        setConnectionText(status.message);
       }
     };
 
@@ -324,21 +322,10 @@ export const App: React.FC = () => {
         <Topbar
           active={activePage}
           onOpenMobile={() => setMobileOpen(true)}
+          isOnline={isOnline}
         />
 
         <main className="content">
-          <div className="notice-security">
-            {isOnline ? (
-              <Wifi size={18} style={{ color: '#16788a' }} />
-            ) : (
-              <WifiOff size={18} style={{ color: '#889ea8' }} />
-            )}
-            <span>
-              <strong>{connectionText}:</strong> Acceso interno sin login (Decisión D-HPI-027).
-              Los datos se mantienen sincronizados y protegidos en tu sesión de trabajo.
-            </span>
-          </div>
-
           {activePage === 'inicio' && (
             <DashboardView
               records={records}

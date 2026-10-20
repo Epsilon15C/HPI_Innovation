@@ -43,7 +43,7 @@ export const CloneEvaluationModal: React.FC<CloneEvaluationModalProps> = ({
             </div>
             <div>
               <h3 style={{ margin: 0, fontSize: '16px', color: '#0f172a' }}>
-                Clonar como Cilindro Gemelo
+                Duplicar como Cilindro Gemelo
               </h3>
               <small style={{ color: '#64748b' }}>
                 Plantilla rápida para equipos idénticos o repetitivos
@@ -118,7 +118,7 @@ export const CloneEvaluationModal: React.FC<CloneEvaluationModalProps> = ({
               Cancelar
             </button>
             <button type="submit" className="primary" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <Copy size={15} /> Crear Cilindro Gemelo
+              <Copy size={15} /> Duplicar Evaluación
             </button>
           </div>
         </form>
