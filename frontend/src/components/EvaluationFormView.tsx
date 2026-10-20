@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Save,
   Plus,
@@ -100,6 +100,21 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
 
   // Modal para seleccionar fotos de la orden para un componente
   const [activeGalleryModalCompId, setActiveGalleryModalCompId] = useState<string | null>(null);
+
+  // Modal visor de zoom en alta resolución para fotografías
+  const [zoomPhoto, setZoomPhoto] = useState<PhotoItem | null>(null);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setZoomPhoto(null);
+      }
+    };
+    if (zoomPhoto) {
+      window.addEventListener('keydown', handleKeyDown);
+      return () => window.removeEventListener('keydown', handleKeyDown);
+    }
+  }, [zoomPhoto]);
 
   const detailedMissing = getDetailedMissingRequirements(current);
   const comps = current.componentesEvaluados || [];
@@ -574,7 +589,33 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
           {/* Pestaña 2: Recepción + Componentes Evaluados Dinámicos */}
           {tab === 'componentes' && (
             <>
-              {/* Sección 4: Recepción (Decisión D-HPI-028) */}
+              {/* Bandeja de Fotografías de la Orden (Carga Masiva WhatsApp + Clasificación IA) */}
+              <PhotoHubManager
+                galeriaFotos={current.galeriaFotos || []}
+                componentes={comps}
+                recepcionFoto={current.recepcionFoto}
+                contextoCilindro={{
+                  descripcion: current.descripcion,
+                  tipoCilindro: current.tipoCilindro,
+                  numeroEtapas: current.numeroEtapas,
+                  aplicacion: current.aplicacion,
+                  marca: current.marca,
+                  modelo: current.modelo,
+                  serie: current.serie,
+                  parte: current.parte,
+                  horas: current.horas,
+                  maquinaDescripcion: current.maquinaDescripcion,
+                  maquinaMarca: current.maquinaMarca,
+                  maquinaModelo: current.maquinaModelo,
+                  maquinaSerie: current.maquinaSerie,
+                  horometro: current.horometro
+                }}
+                onUpdateGaleria={fotos => onUpdate({ galeriaFotos: fotos })}
+                onUpdateComponenteFotos={(compId, fotos) => updateComponenteEvaluado(compId, { fotos })}
+                onSetRecepcionFoto={foto => onUpdate({ recepcionFoto: foto })}
+              />
+
+              {/* Sección 4: Recepción */}
               <div className="section form-section" id="section-recepcion-foto">
                 <div className="section-head">
                   <h2>4. Recepción del cilindro</h2>
@@ -593,6 +634,9 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                         src={current.recepcionFoto.dataUrl}
                         alt={current.recepcionFoto.nombre}
                         className="reception-img"
+                        onClick={() => setZoomPhoto(current.recepcionFoto)}
+                        style={{ cursor: 'zoom-in' }}
+                        title="Clic para ampliar fotografía de recepción (Zoom)"
                       />
                       <span className="photo-caption">{current.recepcionFoto.nombre}</span>
                       <div className="reception-actions">
@@ -785,32 +829,6 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                 </div>
               )}
 
-              {/* Bandeja de Fotografías de la Orden (Carga Masiva WhatsApp + Clasificación IA) */}
-              <PhotoHubManager
-                galeriaFotos={current.galeriaFotos || []}
-                componentes={comps}
-                recepcionFoto={current.recepcionFoto}
-                contextoCilindro={{
-                  descripcion: current.descripcion,
-                  tipoCilindro: current.tipoCilindro,
-                  numeroEtapas: current.numeroEtapas,
-                  aplicacion: current.aplicacion,
-                  marca: current.marca,
-                  modelo: current.modelo,
-                  serie: current.serie,
-                  parte: current.parte,
-                  horas: current.horas,
-                  maquinaDescripcion: current.maquinaDescripcion,
-                  maquinaMarca: current.maquinaMarca,
-                  maquinaModelo: current.maquinaModelo,
-                  maquinaSerie: current.maquinaSerie,
-                  horometro: current.horometro
-                }}
-                onUpdateGaleria={fotos => onUpdate({ galeriaFotos: fotos })}
-                onUpdateComponenteFotos={(compId, fotos) => updateComponenteEvaluado(compId, { fotos })}
-                onSetRecepcionFoto={foto => onUpdate({ recepcionFoto: foto })}
-              />
-
               {/* Lista Dinámica con Acordeón */}
               {comps.map((c, i) => {
                 const isExpanded = !!expandedCompIds[c.id];
@@ -881,7 +899,13 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                           <div className="photo-grid" style={{ marginTop: '8px' }}>
                             {c.fotos.map((f: PhotoItem, index: number) => (
                               <div className="photo-cell" key={f.id || index}>
-                                <img src={f.dataUrl} alt={f.nombre} className="photo-thumb" />
+                                <img
+                                  src={f.dataUrl}
+                                  alt={f.nombre}
+                                  className="photo-thumb"
+                                  onClick={() => setZoomPhoto(f)}
+                                  title="Clic para ampliar imagen (Zoom)"
+                                />
                                 <span className="photo-caption" title={f.nombre}>{f.nombre}</span>
                                 <button
                                   className="delete-btn"
@@ -1595,6 +1619,99 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
           </div>
         );
       })()}
+
+      {/* Modal Visor de Zoom / Lightbox para fotografías */}
+      {zoomPhoto && (
+        <div
+          className="modal-overlay"
+          onClick={() => setZoomPhoto(null)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(15, 23, 42, 0.88)',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 9999,
+            padding: '20px'
+          }}
+        >
+          <div
+            onClick={e => e.stopPropagation()}
+            style={{
+              maxWidth: '92vw',
+              maxHeight: '92vh',
+              background: '#0f172a',
+              borderRadius: '8px',
+              overflow: 'hidden',
+              display: 'flex',
+              flexDirection: 'column',
+              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.7)',
+              border: '1px solid #334155'
+            }}
+          >
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                padding: '12px 18px',
+                background: '#1e293b',
+                color: '#ffffff',
+                borderBottom: '1px solid #334155'
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <span style={{ fontSize: '13px', fontWeight: 600 }}>{zoomPhoto.nombre}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setZoomPhoto(null)}
+                style={{
+                  background: 'transparent',
+                  border: 'none',
+                  color: '#94a3b8',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  padding: '4px',
+                  borderRadius: '4px'
+                }}
+                onMouseEnter={e => (e.currentTarget.style.color = '#ffffff')}
+                onMouseLeave={e => (e.currentTarget.style.color = '#94a3b8')}
+                title="Cerrar (Esc)"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <div
+              style={{
+                background: '#020617',
+                padding: '16px',
+                display: 'flex',
+                justifyContent: 'center',
+                alignItems: 'center',
+                maxHeight: 'calc(90vh - 70px)',
+                overflow: 'auto'
+              }}
+            >
+              <img
+                src={zoomPhoto.dataUrl}
+                alt={zoomPhoto.nombre}
+                style={{
+                  maxWidth: '100%',
+                  maxHeight: 'calc(85vh - 80px)',
+                  objectFit: 'contain',
+                  borderRadius: '4px',
+                  boxShadow: '0 4px 12px rgba(0,0,0,0.5)'
+                }}
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 };

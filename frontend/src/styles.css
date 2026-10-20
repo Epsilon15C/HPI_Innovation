@@ -1028,8 +1028,13 @@ td b {
 }
 
 @keyframes overlayFadeIn {
-    from { opacity: 0; }
-    to { opacity: 1; }
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
 }
 
 @keyframes modalPopIn {
@@ -1037,6 +1042,7 @@ td b {
         opacity: 0;
         transform: scale(0.96) translateY(-8px);
     }
+
     to {
         opacity: 1;
         transform: scale(1) translateY(0);
@@ -1188,27 +1194,38 @@ td b {
 /* Estilos de fotografías reales y recepción */
 .photo-thumb {
     width: 100%;
-    height: 120px;
-    object-fit: cover;
+    height: 170px;
+    object-fit: contain;
     border-radius: 4px;
     display: block;
+    background: #f8fafc;
+    cursor: zoom-in;
+    transition: transform 0.15s ease, opacity 0.15s ease;
+}
+
+.photo-thumb:hover {
+    opacity: 0.95;
+    transform: scale(1.01);
 }
 
 .photo-cell {
-    padding: 6px;
+    padding: 8px;
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 6px;
     background: #ffffff;
-    border: 1px solid #d0e2e6;
+    border: 1px solid #cbd5e1;
     border-radius: 6px;
     position: relative;
     overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .photo-cell:hover {
-    border-color: #1a7b8b;
+    border-color: #0284c7;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.08);
 }
 
 .photo-cell .delete-btn {
@@ -1244,25 +1261,25 @@ td b {
 }
 
 .photo-add-label {
-    border: 2px dashed #a8cad2;
-    min-height: 140px;
+    border: 2px dashed #94a3b8;
+    min-height: 170px;
     border-radius: 6px;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     gap: 8px;
-    color: #176f81;
+    color: #0369a1;
     font-size: 12px;
     font-weight: bold;
-    background: #f7fafb;
+    background: #f8fafc;
     cursor: pointer;
     transition: all 0.2s ease;
 }
 
 .photo-add-label:hover {
-    background: #edf7f9;
-    border-color: #176f81;
+    background: #f0f9ff;
+    border-color: #0284c7;
 }
 
 .photo-add-label input[type="file"] {
@@ -1847,4 +1864,3 @@ td b {
     font-weight: 700;
     user-select: none;
 }
-
