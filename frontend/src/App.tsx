@@ -3,7 +3,8 @@ import { Info, Wifi, WifiOff } from 'lucide-react';
 import { Evaluation, PageId } from './types/hpi';
 import { 
   createEmptyEvaluation, 
-  getMissingRequirements 
+  getMissingRequirements,
+  cloneEvaluationAsTwin
 } from './utils/hpiRules';
 import { loadEvaluations, saveEvaluations } from './utils/storage';
 import { 
@@ -20,6 +21,8 @@ import { DocumentsView } from './components/DocumentsView';
 import { ReviewApprovalView } from './components/ReviewApprovalView';
 import { HistoryView } from './components/HistoryView';
 import { ReopenModal } from './components/ReopenModal';
+import { UnsavedChangesModal } from './components/UnsavedChangesModal';
+import { CloneEvaluationModal } from './components/CloneEvaluationModal';
 import './styles.css';
 
 export const App: React.FC = () => {
@@ -31,6 +34,34 @@ export const App: React.FC = () => {
   const [isReopenModalOpen, setIsReopenModalOpen] = useState<boolean>(false);
   const [isOnline, setIsOnline] = useState<boolean>(false);
   const [connectionText, setConnectionText] = useState<string>('Modo Local (localStorage)');
+
+  // Fase 3: Gestión de cambios locales sin sincronizar en el servidor (isDirty) y clonación
+  type PendingAction =
+    | { type: 'navigate'; page: PageId }
+    | { type: 'openEval'; id: string }
+    | { type: 'selectEval'; id: string }
+    | { type: 'create' };
+
+  const [hasUnsyncedChanges, setHasUnsyncedChanges] = useState<boolean>(false);
+  const [pendingAction, setPendingAction] = useState<PendingAction | null>(null);
+  const [isUnsavedModalOpen, setIsUnsavedModalOpen] = useState<boolean>(false);
+  const [cloneSource, setCloneSource] = useState<Evaluation | null>(null);
+  const [isCloneModalOpen, setIsCloneModalOpen] = useState<boolean>(false);
+
+  // Proteger contra recarga (F5) o cierre de pestaña si existen cambios pendientes de sincronizar
+  useEffect(() => {
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (hasUnsyncedChanges) {
+        e.preventDefault();
+        e.returnValue = '';
+        return '';
+      }
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => {
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+    };
+  }, [hasUnsyncedChanges]);
 
   // Comprobar estado del backend al montar y periódicamente cada 15 segundos
   useEffect(() => {
@@ -65,6 +96,7 @@ export const App: React.FC = () => {
 
   const handleUpdate = (changes: Partial<Evaluation>) => {
     setRecords(prev => prev.map(r => (r.id === selectedId ? { ...r, ...changes } : r)));
+    setHasUnsyncedChanges(true);
   };
 
   const handleNavigate = (page: PageId) => {
@@ -72,9 +104,37 @@ export const App: React.FC = () => {
     setMobileOpen(false);
   };
 
+  const attemptNavigate = (page: PageId) => {
+    if (hasUnsyncedChanges && (page === 'inicio' || page === 'evaluaciones')) {
+      setPendingAction({ type: 'navigate', page });
+      setIsUnsavedModalOpen(true);
+      return;
+    }
+    handleNavigate(page);
+  };
+
   const handleOpenEvaluation = (id: string) => {
     setSelectedId(id);
     handleNavigate('formulario');
+  };
+
+  const attemptOpenEvaluation = (id: string) => {
+    if (hasUnsyncedChanges && id !== selectedId) {
+      setPendingAction({ type: 'openEval', id });
+      setIsUnsavedModalOpen(true);
+      return;
+    }
+    handleOpenEvaluation(id);
+  };
+
+  const attemptSelectEvaluation = (id: string) => {
+    if (id === selectedId) return;
+    if (hasUnsyncedChanges) {
+      setPendingAction({ type: 'selectEval', id });
+      setIsUnsavedModalOpen(true);
+      return;
+    }
+    setSelectedId(id);
   };
 
   const handleCreateNew = () => {
@@ -82,12 +142,89 @@ export const App: React.FC = () => {
     setRecords(prev => [newEval, ...prev]);
     setSelectedId(newEval.id);
     handleNavigate('formulario');
+    setHasUnsyncedChanges(false);
     showToast(`Nuevo borrador creado (${newEval.ev}).`);
+  };
+
+  const attemptCreateNew = () => {
+    if (hasUnsyncedChanges) {
+      setPendingAction({ type: 'create' });
+      setIsUnsavedModalOpen(true);
+      return;
+    }
+    handleCreateNew();
+  };
+
+  const executePendingAction = (action: PendingAction | null) => {
+    if (!action) return;
+    if (action.type === 'navigate') {
+      handleNavigate(action.page);
+    } else if (action.type === 'openEval') {
+      setSelectedId(action.id);
+      handleNavigate('formulario');
+    } else if (action.type === 'selectEval') {
+      setSelectedId(action.id);
+    } else if (action.type === 'create') {
+      handleCreateNew();
+    }
+  };
+
+  const handleConfirmSaveAndContinue = async () => {
+    if (current) {
+      const result = await saveDraftApi(current);
+      if (result.isRemote) {
+        showToast('Borrador sincronizado exitosamente con el backend Fastify.');
+      } else {
+        showToast('Borrador guardado localmente en tu navegador (localStorage).');
+      }
+    }
+    setHasUnsyncedChanges(false);
+    setIsUnsavedModalOpen(false);
+    executePendingAction(pendingAction);
+    setPendingAction(null);
+  };
+
+  const handleConfirmDiscardAndContinue = () => {
+    setHasUnsyncedChanges(false);
+    setIsUnsavedModalOpen(false);
+    executePendingAction(pendingAction);
+    setPendingAction(null);
+  };
+
+  const handleCancelUnsavedModal = () => {
+    setIsUnsavedModalOpen(false);
+    setPendingAction(null);
+  };
+
+  const handleOpenCloneModal = (evalToClone: Evaluation) => {
+    setCloneSource(evalToClone);
+    setIsCloneModalOpen(true);
+  };
+
+  const handleConfirmClone = async (source: Evaluation, newOt: string) => {
+    if (hasUnsyncedChanges && current) {
+      await saveDraftApi(current);
+    }
+
+    const newTwin = cloneEvaluationAsTwin(source, records, newOt.trim() || undefined);
+    setRecords(prev => [newTwin, ...prev]);
+
+    // Respaldar nuevo gemelo en backend si está disponible
+    saveDraftApi(newTwin);
+
+    setSelectedId(newTwin.id);
+    setActivePage('formulario');
+    setHasUnsyncedChanges(false);
+    setIsCloneModalOpen(false);
+    setCloneSource(null);
+
+    showToast(`Cilindro gemelo creado con éxito (${newTwin.ev}). Estructura y datos base replicados.`);
   };
 
   const handleSaveDraft = async () => {
     if (!current) return;
     const result = await saveDraftApi(current);
+    setHasUnsyncedChanges(false);
     if (result.isRemote) {
       showToast('Borrador sincronizado exitosamente con el backend Fastify.');
     } else {
@@ -95,7 +232,7 @@ export const App: React.FC = () => {
     }
   };
 
-  const handleSubmitToReview = () => {
+  const handleSubmitToReview = async () => {
     if (!current) return;
     const missing = getMissingRequirements(current);
     if (missing.length > 0) {
@@ -104,11 +241,14 @@ export const App: React.FC = () => {
       return;
     }
 
+    const updated = { ...current, estado: 'En revisión' as const };
     handleUpdate({ estado: 'En revisión' });
+    await saveDraftApi(updated);
+    setHasUnsyncedChanges(false);
     showToast('Evaluación enviada a revisión técnica satisfactoriamente.');
   };
 
-  const handleApprove = () => {
+  const handleApprove = async () => {
     if (!current) return;
     if (current.estado !== 'En revisión') {
       showToast('La evaluación debe estar en estado "En revisión" para ser aprobada.');
@@ -126,11 +266,14 @@ export const App: React.FC = () => {
       return;
     }
 
+    const updated = { ...current, estado: 'Aprobada' as const };
     handleUpdate({ estado: 'Aprobada' });
+    await saveDraftApi(updated);
+    setHasUnsyncedChanges(false);
     showToast('Aprobación técnica registrada con éxito.');
   };
 
-  const handleIssue = () => {
+  const handleIssue = async () => {
     if (!current) return;
     if (current.estado !== 'Aprobada') {
       showToast('Solo pueden emitirse evaluaciones con aprobación vigente.');
@@ -138,10 +281,17 @@ export const App: React.FC = () => {
     }
 
     const newIssueEntry = `Emisión Oficial R${String(current.revision).padStart(2, '0')} · ${new Date().toLocaleString('es-PE')}`;
+    const updated = {
+      ...current,
+      estado: 'Emitida' as const,
+      emitidos: [...current.emitidos, newIssueEntry]
+    };
     handleUpdate({
       estado: 'Emitida',
       emitidos: [...current.emitidos, newIssueEntry]
     });
+    await saveDraftApi(updated);
+    setHasUnsyncedChanges(false);
     showToast('Informe emitido oficialmente. Historial inmutable actualizado.');
   };
 
@@ -151,14 +301,20 @@ export const App: React.FC = () => {
 
     await reopenEvaluationApi(current.id, reason);
 
-    handleUpdate({
-      estado: 'Borrador',
+    const changes = {
+      estado: 'Borrador' as const,
       revision: nextRevision,
       motivo: reason,
       docx: '',
-      pdf: ''
-    });
+      pdf: '',
+      docxBaseGenerado: '',
+      docxBaseFecha: ''
+    };
+    handleUpdate(changes);
+    await saveDraftApi({ ...current, ...changes });
+    setHasUnsyncedChanges(false);
     setIsReopenModalOpen(false);
+    handleNavigate('formulario');
     showToast(`Reapertura exitosa. Iniciada nueva revisión R${String(nextRevision).padStart(2, '0')}.`);
   };
 
@@ -166,7 +322,7 @@ export const App: React.FC = () => {
     <div className="app">
       <Sidebar
         active={activePage}
-        onNavigate={handleNavigate}
+        onNavigate={attemptNavigate}
         mobileOpen={mobileOpen}
         onCloseMobile={() => setMobileOpen(false)}
       />
@@ -193,17 +349,19 @@ export const App: React.FC = () => {
           {activePage === 'inicio' && (
             <DashboardView
               records={records}
-              onCreate={handleCreateNew}
-              onOpen={handleOpenEvaluation}
-              onViewAll={() => handleNavigate('evaluaciones')}
+              onCreate={attemptCreateNew}
+              onOpen={attemptOpenEvaluation}
+              onViewAll={() => attemptNavigate('evaluaciones')}
+              onClone={handleOpenCloneModal}
             />
           )}
 
           {activePage === 'evaluaciones' && (
             <EvaluationsListView
               records={records}
-              onCreate={handleCreateNew}
-              onOpen={handleOpenEvaluation}
+              onCreate={attemptCreateNew}
+              onOpen={attemptOpenEvaluation}
+              onClone={handleOpenCloneModal}
             />
           )}
 
@@ -213,7 +371,10 @@ export const App: React.FC = () => {
               onUpdate={handleUpdate}
               onSave={handleSaveDraft}
               onSubmitToReview={handleSubmitToReview}
-              onNavigate={handleNavigate}
+              onNavigate={attemptNavigate}
+              onOpenReopenModal={() => setIsReopenModalOpen(true)}
+              hasUnsyncedChanges={hasUnsyncedChanges}
+              onClone={handleOpenCloneModal}
             />
           )}
 
@@ -221,9 +382,10 @@ export const App: React.FC = () => {
             <DocumentsView
               records={records}
               selectedId={selectedId}
-              onSelectEvaluation={setSelectedId}
+              onSelectEvaluation={attemptSelectEvaluation}
               onUpdate={handleUpdate}
               onNotify={showToast}
+              onNavigate={attemptNavigate}
             />
           )}
 
@@ -231,10 +393,12 @@ export const App: React.FC = () => {
             <ReviewApprovalView
               records={records}
               selectedId={selectedId}
-              onSelectEvaluation={setSelectedId}
+              onSelectEvaluation={attemptSelectEvaluation}
               onSubmitToReview={handleSubmitToReview}
               onApprove={handleApprove}
               onIssue={handleIssue}
+              onOpenReopenModal={() => setIsReopenModalOpen(true)}
+              onNavigate={attemptNavigate}
             />
           )}
 
@@ -242,7 +406,7 @@ export const App: React.FC = () => {
             <HistoryView
               records={records}
               selectedId={selectedId}
-              onSelectEvaluation={setSelectedId}
+              onSelectEvaluation={attemptSelectEvaluation}
               onOpenReopenModal={() => setIsReopenModalOpen(true)}
             />
           )}
@@ -260,6 +424,25 @@ export const App: React.FC = () => {
         isOpen={isReopenModalOpen}
         onClose={() => setIsReopenModalOpen(false)}
         onConfirm={handleConfirmReopen}
+      />
+
+      <UnsavedChangesModal
+        isOpen={isUnsavedModalOpen}
+        evaluationEv={current?.ev || 'Evaluación'}
+        evaluationOt={current?.ot}
+        onSaveAndContinue={handleConfirmSaveAndContinue}
+        onDiscardAndContinue={handleConfirmDiscardAndContinue}
+        onCancel={handleCancelUnsavedModal}
+      />
+
+      <CloneEvaluationModal
+        isOpen={isCloneModalOpen}
+        sourceEvaluation={cloneSource}
+        onClose={() => {
+          setIsCloneModalOpen(false);
+          setCloneSource(null);
+        }}
+        onConfirm={handleConfirmClone}
       />
     </div>
   );

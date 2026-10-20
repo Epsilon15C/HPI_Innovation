@@ -4,7 +4,8 @@ import {
   TipoCilindro, 
   Evaluation, 
   ComponentName, 
-  ComponentInfo 
+  ComponentInfo,
+  MissingRequirementItem
 } from '../types/hpi';
 
 // Catálogo Maestro Oficial de Componentes Evaluables (CONTEXTO 1.md, punto 8)
@@ -274,14 +275,9 @@ export function createEmptyComponents(): Record<string, ComponentInfo> {
 }
 
 /**
- * Crea una evaluación vacía en estado 'Borrador' con su código único general EV-XXXX.
+ * Genera el identificador correlativo único universal EV-XXXX.
  */
-export function createEmptyEvaluation(existingRecords: Evaluation[] = []): Evaluation {
-  const tipoCilindro: TipoCilindro = 'Cilindro hidráulico simple';
-  const numeroEtapas = 1;
-  const componentesEvaluados = generarPresetComponentes(tipoCilindro, numeroEtapas);
-
-  // Generar identificador único universal EV-XXXX correlativo
+export function generateNextEvId(existingRecords: Evaluation[] = []): string {
   let nextNum = 1;
   if (existingRecords && existingRecords.length > 0) {
     for (const r of existingRecords) {
@@ -292,7 +288,17 @@ export function createEmptyEvaluation(existingRecords: Evaluation[] = []): Evalu
       }
     }
   }
-  const ev = `EV-${String(nextNum).padStart(4, '0')}`;
+  return `EV-${String(nextNum).padStart(4, '0')}`;
+}
+
+/**
+ * Crea una evaluación vacía en estado 'Borrador' con su código único general EV-XXXX.
+ */
+export function createEmptyEvaluation(existingRecords: Evaluation[] = []): Evaluation {
+  const tipoCilindro: TipoCilindro = 'Cilindro hidráulico simple';
+  const numeroEtapas = 1;
+  const componentesEvaluados = generarPresetComponentes(tipoCilindro, numeroEtapas);
+  const ev = generateNextEvId(existingRecords);
 
   return {
     id: typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : 'eval-' + Date.now(),
@@ -332,6 +338,76 @@ export function createEmptyEvaluation(existingRecords: Evaluation[] = []): Evalu
     dimensiones: {},
     docx: '',
     pdf: '',
+    docxBaseGenerado: '',
+    docxBaseFecha: '',
+    motivo: '',
+    emitidos: []
+  };
+}
+
+/**
+ * Clona una evaluación existente como cilindro gemelo o plantilla reutilizable (Fase 3).
+ * Conserva: Datos de cliente, máquina, arquitectura (tipo, etapas) y la estructura de componentes evaluados.
+ * Reinicia: ID único (EV-XXXX), OT (opcional), fotos (Recepción y componentes limpias), fecha actual, estado Borrador y documentos.
+ */
+export function cloneEvaluationAsTwin(
+  source: Evaluation,
+  existingRecords: Evaluation[] = [],
+  newOt?: string
+): Evaluation {
+  const ev = generateNextEvId(existingRecords);
+
+  // Clonar componentes evaluados creando nuevos IDs y reseteando fotos
+  const clonedComps: ComponenteEvaluado[] = (source.componentesEvaluados || []).map(c => ({
+    ...c,
+    id: 'comp-' + Date.now() + '-' + Math.random().toString(36).substring(2, 7),
+    fotos: [], // Fotos limpias: cada cilindro físico debe tener sus evidencias propias
+    comentario: '',
+    recomendacion: ''
+  }));
+
+  return {
+    id: typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : 'eval-' + Date.now(),
+    ev,
+    ot: newOt !== undefined ? newOt : source.ot,
+    cliente: source.cliente || '',
+    fecha: new Date().toISOString().split('T')[0],
+    atencion: source.atencion || '',
+    referencia: source.referencia || '',
+    guia: source.guia || '',
+    descripcion: source.descripcion || '',
+    modelo: source.modelo || '',
+    marca: source.marca || '',
+    aplicacion: source.aplicacion || '',
+    serie: source.serie || '',
+    parte: source.parte || '',
+    horas: source.horas || '',
+
+    tipoCilindro: source.tipoCilindro || 'Cilindro hidráulico simple',
+    numeroEtapas: source.numeroEtapas || 1,
+
+    maquinaDescripcion: source.maquinaDescripcion || '',
+    maquinaModelo: source.maquinaModelo || '',
+    maquinaMarca: source.maquinaMarca || '',
+    maquinaSerie: source.maquinaSerie || '',
+    horometro: source.horometro || '',
+
+    estado: 'Borrador',
+    revision: 1,
+    recepcionFoto: null,
+
+    componentesEvaluados: clonedComps,
+    componentes: syncLegacyComponentsMap(clonedComps),
+
+    galeriaFotos: [],
+    repuestos: [],
+    trabajos: [],
+    conclusiones: [],
+    dimensiones: {},
+    docx: '',
+    pdf: '',
+    docxBaseGenerado: '',
+    docxBaseFecha: '',
     motivo: '',
     emitidos: []
   };
@@ -348,68 +424,226 @@ export function createEmptyEvaluation(existingRecords: Evaluation[] = []): Evalu
  * - 8. Maquinados: al menos 1
  * - 9. Conclusiones: al menos 1
  */
-export function getMissingRequirements(r: Evaluation): string[] {
-  const missing: string[] = [];
+/**
+ * Evalúa los requisitos mínimos para enviar a revisión según el formato oficial HPI-OP-F004
+ * y los estructura con metadata detallada para navegación interactiva 1-Click (Fase 2).
+ */
+export function getDetailedMissingRequirements(r: Evaluation): MissingRequirementItem[] {
+  const missing: MissingRequirementItem[] = [];
 
   // 1. Datos Generales (6 campos oficiales)
-  if (!r.cliente?.trim()) missing.push('1. Cliente o razón social');
-  if (!r.ot?.trim()) missing.push('1. Orden de Trabajo (OT)');
-  if (!r.fecha?.trim()) missing.push('1. Fecha de evaluación');
+  if (!r.cliente?.trim()) {
+    missing.push({
+      id: 'req-cliente',
+      label: '1. Cliente o razón social',
+      sectionTitle: '1. Datos Generales',
+      tab: 'generales',
+      targetId: 'field-cliente'
+    });
+  }
+  if (!r.ot?.trim()) {
+    missing.push({
+      id: 'req-ot',
+      label: '1. Orden de Trabajo (OT)',
+      sectionTitle: '1. Datos Generales',
+      tab: 'generales',
+      targetId: 'field-ot'
+    });
+  }
+  if (!r.fecha?.trim()) {
+    missing.push({
+      id: 'req-fecha',
+      label: '1. Fecha de evaluación',
+      sectionTitle: '1. Datos Generales',
+      tab: 'generales',
+      targetId: 'field-fecha'
+    });
+  }
 
   // 2. Datos del Componente
-  if (!r.descripcion?.trim()) missing.push('2. Descripción del componente');
-  if (!r.modelo?.trim()) missing.push('2. Modelo del componente');
-  if (!r.marca?.trim()) missing.push('2. Marca del componente');
-  if (!r.aplicacion?.trim()) missing.push('2. Aplicación del componente');
-  if (!r.tipoCilindro) missing.push('2. Tipo de cilindro clasificado');
+  if (!r.descripcion?.trim()) {
+    missing.push({
+      id: 'req-descripcion',
+      label: '2. Descripción del componente',
+      sectionTitle: '2. Datos del Componente',
+      tab: 'generales',
+      targetId: 'field-descripcion'
+    });
+  }
+  if (!r.modelo?.trim()) {
+    missing.push({
+      id: 'req-modelo',
+      label: '2. Modelo del componente',
+      sectionTitle: '2. Datos del Componente',
+      tab: 'generales',
+      targetId: 'field-modelo'
+    });
+  }
+  if (!r.marca?.trim()) {
+    missing.push({
+      id: 'req-marca',
+      label: '2. Marca del componente',
+      sectionTitle: '2. Datos del Componente',
+      tab: 'generales',
+      targetId: 'field-marca'
+    });
+  }
+  if (!r.aplicacion?.trim()) {
+    missing.push({
+      id: 'req-aplicacion',
+      label: '2. Aplicación del componente',
+      sectionTitle: '2. Datos del Componente',
+      tab: 'generales',
+      targetId: 'field-aplicacion'
+    });
+  }
+  if (!r.tipoCilindro) {
+    missing.push({
+      id: 'req-tipoCilindro',
+      label: '2. Tipo de cilindro clasificado',
+      sectionTitle: '2. Datos del Componente',
+      tab: 'generales',
+      targetId: 'field-tipoCilindro'
+    });
+  }
 
   // 3. Datos de la Máquina
-  if (!r.maquinaDescripcion?.trim()) missing.push('3. Descripción de la máquina');
-  if (!r.maquinaModelo?.trim()) missing.push('3. Modelo de la máquina');
-  if (!r.maquinaMarca?.trim()) missing.push('3. Marca de la máquina');
+  if (!r.maquinaDescripcion?.trim()) {
+    missing.push({
+      id: 'req-maquinaDescripcion',
+      label: '3. Descripción de la máquina',
+      sectionTitle: '3. Datos de la Máquina',
+      tab: 'generales',
+      targetId: 'field-maquinaDescripcion'
+    });
+  }
+  if (!r.maquinaModelo?.trim()) {
+    missing.push({
+      id: 'req-maquinaModelo',
+      label: '3. Modelo de la máquina',
+      sectionTitle: '3. Datos de la Máquina',
+      tab: 'generales',
+      targetId: 'field-maquinaModelo'
+    });
+  }
+  if (!r.maquinaMarca?.trim()) {
+    missing.push({
+      id: 'req-maquinaMarca',
+      label: '3. Marca de la máquina',
+      sectionTitle: '3. Datos de la Máquina',
+      tab: 'generales',
+      targetId: 'field-maquinaMarca'
+    });
+  }
 
-  // 4. Recepción: Fotografía obligatoria (Decisión D-HPI-028)
+  // 4. Recepción: Fotografía obligatoria (Decisión D-HPI-028) - Ubicada en pestaña 'componentes'
   if (!r.recepcionFoto?.dataUrl) {
-    missing.push('4. Recepción: Fotografía obligatoria del cilindro al ingresar');
+    missing.push({
+      id: 'req-recepcionFoto',
+      label: '4. Recepción: Fotografía obligatoria del cilindro al ingresar',
+      sectionTitle: '4. Recepción del Cilindro',
+      tab: 'componentes',
+      targetId: 'section-recepcion-foto'
+    });
   }
 
   // 5. Componentes evaluados dinámicos
   const comps = r.componentesEvaluados || [];
   if (comps.length === 0) {
-    missing.push('5. Componentes: Debe registrar al menos un componente evaluado');
+    missing.push({
+      id: 'req-componentes-vacio',
+      label: '5. Componentes: Debe registrar al menos un componente evaluado',
+      sectionTitle: '5. Componentes Evaluados',
+      tab: 'componentes',
+      targetId: 'section-catalogo-componentes'
+    });
   } else {
     comps.forEach((c, idx) => {
       const nombreVisible = c.posicion ? `${c.tipo} (${c.posicion})` : c.tipo;
       if (c.fotos.length < 2) {
-        missing.push(`${nombreVisible} (#${idx + 1}): mínimo 2 fotografías (de 2 a 6 permitidas)`);
+        missing.push({
+          id: `req-comp-fotos-min-${c.id}`,
+          label: `${nombreVisible} (#${idx + 1}): mínimo 2 fotografías (de 2 a 6 permitidas)`,
+          sectionTitle: `5.${idx + 1} ${nombreVisible}`,
+          tab: 'componentes',
+          targetId: `comp-box-${c.id}`,
+          compIndex: idx,
+          compId: c.id
+        });
       } else if (c.fotos.length > 6) {
-        missing.push(`${nombreVisible} (#${idx + 1}): máximo 6 fotografías permitidas`);
+        missing.push({
+          id: `req-comp-fotos-max-${c.id}`,
+          label: `${nombreVisible} (#${idx + 1}): máximo 6 fotografías permitidas`,
+          sectionTitle: `5.${idx + 1} ${nombreVisible}`,
+          tab: 'componentes',
+          targetId: `comp-box-${c.id}`,
+          compIndex: idx,
+          compId: c.id
+        });
       }
       if (!c.comentario?.trim()) {
-        missing.push(`${nombreVisible} (#${idx + 1}): comentario u observación técnica`);
+        missing.push({
+          id: `req-comp-comentario-${c.id}`,
+          label: `${nombreVisible} (#${idx + 1}): comentario u observación técnica`,
+          sectionTitle: `5.${idx + 1} ${nombreVisible}`,
+          tab: 'componentes',
+          targetId: `comp-comentario-${c.id}`,
+          compIndex: idx,
+          compId: c.id
+        });
       }
       if (!c.recomendacion?.trim()) {
-        missing.push(`${nombreVisible} (#${idx + 1}): recomendación técnica`);
+        missing.push({
+          id: `req-comp-recomendacion-${c.id}`,
+          label: `${nombreVisible} (#${idx + 1}): recomendación técnica`,
+          sectionTitle: `5.${idx + 1} ${nombreVisible}`,
+          tab: 'componentes',
+          targetId: `comp-recomendacion-${c.id}`,
+          compIndex: idx,
+          compId: c.id
+        });
       }
     });
   }
 
   // 7. Repuestos
   if (!r.repuestos || !r.repuestos.some(s => s.descripcion?.trim())) {
-    missing.push('7. Listado de repuestos: Al menos 1 repuesto con descripción (campos: Ítem, Descripción, N/P, Cant.)');
+    missing.push({
+      id: 'req-repuestos',
+      label: '7. Listado de repuestos: Al menos 1 repuesto con descripción (campos: Ítem, Descripción, N/P, Cant.)',
+      sectionTitle: '7. Repuestos Requeridos',
+      tab: 'repuestos',
+      targetId: 'section-repuestos-requeridos'
+    });
   }
 
   // 8. Maquinados y recuperaciones
   if (!r.trabajos || !r.trabajos.some(t => t?.trim())) {
-    missing.push('8. Maquinados y recuperaciones (al menos 1 trabajo)');
+    missing.push({
+      id: 'req-trabajos',
+      label: '8. Maquinados y recuperaciones (al menos 1 trabajo)',
+      sectionTitle: '8. Maquinados y Recuperaciones',
+      tab: 'repuestos',
+      targetId: 'section-trabajos-taller'
+    });
   }
 
   // 9. Conclusiones
   if (!r.conclusiones || !r.conclusiones.some(c => c?.trim())) {
-    missing.push('9. Conclusiones (al menos 1 conclusión técnica)');
+    missing.push({
+      id: 'req-conclusiones',
+      label: '9. Conclusiones (al menos 1 conclusión técnica)',
+      sectionTitle: '9. Conclusiones Técnicas',
+      tab: 'repuestos',
+      targetId: 'section-conclusiones-tecnicas'
+    });
   }
 
   return missing;
+}
+
+export function getMissingRequirements(r: Evaluation): string[] {
+  return getDetailedMissingRequirements(r).map(item => item.label);
 }
 
 /**

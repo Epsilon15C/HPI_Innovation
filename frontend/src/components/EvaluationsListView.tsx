@@ -7,12 +7,14 @@ interface EvaluationsListViewProps {
   records: Evaluation[];
   onCreate: () => void;
   onOpen: (id: string) => void;
+  onClone?: (evaluation: Evaluation) => void;
 }
 
 export const EvaluationsListView: React.FC<EvaluationsListViewProps> = ({
   records,
   onCreate,
-  onOpen
+  onOpen,
+  onClone
 }) => {
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('Todos');
@@ -59,7 +61,7 @@ export const EvaluationsListView: React.FC<EvaluationsListViewProps> = ({
           </select>
         </div>
 
-        <EvaluationsTable rows={filtered} onOpen={onOpen} />
+        <EvaluationsTable rows={filtered} onOpen={onOpen} onClone={onClone} />
       </div>
     </>
   );
