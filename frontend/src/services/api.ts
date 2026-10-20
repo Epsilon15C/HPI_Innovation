@@ -136,51 +136,6 @@ export async function reopenEvaluationApi(
   }
 }
 
-/**
- * Solicita la generación del Word oficial DOCX al backend y lo descarga en el navegador.
- */
-export async function downloadGeneratedDocxApi(
-  evaluation: Evaluation
-): Promise<{ success: boolean; message: string }> {
-  try {
-    const res = await fetch(`${API_BASE_URL}/evaluations/${evaluation.id}/generate-docx`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(evaluation),
-      signal: AbortSignal.timeout(15000)
-    });
-
-    if (!res.ok) {
-      const errData = await res.json().catch(() => ({}));
-      return { 
-        success: false, 
-        message: errData.error || 'Error al generar el documento en el servidor' 
-      };
-    }
-
-    const blob = await res.blob();
-    const downloadUrl = window.URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = downloadUrl;
-    const safeOt = (evaluation.ot || 'HPI').replace(/[^a-zA-Z0-9_-]/g, '_');
-    a.download = `Informe_${safeOt}_R${String(evaluation.revision || 1).padStart(2, '0')}.docx`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    window.URL.revokeObjectURL(downloadUrl);
-
-    return { 
-      success: true, 
-      message: 'Documento Word oficial generado y descargado exitosamente.' 
-    };
-  } catch (err: any) {
-    return {
-      success: false,
-      message: 'El backend Fastify no está activo. Inicia el servidor backend para generar el DOCX.'
-    };
-  }
-}
-
 export interface AiHallazgoDetectado {
   textoOriginal: string;
   idHallazgo?: string;
