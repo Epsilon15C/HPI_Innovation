@@ -1,28 +1,27 @@
 import React, { useState } from 'react';
-import { FileText, FileCheck2, Upload, Download, AlertTriangle, Info, Loader2, Check, Clock } from 'lucide-react';
+import { FileText, FileCheck2, Upload, Download, AlertTriangle, Info, Loader2, Check, Clock, History } from 'lucide-react';
 import { Evaluation, PageId } from '../types/hpi';
 import { generateHpiDocxClient, triggerDocxDownload } from '../utils/docxClientGenerator';
+import { normalizeOt } from '../utils/hpiRules';
+import { getStatusClass } from './EvaluationsTable';
 import { EvaluationStepper } from './EvaluationStepper';
 
 interface DocumentsViewProps {
-  records: Evaluation[];
-  selectedId: string;
-  onSelectEvaluation: (id: string) => void;
+  current: Evaluation;
   onUpdate: (changes: Partial<Evaluation>) => void;
   onNotify: (msg: string) => void;
-  onNavigate?: (page: PageId) => void;
+  onNavigate: (page: PageId) => void;
+  onOpenHistoryModal?: () => void;
 }
 
 export const DocumentsView: React.FC<DocumentsViewProps> = ({
-  records,
-  selectedId,
-  onSelectEvaluation,
+  current,
   onUpdate,
   onNotify,
-  onNavigate
+  onNavigate,
+  onOpenHistoryModal
 }) => {
   const [isGenerating, setIsGenerating] = useState(false);
-  const current = records.find(r => r.id === selectedId) || records[0];
 
   const handleDownloadWord = async () => {
     setIsGenerating(true);
@@ -52,39 +51,42 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
 
   return (
     <>
-      <div className="page-head">
+      <div className="page-head form-head">
         <div>
-          <div className="eyebrow">GESTIÓN DOCUMENTAL</div>
-          <h1>Pareja Documental (DOCX y PDF)</h1>
+          <button className="back" onClick={() => onNavigate('evaluaciones')}>
+            ← Volver a evaluaciones
+          </button>
+          <h1>{current.ev} · Maquetación Documental</h1>
           <p>
-            Generación y carga conjunta del archivo Word y PDF de trabajo correspondientes a la revisión activa.
+            {current.ot ? `OT ${normalizeOt(current.ot)}` : 'Sin OT asignada'} · Revisión R
+            {String(current.revision).padStart(2, '0')} · {current.tipoCilindro || 'Cilindro simple'}
           </p>
+        </div>
+        <div className="form-head-right" style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+          <span className={`status ${getStatusClass(current.estado)}`}>
+            {current.estado}
+          </span>
+          {onOpenHistoryModal && (
+            <button
+              type="button"
+              className="outline"
+              onClick={onOpenHistoryModal}
+              title="Ver historial de revisiones y trazabilidad de esta orden"
+              style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '12px' }}
+            >
+              <History size={14} /> Historial
+            </button>
+          )}
         </div>
       </div>
 
-      {onNavigate && (
-        <EvaluationStepper
-          current={current}
-          activeStep="documentos"
-          onStepClick={(step) => onNavigate(step.page)}
-        />
-      )}
+      <EvaluationStepper
+        current={current}
+        activeStep="documentos"
+        onStepClick={(step) => onNavigate(step.page)}
+      />
 
       <div className="section form-section">
-        <label className="field max-width">
-          <span>Seleccionar evaluación</span>
-          <select
-            value={current.id}
-            onChange={e => onSelectEvaluation(e.target.value)}
-          >
-            {records.map(r => (
-              <option key={r.id} value={r.id}>
-                {r.ev} · {r.ot || 'Sin OT'} · R{r.revision} ({r.estado})
-              </option>
-            ))}
-          </select>
-        </label>
-
         <div className="warn">
           <AlertTriangle size={24} />
           <div>
