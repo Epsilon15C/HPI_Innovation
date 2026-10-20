@@ -1,4 +1,5 @@
 import { PhotoItem } from '../types/hpi';
+import {bestPhotoRotation} from '../../../shared/photo-presentation';
 
 /**
  * Procesa y optimiza una imagen cargada por el usuario.
@@ -38,7 +39,7 @@ export async function processImageFile(file: File): Promise<PhotoItem> {
           resolve({
             id: 'img-' + Date.now() + '-' + Math.random().toString(36).substring(2, 7),
             nombre: file.name,
-            dataUrl: String(event.target?.result || '')
+            dataUrl: String(event.target?.result || ''),naturalWidth:img.naturalWidth,naturalHeight:img.naturalHeight,orientationMode:'auto',rotation:bestPhotoRotation(img.naturalWidth,img.naturalHeight)
           });
           return;
         }
@@ -49,7 +50,7 @@ export async function processImageFile(file: File): Promise<PhotoItem> {
         resolve({
           id: 'img-' + Date.now() + '-' + Math.random().toString(36).substring(2, 7),
           nombre: file.name,
-          dataUrl: compressedDataUrl
+          dataUrl: compressedDataUrl,naturalWidth:width,naturalHeight:height,orientationMode:'auto',rotation:bestPhotoRotation(width,height)
         });
       };
 

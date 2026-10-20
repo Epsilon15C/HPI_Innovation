@@ -35,6 +35,7 @@ button:disabled {
 }
 
 .sidebar {
+    z-index: 40;
     width: 256px;
     flex: none;
     background: #112f3b;
@@ -46,6 +47,14 @@ button:disabled {
     top: 0;
     height: 100vh
 }
+
+.sidebar-hide-row{padding:10px 12px 0}
+.sidebar-hide-row .nav-item{width:100%;font-size:12px;padding:10px 15px;color:#d8edf0}
+.sidebar-hide-row+.nav-title{margin-top:18px}
+.sidebar-hidden .sidebar{display:none}
+.topbar .sidebar-restore{display:flex;align-items:center;justify-content:center;padding:8px;border:1px solid #cbdde2;border-radius:6px;background:#fff;color:#1b5968;margin-right:14px}
+.topbar:has(.sidebar-restore) .breadcrumbs{margin-right:auto}
+.sidebar-hide-row button:focus-visible,.sidebar-restore:focus-visible{outline:2px solid #5ab6c6;outline-offset:2px}
 
 .brand {
     height: 89px;
@@ -152,6 +161,9 @@ button:disabled {
 }
 
 .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
     height: 75px;
     border-bottom: 1px solid #e5edef;
     background: white;

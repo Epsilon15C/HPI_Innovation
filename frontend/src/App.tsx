@@ -1,24 +1,27 @@
 import React, { useState, useEffect } from 'react';
-import { Info, Wifi, WifiOff } from 'lucide-react';
+import { Info } from 'lucide-react';
 import { Evaluation, PageId } from './types/hpi';
-import { 
-  createEmptyEvaluation, 
-  getMissingRequirements 
+import {
+  createEmptyEvaluation,
+  getMissingRequirements
 } from './utils/hpiRules';
 import { loadEvaluations, saveEvaluations } from './utils/storage';
-import { 
-  checkBackendHealth, 
-  saveDraftApi, 
-  reopenEvaluationApi 
+import {
+  reopenEvaluationApi
 } from './services/api';
 import { Sidebar } from './components/Sidebar';
 import { Topbar } from './components/Topbar';
 import { DashboardView } from './components/DashboardView';
 import { EvaluationsListView } from './components/EvaluationsListView';
 import { EvaluationFormView } from './components/EvaluationFormView';
-import { DocumentsView } from './components/DocumentsView';
+import { SavedReportsView } from './components/SavedReportsView';
+import {FullReportViewer} from './components/FullReportViewer';
+import {saveReport,readSavedReport,changeSavedReportState} from './services/savedReports';
+import {SavedReportStateDialog,type SavedStateItem} from './components/SavedReportStateDialog';
+import {prepareReportPhotos} from './utils/photoOrientation';
 import { ReviewApprovalView } from './components/ReviewApprovalView';
 import { HistoryView } from './components/HistoryView';
+import {peruDateTime} from '../../shared/calendar-date';
 import { ReopenModal } from './components/ReopenModal';
 import './styles.css';
 
@@ -28,28 +31,11 @@ export const App: React.FC = () => {
   const [selectedId, setSelectedId] = useState<string>(() => records[0]?.id || 'demo-eval-001');
   const [notice, setNotice] = useState<string>('');
   const [mobileOpen, setMobileOpen] = useState<boolean>(false);
+  const [sidebarHidden, setSidebarHidden] = useState(false);
+  const [showPreview, setShowPreview] = useState(() => window.innerWidth > 900);
+  const [viewerReport,setViewerReport]=useState<Evaluation|null>(null);
   const [isReopenModalOpen, setIsReopenModalOpen] = useState<boolean>(false);
-  const [isOnline, setIsOnline] = useState<boolean>(false);
-  const [connectionText, setConnectionText] = useState<string>('Modo Local (localStorage)');
-
-  // Comprobar estado del backend al montar y periódicamente cada 15 segundos
-  useEffect(() => {
-    let isMounted = true;
-    const checkConnection = async () => {
-      const status = await checkBackendHealth();
-      if (isMounted) {
-        setIsOnline(status.online);
-        setConnectionText(status.message);
-      }
-    };
-
-    checkConnection();
-    const interval = setInterval(checkConnection, 15000);
-    return () => {
-      isMounted = false;
-      clearInterval(interval);
-    };
-  }, []);
+  const [savedRefresh,setSavedRefresh]=useState(0),[savedTransition,setSavedTransition]=useState<{item:SavedStateItem;target:'borrador'|'finalizado';draft?:Evaluation}|null>(null);
 
   // Sincronizar persistencia local en cada cambio de records
   useEffect(() => {
@@ -63,8 +49,8 @@ export const App: React.FC = () => {
     window.setTimeout(() => setNotice(''), 4500);
   };
 
-  const handleUpdate = (changes: Partial<Evaluation>) => {
-    setRecords(prev => prev.map(r => (r.id === selectedId ? { ...r, ...changes } : r)));
+  const handleUpdate = (changes: Partial<Evaluation>|((latest:Evaluation)=>Partial<Evaluation>)) => {
+    setRecords(prev => prev.map(r => (r.id === selectedId&&r.savedEditingStatus!=='finalizado' ? { ...r, ...(typeof changes==='function'?changes(r):changes),savedAt:undefined } : r)));
   };
 
   const handleNavigate = (page: PageId) => {
@@ -72,7 +58,8 @@ export const App: React.FC = () => {
     setMobileOpen(false);
   };
 
-  const handleOpenEvaluation = (id: string) => {
+  const handleOpenEvaluation = async (id: string) => {
+    const record=records.find(row=>row.id===id);if(record){if(record.savedRevision){try{const saved=await readSavedReport(id);if(saved.savedEditingStatus==='finalizado'){setViewerReport(saved);setRecords(previous=>previous.map(row=>row.id===id?{...row,savedEditingStatus:'finalizado'}:row));return;}}catch(e){showToast('No se pudo comprobar el estado del informe. '+(e as Error).message);return;}}const prepared=await prepareReportPhotos(record);setRecords(previous=>previous.map(row=>row.id===id&&row===record?prepared:row));}
     setSelectedId(id);
     handleNavigate('formulario');
   };
@@ -87,13 +74,28 @@ export const App: React.FC = () => {
 
   const handleSaveDraft = async () => {
     if (!current) return;
-    const result = await saveDraftApi(current);
-    if (result.isRemote) {
-      showToast('Borrador sincronizado exitosamente con el backend Fastify.');
-    } else {
-      showToast('Borrador guardado localmente en tu navegador (localStorage).');
-    }
+    try{await persistReport(current);showToast('Informe guardado en la base local.');}catch(error){showToast('No se guardó en la base: '+(error as Error).message);}
   };
+  const persistReport=async(report:Evaluation)=>{
+    const receipt=await saveReport(report),saved={...report,savedRevision:receipt.revision,savedAt:receipt.savedAt,savedEditingStatus:receipt.editingStatus};
+    setRecords(previous=>previous.some(r=>r.id===report.id)?previous.map(r=>r.id===report.id?{...r,savedRevision:receipt.revision,savedEditingStatus:receipt.editingStatus,savedAt:r===report||JSON.stringify(r)===JSON.stringify(report)?receipt.savedAt:undefined}:r):[saved,...previous]);
+    setViewerReport(previous=>previous?.id===report.id?saved:previous);
+    return receipt;
+  };
+  const openSavedForEdit=(report:Evaluation)=>{
+    if(report.savedEditingStatus==='finalizado'){setViewerReport(report);return;}
+    const existing=records.find(row=>row.id===report.id);
+    if(existing&&!existing.savedAt){showToast('Se conservan los cambios de este navegador al continuar.');}
+    else setRecords(previous=>previous.some(row=>row.id===report.id)?previous.map(row=>row.id===report.id?report:row):[report,...previous]);
+    setViewerReport(null);setSelectedId(report.id);handleNavigate('formulario');
+  };
+  const copyReport=(report:Evaluation)=>{
+    const next=createEmptyEvaluation(records),copy:Evaluation={...JSON.parse(JSON.stringify(report)),id:next.id,ev:next.ev,nombreOt:(report.nombreOt||report.descripcion||'Informe')+' · Copia',savedRevision:undefined,savedAt:undefined,savedEditingStatus:undefined,numeroCotizacion:'',estado:'Borrador',emitidos:[],docx:'',pdf:''};
+    setRecords(previous=>[copy,...previous]);setViewerReport(null);setSelectedId(copy.id);handleNavigate('formulario');showToast('Copia creada; el informe guardado se conserva.');
+  };
+
+  const requestSavedState=(item:SavedStateItem,target:'borrador'|'finalizado')=>{const local=records.find(row=>row.id===item.id);setSavedTransition({item,target,draft:target==='finalizado'&&local&&!local.savedAt?local:undefined});};
+  const confirmSavedState=async()=>{if(!savedTransition)return;let item=savedTransition.item;if(savedTransition.draft){const receipt=await persistReport(savedTransition.draft);item={...item,revision:receipt.revision};}await changeSavedReportState(item,savedTransition.target);const report=await readSavedReport(item.id);setRecords(previous=>previous.some(row=>row.id===report.id)?previous.map(row=>row.id===report.id?report:row):[report,...previous]);setSavedRefresh(n=>n+1);setSavedTransition(null);if(report.savedEditingStatus==='borrador'){setViewerReport(null);setSelectedId(report.id);handleNavigate('formulario');showToast('Edición habilitada. La versión anterior se conserva.');}else{setViewerReport(previous=>previous?.id===report.id?report:previous);showToast('Informe finalizado. Edición bloqueada.');}};
 
   const handleSubmitToReview = () => {
     if (!current) return;
@@ -137,7 +139,7 @@ export const App: React.FC = () => {
       return;
     }
 
-    const newIssueEntry = `Emisión Oficial R${String(current.revision).padStart(2, '0')} · ${new Date().toLocaleString('es-PE')}`;
+    const newIssueEntry = `Emisión Oficial R${String(current.revision).padStart(2, '0')} · ${peruDateTime()}`;
     handleUpdate({
       estado: 'Emitida',
       emitidos: [...current.emitidos, newIssueEntry]
@@ -163,33 +165,22 @@ export const App: React.FC = () => {
   };
 
   return (
-    <div className="app">
+    <div className={'app'+(sidebarHidden?' sidebar-hidden':'')}>
       <Sidebar
         active={activePage}
         onNavigate={handleNavigate}
         mobileOpen={mobileOpen}
-        onCloseMobile={() => setMobileOpen(false)}
+        onCloseMobile={() => {setSidebarHidden(true);setMobileOpen(false);requestAnimationFrame(()=>document.getElementById('show-workspace-sidebar')?.focus());}}
       />
 
       <div className="main">
         <Topbar
           active={activePage}
-          onOpenMobile={() => setMobileOpen(true)}
+          sidebarHidden={sidebarHidden}
+          onOpenMobile={() => {setSidebarHidden(false);setMobileOpen(true);requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>('.sidebar-hide-row button')?.focus());}}
         />
 
         <main className="content">
-          <div className="notice-security">
-            {isOnline ? (
-              <Wifi size={18} style={{ color: '#16788a' }} />
-            ) : (
-              <WifiOff size={18} style={{ color: '#889ea8' }} />
-            )}
-            <span>
-              <strong>{connectionText}:</strong> Acceso interno sin login (Decisión D-HPI-027).
-              Los datos se mantienen sincronizados y protegidos en tu sesión de trabajo.
-            </span>
-          </div>
-
           {activePage === 'inicio' && (
             <DashboardView
               records={records}
@@ -207,24 +198,27 @@ export const App: React.FC = () => {
             />
           )}
 
-          {activePage === 'formulario' && current && (
+          {activePage === 'formulario' && current?.savedEditingStatus==='finalizado'&&<div className="section"><h1>{current.ev} · Finalizado</h1><p>Este informe tiene la edición bloqueada.</p><div className="button-row"><button className="primary" onClick={()=>handleOpenEvaluation(current.id)}>Ver reporte completo</button><button className="outline" onClick={()=>requestSavedState({id:current.id,ev:current.ev,ot:current.ot,revision:current.savedRevision||1},'borrador')}>Volver a editar</button></div></div>}
+          {activePage === 'formulario' && current && current.savedEditingStatus!=='finalizado' && (
             <EvaluationFormView
               current={current}
+              showPreview={showPreview}
+              onTogglePreview={() => setShowPreview(value => !value)}
               onUpdate={handleUpdate}
               onSave={handleSaveDraft}
-              onSubmitToReview={handleSubmitToReview}
+              onViewReport={()=>setViewerReport(current)}
               onNavigate={handleNavigate}
+              onLoadOriginal={source => {
+                // Additive import: keep an existing edited draft and every other evaluation.
+                setRecords(previous => previous.some(r => r.id === source.id) ? previous : [source, ...previous]);
+                setSelectedId(source.id);
+                showToast('OT 2321 cargada como borrador local. La fuente original permanece intacta.');
+              }}
             />
           )}
 
           {activePage === 'documentos' && current && (
-            <DocumentsView
-              records={records}
-              selectedId={selectedId}
-              onSelectEvaluation={setSelectedId}
-              onUpdate={handleUpdate}
-              onNotify={showToast}
-            />
+            <SavedReportsView onView={setViewerReport} onEdit={openSavedForEdit} onCopy={copyReport} onStateChange={requestSavedState} refreshKey={savedRefresh}/>
           )}
 
           {activePage === 'revision' && current && (
@@ -255,6 +249,9 @@ export const App: React.FC = () => {
           {notice}
         </div>
       )}
+
+      {viewerReport&&<FullReportViewer report={viewerReport} onClose={()=>setViewerReport(null)} onSave={persistReport} onEdit={()=>viewerReport.savedEditingStatus==='finalizado'?requestSavedState({id:viewerReport.id,ev:viewerReport.ev,ot:viewerReport.ot,revision:viewerReport.savedRevision||1},'borrador'):openSavedForEdit(viewerReport)} onSavedReports={()=>{setViewerReport(null);handleNavigate('documentos');}}/>}
+      {savedTransition&&<SavedReportStateDialog item={savedTransition.item} target={savedTransition.target} saveDraft={!!savedTransition.draft} onClose={()=>setSavedTransition(null)} onConfirm={confirmSavedState}/>}
 
       <ReopenModal
         isOpen={isReopenModalOpen}

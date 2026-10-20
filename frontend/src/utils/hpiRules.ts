@@ -1,3 +1,4 @@
+import {localDateISO} from '../../../shared/calendar-date';
 import { 
   ComponenteEvaluado, 
   CategoriaComponente, 
@@ -299,7 +300,7 @@ export function createEmptyEvaluation(existingRecords: Evaluation[] = []): Evalu
     ev,
     ot: '',
     cliente: '',
-    fecha: new Date().toISOString().split('T')[0],
+    fecha: localDateISO(),
     atencion: '',
     referencia: '',
     guia: '',
@@ -343,11 +344,37 @@ export function createEmptyEvaluation(existingRecords: Evaluation[] = []): Evalu
  * - 2. Datos del componente principal (incluyendo Tipo de cilindro)
  * - 3. Datos de la máquina
  * - 4. Recepción: Fotografía obligatoria (D-HPI-028)
- * - 5. Componentes evaluados: al menos 1 componente, y CADA componente debe tener de 2 a 6 fotos, comentario y recomendación
+ * - 5. Componentes evaluados: al menos 1 componente, y CADA componente debe tener al menos 2 fotos, comentario y recomendación
  * - 7. Repuestos: al menos 1
  * - 8. Maquinados: al menos 1
  * - 9. Conclusiones: al menos 1
  */
+export function generalStepProgress(r: Evaluation): {complete:boolean;missing:string[];filled:number;total:number} {
+  const missing=getMissingRequirements(r).filter(item=>/^[1-3]\./.test(item));
+  return {complete:missing.length===0,missing,filled:11-missing.length,total:11};
+}
+
+export function formStepProgress(r:Evaluation,step:string):{complete:boolean;missing:string[];next:string|null;automatic:boolean}{
+  const all=getMissingRequirements(r);
+  const missing=step==='generales'?generalStepProgress(r).missing:step==='componentes'?all.filter(item=>/^[4-5]\./.test(item)||item.includes('(#')):step==='repuestos'?all.filter(item=>/^[7-9]\./.test(item)):[];
+  const next:Record<string,string>={generales:'componentes',componentes:'dimensiones',dimensiones:'repuestos'};
+  return {complete:missing.length===0,missing,next:next[step]||null,automatic:false};
+}
+
+export function formStepSummary(r:Evaluation,step:string):string[]{
+ const comps=r.componentesEvaluados||[];
+ if(step==='generales')return [r.ot?`OT ${r.ot}`:'OT pendiente',r.cliente||'Cliente pendiente',[r.descripcion,r.modelo].filter(Boolean).join(' · ')||'Equipo pendiente'];
+ if(step==='componentes')return [r.recepcionFoto?'Foto de llegada cargada':'Foto de llegada pendiente',`${comps.length} componentes`,`${comps.reduce((n,c)=>n+c.fotos.length,0)} fotografías`];
+ if(step==='dimensiones'){const readings=Object.values(r.dimensiones||{}).flatMap(rows=>Object.values(rows)).filter(value=>String(value).trim());return [readings.length?`${readings.length} lecturas registradas`:'Sin lecturas registradas','Unidades según ingreso manual'];}
+ if(step==='repuestos')return [`${r.repuestos.filter(s=>s.descripcion.trim()).length} repuestos`,`${r.trabajos.filter(t=>t.trim()).length} trabajos`,`${r.conclusiones.filter(t=>t.trim()).length} conclusiones`];
+ const missing=getMissingRequirements(r);return [missing.length?`${missing.length} requisitos pendientes`:'Requisitos mínimos completos','Pendiente de revisión técnica'];
+}
+
+export function patchEvaluationComponent(latest:Evaluation,id:string,patch:Partial<ComponenteEvaluado>|((component:ComponenteEvaluado)=>Partial<ComponenteEvaluado>)):Partial<Evaluation>{
+ const updated=latest.componentesEvaluados.map(c=>c.id===id?{...c,...(typeof patch==='function'?patch(c):patch)}:c);
+ return {componentesEvaluados:updated,componentes:syncLegacyComponentsMap(updated)};
+}
+
 export function getMissingRequirements(r: Evaluation): string[] {
   const missing: string[] = [];
 
@@ -381,9 +408,7 @@ export function getMissingRequirements(r: Evaluation): string[] {
     comps.forEach((c, idx) => {
       const nombreVisible = c.posicion ? `${c.tipo} (${c.posicion})` : c.tipo;
       if (c.fotos.length < 2) {
-        missing.push(`${nombreVisible} (#${idx + 1}): mínimo 2 fotografías (de 2 a 6 permitidas)`);
-      } else if (c.fotos.length > 6) {
-        missing.push(`${nombreVisible} (#${idx + 1}): máximo 6 fotografías permitidas`);
+        missing.push(`${nombreVisible} (#${idx + 1}): mínimo 2 fotografías`);
       }
       if (!c.comentario?.trim()) {
         missing.push(`${nombreVisible} (#${idx + 1}): comentario u observación técnica`);

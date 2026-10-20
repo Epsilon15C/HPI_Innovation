@@ -1,0 +1,41 @@
+import type {FastifyInstance} from 'fastify';
+import {pool,transaction} from './store.js';
+import {snapshotHash} from './domain.js';
+
+const keySchema={type:'object',required:['key'],properties:{key:{type:'string',minLength:1,maxLength:100}}};
+const metadata='id,revision,sha256,saved_at AS "savedAt",editing_status AS "editingStatus"';
+function reject(message:string,statusCode=400):never{throw Object.assign(new Error(message),{statusCode});}
+function validate(content:any,key:string){
+ if(!content||content.id!==key||typeof content.ev!=='string'||typeof content.ot!=='string'||typeof content.cliente!=='string')reject('Ficha inválida o identidad diferente');
+ for(const field of ['componentesEvaluados','repuestos','trabajos','conclusiones'])if(!Array.isArray(content[field]))reject('Falta la lista '+field);
+ for(const field of ['trabajos','conclusiones'])if(content[field].some((v:any)=>typeof v!=='string'))reject('Texto inválido');
+ const photo=(p:any)=>{if(!p||typeof p.id!=='string'||typeof p.nombre!=='string'||typeof p.dataUrl!=='string'||!/^data:image\/(png|jpeg|svg\+xml);base64,[a-zA-Z0-9+/=\r\n]+$/.test(p.dataUrl)&&!/^data:image\/svg\+xml;charset=utf-8,/.test(p.dataUrl))reject('Fotografía inválida');};
+ if(content.recepcionFoto)photo(content.recepcionFoto);
+ for(const c of content.componentesEvaluados){if(!c||typeof c.id!=='string'||typeof c.tipo!=='string'||!Array.isArray(c.fotos)||typeof c.comentario!=='string'||typeof c.recomendacion!=='string')reject('Componente inválido');c.fotos.forEach(photo);}
+ for(const p of [content.recepcionFoto,...content.componentesEvaluados.flatMap((component:any)=>component.fotos),...(Array.isArray(content.galeriaFotos)?content.galeriaFotos:[])].filter(Boolean)){if(p.rotation!==undefined&&![0,90,180,270].includes(p.rotation))reject('Giro de fotografía inválido');for(const field of ['naturalWidth','naturalHeight'])if(p[field]!==undefined&&(!Number.isFinite(p[field])||p[field]<=0||p[field]>100000))reject('Dimensiones de fotografía inválidas');}
+ for(const p of [content.recepcionFoto,...content.componentesEvaluados.flatMap((component:any)=>component.fotos),...(Array.isArray(content.galeriaFotos)?content.galeriaFotos:[])].filter(Boolean))if(p.orientationMode!==undefined&&!['auto','manual'].includes(p.orientationMode))reject('Modo de orientación inválido');
+ const clean={...content};delete clean.savedRevision;delete clean.savedAt;delete clean.savedEditingStatus;return clean;
+}
+export function registerSavedEvaluations(app:FastifyInstance){
+ app.get('/api/local/saved-evaluations',async()=> (await pool.query(`SELECT ${metadata},content->>'ev' AS ev,content->>'ot' AS ot,content->>'cliente' AS cliente,content->>'nombreOt' AS "nombreOt",content->>'descripcion' AS descripcion FROM local_hpi.saved_evaluations ORDER BY saved_at DESC,id`)).rows);
+ app.get('/api/local/saved-evaluations/:key',{schema:{params:keySchema}},async req=>{
+   const row=(await pool.query(`SELECT ${metadata},content FROM local_hpi.saved_evaluations WHERE id=$1`,[(req.params as any).key])).rows[0];if(!row)reject('Informe guardado no encontrado',404);return row;
+ });
+ app.put('/api/local/saved-evaluations/:key',{bodyLimit:40*1024*1024,schema:{params:keySchema,body:{type:'object',additionalProperties:false,required:['expectedRevision','content'],properties:{expectedRevision:{type:'integer',minimum:0},content:{type:'object'}}}}},async req=>{
+   const key=(req.params as any).key,b=req.body as {expectedRevision:number;content:any},content=validate(b.content,key),sha256=snapshotHash(content);
+   return transaction(async c=>{
+     await c.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',['saved-evaluation:'+key]);
+     const current=(await c.query(`SELECT ${metadata} FROM local_hpi.saved_evaluations WHERE id=$1 FOR UPDATE`,[key])).rows[0];
+     if(current?.editingStatus==='finalizado')reject('El informe está finalizado. Usa Volver a editar antes de modificarlo.',423);
+     if(current?.sha256===sha256)return current;
+     if((current?.revision||0)!==b.expectedRevision)reject('Existe una versión más reciente. Abre el informe guardado antes de reemplazarlo.',409);
+     const revision=(current?.revision||0)+1;
+     const row=(await c.query(`INSERT INTO local_hpi.saved_evaluations(id,revision,content,sha256) VALUES($1,$2,$3,$4) ON CONFLICT(id) DO UPDATE SET revision=EXCLUDED.revision,content=EXCLUDED.content,sha256=EXCLUDED.sha256,saved_at=now() RETURNING ${metadata}`,[key,revision,content,sha256])).rows[0];
+     await c.query('INSERT INTO local_hpi.saved_evaluation_versions(id,revision,content,sha256,saved_at) VALUES($1,$2,$3,$4,$5)',[key,revision,content,sha256,row.savedAt]);return row;
+   });
+ });
+ for(const [action,status] of [['finalize','finalizado'],['reopen','borrador']] as const)app.post('/api/local/saved-evaluations/:key/'+action,{schema:{params:keySchema,body:{type:'object',additionalProperties:false,required:['expectedRevision'],properties:{expectedRevision:{type:'integer',minimum:1}}}}},async req=>{
+   const key=(req.params as any).key,{expectedRevision}=req.body as {expectedRevision:number};
+   return transaction(async c=>{await c.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',['saved-evaluation:'+key]);const current=(await c.query(`SELECT ${metadata},content FROM local_hpi.saved_evaluations WHERE id=$1 FOR UPDATE`,[key])).rows[0];if(!current)reject('Informe guardado no encontrado',404);if(current.editingStatus===status){const {content,...receipt}=current;return receipt;}if(current.revision!==expectedRevision)reject('Existe otra versión. Actualiza el listado antes de continuar.',409);const row=(await c.query(`UPDATE local_hpi.saved_evaluations SET editing_status=$2,revision=revision+1,saved_at=now() WHERE id=$1 RETURNING ${metadata}`,[key,status])).rows[0];await c.query('INSERT INTO local_hpi.saved_evaluation_versions(id,revision,content,sha256,saved_at,editing_status) VALUES($1,$2,$3,$4,$5,$6)',[key,row.revision,current.content,current.sha256,row.savedAt,status]);return row;});
+ });
+}

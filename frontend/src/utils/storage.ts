@@ -213,8 +213,8 @@ export const initialDemos: Evaluation[] = [
 ];
 
 function migrateEvaluation(item: any): Evaluation {
-  const tipoCilindro = item.tipoCilindro || 'Cilindro hidráulico simple';
-  const numeroEtapas = item.numeroEtapas || 1;
+  const tipoCilindro = item.tipoCilindro ?? 'Cilindro hidráulico simple';
+  const numeroEtapas = item.numeroEtapas ?? 1;
 
   let comps: ComponenteEvaluado[] = [];
   if (Array.isArray(item.componentesEvaluados) && item.componentesEvaluados.length > 0) {
@@ -295,7 +295,7 @@ export function loadEvaluations(): Evaluation[] {
 
 export function saveEvaluations(data: Evaluation[]): void {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data.map(({componentes,...report})=>report)));
   } catch (err) {
     console.error('Error al guardar evaluaciones en localStorage:', err);
   }

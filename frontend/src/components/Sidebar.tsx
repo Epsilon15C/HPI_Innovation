@@ -1,11 +1,11 @@
 import React from 'react';
-import { 
-  LayoutDashboard, 
-  ClipboardList, 
-  FileText, 
-  CircleCheck, 
-  History, 
-  X 
+import {
+  LayoutDashboard,
+  ClipboardList,
+  FileText,
+
+  History,
+  PanelLeftClose
 } from 'lucide-react';
 import { PageId } from '../types/hpi';
 
@@ -19,8 +19,7 @@ interface SidebarProps {
 export const navigationItems = [
   { id: 'inicio' as PageId, label: 'Resumen', icon: LayoutDashboard },
   { id: 'evaluaciones' as PageId, label: 'Evaluaciones', icon: ClipboardList },
-  { id: 'documentos' as PageId, label: 'Documentos', icon: FileText },
-  { id: 'revision' as PageId, label: 'Revisión y aprobación', icon: CircleCheck },
+  { id: 'documentos' as PageId, label: 'Informes guardados', icon: FileText },
   { id: 'historial' as PageId, label: 'Historial', icon: History }
 ];
 
@@ -31,21 +30,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onCloseMobile
 }) => {
   return (
-    <aside className={`sidebar ${mobileOpen ? 'sidebar-open' : ''}`}>
+    <aside id="workspace-sidebar" className={`sidebar ${mobileOpen ? 'sidebar-open' : ''}`} aria-label="Navegación principal">
       <div className="brand">
         <div className="brand-mark">HPI</div>
         <div>
           <strong>HPI MANUFACTURING</strong>
           <small>Evaluación de cilindros</small>
         </div>
-        <button 
-          className="close-mobile" 
-          onClick={onCloseMobile}
-          aria-label="Cerrar menú"
-        >
-          <X size={20} />
-        </button>
       </div>
+
+      <div className="sidebar-hide-row"><button className="nav-item" type="button" onClick={onCloseMobile} aria-label="Ocultar barra lateral"><PanelLeftClose size={18}/>Ocultar barra lateral</button></div>
 
       <div className="nav-title">ESPACIO DE TRABAJO</div>
 
@@ -66,9 +60,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
         })}
       </nav>
 
+
       <div className="side-bottom">
-        <div className="demo-dot" /> Entorno de demostración
-        <small>Sin sesión obligatoria · sin AWS · datos ficticios</small>
+        <div className="demo-dot" /> Entorno local
+        <small>Borradores y referencias · IA desactivada</small>
       </div>
     </aside>
   );

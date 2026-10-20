@@ -6,18 +6,22 @@ import { navigationItems } from './Sidebar';
 interface TopbarProps {
   active: PageId;
   onOpenMobile: () => void;
+  sidebarHidden: boolean;
 }
 
-export const Topbar: React.FC<TopbarProps> = ({ active, onOpenMobile }) => {
+export const Topbar: React.FC<TopbarProps> = ({ active, onOpenMobile, sidebarHidden }) => {
   const currentNav = navigationItems.find(n => n.id === active);
   const pageLabel = active === 'formulario' ? 'Ficha de evaluación' : (currentNav?.label || 'Panel');
 
   return (
     <header className="topbar">
       <button 
-        className="menu-mobile" 
+        id="show-workspace-sidebar"
+        className={'menu-mobile'+(sidebarHidden?' sidebar-restore':'')}
         onClick={onOpenMobile}
-        aria-label="Abrir menú"
+        aria-label="Mostrar barra lateral"
+        aria-controls="workspace-sidebar"
+        title="Mostrar barra lateral"
       >
         <Menu size={22} />
       </button>

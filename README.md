@@ -10,12 +10,11 @@ Con Docker Desktop activo, desde esta carpeta:
 ./harness/start-local.ps1
 ```
 
-Abrir **http://127.0.0.1:5183**. Por corrección de Bryan, la dirección principal restaura primero la **interfaz original**, con Sidebar/Topbar y sus demostraciones. Su fuente no se ha rediseñado y todavía no usa el nuevo PostgreSQL. Las peticiones del cliente original quedan acotadas a una ruta local no conectada para que opere en su modo de demostración, sin contactar otro servicio del equipo.
+Abrir **http://127.0.0.1:5183**. La aplicación principal conserva el shell React original e integra el selector OT, diccionario y guardado de ficha/fotos en PostgreSQL. El formulario tiene cuatro secciones con Siguiente manual y mini resumen. Tras la cuarta sección, Ver reporte completo permite ver las hojas, guardar y descargar PDF. Informes guardados permite editar borradores, finalizar y reabrir explícitamente la edición.
 
-El trabajo nuevo queda conservado en **http://127.0.0.1:5183/local.html**: éste sí usa los 43 informes reales y PostgreSQL. No se debe confundir con las demos de la raíz. La siguiente integración debe partir del shell original y conectar el maestro de OT y la agrupación OT → tareas → informes. El ajuste de ancho, preview y nombre por informe se describe abajo; aún falta esa integración de datos.
+El preview se actualiza al editar, con saltos de página, máximo ocho fotos por hoja, giro/ampliación y checks de revisión. La barra izquierda y el preview se ocultan por separado. Finalizado bloquea edición; no equivale a aprobación técnica ni emisión. La gestión DOCX y las aprobaciones heredadas no están integradas con este recorrido.
 
-Actualización de la ficha original: se añadió preview por hojas con selector y ampliación, checks y colores (rojo obligatorio faltante, amarillo pendiente, verde revisado/completo). Editar invalida el check. Sin lecturas, el control dimensional queda pendiente hasta registrar datos o declarar No aplica. Se amplió el panel de edición conservando Sidebar/Topbar y App. También se añadió nombre de OT editable con sugerencia marcada si falta; el maestro común OT/tareas y su conexión a PostgreSQL siguen pendientes. La ventana flotante Aceptar/Cancelar para aprobaciones está especificada en R19, todavía sin implementar.
-
+El [detalle del hito 01](docs/HITO-01-flujo-informes-local.md) registra alcance, pruebas, límites y las diferencias pendientes de la barra lateral original. **http://127.0.0.1:5183/local.html** conserva el prototipo inicial de importación/corpus y exportación HTML/JSON. La jerarquía OT → tareas → informes y el ERP externo siguen pendientes.
 El script crea una clave local en `.env` si falta; no la imprime. PostgreSQL sólo está accesible dentro de la red Docker. Detener con `docker compose stop`; volver a iniciar con el mismo script. La base permanece en el volumen `hpi-informes-local_pgdata`; no borrar ese volumen para reiniciar.
 
 Recorrido en `/local.html`: buscar una OT → Datos → Componentes y fotos → Formato y cierre → Guardar → Exportar. Fuente original muestra el PDF y texto por página. La carga manual permite añadir una OT y fotos PNG/JPEG. Importar datos JSON usa `specs/examples/entrada-erp-local.json` como contrato sintético; repetir un archivo no duplica y cambiar la misma referencia devuelve conflicto. No es un ERP conectado. La exportación descarga HTML autónomo con imágenes/logo y JSON con snapshot/hash. Para PDF, abrir el HTML e imprimir. No hay salida DOCX integrada en este modo.
@@ -57,7 +56,7 @@ La marca portable vive en `brand/`. El logo se coteja por SHA-256 con el origina
 
 TDD guarda evidencia red/green en `.local/validation/`. El primer script recrea **únicamente `hpi_test`**, base desechable distinta de `hpi_local`, y ejecuta dominio e integración real. Requiere reconstruir el API si se cambiaron las pruebas: `docker compose up -d --build`.
 
-El segundo conserva un dump y lo restaura en `hpi_restore_check`, comparando conteos. También hay que respaldar `.local/data` para conservar los bytes de PDF/imágenes y `.env` por separado en ubicación privada; el dump sólo incluye referencias a archivos. No se ha configurado respaldo remoto.
+El segundo conserva un dump y lo restaura en `hpi_restore_check`, comparando conteos. También hay que respaldar `.local/data` para conservar los bytes de PDF/imágenes y `.env` por separado en ubicación privada; el dump incluye las fichas/fotos guardadas en JSONB, pero las fuentes PDF y los recursos externos requieren conservar también .local/data. No se ha configurado respaldo remoto.
 
 ## Límites del modo local
 

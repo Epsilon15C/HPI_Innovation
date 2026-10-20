@@ -24,6 +24,10 @@ export interface PhotoItem {
   id: string;
   nombre: string;
   dataUrl: string; // Base64 o URL para previsualización real
+  rotation?: 0|90|180|270;
+  orientationMode?: 'auto'|'manual';
+  naturalWidth?: number;
+  naturalHeight?: number;
 }
 
 export interface EvaluatedPhotoItem extends PhotoItem {
@@ -69,7 +73,7 @@ export interface ComponenteEvaluado {
   tipo: string; // Ej: 'Cilindro / camisa', 'Cuerpo intermedio', 'Vástago', etc.
   categoria: CategoriaComponente;
   posicion?: string; // Ej: 'Etapa 1', 'Etapa 2', '#1', 'Posterior', etc.
-  fotos: PhotoItem[]; // 2 a 6
+  fotos: PhotoItem[]; // Mínimo 2 para revisión; paginación automática sin máximo de seis.
   hallazgos?: HallazgoRegistrado[];
   recomendaciones?: RecomendacionRegistrada[];
   comentario: string; // Texto redactado editable
@@ -79,6 +83,8 @@ export interface ComponenteEvaluado {
   cantidad?: number;
   estadoGeneral?: EstadoComponente;
   mediciones?: Record<string, string>;
+  aiSuggestions?: {id:string;target:'comentario'|'recomendacion';text:string;model?:string;sourceRefs?:string[]}[];
+  appliedAiSuggestions?: {id:string;target:'comentario'|'recomendacion';text:string;model?:string;sourceRefs?:string[];appliedAt:string}[];
 }
 
 // Mantener para compatibilidad
@@ -91,10 +97,17 @@ export interface ComponentInfo {
 }
 
 export interface Evaluation {
+  savedEditingStatus?: 'borrador'|'finalizado';
+  savedRevision?: number;
+  savedAt?: string;
   id: string;
   ev: string;
   ot: string;
   nombreOt?: string;
+  workOrderId?: string;
+  workOrderOrigin?: 'informes_historicos'|'prueba_local';
+  workOrderNameGenerated?: boolean;
+  numeroCotizacion?: string;
   cil?: string;
   cliente: string;
   fecha: string;
@@ -121,6 +134,8 @@ export interface Evaluation {
   estado: Status;
   revision: number;
   recepcionFoto: PhotoItem | null;
+  recepcionComentario?: string;
+  sourceDocument?: {id:string;sha256:string;filename:string};
 
   // Modelo dinámico puro (Punto 8, 9 y 31 CONTEXTO 1.md)
   componentesEvaluados: ComponenteEvaluado[];
@@ -135,6 +150,7 @@ export interface Evaluation {
   trabajos: string[];
   conclusiones: string[];
   dimensiones?: Record<string, Record<string, string>>;
+  dimensionUnits?: Record<string, Record<string, string>>;
   docx: string;
   pdf: string;
   motivo: string;
@@ -145,4 +161,4 @@ export interface Evaluation {
 
 export type PageId = 'inicio' | 'evaluaciones' | 'formulario' | 'documentos' | 'revision' | 'historial';
 
-export type FormTab = 'generales' | 'componentes' | 'dimensiones' | 'repuestos' | 'validacion';
+export type FormTab = 'generales' | 'componentes' | 'dimensiones' | 'repuestos';

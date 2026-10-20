@@ -1,0 +1,108 @@
+import geometry from './hpi-report-template.json';
+type PhotoItem={id:string;nombre:string;dataUrl:string;rotation?:0|90|180|270;orientationMode?:'auto'|'manual';naturalWidth?:number;naturalHeight?:number};
+type Spare={item:number;descripcion:string;np:string;cantidad:string};
+type LayoutInput={cliente:string;ot:string;fecha:string;atencion:string;referencia:string;guia:string;descripcion:string;modelo:string;marca:string;aplicacion:string;serie:string;parte:string;horas:string;maquinaDescripcion:string;maquinaModelo:string;maquinaMarca:string;maquinaSerie:string;horometro:string;recepcionFoto:PhotoItem|null;recepcionComentario?:string;tipoCilindro:string;numeroEtapas:number;componentesEvaluados:{id:string;tipo:string;posicion?:string;fotos:PhotoItem[];comentario:string;recomendacion:string;numeroParte?:string;mediciones?:Record<string,string>}[];dimensiones?:Record<string,Record<string,string>>;dimensionUnits?:Record<string,Record<string,string>>;repuestos:Spare[];trabajos:string[];conclusiones:string[]};
+
+export type ReportBlock={key:string;label:string;lines:string[];y:number;fontSize:number;lineHeight:number};
+export type ReportRow=Spare&{lines:string[][];y:number;height:number;continuation?:boolean};
+export type OriginalPage={id:string;title:string;kind:'cover'|'component'|'dimensions'|'spares'|'work'|'conclusions';componentId?:string;continuation:number;photos:PhotoItem[];photoRowHeight:number;blocks:ReportBlock[];rows:ReportRow[];payload:unknown;usedHeight:number;contentHeight:number;frameHeight:number};
+export const spareTable={x:93,widths:[54,163,137,54]};
+export const reportPhotoGrid={columns:2,maxPerPage:8,width:250,height:140,gapX:28,gapY:10,x:33.6,y:126,padding:3} as const;
+export function reportPhotoPosition(index:number){return {x:reportPhotoGrid.x+(index%reportPhotoGrid.columns)*(reportPhotoGrid.width+reportPhotoGrid.gapX),y:reportPhotoGrid.y+Math.floor(index/reportPhotoGrid.columns)*(reportPhotoGrid.height+reportPhotoGrid.gapY)};}
+const HEIGHT=618,LINE=12;
+
+// Source dimension readings are 8.04 pt. Keep that size instead of shrinking
+// long values; their complete literal is paginated into a continuation.
+export function dimensionCell(value:string,width:number){
+ const fontSize=8.04;
+ const points=Array.from(value).reduce((n,c)=>n+(/[0-9]/.test(c)?.56:/[.,]/.test(c)?.28:c==='-'?.34:advance(c,1)),0)*fontSize;
+ const overflow=points>Math.max(0,width-2);
+ return {text:overflow?'*':value,fontSize,overflow};
+}
+
+// Conservative Arial advances, in the same point coordinates as the source.
+// Preserve every character, including spaces/newlines; never truncate wording.
+function advance(c:string,size:number){return size*(/[ilI.,'!:;| ]/.test(c)?.29:/[MW@%]/.test(c)?.94:/[A-ZÁÉÍÓÚÑ0-9]/.test(c)?.68:.58);}
+export function reportLines(text:string,width=518,size=10):string[]{
+ if(!text)return [];
+ const lines:string[]=[];let line='',length=0,lastSpace=-1;
+ for(const c of text){
+   if(c==='\n'){lines.push(line+c);line='';length=0;lastSpace=-1;continue;}
+   if(length+advance(c,size)>width&&line){
+     if(lastSpace>=0){lines.push(line.slice(0,lastSpace+1));line=line.slice(lastSpace+1);length=Array.from(line).reduce((n,v)=>n+advance(v,size),0);}
+     else{lines.push(line);line='';length=0;}
+     lastSpace=line.lastIndexOf(' ');
+   }
+   line+=c;length+=advance(c,size);if(c===' ')lastSpace=line.length-1;
+ }
+ if(line)lines.push(line);return lines;
+}
+export function originalReportPages(input:LayoutInput):OriginalPage[]{
+ // Detach payloads so checks cannot follow later in-place form mutations.
+ const r:LayoutInput=JSON.parse(JSON.stringify(input)),pages:OriginalPage[]=[];
+ const add=(kind:OriginalPage['kind'],title:string,payload:unknown,componentId?:string)=>{
+   const continuation=pages.filter(p=>p.kind===kind&&p.componentId===componentId).length;
+   const id=(componentId?'pieza:'+componentId:kind)+':'+continuation;
+   const p:OriginalPage={id,kind,title,componentId,continuation,photos:[],photoRowHeight:0,blocks:[],rows:[],payload,usedHeight:0,contentHeight:HEIGHT,frameHeight:kind==='component'?628:641.4};pages.push(p);return p;
+ };
+ const text=(kind:OriginalPage['kind'],title:string,payload:unknown,key:string,label:string,value:string,page:OriginalPage,componentId?:string)=>{
+   const readable=key==='comentario'||key==='recomendacion',fontSize=readable?12:10,lineHeight=readable?16:LINE;
+   let lines=reportLines(value,518,fontSize);if(!lines.length)lines=[''];
+   let current=page,part=0;
+   if(28+lines.length*lineHeight<=HEIGHT&&current.usedHeight+28+lines.length*lineHeight>HEIGHT)current=add(kind,title,payload,componentId);
+   while(lines.length){
+     let available=Math.floor((HEIGHT-current.usedHeight-32)/lineHeight);
+     if(available<1){current=add(kind,title,payload,componentId);available=Math.floor((HEIGHT-32)/lineHeight);}
+     const take=lines.splice(0,available);
+     current.blocks.push({key,label:label+(part?' (continuación)':''),lines:take,y:current.usedHeight,fontSize,lineHeight});
+     current.usedHeight+=28+take.length*lineHeight;part++;
+   }return current;
+ };
+ const general={cliente:r.cliente,ot:r.ot,fecha:r.fecha,atencion:r.atencion,referencia:r.referencia,guia:r.guia,descripcion:r.descripcion,modelo:r.modelo,marca:r.marca,aplicacion:r.aplicacion,serie:r.serie,parte:r.parte,horas:r.horas,maquinaDescripcion:r.maquinaDescripcion,maquinaModelo:r.maquinaModelo,maquinaMarca:r.maquinaMarca,maquinaSerie:r.maquinaSerie,horometro:r.horometro,recepcionFoto:r.recepcionFoto,recepcionComentario:r.recepcionComentario,tipoCilindro:r.tipoCilindro,numeroEtapas:r.numeroEtapas};
+ add('cover','Datos generales y llegada',general).usedHeight=HEIGHT;
+ // Long cover values continue on another sheet instead of covering another field.
+ let coverContinuation:OriginalPage|undefined;
+ for(const [key,value] of Object.entries(general))if(key!=='tipoCilindro'&&typeof value==='string'&&reportLines(value,170,10.56).length>1){coverContinuation??=add('cover','Datos generales · continuación',general);coverContinuation=text('cover','Datos generales · continuación',general,key,key,value,coverContinuation);}
+ for(const c of r.componentesEvaluados||[]){
+   const title=[c.tipo,c.posicion].filter(Boolean).join(' · '),payload=c;
+   let page=add('component',title,payload,c.id);
+   for(let start=0;start<c.fotos.length;start+=reportPhotoGrid.maxPerPage){
+     if(start)page=add('component',title,payload,c.id);
+     page.photos=c.fotos.slice(start,start+reportPhotoGrid.maxPerPage);
+     page.photoRowHeight=reportPhotoGrid.height;
+     page.usedHeight=Math.ceil(page.photos.length/reportPhotoGrid.columns)*(reportPhotoGrid.height+reportPhotoGrid.gapY)+6;
+   }
+   page=text('component',title,payload,'comentario','COMENTARIOS:',c.comentario||'',page,c.id);
+   page=text('component',title,payload,'recomendacion','RECOMENDACIONES:',c.recomendacion||'',page,c.id);
+   if(c.numeroParte)page=text('component',title,payload,'numeroParte','N° PARTE:',c.numeroParte,page,c.id);
+   for(const [key,value] of Object.entries(c.mediciones||{}))page=text('component',title,payload,'medicion:'+key,key,value,page,c.id);
+ }
+ const dimensionPayload={values:r.dimensiones||{},units:r.dimensionUnits||{}};
+ add('dimensions','Control dimensional',dimensionPayload).usedHeight=HEIGHT;
+ let dimensionExtra:OriginalPage|undefined;
+ for(const [component,rows] of Object.entries(r.dimensiones||{}))for(const [key,value] of Object.entries(rows)){
+   const standard=['Camisa','Vástago'].includes(component)?['A1','A2','A3','A4','B1','C','D','E','F','G','H','I']:['Tapa principal','Pistón'].includes(component)?['A','B','C','D']:[];
+   const unit=r.dimensionUnits?.[component]?.[key]||'';
+   const field=geometry.dimensionFields.find(f=>f.component===component&&f.key===key),overflow=!!field&&dimensionCell(value,field.rect[2]).overflow;
+   if(!standard.includes(key)||unit||overflow){dimensionExtra??=add('dimensions','Control dimensional · valores completos y unidades',dimensionPayload);dimensionExtra=text('dimensions','Control dimensional · valores completos y unidades',dimensionPayload,component+'.'+key,component+' · '+key,value+(unit?' '+unit:''),dimensionExtra);}
+ }
+ let spares=add('spares','Listado de repuestos',r.repuestos||[]);spares.usedHeight=20;
+ for(const row of r.repuestos||[]){
+   const cells=[String(row.item),row.descripcion,row.np,row.cantidad].map((v,i)=>reportLines(v,spareTable.widths[i]-8,10));
+   let remaining=Math.max(1,...cells.map(c=>c.length)),offset=0;
+   if(remaining*LINE+8<=HEIGHT-20&&spares.usedHeight+remaining*LINE+8>HEIGHT){spares=add('spares','Listado de repuestos',r.repuestos||[]);spares.usedHeight=20;}
+   while(remaining){
+     let count=Math.floor((HEIGHT-spares.usedHeight-8)/LINE);
+     if(count<1){spares=add('spares','Listado de repuestos',r.repuestos||[]);spares.usedHeight=20;count=Math.floor((HEIGHT-28)/LINE);}
+     count=Math.min(count,remaining);const height=count*LINE+8;
+     spares.rows.push({...row,lines:cells.map(c=>c.slice(offset,offset+count)),y:spares.usedHeight,height,continuation:offset>0});
+     spares.usedHeight+=height;remaining-=count;offset+=count;
+   }
+ }
+ for(const [kind,title,values] of [['work','Maquinado y recuperaciones',r.trabajos],['conclusions','Conclusiones',r.conclusiones]] as const){
+   let page=add(kind,title,values||[]);
+   for(const [i,value] of (values||[]).entries())page=text(kind,title,values,String(i),'•',value,page);
+ }
+ for(const page of pages)if(page.kind==='spares')page.frameHeight=Math.min(641.4,Math.max(70,page.usedHeight+27.7));
+ return pages;
+}

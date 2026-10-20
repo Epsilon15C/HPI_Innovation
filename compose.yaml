@@ -2,6 +2,7 @@ name: hpi-informes-local
 services:
   db:
     image: postgres:17-alpine
+    command: [postgres, -c, timezone=America/Lima]
     environment:
       POSTGRES_DB: hpi_local
       POSTGRES_USER: hpi_local
@@ -21,6 +22,7 @@ services:
       DATABASE_URL: postgresql://hpi_local:${HPI_DB_PASSWORD}@db:5432/hpi_local
       DATA_DIR: /data
       SEED_PATH: /data/seed.json
+      TZ: America/Lima
     volumes:
       - ./.local/data:/data
     depends_on:

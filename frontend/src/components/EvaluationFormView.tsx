@@ -1,11 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Save,
   Plus,
   X,
   Image as ImageIcon,
-  AlertTriangle,
-  Check,
   ChevronRight,
   ChevronDown,
   Upload,
@@ -29,7 +27,9 @@ import {
   EvaluatedPhotoItem
 } from '../types/hpi';
 import {
-  getMissingRequirements,
+  formStepProgress,
+  formStepSummary,
+  patchEvaluationComponent,
   CATALOGO_COMPONENTES_DISPONIBLES,
   crearComponenteEvaluado,
   generarPresetComponentes,
@@ -38,18 +38,31 @@ import {
 } from '../utils/hpiRules';
 import { processImageFile } from '../utils/imageUtils';
 import { getStatusClass } from './EvaluationsTable';
-import { ComponentAutomationAssistant } from './ComponentAutomationAssistant';
 import { PhotoHubManager } from './PhotoHubManager';
 import {ReportPagesPreview} from './ReportPagesPreview';
+import {DimensionalControl} from './DimensionalControl';
+import {WorkOrderPicker} from './WorkOrderPicker';
+import {QuotationNumberField} from './QuotationNumberField';
+import {AiSuggestions} from './AiSuggestions';
+import {DatePickerField} from './DatePickerField';
+import {CatalogField} from './CatalogField';
+import {useReferenceCatalog} from './useReferenceCatalog';
+import {PhotoPresentation} from './PhotoPresentation';
+import {orientPhoto} from '../utils/photoOrientation';
+import {QuickTextPicker,useFrequentTexts} from './QuickTextPicker';
+import {catalogBindings} from '../../../shared/reference-catalog';
 import {workOrderName} from '../../../shared/work-order-name';
 import { consolidarInformeDesdeRecomendaciones } from '../utils/automationEngine';
 
 interface EvaluationFormViewProps {
   current: Evaluation;
-  onUpdate: (changes: Partial<Evaluation>) => void;
+  showPreview: boolean;
+  onTogglePreview: () => void;
+  onUpdate: (changes: Partial<Evaluation>|((latest:Evaluation)=>Partial<Evaluation>)) => void;
   onSave: () => void;
-  onSubmitToReview: () => void;
+  onViewReport: () => void;
   onNavigate: (page: PageId) => void;
+  onLoadOriginal: (report: Evaluation) => void;
 }
 
 const TIPOS_CILINDRO: { value: TipoCilindro; label: string }[] = [
@@ -61,12 +74,24 @@ const TIPOS_CILINDRO: { value: TipoCilindro; label: string }[] = [
 
 export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
   current,
+  showPreview,
+  onTogglePreview,
   onUpdate,
   onSave,
-  onSubmitToReview,
-  onNavigate
+  onViewReport,
+  onNavigate,
+  onLoadOriginal
 }) => {
   const [tab, setTab] = useState<FormTab>('generales');
+  const catalog=useReferenceCatalog();
+  const frequentTexts=useFrequentTexts();
+  const [arrangingId,setArrangingId]=useState(''),[arrangement,setArrangement]=useState<{id:string;text:string}|null>(null);
+  const [closedSections,setClosedSections]=useState<Partial<Record<FormTab,boolean>>>({});
+  const [previewComponentId,setPreviewComponentId]=useState('');
+  const sectionProgress=formStepProgress(current,tab);
+  const sectionTitles:Record<FormTab,string>={generales:'1. Datos generales',componentes:'2. Componentes',dimensiones:'3. Control dimensional',repuestos:'4. Repuestos y cierre'};
+  const advanceSection=()=>{if(!sectionProgress.complete||!sectionProgress.next)return;const next=sectionProgress.next as FormTab;setClosedSections(prev=>({...prev,[tab]:true,[next]:false}));setPreviewComponentId('');setTab(next);requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>('[data-step="'+next+'"]')?.focus());};
+  useEffect(()=>{setTab('generales');setClosedSections({});setPreviewComponentId('');setExpandedCompIds(Object.fromEntries(current.componentesEvaluados.map((c,i)=>[c.id,i===0])));},[current.id]);
   const [processingPhoto, setProcessingPhoto] = useState(false);
   const [consolidadoMsg, setConsolidadoMsg] = useState<string | null>(null);
 
@@ -86,8 +111,9 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
 
   // Modal para seleccionar fotos de la orden para un componente
   const [activeGalleryModalCompId, setActiveGalleryModalCompId] = useState<string | null>(null);
+  const [pendingRemove,setPendingRemove]=useState<{id:string;name:string}|null>(null);
+  useEffect(()=>{if(!pendingRemove)return;const escape=(event:KeyboardEvent)=>{if(event.key==='Escape')setPendingRemove(null);};document.addEventListener('keydown',escape);return()=>document.removeEventListener('keydown',escape);},[pendingRemove]);
 
-  const missing = getMissingRequirements(current);
   const comps = current.componentesEvaluados || [];
   const otName=workOrderName({name:current.nombreOt,ot:current.ot,component:current.descripcion,model:current.modelo});
 
@@ -96,25 +122,21 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
   };
 
   // Manejo de componentes dinámicos
-  const updateComponenteEvaluado = (id: string, patch: Partial<ComponenteEvaluado>) => {
-    const updated = comps.map(c => c.id === id ? { ...c, ...patch } : c);
-    onUpdate({
-      componentesEvaluados: updated,
-      componentes: syncLegacyComponentsMap(updated)
-    });
+  const updateComponenteEvaluado = (id: string, patch: Partial<ComponenteEvaluado>|((latest:ComponenteEvaluado)=>Partial<ComponenteEvaluado>)) => {
+    setPreviewComponentId(id);
+    onUpdate(latest=>patchEvaluationComponent(latest,id,patch));
   };
 
   // Añadir una foto proveniente de la galería masiva a un componente
+  const updatePhoto=(componentId:string,photoId:string,patch:Partial<PhotoItem>)=>updateComponenteEvaluado(componentId,latest=>({fotos:latest.fotos.map(photo=>photo.id===photoId?{...photo,...patch}:photo)}));
+  const arrangePhotos=async(component:ComponenteEvaluado)=>{setArrangingId(component.id);setArrangement(null);const results=await Promise.allSettled(component.fotos.map(photo=>orientPhoto(photo,true)));const adjusted=new Map(results.flatMap(result=>result.status==='fulfilled'?[[result.value.id,result.value] as const]:[]));updateComponenteEvaluado(component.id,latest=>({fotos:latest.fotos.map(photo=>{const next=adjusted.get(photo.id),before=component.fotos.find(p=>p.id===photo.id);return next&&(photo.rotation||0)===(before?.rotation||0)?{...photo,rotation:next.rotation,orientationMode:next.orientationMode,naturalWidth:next.naturalWidth,naturalHeight:next.naturalHeight}:photo;})}));setArrangement({id:component.id,text:results.some(result=>result.status==='rejected')?'Acomodo listo. Algunas fotos conservaron su orientación porque no se pudieron leer.':'Fotos acomodadas.'});setArrangingId('');};
+
   const handleAddFotoFromGaleria = (componenteId: string, foto: EvaluatedPhotoItem) => {
     const comp = comps.find(c => c.id === componenteId);
     if (!comp) return;
-    if (comp.fotos.length >= 6) {
-      alert('Este componente ya cuenta con el máximo de 6 fotos permitidas.');
-      return;
-    }
     if (comp.fotos.some(f => f.id === foto.id)) return;
 
-    const nuevasFotos = [...comp.fotos, { id: foto.id, nombre: foto.nombre, dataUrl: foto.dataUrl }];
+    const nuevasFotos = [...comp.fotos, { id: foto.id, nombre: foto.nombre, dataUrl: foto.dataUrl,rotation:foto.rotation,orientationMode:foto.orientationMode,naturalWidth:foto.naturalWidth,naturalHeight:foto.naturalHeight }];
     updateComponenteEvaluado(componenteId, { fotos: nuevasFotos });
 
     // Marcar como asignada en la galería
@@ -156,16 +178,11 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
       alert('Debe existir al menos un componente evaluado en el informe.');
       return;
     }
-    if (confirm(`¿Está seguro de eliminar el componente "${nombre}"? Esta acción borrará sus fotos y hallazgos registrados.`)) {
-      const updated = comps.filter(c => c.id !== id);
-      onUpdate({
-        componentesEvaluados: updated,
-        componentes: syncLegacyComponentsMap(updated)
-      });
-    }
+    setPendingRemove({id,name:nombre});
   };
 
   const toggleExpand = (id: string) => {
+    setPreviewComponentId(id);
     setExpandedCompIds(prev => ({ ...prev, [id]: !prev[id] }));
   };
 
@@ -205,6 +222,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
     try {
       setProcessingPhoto(true);
       const photoItem = await processImageFile(file);
+      setPreviewComponentId('recepcion');
       onUpdate({ recepcionFoto: photoItem });
     } catch (err) {
       console.error('Error procesando imagen de recepción:', err);
@@ -215,20 +233,14 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
     }
   };
 
-  // Manejo de carga de fotos en Componentes Evaluados (2 a 6 por componente)
+  // Manejo de carga de fotos en Componentes Evaluados (mínimo 2 por componente)
   const handleUploadComponentPhoto = async (comp: ComponenteEvaluado, e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (comp.fotos.length >= 6) {
-      alert('Se permite un máximo de 6 fotografías por componente.');
-      return;
-    }
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
     try {
       setProcessingPhoto(true);
-      const photoItem = await processImageFile(file);
-      updateComponenteEvaluado(comp.id, {
-        fotos: [...comp.fotos, photoItem]
-      });
+      const photos = await Promise.all(files.map(processImageFile));
+      updateComponenteEvaluado(comp.id, latest=>({fotos:[...latest.fotos,...photos]}));
     } catch (err) {
       console.error(`Error procesando foto de ${comp.tipo}:`, err);
       alert('No se pudo procesar la imagen seleccionada.');
@@ -255,7 +267,10 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
   const renderTextField = (label: string, key: keyof Evaluation, placeholder = '') => {
     const filled=String(current[key]??'').trim().length>0;
     const state=filled?'green':requiredFields.has(key)?'red':'yellow';
-    return <label className={'field field-'+state} key={String(key)}><span>{label}<small className="field-state">{filled?'✓ Registrado':requiredFields.has(key)?'Obligatorio · falta completar':'Pendiente · dato complementario'}</small></span><input value={String(current[key]||'')} placeholder={placeholder} aria-required={requiredFields.has(key)} onChange={e=>handleFieldChange(key,e.target.value)}/></label>;
+    const wide=['cliente','descripcion','aplicacion','maquinaDescripcion'].includes(key);
+    const binding=catalogBindings[key];
+    if(binding)return <CatalogField key={String(key)} label={label} kind={binding.kind} brand={binding.brandField?String(current[binding.brandField]||''):''} value={String(current[key]??'')} placeholder={placeholder} required={requiredFields.has(key)} wide={wide} onChange={value=>handleFieldChange(key,value)} catalog={catalog}/>;
+    return <label className={'field field-'+state+(wide?' field-wide':'')} key={String(key)}><span>{label}<small className="field-state">{filled?'✓':requiredFields.has(key)?'Obligatorio':'Opcional'}</small></span><input value={String(current[key]||'')} placeholder={placeholder} aria-required={requiredFields.has(key)} onChange={e=>handleFieldChange(key,e.target.value)}/></label>;
   };
 
   return (
@@ -268,7 +283,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
           <h1>{current.ev}</h1>
           <p>
             {current.ot ? `OT ${normalizeOt(current.ot)}` : 'Sin OT asignada'} · Revisión R
-            {String(current.revision).padStart(2, '0')} · {current.tipoCilindro || 'Cilindro simple'}
+            {String(current.revision).padStart(2, '0')} · {current.tipoCilindro || 'Clasificación pendiente'}
           </p>
         </div>
         <div className="form-head-right">
@@ -278,10 +293,11 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
           <button className="outline" onClick={onSave}>
             <Save size={16} /> Guardar avance
           </button>
+          <button className="outline preview-toggle" type="button" aria-expanded={showPreview} aria-controls="report-preview-panel" onClick={onTogglePreview}><ImageIcon size={16}/>{showPreview?'Ocultar vista previa':'Mostrar vista previa'}</button>
         </div>
       </div>
 
-      <div className="form-layout">
+      <div className={'form-layout'+(!showPreview?' without-report-preview':'')}>
         <div className="form-main">
           {/* Navegación por pestañas */}
           <div className="tabs">
@@ -290,18 +306,24 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
               ['componentes', `2. Componentes (${comps.length})`],
               ['dimensiones', '3. Control dimensional'],
               ['repuestos', '4. Repuestos y cierre'],
-              ['validacion', '5. Validación para revisión']
             ].map(([id, label]) => (
               <button
                 key={id}
                 className={tab === id ? 'tab-active' : ''}
-                onClick={() => setTab(id as FormTab)}
+                data-step={id}
+                onClick={() => {setPreviewComponentId('');setTab(id as FormTab);setClosedSections(prev=>({...prev,[id]:false}));}}
               >
                 {label}
               </button>
             ))}
           </div>
 
+          <section className="general-step">
+            <button className={'general-step-summary'+(sectionProgress.complete&&tab!=='dimensiones'?' complete':'')} aria-expanded={!closedSections[tab]} onClick={()=>setClosedSections(prev=>({...prev,[tab]:!prev[tab]}))}>
+              <span>{sectionTitles[tab]}</span><small>{tab==='dimensiones'?'Opcional':sectionProgress.complete?'Obligatorios completos ✓':sectionProgress.missing.length+' pendientes'}</small><ChevronDown size={18}/>
+            </button>
+            {closedSections[tab]&&<p className="step-mini-summary">{formStepSummary(current,tab).join(' · ')}</p>}
+            <div hidden={!!closedSections[tab]}>
           {/* Pestaña 1: Datos Generales y Clasificación */}
           {tab === 'generales' && (
             <>
@@ -313,13 +335,14 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                   </span>
                 </div>
                 <p className="subtle">Campos de cabecera de la orden y del cliente según formato físico oficial.</p>
-                <label className={'field field-'+(otName.generated?'yellow':'green')}><span>Nombre de la OT<small className="field-state">{otName.generated?'Nombre sugerido desde los datos disponibles; no consta como nombre de origen':'Nombre registrado por el usuario'}</small></span><input value={otName.value} onChange={e=>onUpdate({nombreOt:e.target.value})}/></label>
+                <WorkOrderPicker current={current} onUpdate={onUpdate}/>
+                <label className={'field field-'+(otName.generated||current.workOrderNameGenerated?'yellow':'green')}><span>Nombre de la OT<small className="field-state">{otName.generated||current.workOrderNameGenerated?'Nombre sugerido a partir del informe':'Nombre registrado'}</small></span><input value={otName.value} onChange={e=>onUpdate({nombreOt:e.target.value,workOrderNameGenerated:false})}/></label>
                 <div className="form-grid">
                   {renderTextField('Cliente / Razón Social', 'cliente', 'Nombre de la empresa')}
-                  {renderTextField('Orden de Trabajo (OT)', 'ot', 'Ej: 2045')}
+                  <QuotationNumberField current={current} onUpdate={onUpdate}/>
                   {renderTextField('Atención Sr.', 'atencion', 'Contacto o responsable')}
-                  {renderTextField('Fecha de evaluación', 'fecha', 'AAAA-MM-DD')}
-                  {renderTextField('Referencia del cliente', 'referencia', 'N° cotización u orden de compra')}
+                  <DatePickerField value={current.fecha} onChange={fecha=>onUpdate({fecha})}/>
+                  {renderTextField('Referencia del cliente', 'referencia', 'Solicitud u orden de compra del cliente')}
                   {renderTextField('N° Guía de remisión', 'guia', 'GR-XXXXX')}
                 </div>
               </div>
@@ -328,23 +351,21 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
               <div className="section form-section">
                 <div className="section-head">
                   <h2>2. Datos del componente hidráulico</h2>
-                  <span className="counter" style={{ background: '#e0f2fe', color: '#0369a1', fontWeight: 600 }}>
-                    Bloque 3 Oficial
-                  </span>
                 </div>
                 <p className="subtle">
-                  Identificación técnica del equipo y arquitectura del cilindro (CONTEXTO 1.md, punto 5).
+                  Identifica el componente y el tipo de cilindro.
                 </p>
 
                 <div className="form-grid" style={{ marginBottom: '16px' }}>
                   {/* Selector de Tipo de Cilindro */}
-                  <label className="field" style={{ gridColumn: 'span 2' }}>
+                  <label className="field" style={{ gridColumn: '1 / -1' }}>
                     <span style={{ fontWeight: 700, color: '#0369a1' }}>Tipo de cilindro (Arquitectura)*:</span>
                     <select
-                      value={current.tipoCilindro || 'Cilindro hidráulico simple'}
+                      value={current.tipoCilindro || ''}
                       onChange={e => handleFieldChange('tipoCilindro', e.target.value as TipoCilindro)}
                       style={{ padding: '8px', borderRadius: '6px', border: '1px solid #38bdf8', fontWeight: 600 }}
                     >
+                      <option value="">Pendiente de clasificar</option>
                       {TIPOS_CILINDRO.map(t => (
                         <option key={t.value} value={t.value}>{t.label}</option>
                       ))}
@@ -415,18 +436,17 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                   </span>
                 </div>
                 <p className="subtle">
-                  Registro del ingreso del equipo a planta. <strong>Requisito obligatorio (D-HPI-028)</strong> para enviar a revisión.
+                  Registra el ingreso del equipo y adjunta su fotografía de llegada.
                 </p>
+                <label className="field">
+                  <span>Comentario de llegada</span>
+                  <input value={current.recepcionComentario||''} onFocus={()=>setPreviewComponentId('recepcion')} onChange={e=>{setPreviewComponentId('recepcion');onUpdate({recepcionComentario:e.target.value});}} placeholder="Texto observado al recibir el componente"/>
+                </label>
 
                 <div className="reception-container">
                   {current.recepcionFoto ? (
                     <div className="reception-preview-box">
-                      <img
-                        src={current.recepcionFoto.dataUrl}
-                        alt={current.recepcionFoto.nombre}
-                        className="reception-img"
-                      />
-                      <span className="photo-caption">{current.recepcionFoto.nombre}</span>
+                      <PhotoPresentation photo={current.recepcionFoto} onChange={patch=>onUpdate(latest=>({recepcionFoto:latest.recepcionFoto?{...latest.recepcionFoto,...patch}:null}))}/>
                       <div className="reception-actions">
                         <label className="upload-button">
                           <Upload size={15} /> Cambiar fotografía
@@ -481,7 +501,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                     5. Componentes Evaluados ({comps.length})
                   </h2>
                   <small style={{ color: '#64748b' }}>
-                    Arquitectura: {current.tipoCilindro || 'Simple'} · Lista dinámica de piezas inspeccionadas
+                    Arquitectura: {current.tipoCilindro || 'Pendiente de clasificar'} · Lista dinámica de piezas inspeccionadas
                   </small>
                 </div>
 
@@ -551,7 +571,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                   </div>
 
                   <p style={{ margin: '0 0 12px 0', fontSize: '13px', color: '#64748b' }}>
-                    Seleccione el tipo de pieza a evaluar según el catálogo oficial (CONTEXTO 1.md, punto 8):
+                    Selecciona la pieza que vas a evaluar:
                   </p>
 
                   {/* Filtro por categoría */}
@@ -640,13 +660,13 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                 }}
                 onUpdateGaleria={fotos => onUpdate({ galeriaFotos: fotos })}
                 onUpdateComponenteFotos={(compId, fotos) => updateComponenteEvaluado(compId, { fotos })}
-                onSetRecepcionFoto={foto => onUpdate({ recepcionFoto: foto })}
+                onSetRecepcionFoto={foto => {setPreviewComponentId('recepcion');onUpdate({ recepcionFoto: foto });}}
               />
 
               {/* Lista Dinámica con Acordeón */}
               {comps.map((c, i) => {
                 const isExpanded = !!expandedCompIds[c.id];
-                const hasValidPhotos = c.fotos.length >= 2 && c.fotos.length <= 6;
+                const hasValidPhotos = c.fotos.length >= 2;
 
                 return (
                   <div className="section form-section" key={c.id} style={{ border: '1px solid #cbd5e1', borderRadius: '8px', marginBottom: '16px' }}>
@@ -679,7 +699,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
 
                       <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }} onClick={e => e.stopPropagation()}>
                         <span className={`counter ${hasValidPhotos ? 'status-approved' : ''}`}>
-                          {c.fotos.length} de 6 fotos {hasValidPhotos ? '✓' : '(Mín. 2)'}
+                          {c.fotos.length} fotos {hasValidPhotos ? '✓' : '(Mín. 2)'}
                         </span>
                         <button
                           type="button"
@@ -708,13 +728,13 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                         {/* Cuadrícula de Fotografías */}
                         <div style={{ marginBottom: '16px' }}>
                           <span style={{ fontSize: '13px', fontWeight: 600, color: '#334155' }}>
-                            Evidencia fotográfica (2 a 6 fotografías en filas de 2 columnas para el informe):
+                            Evidencia fotográfica (Mínimo 2 fotografías; filas de 2 columnas y páginas automáticas):
                           </span>
+                          <div className="photo-arrange"><button type="button" className="outline" disabled={!c.fotos.length||!!arrangingId} onClick={()=>arrangePhotos(c)}>{arrangingId===c.id?'Acomodando…':'Acomodar fotos'}</button><small>{arrangement?.id===c.id?arrangement.text:'Máximo 8 por hoja · gira las fotos que ganan espacio'}</small></div>
                           <div className="photo-grid" style={{ marginTop: '8px' }}>
                             {c.fotos.map((f: PhotoItem, index: number) => (
-                              <div className="photo-cell" key={f.id || index}>
-                                <img src={f.dataUrl} alt={f.nombre} className="photo-thumb" />
-                                <span className="photo-caption" title={f.nombre}>{f.nombre}</span>
+                              <div className="photo-cell photo-card" key={f.id || index}>
+                                <PhotoPresentation photo={f} onChange={patch=>updatePhoto(c.id,f.id,patch)}/>
                                 <button
                                   className="delete-btn"
                                   title="Eliminar fotografía"
@@ -729,15 +749,16 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                               </div>
                             ))}
 
-                            {c.fotos.length < 6 && (
+                            {(
                               <>
                                 <label className="photo-add-label">
                                   <Plus size={24} />
-                                  <span>Añadir fotografía ({c.fotos.length + 1}/6)</span>
+                                  <span>Añadir fotografías</span>
                                   <small style={{ color: '#88a3ac' }}>Subir imagen local</small>
                                   <input
                                     type="file"
                                     accept="image/*"
+                                    multiple
                                     onChange={e => handleUploadComponentPhoto(c, e)}
                                     disabled={processingPhoto}
                                   />
@@ -759,7 +780,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                             )}
                           </div>
 
-                          {/* Fotos Recomendadas por IA en la Bandeja de WhatsApp para este componente */}
+                          {/* Fotos sugeridas en la Bandeja de WhatsApp para este componente */}
                           {(() => {
                             const galeria = current.galeriaFotos || [];
                             const tipoComp = c.tipo.toLowerCase();
@@ -782,7 +803,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                               <div style={{ marginTop: '10px', background: '#f8fafc', border: '1px dashed #7dd3fc', borderRadius: '6px', padding: '10px 12px' }}>
                                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
                                   <span style={{ fontSize: '12px', fontWeight: 700, color: '#0369a1', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                    <Sparkles size={14} /> Fotos recomendadas por IA en la bandeja de la orden ({sugeridas.length}):
+                                    <Sparkles size={14} /> Fotos sugeridas en la bandeja de la orden ({sugeridas.length}):
                                   </span>
                                   <button
                                     type="button"
@@ -821,18 +842,17 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                                       </span>
                                       <button
                                         type="button"
-                                        disabled={c.fotos.length >= 6}
-                                        onClick={() => handleAddFotoFromGaleria(c.id, f)}
+                                                                                onClick={() => handleAddFotoFromGaleria(c.id, f)}
                                         style={{
                                           marginTop: '4px',
                                           fontSize: '10px',
                                           padding: '2px 6px',
                                           width: '100%',
-                                          background: c.fotos.length >= 6 ? '#cbd5e1' : '#0284c7',
+                                          background: '#0284c7',
                                           color: '#ffffff',
                                           border: 'none',
                                           borderRadius: '4px',
-                                          cursor: c.fotos.length >= 6 ? 'not-allowed' : 'pointer',
+                                          cursor: 'pointer',
                                           fontWeight: 600
                                         }}
                                       >
@@ -846,39 +866,9 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                           })()}
                         </div>
 
-                        {/* Asistente de Matriz Maestra adaptado al tipo de componente con Contexto Operativo */}
-                        <ComponentAutomationAssistant
-                          componentName={c.tipo}
-                          posicion={c.posicion}
-                          currentComentario={c.comentario}
-                          currentRecomendacion={c.recomendacion}
-                          contextoCilindro={{
-                            descripcion: current.descripcion,
-                            tipoCilindro: current.tipoCilindro,
-                            numeroEtapas: current.numeroEtapas,
-                            aplicacion: current.aplicacion,
-                            marca: current.marca,
-                            modelo: current.modelo,
-                            serie: current.serie,
-                            parte: current.parte,
-                            horas: current.horas,
-                            maquinaDescripcion: current.maquinaDescripcion,
-                            maquinaMarca: current.maquinaMarca,
-                            maquinaModelo: current.maquinaModelo,
-                            maquinaSerie: current.maquinaSerie,
-                            horometro: current.horometro
-                          }}
-                          onApply={(nuevoComentario, nuevaRecomendacion, _idRecs) => {
-                            updateComponenteEvaluado(c.id, {
-                              comentario: nuevoComentario,
-                              recomendacion: nuevaRecomendacion
-                            });
-                          }}
-                        />
-
                         {/* Textos editables por el técnico */}
                         <label className="field" style={{ marginTop: '12px' }}>
-                          <span>Comentarios / Observaciones técnicas (Editable)</span>
+                          <span>Comentarios / Observaciones técnicas</span>
                           <textarea
                             value={c.comentario}
                             onChange={e => updateComponenteEvaluado(c.id, { comentario: e.target.value })}
@@ -887,8 +877,9 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                           />
                         </label>
 
+                        <QuickTextPicker kind="comentario" label="comentarios" value={c.comentario} library={frequentTexts} onChange={value=>updateComponenteEvaluado(c.id,{comentario:value})}/>
                         <label className="field">
-                          <span>Recomendaciones técnicas (Editable)</span>
+                          <span>Recomendaciones técnicas</span>
                           <textarea
                             value={c.recomendacion}
                             onChange={e => updateComponenteEvaluado(c.id, { recomendacion: e.target.value })}
@@ -896,6 +887,8 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                             rows={3}
                           />
                         </label>
+                        <QuickTextPicker kind="recomendacion" label="recomendaciones" value={c.recomendacion} library={frequentTexts} onChange={value=>updateComponenteEvaluado(c.id,{recomendacion:value})}/>
+                        <AiSuggestions component={c} onChange={patch=>updateComponenteEvaluado(c.id,patch)}/>
                       </div>
                     )}
                   </div>
@@ -953,47 +946,8 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
             </>
           )}
 
-          {/* Pestaña 3: Control Dimensional */}
-          {tab === 'dimensiones' && (
-            <div className="section form-section">
-              <h2>6. Control dimensional (Casillas independientes)</h2>
-              <p className="subtle">
-                Regla confirmada: Cada casilla es independiente (A1 de camisa ≠ A1 de vástago). No existen
-                tolerancias calculadas ni veredicto automático de conformidad en el sistema.
-              </p>
-
-              {['Camisa', 'Vástago', 'Tapa principal', 'Pistón'].map(k => (
-                <div key={k} className="dimension-block">
-                  <h3>{k}</h3>
-                  <div className="dimension-grid">
-                    {(k === 'Camisa' || k === 'Vástago'
-                      ? ['A1', 'A2', 'A3', 'A4', 'C', 'D', 'E', 'F', 'G', 'H', 'I']
-                      : ['A', 'B', 'C', 'D']
-                    ).map(d => (
-                      <label className="field" key={d}>
-                        <span>{d} (mm)</span>
-                        <input
-                          placeholder="0.00"
-                          value={current.dimensiones?.[k]?.[d] || ''}
-                          onChange={e => {
-                            const val = e.target.value;
-                            const prev = current.dimensiones || {};
-                            const compDims = prev[k] || {};
-                            onUpdate({
-                              dimensiones: {
-                                ...prev,
-                                [k]: { ...compDims, [d]: val }
-                              }
-                            });
-                          }}
-                        />
-                      </label>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
+          {/* Pestaña 3: Control dimensional dinámico */}
+          {tab === 'dimensiones' && <DimensionalControl current={current} onUpdate={onUpdate}/>}
 
           {/* Pestaña 4: Repuestos y Cierre (Decisión D-HPI-029) */}
           {tab === 'repuestos' && (
@@ -1046,7 +1000,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
               <div className="section form-section">
                 <h2>7. Listado de repuestos requeridos</h2>
                 <p className="subtle">
-                  Campos confirmados: <strong>ITEM · DESCRIPCIÓN · N/P · CANT.</strong> (Decisión D-HPI-029).
+                  Registra la descripción, el número de parte y la cantidad de cada repuesto.
                 </p>
                 <div className="spare-head">
                   <span>ÍTEM</span>
@@ -1056,7 +1010,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                 </div>
 
                 {current.repuestos.map((s, i) => (
-                  <div className="spare-row" key={i}>
+                  <div className="spare-row" key={i} onFocusCapture={()=>setPreviewComponentId('repuestos')}>
                     <b>{i + 1}</b>
                     <input
                       placeholder="Descripción del repuesto"
@@ -1120,11 +1074,13 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
               <div className="section form-section">
                 <h2>8. Maquinados y recuperaciones</h2>
                 <p className="subtle">Detalle de trabajos mecánicos en taller.</p>
-                {current.trabajos.map((w, i) => (
+                <QuickTextPicker kind="trabajo" label="trabajos" value={current.trabajos} library={frequentTexts} onChange={value=>{setPreviewComponentId('trabajos');onUpdate({trabajos:value});}}/>
+                <div className="compact-text-items">{current.trabajos.map((w, i) => (
                   <textarea
                     className="fulltext"
                     key={i}
                     value={w}
+                    onFocus={()=>setPreviewComponentId('trabajos')}
                     placeholder="Descripción del trabajo..."
                     onChange={e => {
                       const val = e.target.value;
@@ -1135,7 +1091,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                     rows={2}
                   />
                 ))}
-                <button
+                </div><button
                   className="add-line"
                   onClick={() => onUpdate({ trabajos: [...current.trabajos, ''] })}
                 >
@@ -1145,11 +1101,13 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
 
               <div className="section form-section">
                 <h2>9. Conclusiones técnicas</h2>
-                {current.conclusiones.map((v, i) => (
+                <QuickTextPicker kind="conclusion" label="conclusiones" value={current.conclusiones} library={frequentTexts} onChange={value=>{setPreviewComponentId('conclusiones');onUpdate({conclusiones:value});}}/>
+                <div className="compact-text-items">{current.conclusiones.map((v, i) => (
                   <textarea
                     className="fulltext"
                     key={i}
                     value={v}
+                    onFocus={()=>setPreviewComponentId('conclusiones')}
                     placeholder="Conclusión diagnóstica..."
                     onChange={e => {
                       const val = e.target.value;
@@ -1160,7 +1118,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                     rows={2}
                   />
                 ))}
-                <button
+                </div><button
                   className="add-line"
                   onClick={() => onUpdate({ conclusiones: [...current.conclusiones, ''] })}
                 >
@@ -1170,45 +1128,16 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
             </>
           )}
 
-          {/* Pestaña 5: Validación */}
-          {tab === 'validacion' && (
-            <div className="section form-section">
-              <div className="section-head">
-                <h2>Comprobación de requisitos para enviar a revisión</h2>
-                <span className="counter">
-                  {missing.length === 0 ? 'Completo' : `${missing.length} pendientes`}
-                </span>
-              </div>
-              <p className="subtle">
-                Los borradores se guardan sin campos obligatorios. Para pasar a <strong>En revisión</strong> se
-                exigen: identificación básica, clasificación del cilindro, foto obligatoria de Recepción, mínimo 2 fotos en cada componente evaluado y al menos 1 repuesto, 1 trabajo y 1 conclusión.
-              </p>
-
-              {missing.length === 0 ? (
-                <div className="success-line">
-                  <Check size={18} /> Todos los requisitos mínimos están cumplidos. Listo para enviar a revisión.
-                </div>
-              ) : (
-                <div className="checklist">
-                  {missing.map((m, i) => (
-                    <div className="check-item" key={i}>
-                      <AlertTriangle size={15} />
-                      {m}
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              <button className="primary" onClick={onSubmitToReview}>
-                Enviar a revisión <ChevronRight size={16} />
-              </button>
+          {tab==='repuestos'&&<div className="report-finish-action"><p>{formStepSummary(current,tab).join(' · ')}</p><button className="primary" onClick={onViewReport}><ImageIcon size={17}/>Ver reporte completo</button></div>}
+              {sectionProgress.next&&<div className="section-next"><div><small>Resumen</small><p>{formStepSummary(current,tab).join(' · ')}</p>{!sectionProgress.complete&&<span>{sectionProgress.missing.length} obligatorios pendientes</span>}</div><button className="outline" disabled={!sectionProgress.complete} onClick={advanceSection}>Siguiente <ChevronRight size={16}/></button></div>}
             </div>
-          )}
+          </section>
         </div>
 
-        <ReportPagesPreview current={current} onUpdate={onUpdate}/>
+        {showPreview&&<ReportPagesPreview current={current} onUpdate={onUpdate} onLoadOriginal={onLoadOriginal} onHide={onTogglePreview} onViewReport={onViewReport} activeSection={tab} activeComponentId={previewComponentId}/>}
       </div>
 
+      {pendingRemove&&<div className="pages-modal-backdrop"><div className="component-confirm" role="dialog" aria-modal="true" aria-label="Quitar componente"><h2>Quitar componente</h2><p>{pendingRemove.name}</p><p>Se quitará esta pieza y sus datos de este borrador.</p><div><button autoFocus className="outline" onClick={()=>setPendingRemove(null)}>Cancelar</button><button className="primary" onClick={()=>{const updated=comps.filter(c=>c.id!==pendingRemove.id);onUpdate({componentesEvaluados:updated,componentes:syncLegacyComponentsMap(updated)});setPendingRemove(null);}}>Aceptar</button></div></div></div>}
       {/* Modal para seleccionar fotos de la orden para un componente */}
       {activeGalleryModalCompId && (() => {
         const targetComp = comps.find(c => c.id === activeGalleryModalCompId);
@@ -1251,7 +1180,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                     Fotos de la Orden para: {targetComp.tipo} {targetComp.posicion ? `(${targetComp.posicion})` : ''}
                   </h3>
                   <span style={{ fontSize: '12px', color: '#64748b' }}>
-                    {targetComp.fotos.length} de 6 fotos seleccionadas (haz clic en una foto para añadir o quitar)
+                    {targetComp.fotos.length} fotos seleccionadas (haz clic en una foto para añadir o quitar)
                   </span>
                 </div>
                 <button
@@ -1284,10 +1213,6 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                                 fotos: targetComp.fotos.filter(f => f.id !== foto.id)
                               });
                             } else {
-                              if (targetComp.fotos.length >= 6) {
-                                alert('Máximo 6 fotos permitidas por componente.');
-                                return;
-                              }
                               handleAddFotoFromGaleria(targetComp.id, foto);
                             }
                           }}
@@ -1339,7 +1264,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
 
               <div style={{ padding: '12px 20px', borderTop: '1px solid #e2e8f0', background: '#f8fafc', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span style={{ fontSize: '12px', color: '#475569' }}>
-                  Total en componente: <strong>{targetComp.fotos.length} de 6 fotos</strong>
+                  Total en componente: <strong>{targetComp.fotos.length} fotos</strong>
                 </span>
                 <button
                   type="button"

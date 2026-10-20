@@ -1,7 +1,43 @@
 CREATE SCHEMA IF NOT EXISTS local_hpi;
+CREATE TABLE IF NOT EXISTS local_hpi.saved_evaluations (
+ id text PRIMARY KEY CHECK(length(id) BETWEEN 1 AND 100), revision integer NOT NULL CHECK(revision>0),
+ content jsonb NOT NULL CHECK(jsonb_typeof(content)='object'), sha256 text NOT NULL,
+ saved_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS local_hpi.saved_evaluation_versions (
+ id text NOT NULL REFERENCES local_hpi.saved_evaluations(id), revision integer NOT NULL,
+ content jsonb NOT NULL, sha256 text NOT NULL, saved_at timestamptz NOT NULL DEFAULT now(),
+ PRIMARY KEY(id,revision)
+);
+ALTER TABLE local_hpi.saved_evaluations ADD COLUMN IF NOT EXISTS editing_status text NOT NULL DEFAULT 'borrador' CHECK(editing_status IN ('borrador','finalizado'));
+ALTER TABLE local_hpi.saved_evaluation_versions ADD COLUMN IF NOT EXISTS editing_status text NOT NULL DEFAULT 'borrador' CHECK(editing_status IN ('borrador','finalizado'));
+CREATE TABLE IF NOT EXISTS local_hpi.field_dictionary (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+ kind text NOT NULL CHECK(kind IN ('marca','modelo_componente','modelo_maquina','descripcion_componente','descripcion_maquina','aplicacion')),
+ value text NOT NULL CHECK(length(trim(value)) BETWEEN 1 AND 250), normalized text NOT NULL,
+ brand text NOT NULL DEFAULT '', brand_key text NOT NULL DEFAULT '',
+ occurrences integer NOT NULL DEFAULT 0 CHECK(occurrences>=0), source_ots text[] NOT NULL DEFAULT '{}',
+ origin text NOT NULL CHECK(origin IN ('informes','manual')), created_at timestamptz NOT NULL DEFAULT now(),
+ UNIQUE(kind,normalized,brand_key)
+);
+CREATE TABLE IF NOT EXISTS local_hpi.work_orders (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(), code text NOT NULL UNIQUE CHECK(length(trim(code))>0),
+ name text NOT NULL CHECK(length(trim(name))>0), name_generated boolean NOT NULL DEFAULT true,
+ origin text NOT NULL CHECK(origin IN ('informes_historicos','prueba_local')),
+ review_status text NOT NULL DEFAULT 'pendiente_revision' CHECK(review_status='pendiente_revision'),
+ header jsonb NOT NULL CHECK(jsonb_typeof(header)='object'), source_ids uuid[] NOT NULL DEFAULT '{}',
+ updated_at timestamptz NOT NULL DEFAULT now()
+);
 CREATE TABLE IF NOT EXISTS local_hpi.sources (
  id uuid PRIMARY KEY, sha256 text NOT NULL UNIQUE CHECK(sha256 ~ '^[0-9a-f]{64}$'), filename text NOT NULL,
  metadata jsonb NOT NULL, created_at timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE local_hpi.work_orders ADD COLUMN IF NOT EXISTS header_sources jsonb NOT NULL DEFAULT '{}';
+CREATE SEQUENCE IF NOT EXISTS local_hpi.quotation_number_seq;
+CREATE TABLE IF NOT EXISTS local_hpi.quotation_numbers (
+ report_key text PRIMARY KEY CHECK(length(trim(report_key)) BETWEEN 1 AND 100),
+ number bigint NOT NULL UNIQUE DEFAULT nextval('local_hpi.quotation_number_seq'),
+ created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE TABLE IF NOT EXISTS local_hpi.source_pages (
  source_id uuid NOT NULL REFERENCES local_hpi.sources(id), page integer NOT NULL CHECK(page>0), text text NOT NULL,

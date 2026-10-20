@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
-import {writeFile} from 'node:fs/promises';
+import {writeFile,mkdir} from 'node:fs/promises';
 import {buildApp} from '../src/local/app.js';
 import {pool,migrate,seed} from '../src/local/store.js';
 import {snapshotHash} from '../src/local/domain.js';
@@ -11,10 +11,74 @@ test('PostgreSQL real · flujo azul y corpus verde',async t=>{
  try{
  await migrate();await seed('/data/seed.json');
  const call=async(method:string,url:string,payload?:any)=>app.inject({method:method as any,url:'/api/local'+url,payload});
+ await t.test('R40: ficha completa guardada en BD, idempotencia, conflicto y recuperación con fotos',async()=>{
+   const key='saved-integration-'+randomUUID(),photo='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l+0AAAAASUVORK5CYII=';
+   const content={id:key,ev:'EV de prueba aislada',ot:'OT compartida',cliente:'Cliente de prueba',fecha:'2026-10-19',componentesEvaluados:[],recepcionFoto:{id:'p',nombre:'p.png',dataUrl:photo,rotation:90,naturalWidth:1,naturalHeight:1},repuestos:[],trabajos:[],conclusiones:[],estado:'Borrador'};
+   const first=await call('PUT','/saved-evaluations/'+key,{expectedRevision:0,content});assert.equal(first.statusCode,200);assert.equal(first.json().revision,1);
+   const again=await call('PUT','/saved-evaluations/'+key,{expectedRevision:0,content});assert.equal(again.statusCode,200);assert.equal(again.json().revision,1);
+   const edited={...content,cliente:'Cliente corregido'};assert.equal((await call('PUT','/saved-evaluations/'+key,{expectedRevision:1,content:edited})).json().revision,2);
+   assert.equal((await call('PUT','/saved-evaluations/'+key,{expectedRevision:1,content:{...edited,cliente:'Obsoleto'}})).statusCode,409);
+   const read=(await call('GET','/saved-evaluations/'+key)).json();assert.equal(read.content.cliente,'Cliente corregido');assert.equal(read.content.recepcionFoto.dataUrl,photo);
+   assert.equal(read.content.recepcionFoto.rotation,90);assert.equal(read.content.recepcionFoto.naturalWidth,1);
+   assert.equal((await call('PUT','/saved-evaluations/'+key,{expectedRevision:2,content:{...edited,recepcionFoto:{...edited.recepcionFoto,rotation:45}}})).statusCode,400);
+   const list=await call('GET','/saved-evaluations');assert.equal(list.statusCode,200);assert.ok(list.json().some((row:any)=>row.id===key));assert.ok(!list.body.includes(photo));
+   assert.equal(Number((await pool.query('SELECT count(*) n FROM local_hpi.saved_evaluation_versions WHERE id=$1',[key])).rows[0].n),2);
+   assert.equal((await call('PUT','/saved-evaluations/'+key,{expectedRevision:2,content:{...edited,id:'otro'}})).statusCode,400);
+ });
+ await t.test('R45: textos frecuentes desde PostgreSQL conservan contenido y referencias al corpus',async()=>{
+   const response=await call('GET','/text-library');assert.equal(response.statusCode,200);const entries=response.json();assert.ok(entries.length>10);assert.ok(entries.some((e:any)=>e.kind==='recomendacion'&&e.text.toLowerCase().includes('limpieza general')));
+   for(const entry of entries){assert.ok(entry.sources.length);assert.equal(entry.occurrences,entry.sources.length);assert.ok(entry.text.length<=500);const source=entry.sources[0];assert.ok((await pool.query('SELECT id FROM local_hpi.corpus_chunks WHERE id=$1 AND source_id=$2 AND page=$3',[source.chunkId,source.sourceId,source.page])).rowCount);}
+ });
+ await t.test('R47: finalizar bloquea escritura, reabrir permite editar y cada transición conserva versión',async()=>{
+   const key='closed-'+randomUUID(),content={id:key,ev:'Caso de cierre aislado',ot:'OT cierre',cliente:'Cliente de prueba',componentesEvaluados:[],recepcionFoto:null,repuestos:[],trabajos:[],conclusiones:[],estado:'Borrador'};
+   const saved=(await call('PUT','/saved-evaluations/'+key,{expectedRevision:0,content})).json();assert.equal(saved.editingStatus,'borrador');
+   const closed=await call('POST','/saved-evaluations/'+key+'/finalize',{expectedRevision:1});assert.equal(closed.statusCode,200);assert.equal(closed.json().editingStatus,'finalizado');assert.equal(closed.json().revision,2);
+   assert.equal((await call('POST','/saved-evaluations/'+key+'/finalize',{expectedRevision:1})).json().revision,2);
+   assert.equal((await call('PUT','/saved-evaluations/'+key,{expectedRevision:2,content:{...content,cliente:'No escribir',savedEditingStatus:'borrador'}})).statusCode,423);
+   const frozen=(await call('GET','/saved-evaluations/'+key)).json();assert.deepEqual(frozen.content,content);assert.equal(frozen.editingStatus,'finalizado');
+   assert.equal((await call('POST','/saved-evaluations/'+key+'/reopen',{expectedRevision:1})).statusCode,409);
+   const reopened=(await call('POST','/saved-evaluations/'+key+'/reopen',{expectedRevision:2})).json();assert.equal(reopened.revision,3);assert.equal(reopened.editingStatus,'borrador');
+   assert.equal((await call('PUT','/saved-evaluations/'+key,{expectedRevision:3,content:{...content,cliente:'Corrección permitida'}})).json().revision,4);
+   assert.deepEqual((await pool.query('SELECT revision,editing_status FROM local_hpi.saved_evaluation_versions WHERE id=$1 ORDER BY revision',[key])).rows.map(r=>r.editing_status),['borrador','finalizado','borrador','borrador']);
+ });
+ await t.test('R36: catálogo real, alta idempotente y conservación de valores manuales al recargar semilla',async()=>{
+   const response=await call('GET','/catalog');assert.equal(response.statusCode,200);const entries=response.json();assert.ok(entries.length>10);
+   assert.ok(entries.some((row:any)=>row.kind==='marca'&&row.normalized==='caterpillar'&&row.sourceOts.includes('2321')));
+   const body={kind:'modelo_componente',value:'MODELO DE PRUEBA CATÁLOGO',brand:'MARCA DE PRUEBA CATÁLOGO'};
+   const added=await call('POST','/catalog',body);assert.equal(added.statusCode,200);const again=await call('POST','/catalog',{...body,value:' modelo de prueba catalogo ',brand:'marca de prueba catalogo'});assert.equal(again.json().id,added.json().id);
+   await seed('/data/seed.json');assert.ok((await call('GET','/catalog')).json().some((row:any)=>row.id===added.json().id));
+   assert.equal((await call('POST','/catalog',{kind:'marca',value:'-'})).statusCode,400);assert.equal((await call('POST','/catalog',{kind:'inexistente',value:'No crear'})).statusCode,400);
+ });
+ await t.test('R29: cotización atómica, correlativa e idempotente incluso con llamadas concurrentes',async()=>{
+   const reportKey=randomUUID(),requests=await Promise.all(Array.from({length:4},()=>call('POST','/quotation-numbers',{reportKey})));
+   assert.ok(requests.every(r=>r.statusCode===200));const first=requests[0].json();assert.match(first.label,/^COT-\d{6,}$/);assert.equal(new Set(requests.map(r=>r.json().label)).size,1);
+   const next=await call('POST','/quotation-numbers',{reportKey:randomUUID()});assert.equal(next.statusCode,200);assert.ok(Number(next.json().number)>Number(first.number));assert.equal((await call('POST','/quotation-numbers',{reportKey})).json().label,first.label);
+ });
+ await t.test('R27: maestro OT real, cabecera y recarga idempotente sin sobrescribir nombre',async()=>{
+   const result=await call('GET','/work-orders');assert.equal(result.statusCode,200);
+   const rows=result.json();assert.equal(rows.length,43);assert.equal(new Set(rows.map((r:any)=>r.code)).size,43);
+   const row=rows.find((r:any)=>r.code==='2321');assert.ok(row.id);assert.equal(row.origin,'informes_historicos');assert.equal(row.reviewStatus,'pendiente_revision');assert.ok(row.header.cliente);assert.ok(row.header.descripcion);assert.match(row.header.fecha,/^2026-/);
+   await pool.query('UPDATE local_hpi.work_orders SET name=$1,name_generated=false WHERE id=$2',['Nombre corregido de prueba',row.id]);
+   await seed('/data/seed.json');const reloaded=(await call('GET','/work-orders')).json().find((r:any)=>r.id===row.id);assert.equal(reloaded.name,'Nombre corregido de prueba');assert.equal(reloaded.nameGenerated,false);
+ });
+ await t.test('R20: recursos del formato privados y acotados; lectura no altera la fuente',async()=>{
+   const directory=process.env.DATA_DIR+'/original-preview';await mkdir(directory,{recursive:true});
+   const manifest={schemaVersion:1,template:'HPI-OP-F004-01',sourceSha256:'prueba',content:{cliente:'Cliente de prueba'}};
+   await writeFile(directory+'/manifest.json',JSON.stringify(manifest));
+   const png=Buffer.from('89504e470d0a1a0a','hex');await writeFile(directory+'/header.png',png);
+   assert.deepEqual((await call('GET','/report-template/ot2321')).json(),manifest);
+   const response=await call('GET','/report-template/ot2321/assets/header.png');assert.equal(response.statusCode,200);assert.deepEqual(response.rawPayload,png);
+   assert.equal((await call('GET','/report-template/ot2321/assets/manifest.json')).statusCode,400);
+   assert.deepEqual((await call('GET','/report-template/ot2321')).json(),manifest);
+ });
  const initial=(await call('GET','/reports')).json();let id:string,revision:number,exportId:string,hash:string;
  const content:any={title:'Integración OT',reportType:'evaluacion',chart:'lecturas',header:{ot:'TEST-001',cliente:'Prueba local'},components:[{id:'c1',name:'Vástago',observation:'No presenta corrosión ni rayaduras',recommendation:'Revisar datos',plannedWork:'',completedWork:'',measurements:[{label:'Diámetro',value:0,unit:'mm',criterion:null},{label:'Sin medir',value:null,unit:null,criterion:null}],photos:[]}],conclusions:'Pendiente de revisión',notes:'<script>sin ejecutar</script>'};
  await t.test('R02/R03: salud real y 43 documentos/286 páginas',async()=>{assert.equal((await call('GET','/health')).json().database,'connected');assert.equal(initial.length,43);assert.equal(Number((await pool.query('SELECT count(*) n FROM local_hpi.source_pages')).rows[0].n),286);});
  await t.test('R09: creación manual persistida',async()=>{const r=await call('POST','/reports',{ot:'TEST-001',content});assert.equal(r.statusCode,201);id=r.json().id;revision=r.json().revision;assert.equal((await call('GET','/reports/'+id)).json().content.components[0].measurements[0].value,0);});
+ await t.test('R27: una OT admite varios informes con identidad y contenido independientes',async()=>{
+   const other=await call('POST','/reports',{ot:'TEST-001',content:{...content,title:'Segunda evaluación de la misma OT'}});assert.equal(other.statusCode,201);assert.notEqual(other.json().id,id);
+   assert.equal((await call('GET','/reports/'+id)).json().content.title,'Integración OT');assert.equal((await call('GET','/reports/'+other.json().id)).json().content.title,'Segunda evaluación de la misma OT');
+ });
  await t.test('Azul: importar JSON ERP local es idempotente y rechaza cambios silenciosos',async()=>{
    const payload={schemaVersion:1,sourceSystem:'ERP-TEST',externalId:'EXT-001',ot:'TEST-001',content:structuredClone(content)};
    const first=await call('POST','/imports',payload);assert.equal(first.statusCode,201);

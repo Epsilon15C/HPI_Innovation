@@ -1,0 +1,122 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {originalReportPages,dimensionCell,reportPhotoGrid,reportPhotoPosition} from '../../shared/original-report-layout.js';
+import {getMissingRequirements,generalStepProgress,formStepProgress,formStepSummary,patchEvaluationComponent} from '../../frontend/src/utils/hpiRules.js';
+import type {Evaluation} from '../../frontend/src/types/hpi.js';
+
+function fixture():Evaluation{return {id:'layout-fixture',ev:'PRUEBA',ot:'PRUEBA',cliente:'Cliente de prueba',fecha:'2026-10-19',atencion:'',referencia:'',guia:'',descripcion:'Cilindro',modelo:'Modelo de prueba',marca:'Marca de prueba',aplicacion:'Prueba',serie:'',parte:'',horas:'',tipoCilindro:'Cilindro hidráulico simple',numeroEtapas:1,maquinaDescripcion:'Máquina',maquinaModelo:'Modelo',maquinaMarca:'Marca',maquinaSerie:'',horometro:'',estado:'Borrador',revision:1,recepcionFoto:{id:'arrival',nombre:'Recepción',dataUrl:'/test/arrival.png'},componentesEvaluados:[{id:'camisa',tipo:'Cilindro / camisa',categoria:'Principales',fotos:Array.from({length:10},(_,i)=>({id:'photo-'+i,nombre:'Foto '+i,dataUrl:'/test/'+i+'.png'})),comentario:'No presenta corrosión. Revisar las medidas.',recomendacion:'Comprobar con el criterio informado.'},{id:'rod',tipo:'Vástago',categoria:'Principales',fotos:[],comentario:'',recomendacion:''}],dimensiones:{Camisa:{A1:'4.501',B1:'4.720'}},repuestos:[{item:1,descripcion:'Sello de prueba',np:'',cantidad:'1'}],trabajos:['Verificar dimensiones.'],conclusiones:['Pendiente de revisión humana.'],docx:'',pdf:'',motivo:'',emitidos:[]};}
+
+test('R21: finalizar una carga asíncrona y escribir conserva fotos y los últimos textos de todas las piezas',()=>{
+ let r=fixture();const photo={id:'new-photo',nombre:'Nueva foto',dataUrl:'/test/new.png'};
+ const finishUpload=()=>{r={...r,...patchEvaluationComponent(r,'camisa',latest=>({fotos:[...latest.fotos,photo]}))};};
+ r={...r,...patchEvaluationComponent(r,'camisa',{comentario:'Texto escrito durante la carga'})};finishUpload();
+ r={...r,...patchEvaluationComponent(r,'rod',{recomendacion:'Texto de otra pieza'})};
+ assert.equal(r.componentesEvaluados[0].fotos.length,11);assert.equal(r.componentesEvaluados[0].comentario,'Texto escrito durante la carga');assert.equal(r.componentesEvaluados[1].recomendacion,'Texto de otra pieza');
+ assert.equal(r.componentes!['Cilindro'].fotos.length,11);
+});
+
+test('R21: diez fotos se reparten una sola vez; cada componente y sección comienza en hoja nueva',()=>{
+ const r=fixture(),before=JSON.stringify(r),pages=originalReportPages(r);
+ assert.equal(pages[0]?.kind,'cover');
+ const photos=pages.filter(p=>p.componentId==='camisa').flatMap(p=>p.photos.map((f:any)=>f.id));
+ assert.deepEqual(photos,r.componentesEvaluados[0].fotos.map(f=>f.id));
+ assert.ok(pages.filter(p=>p.componentId==='camisa').length>=2);
+ assert.ok(pages.some(p=>p.componentId==='rod'));
+ for(const kind of ['dimensions','spares','work','conclusions'])assert.ok(pages.some(p=>p.kind===kind));
+ assert.equal(JSON.stringify(r),before,'La composición no modifica los datos fuente');
+ assert.ok(!getMissingRequirements(r).some(m=>m.includes('(#1)')),'Diez fotos no bloquean el envío por un máximo heredado');
+});
+
+test('R42: máximo ocho fotos por hoja, recuadro horizontal limitado aun con pocas fotos y orden íntegro',()=>{
+ assert.equal(reportPhotoGrid.maxPerPage,8);assert.equal(reportPhotoGrid.columns,2);
+ assert.equal(reportPhotoGrid.width,250);assert.equal(reportPhotoGrid.height,140);
+ for(let i=0;i<8;i++){const {x,y}=reportPhotoPosition(i);assert.ok(x>=18.6&&x+reportPhotoGrid.width<=576.6);assert.ok(y>=126&&y+reportPhotoGrid.height<=744);}
+ for(const count of [1,2,4,8,9,12,17]){
+  const r=fixture();r.componentesEvaluados[0].fotos=Array.from({length:count},(_,i)=>({id:'mixed-'+i,nombre:'Proporción mixta '+i,dataUrl:'/test/mixed-'+i+'.png'}));
+  const before=JSON.stringify(r),pages=originalReportPages(r).filter(p=>p.componentId==='camisa'),photoPages=pages.filter(p=>p.photos.length);
+  assert.deepEqual(photoPages.map(p=>p.photos.length),Array.from({length:Math.ceil(count/8)},(_,i)=>Math.min(8,count-i*8)),'Ocho antes de continuar, sin límite total de carga');
+  assert.ok(photoPages.every(p=>p.photoRowHeight<=140),'No agrandar fotos con sólo una o dos');
+  assert.ok(pages.every(p=>p.usedHeight<=p.contentHeight),'Fotos y textos no invaden el pie');
+  assert.deepEqual(pages.flatMap(p=>p.photos.map(f=>f.id)),r.componentesEvaluados[0].fotos.map(f=>f.id));
+  assert.equal(JSON.stringify(r),before);
+ }
+});
+
+test('R23: avanzar generales exige sus obligatorios; los opcionales y fotos de otro paso no bloquean',()=>{
+ const r=fixture();r.recepcionFoto=null;r.componentesEvaluados=[];
+ assert.equal(generalStepProgress(r).complete,true);
+ r.tipoCilindro='' as any;assert.equal(generalStepProgress(r).complete,false);
+ r.tipoCilindro='Cilindro hidráulico simple';r.cliente='';assert.equal(generalStepProgress(r).complete,false);
+ r.cliente='Cliente de prueba';r.atencion='';r.guia='';assert.equal(generalStepProgress(r).complete,true);
+});
+
+test('R23: todos los pasos respetan sus requisitos; dimensiones es manual y validación no aprueba',()=>{
+ const r=fixture();assert.equal(formStepProgress(r,'generales').next,'componentes');
+ assert.equal(formStepProgress(r,'componentes').complete,false);
+ r.componentesEvaluados=[r.componentesEvaluados[0]];assert.equal(formStepProgress(r,'componentes').complete,true);assert.equal(formStepProgress(r,'componentes').next,'dimensiones');
+ const dimensions=formStepProgress(r,'dimensiones');assert.equal(dimensions.complete,true);assert.equal(dimensions.automatic,false);assert.equal(dimensions.next,'repuestos');
+ r.conclusiones=[];assert.equal(formStepProgress(r,'repuestos').complete,false);r.conclusiones=['Pendiente de revisión humana.'];assert.equal(formStepProgress(r,'repuestos').complete,true);assert.equal(formStepProgress(r,'repuestos').next,null);
+ for(const step of ['generales','componentes','dimensiones','repuestos'])assert.equal(formStepProgress(r,step).automatic,false,'Avance sólo con Siguiente');
+ assert.ok(formStepSummary(r,'generales').includes('Cliente de prueba'));assert.ok(formStepSummary(r,'componentes').includes('10 fotografías'));
+});
+
+test('R41: marco de repuestos corto para pocas filas y limitado al área útil cuando continúa',()=>{
+ const r=fixture();r.repuestos.push({item:2,descripcion:'Bocina',np:'ABC',cantidad:'2'});
+ const page=originalReportPages(r).find(p=>p.kind==='spares')!;
+ assert.ok(page.frameHeight<150,'No dibujar un marco vacío de toda la hoja');
+ r.repuestos=Array.from({length:90},(_,i)=>({item:i+1,descripcion:'Repuesto largo '.repeat(8),np:'NP',cantidad:'1'}));
+ const pages=originalReportPages(r).filter(p=>p.kind==='spares');assert.ok(pages.length>1);
+ assert.ok(pages.every(p=>p.frameHeight<=641.4));
+ assert.deepEqual(pages.flatMap(p=>p.rows.map(row=>row.item)),r.repuestos.map(row=>row.item));
+});
+test('R20: edición de campo, comentario y lectura cambia sólo los contenidos correspondientes',()=>{
+ const r=fixture(),a=originalReportPages(r);r.cliente='Cliente editado';r.componentesEvaluados[0].comentario='No presenta corrosión. Texto editado.';r.dimensiones!.Camisa.A1='0';const b=originalReportPages(r);
+ assert.notDeepEqual(a.find(p=>p.kind==='cover')?.payload,b.find(p=>p.kind==='cover')?.payload);
+ assert.notDeepEqual(a.find(p=>p.componentId==='camisa')?.payload,b.find(p=>p.componentId==='camisa')?.payload);
+ assert.notDeepEqual(a.find(p=>p.kind==='dimensions')?.payload,b.find(p=>p.kind==='dimensions')?.payload);
+ assert.deepEqual(a.find(p=>p.kind==='spares')?.payload,b.find(p=>p.kind==='spares')?.payload);
+});
+test('R21: texto y repuestos extensos continúan sin perder caracteres ni filas',()=>{
+ const r=fixture(),text='Sin corrosión. No reparar sin confirmar criterio. '.repeat(400)+'FIN';r.componentesEvaluados[0].comentario=text;r.repuestos=Array.from({length:80},(_,i)=>({item:i+1,descripcion:'Repuesto '+i+' '+('descripción '.repeat(10)),np:'NP-'+i,cantidad:'1'}));
+ const pages=originalReportPages(r),lines=pages.filter(p=>p.componentId==='camisa').flatMap(p=>p.blocks.filter((b:any)=>b.key==='comentario').flatMap((b:any)=>b.lines));
+ assert.equal(lines.join(''),text,'No descartar espacios, negaciones ni final del comentario');
+ assert.deepEqual(pages.filter(p=>p.kind==='spares').flatMap(p=>p.rows.map((row:any)=>row.item)),r.repuestos.map(s=>s.item));
+ assert.ok(pages.filter(p=>p.kind==='spares').length>1);
+ for(const p of pages)assert.ok(p.usedHeight<=p.contentHeight,'Ninguna hoja invade el pie');
+});
+
+test('R26: lectura adicional, cero y unidad explícita aparecen en continuación dimensional',()=>{
+ const r=fixture();r.dimensiones!.Camisa['Holgura adicional']='0';r.dimensionUnits={Camisa:{'Holgura adicional':'mm',A1:'pulg'}};
+ const pages=originalReportPages(r),dimensions=pages.filter(p=>p.kind==='dimensions');
+ assert.ok(dimensions.length>1);const rendered=dimensions.flatMap(p=>p.blocks.flatMap((b:any)=>[b.label,...b.lines])).join(' ');
+ assert.ok(rendered.includes('Holgura adicional'));assert.ok(rendered.includes('0 mm'));assert.ok(rendered.includes('4.501 pulg'));
+ assert.equal(r.dimensiones!.Camisa.B1,'4.720');
+});
+
+test('R37: una lectura estándar larga continúa completa en vez de reducirse hasta ser ilegible',()=>{
+ const r=fixture(),literal='12345678901234567890';r.dimensiones!.Camisa.D=literal;
+ const pages=originalReportPages(r).filter(p=>p.kind==='dimensions');
+ const detail=pages.flatMap(p=>p.blocks).find(b=>b.key==='Camisa.D');
+ assert.ok(detail,'La casilla estrecha remite a continuación con la lectura completa');
+ assert.equal(detail.lines.join(''),literal);
+ assert.ok(pages.every(p=>p.usedHeight<=p.contentHeight));
+ assert.equal(r.dimensiones!.Camisa.D,literal);
+ assert.deepEqual(dimensionCell('62.250',29),{text:'62.250',fontSize:8.04,overflow:false});
+ assert.deepEqual(dimensionCell(literal,29),{text:'*',fontSize:8.04,overflow:true});
+});
+
+test('R38: comentarios y recomendaciones mantienen 12 puntos al crecer y continúan completos sin invadir el pie',()=>{
+ const r=fixture(),short=originalReportPages(r);
+ const readable=(pages:ReturnType<typeof originalReportPages>)=>pages.flatMap(p=>p.blocks).filter(b=>b.key==='comentario'||b.key==='recomendacion');
+ for(const block of readable(short)){assert.equal(block.fontSize,12);assert.equal(block.lineHeight,16);}
+ const comment='No presenta corrosión. Verificar antes de reparar.\n'.repeat(180),recommendation='Conservar el criterio informado.\n'.repeat(90);
+ r.componentesEvaluados[0].comentario=comment;r.componentesEvaluados[0].recomendacion=recommendation;
+ const before=JSON.stringify(r),pages=originalReportPages(r),blocks=pages.filter(p=>p.componentId==='camisa').flatMap(p=>p.blocks);
+ assert.equal(blocks.filter(b=>b.key==='comentario').flatMap(b=>b.lines).join(''),comment);
+ assert.equal(blocks.filter(b=>b.key==='recomendacion').flatMap(b=>b.lines).join(''),recommendation);
+ for(const block of readable(pages)){assert.equal(block.fontSize,12);assert.equal(block.lineHeight,16);}
+ assert.ok(pages.filter(p=>p.componentId==='camisa').length>2);
+ assert.ok(pages.every(p=>p.usedHeight<=p.contentHeight));
+ assert.equal(pages.flatMap(p=>p.photos).length,10);
+ assert.equal(JSON.stringify(r),before);
+});
