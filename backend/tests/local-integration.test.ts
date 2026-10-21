@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {randomUUID} from 'node:crypto';
+import {randomUUID,createHash} from 'node:crypto';
 import {writeFile,mkdir} from 'node:fs/promises';
 import {buildApp} from '../src/local/app.js';
 import {pool,migrate,seed} from '../src/local/store.js';
@@ -109,7 +109,7 @@ test('PostgreSQL real · flujo azul y corpus verde',async t=>{
    const key='archivo-'+randomUUID(),content={id:key,ev:'EV de archivo aislado',ot:'002288',cliente:'Cliente aislado',componentesEvaluados:[],repuestos:[],trabajos:[],conclusiones:[]};
    const saved=(await call('PUT','/saved-evaluations/'+key,{expectedRevision:0,content})).json();assert.match(saved.documentCode,/^INF-\d{6,}$/);
    const bytes=Buffer.from('%PDF-1.4\nArchivo de prueba aislada\n%%EOF'),body={expectedRevision:1,format:'pdf',base64:bytes.toString('base64')};
-   const archived=await call('POST','/saved-evaluations/'+key+'/files',body);assert.equal(archived.statusCode,200,archived.body);const file=archived.json();assert.match(file.code,/^ARC-\d{6,}$/);assert.equal(file.size,bytes.length);assert.ok(file.filename.includes(saved.documentCode));assert.ok(file.filename.includes('V0001'));assert.ok(file.filename.includes(file.code));assert.ok(file.filename.endsWith('.pdf'));
+   const archived=await call('POST','/saved-evaluations/'+key+'/files',body);assert.equal(archived.statusCode,200,archived.body);const file=archived.json();assert.match(file.code,/^ARC-\d{6,}$/);assert.equal(file.size,bytes.length);assert.equal(file.filename,'Informe_OT-002288_EV_de_archivo_aislado_V1.pdf');assert.ok(!file.filename.includes(saved.documentCode));assert.ok(!file.filename.includes(file.code));
    const again=(await call('POST','/saved-evaluations/'+key+'/files',body)).json();assert.equal(again.id,file.id);assert.equal(again.code,file.code);
    const downloaded=await call('GET','/files/'+file.id);assert.equal(downloaded.statusCode,200);assert.deepEqual(downloaded.rawPayload,bytes);assert.ok(downloaded.headers['content-disposition']?.includes(file.filename));
    const edited=(await call('PUT','/saved-evaluations/'+key,{expectedRevision:1,content:{...content,cliente:'Cliente corregido'}})).json();assert.equal(edited.documentCode,saved.documentCode);assert.equal(edited.revision,2);
@@ -122,6 +122,20 @@ test('PostgreSQL real · flujo azul y corpus verde',async t=>{
    await assert.rejects(pool.query('UPDATE local_hpi.report_files SET filename=$1 WHERE id=$2',['otro.pdf',file.id]),/inmutables/i);
    const read=(await call('GET','/saved-evaluations/'+key)).json();assert.deepEqual(read.content,{...content,cliente:'Cliente corregido'});assert.equal(read.revision,3);assert.equal(read.editingStatus,'finalizado');
    const another=(await call('PUT','/saved-evaluations/otro-'+key,{expectedRevision:0,content:{...content,id:'otro-'+key}})).json();assert.notEqual(another.documentCode,saved.documentCode);
+ });
+ await t.test('R56: nombres sencillos para archivos antiguos, duplicados y versiones conservadas',async()=>{
+   const key='nombre-'+randomUUID(),content={id:key,ot:'2321',ev:'EV-2324',cliente:'Cliente aislado',componentesEvaluados:[],repuestos:[],trabajos:[],conclusiones:[]};
+   const saved=(await call('PUT','/saved-evaluations/'+key,{expectedRevision:0,content})).json(),bytes=Buffer.from('%PDF-1.4\nAntiguo\n%%EOF');
+   const oldName=`HPI_${saved.documentCode}_OT-2321_EV-2324_V0001_ARC-000999.pdf`,hash=createHash('sha256').update(bytes).digest('hex');
+   const old=(await pool.query('INSERT INTO local_hpi.report_files(report_id,revision,format,filename,sha256,size,bytes) VALUES($1,1,$2,$3,$4,$5,$6) RETURNING id',[key,'pdf',oldName,hash,bytes.length,bytes])).rows[0];
+   const list=(await call('GET','/saved-evaluations/'+key+'/files')).json();assert.equal(list[0].filename,'Informe_OT-2321_EV-2324_V1.pdf');
+   const same=(await call('POST','/saved-evaluations/'+key+'/files',{expectedRevision:1,format:'pdf',base64:bytes.toString('base64')})).json();assert.equal(same.id,old.id);assert.equal(same.filename,list[0].filename);
+   const otherBytes=Buffer.from('%PDF-1.4\nOtra descarga\n%%EOF'),body={expectedRevision:1,format:'pdf',base64:otherBytes.toString('base64')};
+   const second=(await call('POST','/saved-evaluations/'+key+'/files',body)).json();assert.equal(second.filename,'Informe_OT-2321_EV-2324_V1 (2).pdf');assert.equal((await call('POST','/saved-evaluations/'+key+'/files',body)).json().filename,second.filename);
+   await call('PUT','/saved-evaluations/'+key,{expectedRevision:1,content:{...content,ot:'002288',ev:'EV-2325'}});
+   const later=(await call('POST','/saved-evaluations/'+key+'/files',{...body,expectedRevision:2})).json();assert.equal(later.filename,'Informe_OT-002288_EV-2325_V2.pdf');
+   const download=await call('GET','/files/'+old.id);assert.deepEqual(download.rawPayload,bytes);assert.ok(download.headers['content-disposition']?.includes(list[0].filename));
+   assert.equal((await pool.query('SELECT filename FROM local_hpi.report_files WHERE id=$1',[old.id])).rows[0].filename,oldName);
  });
  await t.test('R20: recursos del formato privados y acotados; lectura no altera la fuente',async()=>{
    const directory=process.env.DATA_DIR+'/original-preview';await mkdir(directory,{recursive:true});

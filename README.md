@@ -6,7 +6,7 @@ Consulta el [hito 02](docs/HITO-02-main-ot-clientes-word.md) para la integració
 
 El [hito 03](docs/HITO-03-gestion-archivos-word.md) incorpora **Gestión de datos**: clientes/contactos, equipos, OT y diccionarios con búsqueda y editores flotantes. Clientes y equipos admiten notas y campos adicionales opcionales. Editar un maestro conserva los datos de informes anteriores; seleccionar un equipo rellena sólo sus campos de identificación.
 
-Los informes guardados tienen código estable **INF**, versión **V** y acción **Archivos**. Cada PDF/Word archivado recibe un código **ARC**, nombre único y SHA-256; puede recuperarse sin regenerarlo. Ejemplo: `HPI_INF-000001_OT-2321_EV-2324_V0001_ARC-000001.docx`. Cambios pendientes se descargan como `SIN-GUARDAR` y requieren guardar explícitamente para archivar una versión. El cierre Finalizado sigue bloqueando edición y permite descargar. Contrato: [R55–R57](specs/004-gestion-archivos-word.md).
+Los informes guardados tienen código estable **INF**, versión **V** y acción **Archivos**. Cada PDF/Word archivado recibe un código **ARC**, nombre único y SHA-256; puede recuperarse sin regenerarlo. Ejemplo: `Informe_OT-2321_EV-2324_V1.docx`. INF/ARC quedan en la app; si hay otros bytes para esa versión se añade ` (2)`. Los archivos antiguos también descargan con nombre simple sin modificar sus bytes. Cambios pendientes se descargan como `sin-guardar` y requieren guardar explícitamente para archivar una versión. El cierre Finalizado sigue bloqueando edición y permite descargar. Contrato: [R55–R57](specs/004-gestion-archivos-word.md).
 
 ## Abrir
 

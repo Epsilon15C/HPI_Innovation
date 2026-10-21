@@ -7,10 +7,16 @@ const keySchema={type:'object',required:['key'],additionalProperties:false,prope
 const fileParams={type:'object',required:['id'],additionalProperties:false,properties:{id:{type:'string',pattern:'^[0-9a-f-]{36}$'}}};
 const metadata='id,code,report_id AS "reportId",revision,format,filename,sha256,size,created_at AS "createdAt"';
 const slug=(value:string)=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9_-]/g,'_').slice(0,50)||'pendiente';
+const simpleName=(content:any,revision:number,format:string,ordinal:number)=>`Informe_OT-${slug(content.ot||'')}_${slug(content.ev||'')}_V${revision}${ordinal>1?' ('+ordinal+')':''}.${format}`;
+// Download aliases use the archived version, so editing the report never renames its old files.
+const namedMetadata=`${metadata},
+ (SELECT jsonb_build_object('ot',v.content->>'ot','ev',v.content->>'ev') FROM local_hpi.saved_evaluation_versions v WHERE v.id=report_files.report_id AND v.revision=report_files.revision) AS naming,
+ (SELECT count(*)::integer FROM local_hpi.report_files sibling WHERE sibling.report_id=report_files.report_id AND sibling.revision=report_files.revision AND sibling.format=report_files.format AND sibling.number<=report_files.number) AS ordinal`;
+function present(file:any){const {naming,ordinal,...data}=file;return {...data,filename:simpleName(naming,data.revision,data.format,ordinal)};}
 export function registerReportFiles(app:FastifyInstance){
  app.get('/api/local/saved-evaluations/:key/files',{schema:{params:keySchema}},async req=>{
   const key=(req.params as any).key;if(!(await pool.query('SELECT 1 FROM local_hpi.saved_evaluations WHERE id=$1',[key])).rowCount)reject('Informe guardado no encontrado',404);
-  return (await pool.query(`SELECT ${metadata} FROM local_hpi.report_files WHERE report_id=$1 ORDER BY created_at DESC,id`,[key])).rows;
+  return (await pool.query(`SELECT ${namedMetadata} FROM local_hpi.report_files WHERE report_id=$1 ORDER BY created_at DESC,id`,[key])).rows.map(present);
  });
  app.post('/api/local/saved-evaluations/:key/files',{bodyLimit:43*1024*1024,schema:{params:keySchema,body:{type:'object',additionalProperties:false,required:['expectedRevision','format','base64'],properties:{expectedRevision:{type:'integer',minimum:1},format:{enum:['docx','pdf']},base64:{type:'string',minLength:4,maxLength:41943040}}}}},async req=>{
   const key=(req.params as any).key,b=req.body as {expectedRevision:number;format:'docx'|'pdf';base64:string};
@@ -21,14 +27,15 @@ export function registerReportFiles(app:FastifyInstance){
   return transaction(async c=>{
    await c.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',['saved-evaluation:'+key]);
    const report=(await c.query('SELECT revision,document_code,content FROM local_hpi.saved_evaluations WHERE id=$1 FOR SHARE',[key])).rows[0];if(!report)reject('Informe no encontrado',404);if(report.revision!==b.expectedRevision)reject('El informe cambió. Abre la versión guardada antes de archivar.',409);
-   const previous=(await c.query(`SELECT ${metadata} FROM local_hpi.report_files WHERE report_id=$1 AND revision=$2 AND format=$3 AND sha256=$4`,[key,b.expectedRevision,b.format,sha256])).rows[0];if(previous)return previous;
-   const number=String((await c.query("SELECT nextval(pg_get_serial_sequence('local_hpi.report_files','number')) AS number")).rows[0].number),code='ARC-'+number.padStart(6,'0');
-   const filename=`HPI_${report.document_code}_OT-${slug(report.content.ot)}_${slug(report.content.ev)}_V${String(b.expectedRevision).padStart(4,'0')}_${code}.${b.format}`;
+   const previous=(await c.query(`SELECT ${namedMetadata} FROM local_hpi.report_files WHERE report_id=$1 AND revision=$2 AND format=$3 AND sha256=$4`,[key,b.expectedRevision,b.format,sha256])).rows[0];if(previous)return present(previous);
+   const number=String((await c.query("SELECT nextval(pg_get_serial_sequence('local_hpi.report_files','number')) AS number")).rows[0].number);
+   const ordinal=Number((await c.query('SELECT count(*) AS n FROM local_hpi.report_files WHERE report_id=$1 AND revision=$2 AND format=$3',[key,b.expectedRevision,b.format])).rows[0].n)+1;
+   const filename=simpleName(report.content,b.expectedRevision,b.format,ordinal);
    return (await c.query(`INSERT INTO local_hpi.report_files(number,report_id,revision,format,filename,sha256,size,bytes) OVERRIDING SYSTEM VALUE VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING ${metadata}`,[number,key,b.expectedRevision,b.format,filename,sha256,bytes.length,bytes])).rows[0];
   });
  });
  app.get('/api/local/files/:id',{schema:{params:fileParams}},async(req,reply)=>{
-  const file=(await pool.query('SELECT filename,format,sha256,bytes FROM local_hpi.report_files WHERE id=$1',[(req.params as any).id])).rows[0];if(!file)reject('Archivo no encontrado',404);
+  const stored=(await pool.query(`SELECT ${namedMetadata},bytes FROM local_hpi.report_files WHERE id=$1`,[(req.params as any).id])).rows[0];if(!stored)reject('Archivo no encontrado',404);const file=present(stored);
   return reply.header('X-Content-Type-Options','nosniff').header('ETag','"'+file.sha256+'"').header('Content-Disposition',`attachment; filename="${file.filename}"`).type(file.format==='pdf'?'application/pdf':'application/vnd.openxmlformats-officedocument.wordprocessingml.document').send(file.bytes);
  });
 }
