@@ -40,8 +40,7 @@ export const App: React.FC = () => {
   const [newEvaluationOpen,setNewEvaluationOpen]=useState(false),[cloneSource,setCloneSource]=useState<Evaluation|null>(null);
   const [selectedId, setSelectedId] = useState<string>(() => records[0]?.id || 'demo-eval-001');
   const [notice, setNotice] = useState<string>('');
-  const [mobileOpen, setMobileOpen] = useState<boolean>(false);
-  const [sidebarHidden, setSidebarHidden] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(() => window.innerWidth > 780);
   const [showPreview, setShowPreview] = useState(() => window.innerWidth > 900);
   const [viewerReport,setViewerReport]=useState<Evaluation|null>(null);
   const [isReopenModalOpen, setIsReopenModalOpen] = useState<boolean>(false);
@@ -68,7 +67,7 @@ export const App: React.FC = () => {
 
   const handleNavigate = (page: PageId) => {
     setActivePage(page);
-    setMobileOpen(false);
+    if(window.matchMedia('(max-width:780px)').matches)setSidebarOpen(false);
   };
   const attemptNavigate=(page:PageId)=>{if(activePage==='formulario'&&current&&dirty.current.has(current.id)&&page!==activePage){setPendingNavigation(()=>()=>handleNavigate(page));return;}handleNavigate(page);};
   useEffect(()=>{const unload=(event:BeforeUnloadEvent)=>{if(dirty.current.size){event.preventDefault();event.returnValue='';}};window.addEventListener('beforeunload',unload);return()=>window.removeEventListener('beforeunload',unload);},[]);
@@ -184,19 +183,18 @@ export const App: React.FC = () => {
   };
 
   return (
-    <div className={'app'+(sidebarHidden?' sidebar-hidden':'')}>
+    <div className={'app'+(!sidebarOpen?' sidebar-hidden':'')}>
       <Sidebar
         active={activePage}
         onNavigate={attemptNavigate}
-        mobileOpen={mobileOpen}
-        onCloseMobile={() => {setSidebarHidden(true);setMobileOpen(false);requestAnimationFrame(()=>document.getElementById('show-workspace-sidebar')?.focus());}}
+        open={sidebarOpen}
       />
 
       <div className="main">
         <Topbar
           active={activePage}
-          sidebarHidden={sidebarHidden}
-          onOpenMobile={() => {setSidebarHidden(false);setMobileOpen(true);requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>('.sidebar-hide-row button')?.focus());}}
+          sidebarOpen={sidebarOpen}
+          onToggleSidebar={() => setSidebarOpen(open=>!open)}
         />
 
         <main className="content">

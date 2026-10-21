@@ -5,16 +5,14 @@ import {
   FileText,
   Users,
 
-  History,
-  PanelLeftClose
+  History
 } from 'lucide-react';
 import { PageId } from '../types/hpi';
 
 interface SidebarProps {
   active: PageId;
   onNavigate: (page: PageId) => void;
-  mobileOpen: boolean;
-  onCloseMobile: () => void;
+  open: boolean;
 }
 
 export const navigationItems = [
@@ -28,11 +26,10 @@ export const navigationItems = [
 export const Sidebar: React.FC<SidebarProps> = ({
   active,
   onNavigate,
-  mobileOpen,
-  onCloseMobile
+  open
 }) => {
   return (
-    <aside id="workspace-sidebar" className={`sidebar ${mobileOpen ? 'sidebar-open' : ''}`} aria-label="Navegación principal">
+    <aside id="workspace-sidebar" className={`sidebar ${open ? 'sidebar-open' : ''}`} aria-label="Navegación principal">
       <div className="brand">
         <div className="brand-mark">HPI</div>
         <div>
@@ -40,8 +37,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <small>Evaluación de cilindros</small>
         </div>
       </div>
-
-      <div className="sidebar-hide-row"><button className="nav-item" type="button" onClick={onCloseMobile} aria-label="Ocultar barra lateral"><PanelLeftClose size={18}/>Ocultar barra lateral</button></div>
 
       <div className="nav-title">ESPACIO DE TRABAJO</div>
 

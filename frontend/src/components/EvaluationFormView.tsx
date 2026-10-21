@@ -43,6 +43,8 @@ import {ReportPagesPreview} from './ReportPagesPreview';
 import {DimensionalControl} from './DimensionalControl';
 import {WorkOrderPicker} from './WorkOrderPicker';
 import {CustomerContactField} from './CustomerContactField';
+import {QuickCreateDialog} from './QuickCreateDialog';
+import {DialogFrame} from './DialogFrame';
 import {QuotationNumberField} from './QuotationNumberField';
 import {AiSuggestions} from './AiSuggestions';
 import {DatePickerField} from './DatePickerField';
@@ -109,6 +111,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
   const [showAddModal, setShowAddModal] = useState(false);
   const [selectedCatFilter, setSelectedCatFilter] = useState<string>('Todos');
   const [customPosicion, setCustomPosicion] = useState<string>('');
+  const [customPiece,setCustomPiece]=useState(''),[creatingArchitecture,setCreatingArchitecture]=useState(false);
 
   // Modal para seleccionar fotos de la orden para un componente
   const [activeGalleryModalCompId, setActiveGalleryModalCompId] = useState<string | null>(null);
@@ -364,13 +367,15 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                     <span style={{ fontWeight: 700, color: '#0369a1' }}>Tipo de cilindro (Arquitectura)*:</span>
                     <select
                       value={current.tipoCilindro || ''}
-                      onChange={e => handleFieldChange('tipoCilindro', e.target.value as TipoCilindro)}
+                      onChange={e => e.target.value==='__new__'?setCreatingArchitecture(true):handleFieldChange('tipoCilindro',e.target.value as TipoCilindro)}
                       style={{ padding: '8px', borderRadius: '6px', border: '1px solid #38bdf8', fontWeight: 600 }}
                     >
-                      <option value="">Pendiente de clasificar</option>
+                      <option value="">Otro / Sin especificar · Pendiente de clasificar</option>
+                      {current.tipoCilindro&&!TIPOS_CILINDRO.some(t=>t.value===current.tipoCilindro)&&<option value={current.tipoCilindro}>{current.tipoCilindro}</option>}
                       {TIPOS_CILINDRO.map(t => (
                         <option key={t.value} value={t.value}>{t.label}</option>
                       ))}
+                      <option value="__new__">+ Agregar nuevo tipo</option>
                     </select>
                   </label>
 
@@ -395,6 +400,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                       type="button"
                       className="outline"
                       onClick={handleApplyPreset}
+                      disabled={!TIPOS_CILINDRO.some(t=>t.value===current.tipoCilindro)}
                       style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px' }}
                     >
                       <Layers size={16} /> Reconfigurar componentes por preset
@@ -550,7 +556,8 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
 
               {/* Modal de selección de componente del catálogo */}
               {showAddModal && (
-                <div style={{
+                <DialogFrame label="Agregar componente" onClose={()=>setShowAddModal(false)}><div className="modal-content" style={{
+                  maxWidth:800,
                   background: '#ffffff',
                   border: '2px solid #0284c7',
                   borderRadius: '8px',
@@ -566,6 +573,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                       type="button"
                       className="outline"
                       onClick={() => setShowAddModal(false)}
+                      aria-label="Cancelar selección de componente"
                       style={{ padding: '4px 8px' }}
                     >
                       <X size={16} />
@@ -575,6 +583,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                   <p style={{ margin: '0 0 12px 0', fontSize: '13px', color: '#64748b' }}>
                     Selecciona la pieza que vas a evaluar:
                   </p>
+                  <div className="reference-actions"><label className="field"><span>Agregar pieza nueva</span><input aria-label="Nombre de la nueva pieza" value={customPiece} onChange={e=>setCustomPiece(e.target.value)} maxLength={250}/></label><button type="button" disabled={!customPiece.trim()} onClick={()=>{handleAddComponente(customPiece.trim(),'Otros');setCustomPiece('');}}>Agregar y usar</button><button type="button" onClick={()=>handleAddComponente('Otra pieza / Sin especificar','Otros')}>Otra pieza / Sin especificar</button></div>
 
                   {/* Filtro por categoría */}
                   <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '16px' }}>
@@ -592,7 +601,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                   </div>
 
                   {/* Posición / Etapa opcional previa */}
-                  <div style={{ marginBottom: '16px', display: 'flex', gap: '10px', alignItems: 'center' }}>
+                  <div style={{ marginBottom: '16px', display: 'flex', flexWrap:'wrap', gap: '10px', alignItems: 'center' }}>
                     <span style={{ fontSize: '12px', fontWeight: 600, color: '#334155' }}>
                       Posición / Etapa opcional:
                     </span>
@@ -601,7 +610,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                       placeholder="Ej: Etapa 2, Posterior, Horquilla delantera..."
                       value={customPosicion}
                       onChange={e => setCustomPosicion(e.target.value)}
-                      style={{ fontSize: '12px', padding: '6px 10px', width: '260px' }}
+                      style={{ fontSize: '12px', padding: '6px 10px', width: '260px',maxWidth:'100%' }}
                     />
                   </div>
 
@@ -610,7 +619,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                     {CATALOGO_COMPONENTES_DISPONIBLES
                       .filter(c => selectedCatFilter === 'Todos' || c.categoria === selectedCatFilter)
                       .map(catItem => (
-                        <div
+                        <button type="button"
                           key={catItem.tipo}
                           onClick={() => handleAddComponente(catItem.tipo, catItem.categoria)}
                           style={{
@@ -633,10 +642,10 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                           <div style={{ fontSize: '11px', color: '#64748b', marginTop: '4px' }}>
                             {catItem.descripcion}
                           </div>
-                        </div>
+                        </button>
                       ))}
                   </div>
-                </div>
+                </div></DialogFrame>
               )}
 
               {/* Bandeja de Fotografías de la Orden (Carga Masiva WhatsApp + Clasificación IA) */}
@@ -1280,6 +1289,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
           </div>
         );
       })()}
+      {creatingArchitecture&&<QuickCreateDialog title="Agregar tipo de cilindro" fields={[{key:'name',label:'Tipo de cilindro',required:true}]} description="Se conservará en este informe. Las piezas se añaden manualmente; no se aplicará un preset desconocido." onClose={()=>setCreatingArchitecture(false)} onSave={values=>handleFieldChange('tipoCilindro',values.name)}/>}
     </>
   );
 };

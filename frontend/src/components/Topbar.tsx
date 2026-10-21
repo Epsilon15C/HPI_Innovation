@@ -5,11 +5,11 @@ import { navigationItems } from './Sidebar';
 
 interface TopbarProps {
   active: PageId;
-  onOpenMobile: () => void;
-  sidebarHidden: boolean;
+  onToggleSidebar: () => void;
+  sidebarOpen: boolean;
 }
 
-export const Topbar: React.FC<TopbarProps> = ({ active, onOpenMobile, sidebarHidden }) => {
+export const Topbar: React.FC<TopbarProps> = ({ active, onToggleSidebar, sidebarOpen }) => {
   const currentNav = navigationItems.find(n => n.id === active);
   const pageLabel = active === 'formulario' ? 'Ficha de evaluación' : (currentNav?.label || 'Panel');
 
@@ -17,11 +17,13 @@ export const Topbar: React.FC<TopbarProps> = ({ active, onOpenMobile, sidebarHid
     <header className="topbar">
       <button 
         id="show-workspace-sidebar"
-        className={'menu-mobile'+(sidebarHidden?' sidebar-restore':'')}
-        onClick={onOpenMobile}
-        aria-label="Mostrar barra lateral"
+        className="sidebar-toggle"
+        type="button"
+        onClick={onToggleSidebar}
+        aria-label={sidebarOpen?'Cerrar barra lateral':'Abrir barra lateral'}
+        aria-expanded={sidebarOpen}
         aria-controls="workspace-sidebar"
-        title="Mostrar barra lateral"
+        title={sidebarOpen?'Cerrar barra lateral':'Abrir barra lateral'}
       >
         <Menu size={22} />
       </button>

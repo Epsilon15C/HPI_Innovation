@@ -61,3 +61,13 @@ El ejemplo combina códigos con significados incompatibles; faltan fuentes/pági
 ERP externo, jerarquía formal de tareas, cotización comercial completa, aprobación técnica por roles y evaluación RAG/modelos siguen pendientes. El boletín permite conservar trabajos vinculados a una OT; no implementa por sí solo el motor de tareas. Código y documentación se publican en la rama solicitada; datos y respaldos privados requieren conservación independiente.
 
 Contratos: [SDD de este frente](../specs/002-ot-clientes-word.md) y [hito anterior](HITO-01-flujo-informes-local.md).
+
+## Ajuste posterior: navegación y altas desde el campo
+
+Pedido del 21-10-2026: un único botón de hamburguesa abre/cierra la barra izquierda. Sustituye los dos controles anteriores, conserva el informe y muestra su estado accesible. El preview sigue con su propio control.
+
+Los selectores de OT, cliente, contacto y los siete campos del diccionario ofrecen alta en ventana flotante y Otro / Sin especificar. También se pueden añadir tipos de cilindro y piezas desde la edición. Un tipo personalizado no aplica el preset hidráulico por defecto. Las altas de entidades usan la API local existente; contactos sin cliente y valores libres pueden conservarse sólo en el informe. Las fichas de maestros incluyen las mismas ventanas. Los campos ausentes no se convierten en registros ficticios ni completan obligatorios.
+
+Contrato, cancelación, persistencia y límites en [R53–R54](../specs/003-altas-contextuales.md), sincronizados con PLAN y la skill local de UX. Cancelar devuelve el foco con el catálogo cerrado; se corrigió la reapertura que podía superponer opciones sobre el siguiente campo.
+
+Validación de este ajuste: ausencia inicial registrada en `selectores-hamburguesa-red.json`; 64 pruebas existentes aprobadas/0 fallidas en `selectores-integration.txt`, usando sólo hpi_test; ambas entradas frontend compiladas en Docker. En navegador se verificaron siete altas/cancelaciones de catálogo sin cambio de valores, cliente mínimo y contacto desde la cabecera real, guardado/recarga, correo inválido, OT duplicada, uso manual y Sin especificar. Se verificaron cuatro alternancias del mismo botón en escritorio y otras cuatro en móvil, sin desbordamiento; ventanas de contacto/piezas en viewport de 391 px. Evidencias privadas en `selectores-hamburguesa-green.json`, `alta-cliente-final.jpg` y `alta-contacto-movil.jpg`. No se repitió exportación Word/PDF en este ajuste de captura.

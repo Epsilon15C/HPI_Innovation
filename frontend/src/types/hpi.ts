@@ -4,14 +4,16 @@ export type TipoCilindro =
   | 'Cilindro hidráulico simple'
   | 'Cilindro hidráulico telescópico / multietapa'
   | 'Cilindro neumático'
-  | 'Cilindro especial';
+  | 'Cilindro especial'
+  | (string & {});
 
 export type CategoriaComponente = 
   | 'Principales' 
   | 'Intermedios' 
   | 'Mecánicos' 
   | 'Conexiones' 
-  | 'Sellado';
+  | 'Sellado'
+  | 'Otros';
 
 export type EstadoComponente = 
   | 'Conforme' 

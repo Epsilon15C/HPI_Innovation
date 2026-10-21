@@ -48,13 +48,13 @@ button:disabled {
     height: 100vh
 }
 
-.sidebar-hide-row{padding:10px 12px 0}
-.sidebar-hide-row .nav-item{width:100%;font-size:12px;padding:10px 15px;color:#d8edf0}
-.sidebar-hide-row+.nav-title{margin-top:18px}
 .sidebar-hidden .sidebar{display:none}
-.topbar .sidebar-restore{display:flex;align-items:center;justify-content:center;padding:8px;border:1px solid #cbdde2;border-radius:6px;background:#fff;color:#1b5968;margin-right:14px}
-.topbar:has(.sidebar-restore) .breadcrumbs{margin-right:auto}
-.sidebar-hide-row button:focus-visible,.sidebar-restore:focus-visible{outline:2px solid #5ab6c6;outline-offset:2px}
+.sidebar-toggle{display:flex;align-items:center;justify-content:center;flex:none;width:40px;height:40px;border:1px solid #cbdde2;border-radius:6px;background:#fff;color:#1b5968;margin-right:14px}
+.sidebar-toggle:focus-visible{outline:2px solid #5ab6c6;outline-offset:2px}
+.reference-actions{display:flex;flex-wrap:wrap;align-items:flex-end;gap:6px;padding:8px 4px;border-top:1px solid #dce7ea}
+.reference-actions button{border:1px solid #cbdde2;border-radius:5px;padding:7px 9px;background:#f4f9fa;color:#195768;font-size:12px;text-align:left}
+.quick-create .field{min-width:0}.quick-create input{width:100%;min-width:0}.quick-create .button-row{flex-wrap:wrap}
+@media(max-width:540px){.quick-create .grid-2{grid-template-columns:1fr}}
 
 .brand {
     height: 89px;
@@ -1047,6 +1047,10 @@ td b {
 @media(max-width:780px) {
     .sidebar {
         position: fixed;
+        top:64px;
+        height:calc(100dvh - 64px);
+        min-height:0;
+        overflow:auto;
         left: -270px;
         z-index: 20;
         transition: left .2s

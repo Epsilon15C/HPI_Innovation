@@ -4,7 +4,7 @@ Frente vigente: preview editable HPI-OP-F004 dentro de la interfaz React origina
 
 Este pedido sustituye la restricción histórica de sólo análisis para este clon. No cambia la propuesta comercial ni implica inicio contractual confirmado.
 
-Precisión 19-10-2026: controlar por separado la barra izquierda y el preview derecho. El botón para ocultar la navegación va dentro de la propia barra izquierda, y su recuperación arriba a la izquierda. Retirar el botón flotante inferior derecho. Añadir diccionario PostgreSQL con búsqueda/texto libre para marcas, modelos, descripciones y aplicaciones, alimentado desde las OT reales y con alta manual explícita; no inferir equivalencias de marcas. R35/R36 conservan estas decisiones.
+Precisión vigente 21-10-2026: controlar por separado barra izquierda y preview derecho. Un único botón de hamburguesa abre/cierra la navegación; sustituye la ubicación y los dos controles anteriores. R53/R54 añaden altas en ventana desde los selectores de negocio y Otro / Sin especificar, conservando borrador y obligatoriedad. Diccionario PostgreSQL con búsqueda/texto libre y alta explícita; sin inferir equivalencias técnicas. Contrato en specs/003-altas-contextuales.md.
 
 Legibilidad R37/R38: lector con zoom y avisos de secciones vacías fuera de las hojas. Medidas a 8,04 puntos de la fuente; valores demasiado largos continúan completos. Comentarios y recomendaciones aumentan a 12 puntos con interlineado 16, también con varios párrafos, recalculando páginas sin achicar ni recortar. Esta precisión sustituye el tamaño previo en esos dos bloques; no rellenar espacios con datos inventados.
 
