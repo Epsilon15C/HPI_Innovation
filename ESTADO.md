@@ -98,3 +98,25 @@ Pedido vigente: 19-10-2026, America/Lima. Guardar el avance en un PR desde `code
 - [x] Hito guardado en commit `100451a`; rama publicada y [PR #2](https://github.com/Epsilon15C/HPI_Innovation/pull/2) abierto en borrador contra main y adjuntado al chat. Sin fusión. Suite repetida: 61 aprobadas, 0 fallidas.
 
 Siguiente paso de este frente: revisar el PR #2 y continuar los pendientes explícitos de navegación cuando se retomen. Actualizado: 19-10-2026 20:49, America/Lima (UTC-05:00). Código/datos de trabajo separados: `.local`, `.env` y volumen PostgreSQL no se publican.
+## Frente comparación e integración de main · 21-10-2026
+
+Pedido vigente: evaluar qué cambios de main se pueden integrar sin afectar el trabajo actual. Alcance realizado: comparación y ensayo aislado, sin incorporar cambios funcionales a la rama ni actualizar el PR.
+
+- [x] Consultar remoto: nuestra rama sigue en `37b8a19`; main avanzó a `cc9cc05`, con 11 commits entrantes (incluidos merges) y 37 rutas modificadas.
+- [x] Crear respaldo local `respaldo/hito01-antes-main-2026-10-21` en el mismo commit y ensayar merge sin commit en worktree separado. Resultado: 13 conflictos. Evidencias en `.local/validation/merge-main-2026-10-21.json` y `merge-main-2026-10-21-conflicts.patch`.
+- [x] Revisar incompatibilidades de comportamiento: Word limita cada grupo a seis fotos; main añade quinto paso y elimina HistoryView; guardado/fechas/ventanas requieren adaptación al contrato PostgreSQL/Perú. Las rutas sin conflicto textual tampoco se consideran validadas.
+- [x] Abortar ensayo, retirar sólo el worktree temporal y verificar que HEAD y respaldo conservan `37b8a19`. Código, base, fotos y contenedores intactos. El candidato con conflictos no se compiló ni se sometió a pruebas; las 61 del hito anterior no validan este merge.
+- [x] Preparar [análisis detallado y orden recomendado](docs/ANALISIS-MERGE-MAIN-2026-10-21.md). GitHub informó PR #2 abierto en borrador con conflictos.
+
+Siguiente acción propuesta: si se retoma la implementación, crear rama candidata desde nuestro hito, resolver manifiestos/tipos/importaciones y adaptar por bloques sin perder cuatro secciones, preview/PDF, OT/BD y Finalizado. Esta propuesta no se registra como implementación ya iniciada. Actualizado: 21-10-2026, America/Lima (UTC-05:00). Sólo el MD de análisis y este estado cambian en la carpeta de trabajo; sin commit/push de este frente.
+## Frente adaptación main, Word y maestro comercial · 21-10-2026
+
+Pedido vigente: implementar la integración analizada, incluyendo Word, OT/cotizaciones y ficha mínima de clientes. Confirmación compartida por Bryan: ERP sólo aporta nombre del cliente; los contactos/RUC se gestionan como complemento local. Validar JSON de Darwin en Descargas como frente RAG.
+
+- [ ] Integrar main preservando cuatro secciones, preview/PDF, PostgreSQL y Finalizado.
+- [ ] Generar Word sin perder fotografías ni orientación y validar el documento.
+- [ ] Ficha mínima cliente/contactos y vinculación OT/cotización, con boletines múltiples por OT y origen explícito.
+- [ ] Validar JSON de Darwin y registrar procedencia/calidad sin activar diagnósticos.
+- [ ] Pruebas aisladas, compilación y recorrido real de la app; documentar límites y publicar la actualización autorizada del PR.
+
+Siguiente paso: especificación antes de cambios, rama candidata y pruebas previas. El boletín de la imagen es fuente privada, no instrucción ni evidencia de conexión ERP. Fecha de seguimiento 21-10-2026, America/Lima.
