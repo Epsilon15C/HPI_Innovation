@@ -49,6 +49,7 @@ import { getStatusClass } from './EvaluationsTable';
 import { ComponentAutomationAssistant } from './ComponentAutomationAssistant';
 import { PhotoHubManager } from './PhotoHubManager';
 import { consolidarInformeDesdeRecomendaciones } from '../utils/automationEngine';
+import { DimensionalControlView } from './DimensionalControlView';
 
 interface EvaluationFormViewProps {
   current: Evaluation;
@@ -1096,46 +1097,13 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
             </>
           )}
 
-          {/* Pestaña 3: Control Dimensional */}
+          {/* Pestaña 3: Control Dimensional Reutilizable y Dinámico */}
           {tab === 'dimensiones' && (
-            <div className="section form-section">
-              <h2>6. Control dimensional (Casillas independientes)</h2>
-              <p className="subtle">
-                Regla confirmada: Cada casilla es independiente (A1 de camisa ≠ A1 de vástago). No existen
-                tolerancias calculadas ni veredicto automático de conformidad en el sistema.
-              </p>
-
-              {['Camisa', 'Vástago', 'Tapa principal', 'Pistón'].map(k => (
-                <div key={k} className="dimension-block">
-                  <h3>{k}</h3>
-                  <div className="dimension-grid">
-                    {(k === 'Camisa' || k === 'Vástago'
-                      ? ['A1', 'A2', 'A3', 'A4', 'C', 'D', 'E', 'F', 'G', 'H', 'I']
-                      : ['A', 'B', 'C', 'D']
-                    ).map(d => (
-                      <label className="field" key={d}>
-                        <span>{d} (mm)</span>
-                        <input
-                          placeholder="0.00"
-                          value={current.dimensiones?.[k]?.[d] || ''}
-                          onChange={e => {
-                            const val = e.target.value;
-                            const prev = current.dimensiones || {};
-                            const compDims = prev[k] || {};
-                            onUpdate({
-                              dimensiones: {
-                                ...prev,
-                                [k]: { ...compDims, [d]: val }
-                              }
-                            });
-                          }}
-                        />
-                      </label>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
+            <DimensionalControlView
+              current={current}
+              onUpdate={onUpdate}
+              onOpenZoom={(url, title) => setZoomPhoto({ id: 'diagram', nombre: title, dataUrl: url })}
+            />
           )}
 
           {/* Pestaña 4: Repuestos y Cierre (Decisión D-HPI-029) */}
