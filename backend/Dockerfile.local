@@ -10,6 +10,7 @@ COPY brand ./brand
 COPY shared /shared
 COPY frontend/src/types /frontend/src/types
 COPY frontend/src/utils/hpiRules.ts /frontend/src/utils/hpiRules.ts
+COPY frontend/src/utils/ragSuggestions.ts /frontend/src/utils/ragSuggestions.ts
 RUN npm run build
 ENV NODE_ENV=production DATA_DIR=/data
 EXPOSE 3000

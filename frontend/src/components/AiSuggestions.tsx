@@ -1,11 +1,14 @@
-import {useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import {Sparkles} from 'lucide-react';
 import type {ComponenteEvaluado} from '../types/hpi';
-export function AiSuggestions({component,onChange}:{component:ComponenteEvaluado;onChange:(patch:Partial<ComponenteEvaluado>)=>void}){
- const [undo,setUndo]=useState<Partial<ComponenteEvaluado>|null>(null);
- const suggestions=(component.aiSuggestions||[]).filter(s=>(s.target==='comentario'||s.target==='recomendacion')&&s.text.trim());
- return <details className="ai-suggestions"><summary><Sparkles size={14}/>Sugerencias IA{suggestions.length?` · ${suggestions.length}`:''}</summary>
-   {suggestions.length?suggestions.map(suggestion=><div key={suggestion.id}><p>{suggestion.text}</p><button type="button" className="outline" onClick={()=>{setUndo({[suggestion.target]:component[suggestion.target],appliedAiSuggestions:component.appliedAiSuggestions||[]});onChange({[suggestion.target]:suggestion.text,appliedAiSuggestions:[...(component.appliedAiSuggestions||[]),{...suggestion,appliedAt:new Date().toISOString()}]});}}>Usar {suggestion.target==='comentario'?'comentario':'recomendación'}</button></div>):<p>Aún no hay sugerencias. IA desactivada.</p>}
-   {undo&&<button type="button" className="work-order-undo" onClick={()=>{onChange(undo);setUndo(null);}}>Deshacer sugerencia</button>}
- </details>;
+import {ragRequest,type RagResult} from '../services/rag';
+import {RagResults} from './RagResults';
+import {applyRagResult,undoRagResult} from '../utils/ragSuggestions';
+import '../rag.css';
+export function AiSuggestions({component,reportId,onChange}:{component:ComponenteEvaluado;reportId:string;onChange:(patch:Partial<ComponenteEvaluado>|((latest:ComponenteEvaluado)=>Partial<ComponenteEvaluado>))=>void}){
+ const [query,setQuery]=useState(component.comentario||component.tipo),[kind,setKind]=useState('recomendacion'),[results,setResults]=useState<RagResult[]>([]),[busy,setBusy]=useState(false),[error,setError]=useState(''),[searched,setSearched]=useState(false),generation=useRef(0);
+ useEffect(()=>{generation.current++;setResults([]);setSearched(false);setQuery(component.comentario||component.tipo);setError('');setBusy(false);return()=>{generation.current++;};},[component.id,reportId]);
+ const action=async(callback:()=>Promise<void>)=>{const epoch=generation.current;setBusy(true);setError('');try{await callback();}catch(e){if(epoch===generation.current)setError((e as Error).message);}finally{if(epoch===generation.current)setBusy(false);}};
+ const applied=component.appliedAiSuggestions||[],last=applied[applied.length-1];
+ return <details className="ai-suggestions"><summary><Sparkles size={14}/>Antecedentes y sugerencias</summary><div className="rag-editor-search"><p>Busca textos de informes y ejemplos habilitados. Revisa que correspondan al componente y al caso actual.</p><textarea aria-label="Buscar antecedentes del componente" value={query} maxLength={1000} onChange={e=>setQuery(e.target.value)}/><div className="button-row"><select aria-label="Tipo de antecedente" value={kind} onChange={e=>setKind(e.target.value)}><option value="recomendacion">Recomendaciones</option><option value="comentario">Comentarios</option><option value="hallazgo">Hallazgos</option></select><button type="button" className="outline" disabled={busy||query.trim().length<2} onClick={()=>{const epoch=generation.current;void action(async()=>{const response=await ragRequest('search','',{query,kind,excludeReportId:reportId});if(epoch===generation.current){setResults(response.results);setSearched(true);}});}}>{busy?'Consultando…':'Buscar antecedentes'}</button></div>{error&&<p role="alert">{error}</p>}{searched&&!results.length&&<p>No hay coincidencias suficientes. Puedes redactar el texto o revisar las fuentes en administración.</p>}<RagResults results={results} busy={busy} onApply={result=>{const epoch=generation.current;void action(async()=>{const current=await ragRequest('resolve','',{id:result.id,sourceVersion:result.sourceVersion,modelKey:result.modelKey});if(epoch!==generation.current)return;onChange(latest=>applyRagResult(latest,{...result,...current}));});}}/>{last?.afterText!==undefined&&last.afterText===component[last.target]&&<button type="button" className="work-order-undo" onClick={()=>onChange(latest=>undoRagResult(latest,last.id))}>Deshacer último antecedente</button>}</div></details>;
 }

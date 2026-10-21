@@ -6,6 +6,8 @@ El pedido del 19-10-2026 autoriza implementar el flujo azul y levantarlo localme
 
 El flujo verde se prepara como corpus JSON con procedencia y revisión pendiente. No ejecutar modelos ni enviar información a proveedores. No inferir daños de palabras, convertir recomendaciones en trabajos realizados, inventar unidades o tolerancias ni conectar el ERP sin su contrato. Conservar fuentes y exportaciones pendientes de aprobación. Toda modificación del borrador requiere revisión coincidente; los snapshots exportados son inmutables.
 
+Precisión de Bryan del 21-10-2026: R59–R62 autoriza ejecutar un modelo de embeddings local para vectorizar ejemplos y administrar el pipeline RAG. Esta autorización sustituye la prohibición de modelos sólo para esos embeddings locales. Gemini, generación libre con LLM y envío de documentos a proveedores siguen fuera del alcance. Fuentes de consulta conservan procedencia/revisión; habilitar búsquedas no equivale a aprobación técnica ni entrenamiento.
+
 ## Skills instaladas en este repositorio
 
 - `.agents/skills/hpi-sdd/SKILL.md`: requisitos y contratos antes de implementar.

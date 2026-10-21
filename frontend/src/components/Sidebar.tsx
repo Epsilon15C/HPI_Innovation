@@ -4,6 +4,7 @@ import {
   ClipboardList,
   FileText,
   Users,
+  Database,
 
   History
 } from 'lucide-react';
@@ -20,6 +21,7 @@ export const navigationItems = [
   { id: 'evaluaciones' as PageId, label: 'Evaluaciones', icon: ClipboardList },
   { id: 'documentos' as PageId, label: 'Informes guardados', icon: FileText },
   { id: 'maestros' as PageId, label: 'Gestión de datos', icon: Users },
+  { id: 'rag' as PageId, label: 'Administración RAG', icon: Database },
   { id: 'historial' as PageId, label: 'Historial', icon: History }
 ];
 

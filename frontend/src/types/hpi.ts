@@ -86,7 +86,7 @@ export interface ComponenteEvaluado {
   estadoGeneral?: EstadoComponente;
   mediciones?: Record<string, string>;
   aiSuggestions?: {id:string;target:'comentario'|'recomendacion';text:string;model?:string;sourceRefs?:string[]}[];
-  appliedAiSuggestions?: {id:string;target:'comentario'|'recomendacion';text:string;model?:string;sourceRefs?:string[];appliedAt:string}[];
+  appliedAiSuggestions?: {id:string;target:'comentario'|'recomendacion';text:string;model?:string;sourceRefs?:string[];appliedAt:string;citation?:Record<string,unknown>;beforeText?:string;afterText?:string}[];
 }
 
 // Mantener para compatibilidad
@@ -172,7 +172,7 @@ export interface Evaluation {
   pageReviews?: Record<string,{checked:boolean;fingerprint:string;notApplicable?:boolean}>;
 }
 
-export type PageId = 'inicio' | 'evaluaciones' | 'formulario' | 'documentos' | 'revision' | 'historial' | 'maestros';
+export type PageId = 'inicio' | 'evaluaciones' | 'formulario' | 'documentos' | 'revision' | 'historial' | 'maestros' | 'rag';
 
 export type FormTab = 'generales' | 'componentes' | 'dimensiones' | 'repuestos';
 export interface MissingRequirementItem {id:string;label:string;sectionTitle:string;tab:FormTab;targetId?:string;compIndex?:number;compId?:string}

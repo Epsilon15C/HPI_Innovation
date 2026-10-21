@@ -1,7 +1,10 @@
 name: hpi-informes-local
 services:
   db:
-    image: postgres:17-alpine
+    image: hpi-informes-local-db-vector
+    build:
+      context: .
+      dockerfile: backend/Dockerfile.db
     command: [postgres, -c, timezone=America/Lima]
     environment:
       POSTGRES_DB: hpi_local
@@ -23,8 +26,12 @@ services:
       DATA_DIR: /data
       SEED_PATH: /data/seed.json
       TZ: America/Lima
+      HPI_RAG_ADMIN_KEY: ${HPI_RAG_ADMIN_KEY:?Ejecutar harness/setup-rag.ps1}
+      RAG_EMBEDDING_URL: http://vectorizer:3001
+      RAG_IMPORTS_DIR: /rag-imports
     volumes:
       - ./.local/data:/data
+      - ./.local/imports/darwin-2026-10-21/source-files/docs/grounding_gemini:/rag-imports:ro
     depends_on:
       db:
         condition: service_healthy
@@ -33,6 +40,39 @@ services:
       interval: 5s
       timeout: 3s
       retries: 30
+  vectorizer:
+    image: hpi-informes-local-vectorizer
+    build:
+      context: .
+      dockerfile: vectorizer/Dockerfile
+    environment:
+      MODEL_CACHE: /models
+    volumes:
+      - ./.local/rag/models:/models
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3001/health').then(r=>r.json()).then(d=>{if(!d.ready)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      start_period: 180s
+      retries: 30
+  rag-worker:
+    image: hpi-informes-local-api
+    command: [node, dist/local/rag-worker.js]
+    environment:
+      DATABASE_URL: postgresql://hpi_local:${HPI_DB_PASSWORD}@db:5432/hpi_local
+      DATA_DIR: /data
+      TZ: America/Lima
+      RAG_EMBEDDING_URL: http://vectorizer:3001
+      RAG_IMPORTS_DIR: /rag-imports
+    volumes:
+      - ./.local/data:/data
+      - ./.local/imports/darwin-2026-10-21/source-files/docs/grounding_gemini:/rag-imports:ro
+    depends_on:
+      api:
+        condition: service_healthy
+      vectorizer:
+        condition: service_healthy
+    restart: unless-stopped
   web:
     build:
       context: .

@@ -1,6 +1,6 @@
 # HPI · Desarrollo local de informes
 
-Clon independiente de `Epsilon15C/HPI_Innovation`, base `f90e4986b19a2821b2e4014b5799eb00c8d4316d`, rama `codex/flujo-informes-local`. Trabajo iniciado el 19-10-2026, America/Lima. Conserva la aplicación histórica y añade un modo local sin IA ni conexión ERP.
+Clon independiente de `Epsilon15C/HPI_Innovation`, base `f90e4986b19a2821b2e4014b5799eb00c8d4316d`, rama `codex/flujo-informes-local`. Trabajo iniciado el 19-10-2026, America/Lima. Conserva la aplicación histórica y añade informes y búsqueda semántica locales, sin conexión ERP ni Gemini.
 
 Consulta el [hito 02](docs/HITO-02-main-ot-clientes-word.md) para la integración de main, Word, Clientes y OT, cotización vinculada e historial PostgreSQL. La [validación del JSON de Darwin](docs/VALIDACION-JSON-DARWIN-2026-10-21.md) conserva las entradas pendientes de revisión.
 
@@ -11,6 +11,8 @@ El [hito 04](docs/HITO-04-valores-informes.md) añade captura automática para a
 Los informes guardados tienen código estable **INF**, versión **V** y acción **Archivos**. Cada PDF/Word archivado recibe un código **ARC**, nombre único y SHA-256; puede recuperarse sin regenerarlo. Ejemplo: `Informe_OT-2321_EV-2324_V1.docx`. INF/ARC quedan en la app; si hay otros bytes para esa versión se añade ` (2)`. Los archivos antiguos también descargan con nombre simple sin modificar sus bytes. Cambios pendientes se descargan como `sin-guardar` y requieren guardar explícitamente para archivar una versión. El cierre Finalizado sigue bloqueando edición y permite descargar. Contrato: [R55–R57](specs/004-gestion-archivos-word.md).
 
 ## Abrir
+
+El [hito 05](docs/HITO-05-rag-pipeline-admin.md) incorpora **Administración RAG** en la barra lateral: fuentes y fragmentos, trabajos, modelo y búsqueda. Usa embeddings locales y PostgreSQL/pgvector. En componentes, **Antecedentes y sugerencias** recupera textos con citas y permite añadirlos con un clic y deshacer. Primera modalidad extractiva: el técnico elige textos históricos; no hay generación libre ni diagnóstico automático. [Contrato R59–R62](specs/006-rag-admin.md).
 
 Con Docker Desktop activo, desde esta carpeta:
 
@@ -24,6 +26,10 @@ El preview se actualiza al editar, con saltos de página, máximo ocho fotos por
 
 El [detalle del hito 01](docs/HITO-01-flujo-informes-local.md) registra alcance, pruebas, límites y las diferencias pendientes de la barra lateral original. **http://127.0.0.1:5183/local.html** conserva el prototipo inicial de importación/corpus y exportación HTML/JSON. La jerarquía OT → tareas → informes y el ERP externo siguen pendientes.
 El script crea una clave local en `.env` si falta; no la imprime. PostgreSQL sólo está accesible dentro de la red Docker. Detener con `docker compose stop`; volver a iniciar con el mismo script. La base permanece en el volumen `hpi-informes-local_pgdata`; no borrar ese volumen para reiniciar.
+
+El arranque prepara también la clave del panel en `.local/rag/admin-access.txt`, privada y excluida de Git. Entrar desde Administración RAG con esa clave; cerrar sesión la retira de la memoria del panel. Es acceso de administración local, no un sistema empresarial de usuarios/roles. La primera carga descarga pesos públicos del modelo fijado a `.local/rag/models/`; las consultas y los informes se procesan dentro de Docker.
+
+Para incorporar nuevos ejemplos: guardar el informe o colocar los JSON estructurados en la carpeta privada de importación → **Preparar índice completo**. El pipeline sincroniza, segmenta y vectoriza sólo pendientes. Los catálogos de Darwin, las muestras R58 y las altas manuales empiezan sin seleccionar: revisar y habilitar la fuente con una nota. Los informes históricos están disponibles como antecedentes pendientes de revisión. Un cambio de contenido deshabilita la selección anterior; hay que revisar y habilitar otra vez. Cancelar conserva el avance válido; Reintentar crea otro trabajo sin duplicar vectores. El índice se actualiza por acción admin, sin programar trabajos externos.
 
 Recorrido en `/local.html`: buscar una OT → Datos → Componentes y fotos → Formato y cierre → Guardar → Exportar. Fuente original muestra el PDF y texto por página. La carga manual permite añadir una OT y fotos PNG/JPEG. Importar datos JSON usa `specs/examples/entrada-erp-local.json` como contrato sintético; repetir un archivo no duplica y cambiar la misma referencia devuelve conflicto. No es un ERP conectado. La exportación descarga HTML autónomo con imágenes/logo y JSON con snapshot/hash. Para PDF, abrir el HTML e imprimir. No hay salida DOCX integrada en este modo.
 
@@ -64,10 +70,10 @@ La marca portable vive en `brand/`. El logo se coteja por SHA-256 con el origina
 
 TDD guarda evidencia red/green en `.local/validation/`. El primer script recrea **únicamente `hpi_test`**, base desechable distinta de `hpi_local`, y ejecuta dominio e integración real. Requiere reconstruir el API si se cambiaron las pruebas: `docker compose up -d --build`.
 
-El segundo conserva un dump y lo restaura en `hpi_restore_check`, comparando conteos y huellas de filas de clientes, equipos, OT, fichas, versiones y archivos con sus bytes. También hay que respaldar `.local/data` para conservar los PDF/imágenes fuente y `.env` por separado en ubicación privada; el dump incluye las fichas/fotos guardadas en JSONB y los Word/PDF archivados. No se ha configurado respaldo remoto. Las copias de entrega de este equipo viven en `entregables/`, excluido de Git.
+El segundo conserva un dump y lo restaura en `hpi_restore_check`, comparando conteos y huellas de filas de clientes, equipos, OT, fichas, versiones, archivos, muestras y las siete tablas RAG. Ejecutarlo sin trabajos activos para comparar un estado estable. También hay que respaldar `.local/data`, `.local/imports` y `.local/rag/models` para conservar originales, entradas y caché, y `.env` por separado en ubicación privada. El dump incluye las fichas/fotos guardadas en JSONB y los Word/PDF archivados. No se ha configurado respaldo remoto. Las copias de entrega viven en `entregables/`, excluido de Git.
 
 ## Límites del modo local
 
 Se implementó la base del flujo azul: alta/edición, componentes dinámicos, fotos asignables, lecturas manuales, tipo/gráfico, persistencia, versiones y exportación pendiente de aprobación. La posición de foto agrupa y ordena evidencia dentro del componente; no es un editor libre de páginas. Los gráficos sólo muestran lecturas numéricas no negativas con unidad común; no determinan conformidad.
 
-La plantilla final y las tablas históricas necesitan revisión humana. La aprobación por roles, interfaz ERP, OCR adicional, modelos, embeddings y RAG no están implementados en este modo. Word editable ya se genera en el lector; falta el cotejo final de geometría/esquemas dimensionales con el original. La precisión técnica de la extracción no se deduce de compilar o pasar pruebas. Este servicio está pensado para el equipo local; no habilitar acceso LAN/Internet como si ya tuviera autenticación empresarial.
+La plantilla final y las tablas históricas necesitan revisión humana. La aprobación por roles, interfaz ERP, OCR adicional, generación libre con LLM y análisis de fotografías no están implementados en este modo. Los embeddings y la recuperación extractiva sí operan localmente. Word editable ya se genera en el lector; falta el cotejo final de geometría/esquemas dimensionales con el original. La precisión técnica de la extracción no se deduce de compilar o pasar pruebas. Este servicio está pensado para el equipo local; no habilitar acceso LAN/Internet como si ya tuviera autenticación empresarial.

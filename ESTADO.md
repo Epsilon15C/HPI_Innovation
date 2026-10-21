@@ -159,3 +159,16 @@ Pedido vigente: registrar automáticamente en PostgreSQL los valores de informes
 - [x] Código, SDD y hito 04 publicados como 32c8676 en codex/flujo-informes-local. PR #2 actualizado/adjuntado y abierto en borrador, sin fusión a main. Base, muestras y evidencia permanecen privadas locales.
 
 Siguiente acción de este frente: Bryan puede continuar guardando/generando informes; sus nuevas versiones/archivos registrarán automáticamente valores y procedencia. La captura opera localmente y el PR #2 está listo para revisión. El entrenamiento, la revisión de muestras y la emisión técnica oficial permanecen separados de esta función. Actualizado: 21-10-2026 13:27, America/Lima (UTC-05:00).
+
+## Frente RAG, vectorización y panel admin · 21-10-2026
+
+Pedido vigente: vectorizar ejemplos existentes con pipeline y panel de administración. Contrato R59–R62 en specs/006-rag-admin.md. Autoriza embeddings locales; Gemini y proveedores externos permanecen desactivados.
+
+- [x] SDD R59–R62 y red observable antes de implementar; 76 pruebas aprobadas/0 fallidas en hpi_test. Ingesta/idempotencia, datos malformados, citas, credenciales/CAS/cuarentena, cola/cancelación/reintentos/lease, filtros/vectores obsoletos y aplicación/deshacer conservando edición. Encabezado TAPA N° PARTE separado tras prueba roja. Backend/vectorizer y ambas entradas frontend compilados.
+- [x] Pipeline local activo en Docker, PostgreSQL 17.10/Alpine conservado con pgvector 0.8.2 y modelo multilingual-e5-small ONNX q8/revisión fija. Admin con clave privada, fuentes/fragmentos, trabajos, modelo, búsqueda y ejemplos manuales. Editor integra antecedentes citados y aplicación manual con revalidación/Deshacer; Gemini y generación libre siguen desactivados. [Detalle del hito 05](docs/HITO-05-rag-pipeline-admin.md).
+- [x] Modelo real: 384 dimensiones finitas/norma 1.000000307452699; cuatro consultas con coincidencia esperada en top 5 y citas resueltas. Índice: 51 fuentes, 1.891 fragmentos/vectores actuales (1.506 históricos, 372 catálogos/reglas y 13 R58); 43 fuentes habilitadas y cuatro en cuarentena. Repetición final: cero cambios/cero pendientes. Las fuentes nuevas/R58/catálogos requieren selección, no son aprobación técnica. Evidencias rag-*.json/txt privadas en .local/validation/.
+- [x] Respaldo final .local/backups/hpi-20261021-191648.dump restaurado en hpi_restore_check; siete tablas RAG y tablas previas iguales. Ocho huellas anteriores de maestros/informes/versiones/archivos/R58 idénticas al respaldo anterior. Worker reiniciado y servicios saludables. Datos, pesos, credenciales y QA fuera de Git.
+- [ ] Validación visual del panel, móvil y clic/deshacer: política de URL del navegador bloqueó la pestaña interna de error. Se pidió recarga manual; no se evadió ni se afirma prueba UI realizada en este hito.
+- [ ] Publicar código/SDD/hito en codex/flujo-informes-local y actualizar PR #2.
+
+Siguiente acción: publicar el hito y, cuando Bryan recargue la app, verificar login/pipeline/búsqueda/aplicación desde el navegador y distribución 1280/391 px. El pipeline se ejecuta por acción admin; guardar R58 no lanza indexación automática. No conectar ERP, LLM ni diagnóstico visual. Actualizado: 21-10-2026 14:19, America/Lima (UTC-05:00).

@@ -5,6 +5,10 @@ import {writeFile,mkdir} from 'node:fs/promises';
 import {buildApp} from '../src/local/app.js';
 import {pool,migrate,seed} from '../src/local/store.js';
 import {snapshotHash} from '../src/local/domain.js';
+import {transaction} from '../src/local/store.js';
+import {storeSource,textHash} from '../src/local/rag-data.js';
+import {processNextRagJob} from '../src/local/rag-jobs.js';
+import {applyRagResult} from '../../frontend/src/utils/ragSuggestions.js';
 test('PostgreSQL real · flujo azul y corpus verde',async t=>{
  assert.ok(process.env.DATABASE_URL?.endsWith('/hpi_test'),'Usar únicamente la base aislada hpi_test');
  const app=buildApp();
@@ -170,6 +174,43 @@ test('PostgreSQL real · flujo azul y corpus verde',async t=>{
     assert.equal((await call('POST','/saved-evaluations/'+key+'/files',{expectedRevision:1,format:'pdf',base64:Buffer.from('%PDF-1.4\nQA\n%%EOF').toString('base64')})).statusCode,500);assert.equal((await pool.query('SELECT 1 FROM local_hpi.report_files WHERE report_id=$1',[key])).rowCount,0);
     assert.equal((await call('POST','/saved-evaluations/'+key+'/finalize',{expectedRevision:1})).statusCode,500);const report=(await call('GET','/saved-evaluations/'+key)).json();assert.equal(report.revision,1);assert.equal(report.editingStatus,'borrador');assert.equal((await pool.query('SELECT 1 FROM local_hpi.report_learning_samples WHERE report_id=$1',[key])).rowCount,1);
    }finally{await pool.query('DROP TRIGGER IF EXISTS qa_learning_block ON local_hpi.report_learning_samples');await pool.query('DROP TRIGGER IF EXISTS qa_event_block ON local_hpi.report_learning_events');await pool.query('DROP FUNCTION local_hpi.qa_reject_learning()');}
+ });
+ await t.test('R61: administración RAG exige credencial y permite consultar con acceso local',async()=>{
+   const ragApp=buildApp({rag:{adminKey:'isolated-rag-admin-12345678901234567890'}});
+   try{assert.equal((await ragApp.inject({method:'GET',url:'/api/local/rag/admin/summary'})).statusCode,401);assert.equal((await ragApp.inject({method:'GET',url:'/api/local/rag/admin/summary',headers:{authorization:'Bearer isolated-rag-admin-12345678901234567890'}})).statusCode,200);}finally{await ragApp.close();}
+ });
+ await t.test('R59–R62: cola, CAS, cuarentena, citas y vectores obsoletos con doble controlado',async()=>{
+   const profile={key:'controlled-test-profile',model:'test-double-not-real-model',revision:'test',dimensions:384,dtype:'controlled',pooling:'mean',normalize:true,runtime:'test',prefixes:'query/passage'},vector=Array(384).fill(0);vector[0]=1;let calls=0,fail=false;
+   const client={status:async()=>({ready:true,profile}),embed:async()=>{calls++;if(fail)throw Error('fallo controlado');return {profile,vectors:[vector]};}};
+   const a=buildApp({rag:{adminKey:'isolated-rag-queue-key',embeddingClient:client}}),headers={authorization:'Bearer isolated-rag-queue-key'};
+   const request=async(method:string,path:string,payload?:unknown,admin=true)=>a.inject({method:method as any,url:'/api/local/rag/'+path,payload,headers:admin?headers:{}});
+   try{
+    assert.equal((await request('POST','admin/examples',{title:'Ejemplo',kind:'comentario',text:'No presenta corrosión en el vástago.',component:'Vástago',reference:'Informe de QA aislada'},false)).statusCode,401);
+    const source=(await request('POST','admin/examples',{title:'Ejemplo aislado',kind:'comentario',text:'No presenta corrosión en el vástago.',component:'Vástago',reference:'Informe de QA aislada'})).json();const id=source.id;
+    const read=()=>pool.query('SELECT * FROM local_hpi.rag_sources WHERE id=$1',[id]);let row=(await read()).rows[0];assert.equal(row.enabled,false);
+    assert.equal((await request('PUT','admin/sources/'+id,{expectedRevision:row.revision+1,enabled:true,note:'Revisión QA'})).statusCode,409);
+    assert.equal((await request('PUT','admin/sources/'+id,{expectedRevision:row.revision,enabled:true,note:'Revisión QA'})).statusCode,200);
+    const index=(await request('POST','admin/jobs',{kind:'index'})).json();assert.equal((await request('POST','admin/jobs',{kind:'index'})).statusCode,409);await processNextRagJob(client,'/tmp/missing-rag-imports',index.id);assert.equal((await pool.query('SELECT status FROM local_hpi.rag_jobs WHERE id=$1',[index.id])).rows[0].status,'completed');assert.ok(calls>0);
+    const search=(await request('POST','search',{query:'corrosión',sourceId:id},false)).json();assert.equal(search.results.length,1);const result=search.results[0];assert.equal(result.text,'No presenta corrosión en el vástago.');assert.ok(result.citation.includes(id));assert.equal(result.reference.declaredReference,'Informe de QA aislada');
+    const reportKey='rag-citation-'+randomUUID(),component:any={id:'qa-component',tipo:'Vástago',categoria:'Principales',fotos:[],comentario:'Redacción manual reciente.',recomendacion:''},applied={...component,...applyRagResult(component,result)};
+    assert.equal((await call('PUT','/saved-evaluations/'+reportKey,{expectedRevision:0,content:{id:reportKey,ev:'QA aislada',ot:'QA',cliente:'QA aislada',estado:'Borrador',componentesEvaluados:[applied],repuestos:[],trabajos:[],conclusiones:[]}})).statusCode,200);
+    const captured=(await call('GET','/learning-samples/'+reportKey+'/1')).json();assert.equal(captured.values.componentesEvaluados[0].appliedAiSuggestions[0].sourceRefs[0],result.citation);assert.equal(captured.values.componentesEvaluados[0].appliedAiSuggestions[0].model,profile.key);assert.equal(captured.trainingEligible,false);
+    assert.equal((await request('POST','resolve',{id:result.id,sourceVersion:result.sourceVersion,modelKey:profile.key},false)).statusCode,200);
+    assert.equal((await request('POST','resolve',{id:result.id,sourceVersion:result.sourceVersion,modelKey:'otro-modelo'},false)).statusCode,409);
+    assert.equal((await request('POST','search',{query:'corrosión',sourceId:id,kind:'recomendacion'},false)).json().results.length,0);
+    assert.equal((await request('POST','search',{query:'corrosión',sourceId:id,component:'Tapa'},false)).json().results.length,0);
+    assert.equal((await request('POST','search',{query:'corrosión',sourceId:id,includeDisabled:true},false)).statusCode,403);
+    row=(await read()).rows[0];const manifest=(await request('GET','admin/sources/'+id)).json();const unchanged=await request('PUT','admin/examples/'+id,{title:manifest.title,kind:'comentario',text:manifest.chunks[0].text,component:'Vástago',reference:'Informe de QA aislada',expectedRevision:row.revision});assert.equal(unchanged.statusCode,200);assert.equal((await read()).rows[0].revision,row.revision);
+    assert.equal((await request('PUT','admin/examples/'+id,{title:'Ejemplo aislado',kind:'comentario',text:'Medición actualizada; comprobar diámetro.',component:'Vástago',reference:'Informe de QA aislada',expectedRevision:row.revision})).statusCode,200);
+    assert.equal((await request('POST','resolve',{id:result.id,sourceVersion:result.sourceVersion,modelKey:profile.key},false)).statusCode,409);assert.equal((await request('POST','search',{query:'corrosión',sourceId:id},false)).json().results.length,0);
+    const cancelled=(await request('POST','admin/jobs',{kind:'index'})).json();assert.equal((await request('POST','admin/jobs/'+cancelled.id+'/cancel',{})).json().status,'cancelled');await processNextRagJob(client,'/tmp/missing',cancelled.id);fail=true;const retry=(await request('POST','admin/jobs/'+cancelled.id+'/retry',{})).json();await processNextRagJob(client,'/tmp/missing',retry.id);assert.equal((await pool.query('SELECT status FROM local_hpi.rag_jobs WHERE id=$1',[retry.id])).rows[0].status,'failed');fail=false;
+    const retry2=(await request('POST','admin/jobs/'+retry.id+'/retry',{})).json();await processNextRagJob(client,'/tmp/missing',retry2.id);assert.equal((await pool.query('SELECT status FROM local_hpi.rag_jobs WHERE id=$1',[retry2.id])).rows[0].status,'completed');
+    const previousCalls=calls,nextIndex=(await request('POST','admin/jobs',{kind:'index'})).json();await pool.query("UPDATE local_hpi.rag_jobs SET status='running',claim_token=$2,lease_until=now()-interval '1 second' WHERE id=$1",[nextIndex.id,randomUUID()]);await processNextRagJob(client,'/tmp/missing',nextIndex.id);assert.equal((await pool.query('SELECT status FROM local_hpi.rag_jobs WHERE id=$1',[nextIndex.id])).rows[0].status,'completed');assert.equal(calls,previousCalls);
+    const hidden=(await request('POST','search',{query:'medición',sourceId:id},false)).json();assert.equal(hidden.results.length,0);assert.equal((await request('POST','admin/search',{query:'medición',sourceId:id,includeDisabled:true})).json().results.length,1);
+    const quarantine=await transaction(c=>storeSource(c,{originKey:'qa-quarantine',title:'Códigos inconsistentes',kind:'excluido',sha256:textHash('x'),valid:false,chunks:[]}));assert.equal((await request('PUT','admin/sources/'+quarantine.id,{expectedRevision:1,enabled:true,note:'No permitido'})).statusCode,409);
+    await assert.rejects(pool.query("UPDATE local_hpi.rag_chunks SET text='alterado' WHERE id=$1",[result.id]),/inmutables/);
+    const sync=(await request('POST','admin/jobs',{kind:'sync'})).json();await processNextRagJob(client,'/tmp/missing-rag-imports',sync.id);const count=(await pool.query('SELECT count(*) FROM local_hpi.rag_chunks')).rows[0].count;const sync2=(await request('POST','admin/jobs',{kind:'sync'})).json();await processNextRagJob(client,'/tmp/missing-rag-imports',sync2.id);assert.equal((await pool.query('SELECT count(*) FROM local_hpi.rag_chunks')).rows[0].count,count);
+   }finally{await a.close();}
  });
  await t.test('R20: recursos del formato privados y acotados; lectura no altera la fuente',async()=>{
    const directory=process.env.DATA_DIR+'/original-preview';await mkdir(directory,{recursive:true});

@@ -6,6 +6,8 @@ Extensión vigente del 21-10-2026: [R55–R57 · gestión y archivos Word/PDF](0
 
 [R58 · valores para análisis posterior](005-aprendizaje-informes.md) registra nuevas versiones y generación de archivos en PostgreSQL con procedencia/revisión pendiente. Es preparación de datos; no activa modelos ni aprobaciones.
 
+[R59–R62 · pipeline y panel RAG](006-rag-admin.md) autoriza embeddings locales con pgvector, administración de fuentes/trabajos y recuperación extractiva con citas y aplicación manual. Sustituye sólo la restricción previa sobre embeddings; Gemini, generación libre, aprobación técnica y envío de documentos a proveedores permanecen desactivados.
+
 ## Alcance actual (azul)
 
 Entrada → OT y cabecera de componente/máquina → operación y campos del informe → ordenar imágenes por página/componente → completar datos → tipo de informe y gráficos → exportar pendiente de aprobación.

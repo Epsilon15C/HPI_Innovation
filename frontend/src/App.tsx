@@ -24,6 +24,7 @@ import { HistoryView } from './components/HistoryView';
 import {peruDateTime} from '../../shared/calendar-date';
 import { ReopenModal } from './components/ReopenModal';
 import {MasterDataView} from './components/MasterDataView';
+import {RagAdminView} from './components/RagAdminView';
 import {NewEvaluationModal} from './components/NewEvaluationModal';
 import {CloneEvaluationModal} from './components/CloneEvaluationModal';
 import {cloneEvaluationAsTwin} from './utils/hpiRules';
@@ -209,6 +210,7 @@ export const App: React.FC = () => {
 
         <main className="content">
           {activePage==='maestros'&&<MasterDataView/>}
+          {activePage==='rag'&&<RagAdminView/>}
           {activePage === 'inicio' && (
             <DashboardView
               records={records}
