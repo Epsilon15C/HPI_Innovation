@@ -134,6 +134,7 @@ export interface Evaluation {
   trabajos: string[];
   conclusiones: string[];
   dimensiones?: Record<string, Record<string, string>>;
+  componentesDimensionales?: ComponenteDimensional[];
   docx: string;
   pdf: string;
   docxBaseGenerado?: string;
@@ -145,6 +146,15 @@ export interface Evaluation {
 export type PageId = 'inicio' | 'evaluaciones' | 'formulario' | 'documentos' | 'revision' | 'historial';
 
 export type FormTab = 'generales' | 'componentes' | 'dimensiones' | 'repuestos' | 'validacion';
+
+export type PlantillaDimensional = 'camisa' | 'vastago' | 'cuerpo_intermedio' | 'tapa' | 'piston';
+
+export interface ComponenteDimensional {
+  id: string;
+  nombre: string;
+  plantilla: PlantillaDimensional;
+  medidas: Record<string, string>;
+}
 
 export interface MissingRequirementItem {
   id: string;
