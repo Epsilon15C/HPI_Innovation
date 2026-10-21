@@ -1,5 +1,6 @@
 .git
 .local
+entregables
 **/node_modules
 **/dist
 **/.env

@@ -2,6 +2,8 @@
 
 Pedido y diagrama de Bryan: 19-10-2026, America/Lima. Estado: especificación de esta primera implementación local. No certifica formato industrial aprobado.
 
+Extensión vigente del 21-10-2026: [R55–R57 · gestión y archivos Word/PDF](004-gestion-archivos-word.md). Incluye maestros personalizables, códigos INF/V/ARC, recuperación exacta y prueba de edición del Word.
+
 ## Alcance actual (azul)
 
 Entrada → OT y cabecera de componente/máquina → operación y campos del informe → ordenar imágenes por página/componente → completar datos → tipo de informe y gráficos → exportar pendiente de aprobación.

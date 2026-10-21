@@ -17,7 +17,7 @@ export async function seed(path:string){
       const verifiedHeader=verified?.sourceSha256===s.sha256&&verified?.content?.ot===s.report.ot?verified.content:undefined;
       const ot=workOrderFromSource(s,verifiedHeader);
       await c.query(`INSERT INTO local_hpi.work_orders AS w(code,name,name_generated,origin,header,source_ids,header_sources) VALUES($1,$2,$3,'informes_historicos',$4,$5,$6)
-        ON CONFLICT(code) DO UPDATE SET header=EXCLUDED.header || COALESCE((SELECT jsonb_object_agg(key,value) FROM jsonb_each(w.header) WHERE value<>'""'::jsonb AND value<>'null'::jsonb),'{}'::jsonb),header_sources=EXCLUDED.header_sources || w.header_sources`,[ot.code,ot.name,ot.nameGenerated,ot.header,[s.id],ot.references]);
+        ON CONFLICT(code) DO UPDATE SET header=EXCLUDED.header || COALESCE((SELECT jsonb_object_agg(key,value) FROM jsonb_each(w.header) WHERE (value<>'""'::jsonb AND value<>'null'::jsonb) OR w.header_sources->key->>'origin'='manual_local'),'{}'::jsonb),header_sources=EXCLUDED.header_sources || w.header_sources`,[ot.code,ot.name,ot.nameGenerated,ot.header,[s.id],ot.references]);
       const inserted=await c.query('INSERT INTO local_hpi.sources(id,sha256,filename,metadata) VALUES($1,$2,$3,$4) ON CONFLICT(sha256) DO NOTHING RETURNING id',[s.id,s.sha256,s.filename,s.metadata]);
       if(!inserted.rowCount)continue;
       for(const p of s.pages)await c.query('INSERT INTO local_hpi.source_pages VALUES($1,$2,$3)',[s.id,p.page,p.text]);

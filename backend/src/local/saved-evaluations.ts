@@ -3,7 +3,7 @@ import {pool,transaction} from './store.js';
 import {snapshotHash} from './domain.js';
 
 const keySchema={type:'object',required:['key'],properties:{key:{type:'string',minLength:1,maxLength:100}}};
-const metadata='id,revision,sha256,saved_at AS "savedAt",editing_status AS "editingStatus"';
+const metadata='id,document_code AS "documentCode",revision,sha256,saved_at AS "savedAt",editing_status AS "editingStatus"';
 function reject(message:string,statusCode=400):never{throw Object.assign(new Error(message),{statusCode});}
 function validate(content:any,key:string){
  if(!content||content.id!==key||typeof content.ev!=='string'||typeof content.ot!=='string'||typeof content.cliente!=='string')reject('Ficha inválida o identidad diferente');
@@ -14,7 +14,7 @@ function validate(content:any,key:string){
  for(const c of content.componentesEvaluados){if(!c||typeof c.id!=='string'||typeof c.tipo!=='string'||!Array.isArray(c.fotos)||typeof c.comentario!=='string'||typeof c.recomendacion!=='string')reject('Componente inválido');c.fotos.forEach(photo);}
  for(const p of [content.recepcionFoto,...content.componentesEvaluados.flatMap((component:any)=>component.fotos),...(Array.isArray(content.galeriaFotos)?content.galeriaFotos:[])].filter(Boolean)){if(p.rotation!==undefined&&![0,90,180,270].includes(p.rotation))reject('Giro de fotografía inválido');for(const field of ['naturalWidth','naturalHeight'])if(p[field]!==undefined&&(!Number.isFinite(p[field])||p[field]<=0||p[field]>100000))reject('Dimensiones de fotografía inválidas');}
  for(const p of [content.recepcionFoto,...content.componentesEvaluados.flatMap((component:any)=>component.fotos),...(Array.isArray(content.galeriaFotos)?content.galeriaFotos:[])].filter(Boolean))if(p.orientationMode!==undefined&&!['auto','manual'].includes(p.orientationMode))reject('Modo de orientación inválido');
- const clean={...content};delete clean.savedRevision;delete clean.savedAt;delete clean.savedEditingStatus;return clean;
+ const clean={...content};delete clean.savedRevision;delete clean.savedAt;delete clean.savedEditingStatus;delete clean.documentCode;return clean;
 }
 export function registerSavedEvaluations(app:FastifyInstance){
  app.get('/api/local/saved-evaluations/:key/versions',{schema:{params:keySchema}},async req=>(await pool.query(`SELECT id,revision,sha256,saved_at AS "savedAt",editing_status AS "editingStatus" FROM local_hpi.saved_evaluation_versions WHERE id=$1 ORDER BY revision DESC`,[(req.params as any).key])).rows);

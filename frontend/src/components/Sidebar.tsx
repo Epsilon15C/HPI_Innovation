@@ -19,7 +19,7 @@ export const navigationItems = [
   { id: 'inicio' as PageId, label: 'Resumen', icon: LayoutDashboard },
   { id: 'evaluaciones' as PageId, label: 'Evaluaciones', icon: ClipboardList },
   { id: 'documentos' as PageId, label: 'Informes guardados', icon: FileText },
-  { id: 'maestros' as PageId, label: 'Clientes y OT', icon: Users },
+  { id: 'maestros' as PageId, label: 'Gestión de datos', icon: Users },
   { id: 'historial' as PageId, label: 'Historial', icon: History }
 ];
 

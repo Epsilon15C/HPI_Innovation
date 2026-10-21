@@ -58,6 +58,15 @@ export async function generateHpiDocxClient(report:Evaluation,templateUrl='/HPI-
  zip.file('word/_rels/document.xml.rels',serialize.serializeToString(rels));
  const referencedMedia=new Set<string>();for(const [path,file] of Object.entries(zip.files)){if(!path.endsWith('.rels'))continue;const xml=parser.parseFromString(file.asText(),'application/xml');for(const rel of Array.from(xml.documentElement.children)){const target=rel.getAttribute('Target')||'';if(target.startsWith('media/'))referencedMedia.add('word/'+target);else if(target.startsWith('../media/'))referencedMedia.add('word/'+target.slice(3));}}
  for(const path of Object.keys(zip.files))if(path.startsWith('word/media/')&&!path.endsWith('/')&&!referencedMedia.has(path))zip.remove(path);
+ const core=parser.parseFromString(zip.file('docProps/core.xml')?.asText()||'','application/xml');
+ if(!core.querySelector('parsererror')){
+  const dc='http://purl.org/dc/elements/1.1/';
+  const setProperty=(key:string,value:string)=>{let node=core.getElementsByTagNameNS(dc,key)[0];if(!node){node=core.createElementNS(dc,'dc:'+key);core.documentElement.appendChild(node);}node.textContent=value;};
+  const version=report.savedAt&&report.savedRevision?'V'+String(report.savedRevision).padStart(4,'0'):'SIN-GUARDAR';
+  const identity=[report.documentCode||report.ev,version,'OT '+report.ot,report.ev].join(' · ');
+  setProperty('title','Informe técnico '+identity);setProperty('identifier',identity);setProperty('subject',identity);setProperty('creator','HPI Manufacturing');
+  zip.file('docProps/core.xml',serialize.serializeToString(core));
+ }
  return zip.generate({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',compression:'DEFLATE'});
 }
 export function triggerDocxDownload(blob:Blob,name:string){const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=name;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}

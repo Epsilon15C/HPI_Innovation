@@ -92,3 +92,30 @@ CREATE OR REPLACE FUNCTION local_hpi.immutable_export() RETURNS trigger LANGUAGE
 BEGIN RAISE EXCEPTION 'Exportaciones inmutables'; END $$;
 DROP TRIGGER IF EXISTS exports_immutable ON local_hpi.exports;
 CREATE TRIGGER exports_immutable BEFORE UPDATE OR DELETE ON local_hpi.exports FOR EACH ROW EXECUTE FUNCTION local_hpi.immutable_export();
+
+-- Local identifiers are assigned once; they do not replace ERP or technical revisions.
+ALTER TABLE local_hpi.customers ADD COLUMN IF NOT EXISTS number bigint GENERATED ALWAYS AS IDENTITY;
+ALTER TABLE local_hpi.customers ADD COLUMN IF NOT EXISTS code text GENERATED ALWAYS AS ('CLI-' || lpad(number::text,GREATEST(6,length(number::text)),'0')) STORED;
+CREATE UNIQUE INDEX IF NOT EXISTS customers_code_unique ON local_hpi.customers(code);
+ALTER TABLE local_hpi.field_dictionary ADD COLUMN IF NOT EXISTS revision integer NOT NULL DEFAULT 1;
+CREATE TABLE IF NOT EXISTS local_hpi.equipment (
+ id uuid PRIMARY KEY, number bigint GENERATED ALWAYS AS IDENTITY,
+ code text GENERATED ALWAYS AS ('EQ-' || lpad(number::text,GREATEST(6,length(number::text)),'0')) STORED UNIQUE,
+ revision integer NOT NULL DEFAULT 1 CHECK(revision>0), customer_id uuid REFERENCES local_hpi.customers(id),
+ data jsonb NOT NULL CHECK(jsonb_typeof(data)='object'), updated_at timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE local_hpi.saved_evaluations ADD COLUMN IF NOT EXISTS number bigint GENERATED ALWAYS AS IDENTITY;
+ALTER TABLE local_hpi.saved_evaluations ADD COLUMN IF NOT EXISTS document_code text GENERATED ALWAYS AS ('INF-' || lpad(number::text,GREATEST(6,length(number::text)),'0')) STORED;
+CREATE UNIQUE INDEX IF NOT EXISTS saved_document_code_unique ON local_hpi.saved_evaluations(document_code);
+CREATE TABLE IF NOT EXISTS local_hpi.report_files (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(), number bigint GENERATED ALWAYS AS IDENTITY,
+ code text GENERATED ALWAYS AS ('ARC-' || lpad(number::text,GREATEST(6,length(number::text)),'0')) STORED UNIQUE,
+ report_id text NOT NULL, revision integer NOT NULL, format text NOT NULL CHECK(format IN ('docx','pdf')),
+ filename text NOT NULL, sha256 text NOT NULL, size integer NOT NULL CHECK(size>0 AND size<=31457280),
+ bytes bytea NOT NULL, created_at timestamptz NOT NULL DEFAULT now(),
+ FOREIGN KEY(report_id,revision) REFERENCES local_hpi.saved_evaluation_versions(id,revision),
+ UNIQUE(report_id,revision,format,sha256)
+);
+CREATE INDEX IF NOT EXISTS report_files_by_report ON local_hpi.report_files(report_id,created_at DESC);
+DROP TRIGGER IF EXISTS report_files_immutable ON local_hpi.report_files;
+CREATE TRIGGER report_files_immutable BEFORE UPDATE OR DELETE ON local_hpi.report_files FOR EACH ROW EXECUTE FUNCTION local_hpi.immutable_export();

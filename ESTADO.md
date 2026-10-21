@@ -133,3 +133,16 @@ Pedido vigente: un único botón de hamburguesa para abrir/cerrar la barra izqui
 - [x] Ajuste publicado como 6db7996 en codex/flujo-informes-local; PR #2 adjuntado al chat y remoto confirmado por push. El PR sigue abierto en borrador; sin fusión a main.
 
 Siguiente acción de este frente: revisión de Bryan sobre la app y el PR #2; el ajuste solicitado está implementado y validado localmente. La creación de entidades necesita PostgreSQL/API local; el uso sólo en el informe no registra un maestro ni depende del ERP. No conectar modelos/ERP ni cambiar aprobaciones técnicas. Actualizado: 21-10-2026 12:15, America/Lima (UTC-05:00).
+
+## Frente gestión, archivos y Word · 21-10-2026
+
+Pedido vigente: completar la pantalla de gestión de clientes/equipos para personalizar datos, probar el Word editable e identificar los archivos guardados. Contrato en specs/004-gestion-archivos-word.md (R55–R57).
+
+- [x] Identificar rama y estado actuales; respaldo PostgreSQL completo con restauración independiente antes de cambios aditivos. Evidencia .local/validation/gestion-backup.txt.
+- [x] Gestión con listados/búsqueda y ventanas para clientes/contactos, equipos máquina/componente, OT/boletines y diccionarios. Notas y campos adicionales opcionales en clientes/equipos; CAS y conservación de snapshots. UI creó EQ-000001 desde cabecera real OT 2321 y guardó campo adicional del cliente; EV-2328 V0004 conserva COT-000005 y selección del equipo al recargar. Sin datos de contacto inventados.
+- [x] INF estable, V guardada y ARC inmutable para Word/PDF; nombres completos, SHA-256 y recuperación exacta desde Archivos. Descarga SIN-GUARDAR comprobada sin crear versión; guardar explícitamente pasó EV-2328 de V0003 a V0004. ARC-000001/2 Word y ARC-000003 PDF archivados. Finalizado de EV-2326 conservado.
+- [x] TDD: nuevos contratos fallaron primero; 66 pruebas aprobadas/0 fallidas y compilación backend/ambas entradas frontend. UI real, cancelación, ventanas anidadas, persistencia y sin desbordamiento a 1280/391 px. Word real: 13 fotos/nueve páginas; caso visual: 24 fotos/trece páginas/ocho por hoja. Copia de QA editada en texto/celda y guardada/reabierta con LibreOffice: cambios y 13 fotos conservados. No hubo sesión de Microsoft Word de escritorio; cotejo de esquemas dimensionales sigue pendiente. [Detalle del hito 03](docs/HITO-03-gestion-archivos-word.md).
+- [x] EV-2324/2325/2326/2327 conservan hash, contenido, versión y estado del respaldo previo. Respaldo final .local/backups/hpi-20261021-175358.dump restaurado en hpi_restore_check; huellas de filas y bytes de archivos idénticas. Copia final de Word real en entregables/validacion-word-2026-10-21/, excluida de Git/Docker.
+- [ ] Guardar y publicar el ajuste validado en codex/flujo-informes-local, dentro del PR #2 en borrador.
+
+Siguiente acción: guardar el código y MD del hito en la rama del PR #2; datos privados y Word permanecen locales. Evidencia .local/validation/gestion-archivos-{red,green}.txt, gestion-web-final.txt, gestion-preserved.json, gestion-final-backup.txt y word-gestion/. Sin conexión ERP/modelos ni cambios de aprobación. Actualizado: 21-10-2026 12:58, America/Lima (UTC-05:00).

@@ -73,7 +73,17 @@ export const App: React.FC = () => {
   useEffect(()=>{const unload=(event:BeforeUnloadEvent)=>{if(dirty.current.size){event.preventDefault();event.returnValue='';}};window.addEventListener('beforeunload',unload);return()=>window.removeEventListener('beforeunload',unload);},[]);
 
   const handleOpenEvaluation = async (id: string) => {
-    const record=records.find(row=>row.id===id);if(record){if(record.savedRevision){try{const saved=await readSavedReport(id);if(saved.savedEditingStatus==='finalizado'){setViewerReport(saved);setRecords(previous=>previous.map(row=>row.id===id?{...row,savedEditingStatus:'finalizado'}:row));return;}}catch(e){showToast('No se pudo comprobar el estado del informe. '+(e as Error).message);return;}}const prepared=await prepareReportPhotos(record);setRecords(previous=>previous.map(row=>row.id===id&&row===record?prepared:row));}
+    const original=records.find(row=>row.id===id);
+    if(original){
+      let record=original;
+      if(record.savedRevision){try{
+        const saved=await readSavedReport(id);
+        record={...record,documentCode:saved.documentCode};
+        if(saved.savedEditingStatus==='finalizado'){setViewerReport(saved);setRecords(previous=>previous.map(row=>row.id===id?{...row,savedEditingStatus:'finalizado'}:row));return;}
+      }catch(e){showToast('No se pudo comprobar el estado del informe. '+(e as Error).message);return;}}
+      const prepared=await prepareReportPhotos(record);
+      setRecords(previous=>previous.map(row=>row.id===id&&row===original?prepared:row));
+    }
     setSelectedId(id);
     handleNavigate('formulario');
   };
@@ -94,8 +104,8 @@ export const App: React.FC = () => {
   };
   const persistReport=async(report:Evaluation)=>{
     const epoch=editEpoch.current.get(report.id)||0;
-    const receipt=await saveReport(report),saved={...report,savedRevision:receipt.revision,savedAt:receipt.savedAt,savedEditingStatus:receipt.editingStatus};
-    setRecords(previous=>previous.some(r=>r.id===report.id)?previous.map(r=>r.id===report.id?{...r,savedRevision:receipt.revision,savedEditingStatus:receipt.editingStatus,savedAt:r===report||JSON.stringify(r)===JSON.stringify(report)?receipt.savedAt:undefined}:r):[saved,...previous]);
+    const receipt=await saveReport(report),saved={...report,documentCode:receipt.documentCode,savedRevision:receipt.revision,savedAt:receipt.savedAt,savedEditingStatus:receipt.editingStatus};
+    setRecords(previous=>previous.some(r=>r.id===report.id)?previous.map(r=>r.id===report.id?{...r,documentCode:receipt.documentCode,savedRevision:receipt.revision,savedEditingStatus:receipt.editingStatus,savedAt:r===report||JSON.stringify(r)===JSON.stringify(report)?receipt.savedAt:undefined}:r):[saved,...previous]);
     if((editEpoch.current.get(report.id)||0)===epoch)dirty.current.delete(report.id);
     setViewerReport(previous=>previous?.id===report.id?saved:previous);
     return receipt;
@@ -108,7 +118,7 @@ export const App: React.FC = () => {
     setViewerReport(null);setSelectedId(report.id);handleNavigate('formulario');
   };
   const copyReport=(report:Evaluation)=>{
-    const next=createEmptyEvaluation(records),copy:Evaluation={...JSON.parse(JSON.stringify(report)),id:next.id,ev:next.ev,nombreOt:(report.nombreOt||report.descripcion||'Informe')+' · Copia',savedRevision:undefined,savedAt:undefined,savedEditingStatus:undefined,numeroCotizacion:'',estado:'Borrador',emitidos:[],docx:'',pdf:''};
+    const next=createEmptyEvaluation(records),copy:Evaluation={...JSON.parse(JSON.stringify(report)),id:next.id,ev:next.ev,nombreOt:(report.nombreOt||report.descripcion||'Informe')+' · Copia',documentCode:undefined,savedRevision:undefined,savedAt:undefined,savedEditingStatus:undefined,numeroCotizacion:'',estado:'Borrador',emitidos:[],docx:'',pdf:''};
     setRecords(previous=>[copy,...previous]);setViewerReport(null);setSelectedId(copy.id);handleNavigate('formulario');showToast('Copia creada; el informe guardado se conserva.');
   };
 

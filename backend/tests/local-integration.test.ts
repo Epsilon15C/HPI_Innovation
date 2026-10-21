@@ -86,6 +86,43 @@ test('PostgreSQL real · flujo azul y corpus verde',async t=>{
    assert.equal((await call('POST','/quotation-numbers',{reportKey,customerId:id,workOrderId:key,contactId:null})).statusCode,423);
    const versions=(await call('GET','/saved-evaluations/'+reportKey+'/versions')).json();assert.deepEqual(versions.map((v:any)=>v.editingStatus),['finalizado','borrador']);
  });
+ await t.test('R55: gestión personalizable conserva campos, equipos independientes y revisiones',async()=>{
+   const id=randomUUID(),data={name:'Cliente de gestión aislada',ruc:'',address:'',contacts:[],notes:'Dato literal',customFields:[{label:'Referencia interna',value:'0007'},{label:'Ciclos',value:'0'}]};
+   const customer=await call('PUT','/customers/'+id,{expectedRevision:0,data});assert.equal(customer.statusCode,200,customer.body);assert.match(customer.json().code,/^CLI-\d{6,}$/);
+   const equipmentId=randomUUID(),equipment={kind:'maquina',name:'Equipo de integración aislada',customerId:id,brand:'Marca literal',model:'Modelo literal',serial:'',partNumber:'',application:'',customerTag:'0001',notes:'Pendiente de identificar',customFields:[{label:'Ubicación',value:'Texto literal'}],sourceOt:''};
+   const created=await call('PUT','/equipment/'+equipmentId,{expectedRevision:0,data:equipment});assert.equal(created.statusCode,200,created.body);assert.match(created.json().code,/^EQ-\d{6,}$/);
+   const changed=await call('PUT','/equipment/'+equipmentId,{expectedRevision:1,data:{...equipment,name:'Nombre corregido'}});assert.equal(changed.statusCode,200);assert.equal(changed.json().code,created.json().code);assert.equal(changed.json().revision,2);
+   assert.equal((await call('PUT','/equipment/'+equipmentId,{expectedRevision:1,data:equipment})).statusCode,409);
+   const read=(await call('GET','/equipment')).json().find((r:any)=>r.id===equipmentId);assert.equal(read.data.name,'Nombre corregido');assert.equal(read.data.customFields[0].value,'Texto literal');
+   assert.equal((await call('PUT','/equipment/'+randomUUID(),{expectedRevision:0,data:{...equipment,customerId:randomUUID()}})).statusCode,400);
+   assert.equal((await call('PUT','/equipment/'+randomUUID(),{expectedRevision:0,data:{...equipment,customFields:[{label:'Uso',value:'1'},{label:' uso ',value:'2'}]}})).statusCode,400);
+   const independent=await call('PUT','/equipment/'+randomUUID(),{expectedRevision:0,data:equipment});assert.equal(independent.statusCode,200);assert.notEqual(independent.json().code,created.json().code);
+   const client=(await call('GET','/customers')).json().find((r:any)=>r.id===id);assert.deepEqual(client.data.customFields,data.customFields);assert.equal(client.data.notes,data.notes);
+   const entry=(await call('POST','/catalog',{kind:'marca',value:'Marca de gestión aislada'})).json();assert.equal(entry.revision,1);
+   const corrected=await call('PUT','/catalog/'+entry.id,{expectedRevision:entry.revision,value:'Marca corregida aislada',brand:''});assert.equal(corrected.statusCode,200,corrected.body);assert.equal(corrected.json().revision,2);
+   assert.equal((await call('PUT','/catalog/'+entry.id,{expectedRevision:1,value:'Obsoleto',brand:''})).statusCode,409);
+   const code='GESTION-'+id,order=await call('POST','/work-orders',{code,name:'OT de gestión aislada',header:{marca:'Original',modelo:'Modelo'},bulletins:[]});assert.equal(order.statusCode,201);
+   assert.equal((await call('PUT','/work-orders/'+order.json().id,{expectedRevision:1,name:'OT corregida',customerId:null,bulletins:[],header:{marca:'',modelo:'0'}})).statusCode,200);
+   await seed('/data/seed.json');const manual=(await call('GET','/work-orders')).json().find((row:any)=>row.code===code);assert.equal(manual.header.marca,'');assert.equal(manual.header.modelo,'0');assert.equal(manual.headerSources.modelo.origin,'manual_local');
+ });
+ await t.test('R56: códigos estables y archivos exactos, idempotentes e inmutables por versión',async()=>{
+   const key='archivo-'+randomUUID(),content={id:key,ev:'EV de archivo aislado',ot:'002288',cliente:'Cliente aislado',componentesEvaluados:[],repuestos:[],trabajos:[],conclusiones:[]};
+   const saved=(await call('PUT','/saved-evaluations/'+key,{expectedRevision:0,content})).json();assert.match(saved.documentCode,/^INF-\d{6,}$/);
+   const bytes=Buffer.from('%PDF-1.4\nArchivo de prueba aislada\n%%EOF'),body={expectedRevision:1,format:'pdf',base64:bytes.toString('base64')};
+   const archived=await call('POST','/saved-evaluations/'+key+'/files',body);assert.equal(archived.statusCode,200,archived.body);const file=archived.json();assert.match(file.code,/^ARC-\d{6,}$/);assert.equal(file.size,bytes.length);assert.ok(file.filename.includes(saved.documentCode));assert.ok(file.filename.includes('V0001'));assert.ok(file.filename.includes(file.code));assert.ok(file.filename.endsWith('.pdf'));
+   const again=(await call('POST','/saved-evaluations/'+key+'/files',body)).json();assert.equal(again.id,file.id);assert.equal(again.code,file.code);
+   const downloaded=await call('GET','/files/'+file.id);assert.equal(downloaded.statusCode,200);assert.deepEqual(downloaded.rawPayload,bytes);assert.ok(downloaded.headers['content-disposition']?.includes(file.filename));
+   const edited=(await call('PUT','/saved-evaluations/'+key,{expectedRevision:1,content:{...content,cliente:'Cliente corregido'}})).json();assert.equal(edited.documentCode,saved.documentCode);assert.equal(edited.revision,2);
+   assert.equal((await call('POST','/saved-evaluations/'+key+'/files',body)).statusCode,409);
+   assert.equal((await call('POST','/saved-evaluations/'+key+'/files',{...body,expectedRevision:2,base64:Buffer.from('No es PDF').toString('base64')})).statusCode,400);
+   const closed=(await call('POST','/saved-evaluations/'+key+'/finalize',{expectedRevision:2})).json();assert.equal(closed.documentCode,saved.documentCode);
+   assert.equal((await call('POST','/saved-evaluations/'+key+'/files',{...body,expectedRevision:3})).statusCode,200);
+   const list=(await call('GET','/saved-evaluations/'+key+'/files')).json();assert.equal(list.length,2);assert.ok(list.some((r:any)=>r.id===file.id&&r.revision===1));assert.ok(!JSON.stringify(list).includes(body.base64));
+   assert.deepEqual((await call('GET','/files/'+file.id)).rawPayload,bytes);
+   await assert.rejects(pool.query('UPDATE local_hpi.report_files SET filename=$1 WHERE id=$2',['otro.pdf',file.id]),/inmutables/i);
+   const read=(await call('GET','/saved-evaluations/'+key)).json();assert.deepEqual(read.content,{...content,cliente:'Cliente corregido'});assert.equal(read.revision,3);assert.equal(read.editingStatus,'finalizado');
+   const another=(await call('PUT','/saved-evaluations/otro-'+key,{expectedRevision:0,content:{...content,id:'otro-'+key}})).json();assert.notEqual(another.documentCode,saved.documentCode);
+ });
  await t.test('R20: recursos del formato privados y acotados; lectura no altera la fuente',async()=>{
    const directory=process.env.DATA_DIR+'/original-preview';await mkdir(directory,{recursive:true});
    const manifest={schemaVersion:1,template:'HPI-OP-F004-01',sourceSha256:'prueba',content:{cliente:'Cliente de prueba'}};

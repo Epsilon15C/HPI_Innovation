@@ -17,6 +17,21 @@ try{
  $before=(docker compose exec -T db psql -U hpi_local -d hpi_local -At -c $sql) -join ''
  $after=(docker compose exec -T db psql -U hpi_local -d hpi_restore_check -At -c $sql) -join ''
  if($before -ne $after){throw 'Conteos restaurados distintos'}
- @{passed=$true;backup=$file;sha256=(Get-FileHash $file).Hash.ToLower();original=($before|ConvertFrom-Json);restored=($after|ConvertFrom-Json);scope='Restauración PostgreSQL; conservar también .local/data con originales e imágenes'} | ConvertTo-Json -Depth 8 | Set-Content .local/validation/backup.json
+ # Comprueba cada fila/byte del maestro, versiones y archivos, además del corpus.
+ $detailSql=@'
+SELECT jsonb_object_agg(name,fingerprint ORDER BY name) FROM (
+ SELECT 'customers' name,md5(coalesce(string_agg(row_to_json(t)::text,'|' ORDER BY id),'')) fingerprint FROM local_hpi.customers t
+ UNION ALL SELECT 'equipment',md5(coalesce(string_agg(row_to_json(t)::text,'|' ORDER BY id),'')) FROM local_hpi.equipment t
+ UNION ALL SELECT 'work_orders',md5(coalesce(string_agg(row_to_json(t)::text,'|' ORDER BY id),'')) FROM local_hpi.work_orders t
+ UNION ALL SELECT 'saved_evaluations',md5(coalesce(string_agg(row_to_json(t)::text,'|' ORDER BY id),'')) FROM local_hpi.saved_evaluations t
+ UNION ALL SELECT 'saved_versions',md5(coalesce(string_agg(row_to_json(t)::text,'|' ORDER BY id,revision),'')) FROM local_hpi.saved_evaluation_versions t
+ UNION ALL SELECT 'report_files',md5(coalesce(string_agg(row_to_json(t)::text,'|' ORDER BY id),'')) FROM local_hpi.report_files t
+) checks
+'@
+ $originalDetails=(docker compose exec -T db psql -U hpi_local -d hpi_local -At -c $detailSql) -join ''
+ if($LASTEXITCODE){throw 'Falló verificación de filas y archivos originales'}
+ $restoredDetails=(docker compose exec -T db psql -U hpi_local -d hpi_restore_check -At -c $detailSql) -join ''
+ if($LASTEXITCODE -or $originalDetails -ne $restoredDetails){throw 'Filas o bytes restaurados distintos'}
+ @{passed=$true;backup=$file;sha256=(Get-FileHash $file).Hash.ToLower();original=($before|ConvertFrom-Json);restored=($after|ConvertFrom-Json);originalFingerprints=($originalDetails|ConvertFrom-Json);restoredFingerprints=($restoredDetails|ConvertFrom-Json);scope='Restauración PostgreSQL; filas de maestros, versiones y bytes de archivos coinciden. Conservar también .local/data con originales e imágenes.'} | ConvertTo-Json -Depth 8 | Set-Content .local/validation/backup.json
  Write-Output 'Respaldo PostgreSQL restaurado en hpi_restore_check; conteos iguales.'
 }finally{Pop-Location}

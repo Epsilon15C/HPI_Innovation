@@ -4,6 +4,10 @@ Clon independiente de `Epsilon15C/HPI_Innovation`, base `f90e4986b19a2821b2e4014
 
 Consulta el [hito 02](docs/HITO-02-main-ot-clientes-word.md) para la integración de main, Word, Clientes y OT, cotización vinculada e historial PostgreSQL. La [validación del JSON de Darwin](docs/VALIDACION-JSON-DARWIN-2026-10-21.md) conserva las entradas pendientes de revisión.
 
+El [hito 03](docs/HITO-03-gestion-archivos-word.md) incorpora **Gestión de datos**: clientes/contactos, equipos, OT y diccionarios con búsqueda y editores flotantes. Clientes y equipos admiten notas y campos adicionales opcionales. Editar un maestro conserva los datos de informes anteriores; seleccionar un equipo rellena sólo sus campos de identificación.
+
+Los informes guardados tienen código estable **INF**, versión **V** y acción **Archivos**. Cada PDF/Word archivado recibe un código **ARC**, nombre único y SHA-256; puede recuperarse sin regenerarlo. Ejemplo: `HPI_INF-000001_OT-2321_EV-2324_V0001_ARC-000001.docx`. Cambios pendientes se descargan como `SIN-GUARDAR` y requieren guardar explícitamente para archivar una versión. El cierre Finalizado sigue bloqueando edición y permite descargar. Contrato: [R55–R57](specs/004-gestion-archivos-word.md).
+
 ## Abrir
 
 Con Docker Desktop activo, desde esta carpeta:
@@ -58,7 +62,7 @@ La marca portable vive en `brand/`. El logo se coteja por SHA-256 con el origina
 
 TDD guarda evidencia red/green en `.local/validation/`. El primer script recrea **únicamente `hpi_test`**, base desechable distinta de `hpi_local`, y ejecuta dominio e integración real. Requiere reconstruir el API si se cambiaron las pruebas: `docker compose up -d --build`.
 
-El segundo conserva un dump y lo restaura en `hpi_restore_check`, comparando conteos. También hay que respaldar `.local/data` para conservar los bytes de PDF/imágenes y `.env` por separado en ubicación privada; el dump incluye las fichas/fotos guardadas en JSONB, pero las fuentes PDF y los recursos externos requieren conservar también .local/data. No se ha configurado respaldo remoto.
+El segundo conserva un dump y lo restaura en `hpi_restore_check`, comparando conteos y huellas de filas de clientes, equipos, OT, fichas, versiones y archivos con sus bytes. También hay que respaldar `.local/data` para conservar los PDF/imágenes fuente y `.env` por separado en ubicación privada; el dump incluye las fichas/fotos guardadas en JSONB y los Word/PDF archivados. No se ha configurado respaldo remoto. Las copias de entrega de este equipo viven en `entregables/`, excluido de Git.
 
 ## Límites del modo local
 
