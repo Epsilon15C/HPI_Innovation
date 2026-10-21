@@ -26,6 +26,8 @@ SELECT jsonb_object_agg(name,fingerprint ORDER BY name) FROM (
  UNION ALL SELECT 'saved_evaluations',md5(coalesce(string_agg(row_to_json(t)::text,'|' ORDER BY id),'')) FROM local_hpi.saved_evaluations t
  UNION ALL SELECT 'saved_versions',md5(coalesce(string_agg(row_to_json(t)::text,'|' ORDER BY id,revision),'')) FROM local_hpi.saved_evaluation_versions t
  UNION ALL SELECT 'report_files',md5(coalesce(string_agg(row_to_json(t)::text,'|' ORDER BY id),'')) FROM local_hpi.report_files t
+ UNION ALL SELECT 'learning_samples',md5(coalesce(string_agg(row_to_json(t)::text,'|' ORDER BY report_id,revision),'')) FROM local_hpi.report_learning_samples t
+ UNION ALL SELECT 'learning_events',md5(coalesce(string_agg(row_to_json(t)::text,'|' ORDER BY id),'')) FROM local_hpi.report_learning_events t
 ) checks
 '@
  $originalDetails=(docker compose exec -T db psql -U hpi_local -d hpi_local -At -c $detailSql) -join ''

@@ -4,6 +4,8 @@ Pedido y diagrama de Bryan: 19-10-2026, America/Lima. Estado: especificación de
 
 Extensión vigente del 21-10-2026: [R55–R57 · gestión y archivos Word/PDF](004-gestion-archivos-word.md). Incluye maestros personalizables, códigos INF/V/ARC, recuperación exacta y prueba de edición del Word.
 
+[R58 · valores para análisis posterior](005-aprendizaje-informes.md) registra nuevas versiones y generación de archivos en PostgreSQL con procedencia/revisión pendiente. Es preparación de datos; no activa modelos ni aprobaciones.
+
 ## Alcance actual (azul)
 
 Entrada → OT y cabecera de componente/máquina → operación y campos del informe → ordenar imágenes por página/componente → completar datos → tipo de informe y gráficos → exportar pendiente de aprobación.

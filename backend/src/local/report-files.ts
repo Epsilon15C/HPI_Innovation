@@ -27,7 +27,7 @@ export function registerReportFiles(app:FastifyInstance){
   return transaction(async c=>{
    await c.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',['saved-evaluation:'+key]);
    const report=(await c.query('SELECT revision,document_code,content FROM local_hpi.saved_evaluations WHERE id=$1 FOR SHARE',[key])).rows[0];if(!report)reject('Informe no encontrado',404);if(report.revision!==b.expectedRevision)reject('El informe cambió. Abre la versión guardada antes de archivar.',409);
-   const previous=(await c.query(`SELECT ${namedMetadata} FROM local_hpi.report_files WHERE report_id=$1 AND revision=$2 AND format=$3 AND sha256=$4`,[key,b.expectedRevision,b.format,sha256])).rows[0];if(previous)return present(previous);
+   const previous=(await c.query(`SELECT ${namedMetadata} FROM local_hpi.report_files WHERE report_id=$1 AND revision=$2 AND format=$3 AND sha256=$4`,[key,b.expectedRevision,b.format,sha256])).rows[0];if(previous){await c.query('SELECT local_hpi.capture_learning_file($1)',[previous.id]);return present(previous);}
    const number=String((await c.query("SELECT nextval(pg_get_serial_sequence('local_hpi.report_files','number')) AS number")).rows[0].number);
    const ordinal=Number((await c.query('SELECT count(*) AS n FROM local_hpi.report_files WHERE report_id=$1 AND revision=$2 AND format=$3',[key,b.expectedRevision,b.format])).rows[0].n)+1;
    const filename=simpleName(report.content,b.expectedRevision,b.format,ordinal);

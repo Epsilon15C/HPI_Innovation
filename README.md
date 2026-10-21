@@ -6,6 +6,8 @@ Consulta el [hito 02](docs/HITO-02-main-ot-clientes-word.md) para la integració
 
 El [hito 03](docs/HITO-03-gestion-archivos-word.md) incorpora **Gestión de datos**: clientes/contactos, equipos, OT y diccionarios con búsqueda y editores flotantes. Clientes y equipos admiten notas y campos adicionales opcionales. Editar un maestro conserva los datos de informes anteriores; seleccionar un equipo rellena sólo sus campos de identificación.
 
+El [hito 04](docs/HITO-04-valores-informes.md) añade captura automática para análisis posterior: `local_hpi.report_learning_samples` conserva valores JSONB por versión y `local_hpi.report_learning_events` registra guardar/cerrar/reabrir, estado de emisión reportado y Word/PDF archivados. Las fotos quedan referenciadas a su versión fuente. No hay backfill automático del histórico; la captura empieza con nuevas acciones. Muestras pendientes de revisión, sin entrenamiento ni proveedores externos. [Contrato R58](specs/005-aprendizaje-informes.md).
+
 Los informes guardados tienen código estable **INF**, versión **V** y acción **Archivos**. Cada PDF/Word archivado recibe un código **ARC**, nombre único y SHA-256; puede recuperarse sin regenerarlo. Ejemplo: `Informe_OT-2321_EV-2324_V1.docx`. INF/ARC quedan en la app; si hay otros bytes para esa versión se añade ` (2)`. Los archivos antiguos también descargan con nombre simple sin modificar sus bytes. Cambios pendientes se descargan como `sin-guardar` y requieren guardar explícitamente para archivar una versión. El cierre Finalizado sigue bloqueando edición y permite descargar. Contrato: [R55–R57](specs/004-gestion-archivos-word.md).
 
 ## Abrir

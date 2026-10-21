@@ -14,3 +14,5 @@ Al reiniciar, migración y seed esperan salud PostgreSQL. Importación se ejecut
 Para comprobar persistencia, consultar tras reiniciar. Antes de cambios de esquema con datos, guardar `pg_dump` y probar restauración en otra base. `harness/backup-local.ps1` conserva dump y verifica conteos en `hpi_restore_check`. Las pruebas TDD usan exclusivamente `hpi_test`. Detener con `docker compose stop`; no usar `down -v` como operación rutinaria.
 
 Este entorno no conecta ERP ni modelos, no publica datos ni aprueba informes. No interpretar salud HTTP como validación industrial.
+
+R58: migraciones 100_local.sql y 110_learning.sql. Nuevas versiones y archivos registran muestras/eventos transaccionales en report_learning_samples y report_learning_events; conservar fuente/versión y datos literales, fotos como referencias, revisión pendiente y training_eligible=false. No hacer backfill silencioso ni convertir exportación/cierre en emisión aprobada. El respaldo verifica también huellas de estas tablas, maestros/versiones y bytes de archivos tras restaurar. Ver specs/005-aprendizaje-informes.md.

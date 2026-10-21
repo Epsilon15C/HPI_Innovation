@@ -12,6 +12,7 @@ import {registerCustomers} from './customers.js';
 import {registerQuotations} from './quotations.js';
 import {registerManagement} from './management.js';
 import {registerReportFiles} from './report-files.js';
+import {registerLearning} from './learning.js';
 const catalogColumns='id,kind,value,normalized,brand,brand_key AS "brandKey",occurrences,source_ots AS "sourceOts",origin,revision';
 const uuid='^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$';
 const params={type:'object',required:['id'],properties:{id:{type:'string',pattern:uuid}}} as const;
@@ -26,6 +27,7 @@ export function buildApp(){
  registerQuotations(app);
  registerManagement(app);
  registerReportFiles(app);
+ registerLearning(app);
  app.get('/api/local/text-library',async()=>buildTextLibrary((await pool.query('SELECT id,source_id,page,payload FROM local_hpi.corpus_chunks ORDER BY source_id,page,id')).rows));
  app.register(multipart,{limits:{files:1,fileSize:15*1024*1024}});
  app.setErrorHandler((err:any,_req,reply)=>{const code=err.statusCode||500;reply.code(code).send({error:code>=500?'Fallo interno; no se confirmó la operación':err.message});if(code>=500)console.error(err);});
