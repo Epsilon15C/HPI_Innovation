@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Info } from 'lucide-react';
 import { Evaluation, PageId } from './types/hpi';
 import {
@@ -23,11 +23,21 @@ import { ReviewApprovalView } from './components/ReviewApprovalView';
 import { HistoryView } from './components/HistoryView';
 import {peruDateTime} from '../../shared/calendar-date';
 import { ReopenModal } from './components/ReopenModal';
+import {MasterDataView} from './components/MasterDataView';
+import {NewEvaluationModal} from './components/NewEvaluationModal';
+import {CloneEvaluationModal} from './components/CloneEvaluationModal';
+import {cloneEvaluationAsTwin} from './utils/hpiRules';
+import {UnsavedChangesModal} from './components/UnsavedChangesModal';
+import {SavedHistoryModal} from './components/SavedHistoryModal';
 import './styles.css';
 
 export const App: React.FC = () => {
   const [records, setRecords] = useState<Evaluation[]>(() => loadEvaluations());
   const [activePage, setActivePage] = useState<PageId>('inicio');
+  const dirty=useRef(new Set<string>()),editEpoch=useRef(new Map<string,number>()),savingNavigation=useRef(false);
+  const [navigationBusy,setNavigationBusy]=useState(false);
+  const [pendingNavigation,setPendingNavigation]=useState<(()=>void)|null>(null),[historyOpen,setHistoryOpen]=useState(false);
+  const [newEvaluationOpen,setNewEvaluationOpen]=useState(false),[cloneSource,setCloneSource]=useState<Evaluation|null>(null);
   const [selectedId, setSelectedId] = useState<string>(() => records[0]?.id || 'demo-eval-001');
   const [notice, setNotice] = useState<string>('');
   const [mobileOpen, setMobileOpen] = useState<boolean>(false);
@@ -50,6 +60,9 @@ export const App: React.FC = () => {
   };
 
   const handleUpdate = (changes: Partial<Evaluation>|((latest:Evaluation)=>Partial<Evaluation>)) => {
+    if(current?.savedEditingStatus==='finalizado')return;
+    dirty.current.add(selectedId);
+    editEpoch.current.set(selectedId,(editEpoch.current.get(selectedId)||0)+1);
     setRecords(prev => prev.map(r => (r.id === selectedId&&r.savedEditingStatus!=='finalizado' ? { ...r, ...(typeof changes==='function'?changes(r):changes),savedAt:undefined } : r)));
   };
 
@@ -57,6 +70,8 @@ export const App: React.FC = () => {
     setActivePage(page);
     setMobileOpen(false);
   };
+  const attemptNavigate=(page:PageId)=>{if(activePage==='formulario'&&current&&dirty.current.has(current.id)&&page!==activePage){setPendingNavigation(()=>()=>handleNavigate(page));return;}handleNavigate(page);};
+  useEffect(()=>{const unload=(event:BeforeUnloadEvent)=>{if(dirty.current.size){event.preventDefault();event.returnValue='';}};window.addEventListener('beforeunload',unload);return()=>window.removeEventListener('beforeunload',unload);},[]);
 
   const handleOpenEvaluation = async (id: string) => {
     const record=records.find(row=>row.id===id);if(record){if(record.savedRevision){try{const saved=await readSavedReport(id);if(saved.savedEditingStatus==='finalizado'){setViewerReport(saved);setRecords(previous=>previous.map(row=>row.id===id?{...row,savedEditingStatus:'finalizado'}:row));return;}}catch(e){showToast('No se pudo comprobar el estado del informe. '+(e as Error).message);return;}}const prepared=await prepareReportPhotos(record);setRecords(previous=>previous.map(row=>row.id===id&&row===record?prepared:row));}
@@ -64,7 +79,9 @@ export const App: React.FC = () => {
     handleNavigate('formulario');
   };
 
-  const handleCreateNew = () => {
+  const handleCreateNew = () => setNewEvaluationOpen(true);
+  const confirmCreateNew = () => {
+    setNewEvaluationOpen(false);
     const newEval = createEmptyEvaluation(records);
     setRecords(prev => [newEval, ...prev]);
     setSelectedId(newEval.id);
@@ -77,8 +94,10 @@ export const App: React.FC = () => {
     try{await persistReport(current);showToast('Informe guardado en la base local.');}catch(error){showToast('No se guardó en la base: '+(error as Error).message);}
   };
   const persistReport=async(report:Evaluation)=>{
+    const epoch=editEpoch.current.get(report.id)||0;
     const receipt=await saveReport(report),saved={...report,savedRevision:receipt.revision,savedAt:receipt.savedAt,savedEditingStatus:receipt.editingStatus};
     setRecords(previous=>previous.some(r=>r.id===report.id)?previous.map(r=>r.id===report.id?{...r,savedRevision:receipt.revision,savedEditingStatus:receipt.editingStatus,savedAt:r===report||JSON.stringify(r)===JSON.stringify(report)?receipt.savedAt:undefined}:r):[saved,...previous]);
+    if((editEpoch.current.get(report.id)||0)===epoch)dirty.current.delete(report.id);
     setViewerReport(previous=>previous?.id===report.id?saved:previous);
     return receipt;
   };
@@ -168,7 +187,7 @@ export const App: React.FC = () => {
     <div className={'app'+(sidebarHidden?' sidebar-hidden':'')}>
       <Sidebar
         active={activePage}
-        onNavigate={handleNavigate}
+        onNavigate={attemptNavigate}
         mobileOpen={mobileOpen}
         onCloseMobile={() => {setSidebarHidden(true);setMobileOpen(false);requestAnimationFrame(()=>document.getElementById('show-workspace-sidebar')?.focus());}}
       />
@@ -181,6 +200,7 @@ export const App: React.FC = () => {
         />
 
         <main className="content">
+          {activePage==='maestros'&&<MasterDataView/>}
           {activePage === 'inicio' && (
             <DashboardView
               records={records}
@@ -195,6 +215,7 @@ export const App: React.FC = () => {
               records={records}
               onCreate={handleCreateNew}
               onOpen={handleOpenEvaluation}
+              onClone={setCloneSource}
             />
           )}
 
@@ -207,7 +228,7 @@ export const App: React.FC = () => {
               onUpdate={handleUpdate}
               onSave={handleSaveDraft}
               onViewReport={()=>setViewerReport(current)}
-              onNavigate={handleNavigate}
+              onNavigate={attemptNavigate}
               onLoadOriginal={source => {
                 // Additive import: keep an existing edited draft and every other evaluation.
                 setRecords(previous => previous.some(r => r.id === source.id) ? previous : [source, ...previous]);
@@ -233,12 +254,12 @@ export const App: React.FC = () => {
           )}
 
           {activePage === 'historial' && current && (
-            <HistoryView
+            <><button className="primary" onClick={()=>setHistoryOpen(true)}>Ver versiones guardadas</button><HistoryView
               records={records}
               selectedId={selectedId}
               onSelectEvaluation={setSelectedId}
               onOpenReopenModal={() => setIsReopenModalOpen(true)}
-            />
+            /></>
           )}
         </main>
       </div>
@@ -250,9 +271,13 @@ export const App: React.FC = () => {
         </div>
       )}
 
+      {historyOpen&&current&&<SavedHistoryModal evaluation={current} onClose={()=>setHistoryOpen(false)}/>}
+      {pendingNavigation&&current&&<UnsavedChangesModal isOpen busy={navigationBusy} evaluationEv={current.ev} evaluationOt={current.ot} onCancel={()=>{if(!savingNavigation.current)setPendingNavigation(null);}} onDiscardAndContinue={()=>{if(savingNavigation.current)return;const action=pendingNavigation;setPendingNavigation(null);action();}} onSaveAndContinue={async()=>{if(savingNavigation.current)return;savingNavigation.current=true;setNavigationBusy(true);const snapshot=current;try{await persistReport(snapshot);if(dirty.current.has(snapshot.id))throw new Error('Hay cambios nuevos pendientes. Guarda de nuevo antes de continuar.');setPendingNavigation(null);pendingNavigation();}catch(e){showToast('No se guardó el informe: '+(e as Error).message);}finally{savingNavigation.current=false;setNavigationBusy(false);}}}/>}
       {viewerReport&&<FullReportViewer report={viewerReport} onClose={()=>setViewerReport(null)} onSave={persistReport} onEdit={()=>viewerReport.savedEditingStatus==='finalizado'?requestSavedState({id:viewerReport.id,ev:viewerReport.ev,ot:viewerReport.ot,revision:viewerReport.savedRevision||1},'borrador'):openSavedForEdit(viewerReport)} onSavedReports={()=>{setViewerReport(null);handleNavigate('documentos');}}/>}
       {savedTransition&&<SavedReportStateDialog item={savedTransition.item} target={savedTransition.target} saveDraft={!!savedTransition.draft} onClose={()=>setSavedTransition(null)} onConfirm={confirmSavedState}/>}
 
+      <NewEvaluationModal isOpen={newEvaluationOpen} onClose={()=>setNewEvaluationOpen(false)} onConfirm={confirmCreateNew} nextEv={createEmptyEvaluation(records).ev}/>
+      <CloneEvaluationModal isOpen={!!cloneSource} sourceEvaluation={cloneSource} onClose={()=>setCloneSource(null)} onConfirm={(source,ot)=>{const twin=cloneEvaluationAsTwin(source,records,ot||undefined);setRecords(previous=>[twin,...previous]);setSelectedId(twin.id);setCloneSource(null);handleNavigate('formulario');showToast('Nueva evaluación creada sin fotografías ni observaciones anteriores.');}}/>
       <ReopenModal
         isOpen={isReopenModalOpen}
         onClose={() => setIsReopenModalOpen(false)}

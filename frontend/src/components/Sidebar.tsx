@@ -3,6 +3,7 @@ import {
   LayoutDashboard,
   ClipboardList,
   FileText,
+  Users,
 
   History,
   PanelLeftClose
@@ -20,6 +21,7 @@ export const navigationItems = [
   { id: 'inicio' as PageId, label: 'Resumen', icon: LayoutDashboard },
   { id: 'evaluaciones' as PageId, label: 'Evaluaciones', icon: ClipboardList },
   { id: 'documentos' as PageId, label: 'Informes guardados', icon: FileText },
+  { id: 'maestros' as PageId, label: 'Clientes y OT', icon: Users },
   { id: 'historial' as PageId, label: 'Historial', icon: History }
 ];
 
@@ -62,8 +64,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
 
       <div className="side-bottom">
-        <div className="demo-dot" /> Entorno local
-        <small>Borradores y referencias · IA desactivada</small>
+        <div className="demo-dot" /> HPI Manufacturing
+        <small>Informes técnicos</small>
       </div>
     </aside>
   );

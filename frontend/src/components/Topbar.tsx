@@ -33,7 +33,7 @@ export const Topbar: React.FC<TopbarProps> = ({ active, onOpenMobile, sidebarHid
       </div>
 
       <div className="top-actions">
-        <span className="pill-demo">PROTOTIPO MODULAR V0.1</span>
+        <span className="pill-demo">HPI</span>
         <span className="avatar" title="Usuario activo en sesión">H</span>
       </div>
     </header>

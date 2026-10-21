@@ -61,6 +61,31 @@ test('PostgreSQL real · flujo azul y corpus verde',async t=>{
    await pool.query('UPDATE local_hpi.work_orders SET name=$1,name_generated=false WHERE id=$2',['Nombre corregido de prueba',row.id]);
    await seed('/data/seed.json');const reloaded=(await call('GET','/work-orders')).json().find((r:any)=>r.id===row.id);assert.equal(reloaded.name,'Nombre corregido de prueba');assert.equal(reloaded.nameGenerated,false);
  });
+ await t.test('R50/R51/R52: cliente mínimo, contactos, OT boletines y cotización conservan identidad y revisión',async()=>{
+   const id=randomUUID(),contact={id:randomUUID(),name:'Contacto de prueba',email:'contacto@example.test',phone:''};
+   const data={name:'Cliente de integración aislada',ruc:'',address:'',contacts:[contact,{...contact,id:randomUUID(),name:'Segundo contacto',email:''}]};
+   const created=await call('PUT','/customers/'+id,{expectedRevision:0,data});assert.equal(created.statusCode,200);assert.equal(created.json().revision,1);
+   assert.equal((await call('PUT','/customers/'+id,{expectedRevision:0,data:{...data,address:'Obsoleto'}})).statusCode,409);
+   assert.equal((await call('PUT','/customers/'+randomUUID(),{expectedRevision:0,data:{...data,ruc:'123'}})).statusCode,400);
+   assert.equal((await call('PUT','/customers/'+randomUUID(),{expectedRevision:0,data:{...data,contacts:[{...contact,email:'incorrecto'}]}})).statusCode,400);
+   const ot=await call('POST','/work-orders',{code:'002288-TEST',name:'Boletín de integración',customerId:id,header:{cliente:data.name,descripcion:'Componente de prueba'}});assert.equal(ot.statusCode,201);
+   const key=ot.json().id,bulletins=[{number:'009276',date:'2026-09-08',component:'Componente de prueba',planner:'Planner de prueba',plannerDni:'',workGroup:'Grupo',mainWork:'Trabajo principal',description:'Descripción literal',rework:''}];
+   const updated=await call('PUT','/work-orders/'+key,{expectedRevision:1,name:'OT identificada',customerId:id,bulletins});assert.equal(updated.statusCode,200);assert.equal(updated.json().revision,2);
+   assert.equal((await call('PUT','/work-orders/'+key,{expectedRevision:2,name:'OT identificada',customerId:id,bulletins:[{...bulletins[0],date:'2026-99-99'}]})).statusCode,400);
+   assert.equal((await call('PUT','/work-orders/'+key,{expectedRevision:1,name:'Otro',customerId:id,bulletins:[]})).statusCode,409);
+   await seed('/data/seed.json');const rows=(await call('GET','/work-orders')).json(),row=rows.find((r:any)=>r.id===key);assert.equal(row.code,'002288-TEST');assert.equal(row.bulletins[0].number,'009276');assert.equal(row.customerId,id);
+   const quote=await call('POST','/quotation-numbers',{reportKey:'cliente-test-'+id,workOrderId:key,customerId:id,contactId:contact.id});assert.equal(quote.statusCode,200);assert.equal(quote.json().customerId,id);
+   const same=await call('POST','/quotation-numbers',{reportKey:'cliente-test-'+id,workOrderId:key,customerId:id,contactId:contact.id});assert.equal(same.json().number,quote.json().number);
+   assert.equal((await call('POST','/quotation-numbers',{reportKey:'cliente-invalido-'+id,workOrderId:key,customerId:id,contactId:randomUUID()})).statusCode,400);
+   const reportKey='cliente-test-'+id,content={id:reportKey,ev:'Snapshot aislado',ot:'002288-TEST',cliente:data.name,customerId:id,contactSnapshot:contact,componentesEvaluados:[],repuestos:[],trabajos:[],conclusiones:[]};
+   assert.equal((await call('PUT','/saved-evaluations/'+reportKey,{expectedRevision:0,content})).statusCode,200);
+   const changed={...data,contacts:[{...contact,name:'Nombre cambiado en maestro'}]};assert.equal((await call('PUT','/customers/'+id,{expectedRevision:1,data:changed})).statusCode,200);
+   assert.equal((await call('GET','/saved-evaluations/'+reportKey)).json().content.contactSnapshot.name,contact.name);
+   assert.equal((await call('POST','/quotation-numbers',{reportKey,workOrderId:key,customerId:id,contactId:contact.id})).json().contactSnapshot.name,contact.name);
+   assert.equal((await call('POST','/saved-evaluations/'+reportKey+'/finalize',{expectedRevision:1})).statusCode,200);
+   assert.equal((await call('POST','/quotation-numbers',{reportKey,customerId:id,workOrderId:key,contactId:null})).statusCode,423);
+   const versions=(await call('GET','/saved-evaluations/'+reportKey+'/versions')).json();assert.deepEqual(versions.map((v:any)=>v.editingStatus),['finalizado','borrador']);
+ });
  await t.test('R20: recursos del formato privados y acotados; lectura no altera la fuente',async()=>{
    const directory=process.env.DATA_DIR+'/original-preview';await mkdir(directory,{recursive:true});
    const manifest={schemaVersion:1,template:'HPI-OP-F004-01',sourceSha256:'prueba',content:{cliente:'Cliente de prueba'}};

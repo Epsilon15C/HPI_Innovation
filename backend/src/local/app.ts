@@ -8,6 +8,8 @@ import { validateContent, renderReport, snapshotHash } from './domain.js';
 import {catalogKinds,cleanCatalog,normalizeCatalog,usableCatalog} from './catalog.js';
 import {registerSavedEvaluations} from './saved-evaluations.js';
 import {buildTextLibrary} from './text-library.js';
+import {registerCustomers} from './customers.js';
+import {registerQuotations} from './quotations.js';
 const catalogColumns='id,kind,value,normalized,brand,brand_key AS "brandKey",occurrences,source_ots AS "sourceOts",origin';
 const uuid='^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$';
 const params={type:'object',required:['id'],properties:{id:{type:'string',pattern:uuid}}} as const;
@@ -18,6 +20,8 @@ async function bytes(path:string){const full=resolve(dataRoot,path);if(!full.sta
 export function buildApp(){
  const app=Fastify({logger:false,bodyLimit:5*1024*1024});
  registerSavedEvaluations(app);
+ registerCustomers(app);
+ registerQuotations(app);
  app.get('/api/local/text-library',async()=>buildTextLibrary((await pool.query('SELECT id,source_id,page,payload FROM local_hpi.corpus_chunks ORDER BY source_id,page,id')).rows));
  app.register(multipart,{limits:{files:1,fileSize:15*1024*1024}});
  app.setErrorHandler((err:any,_req,reply)=>{const code=err.statusCode||500;reply.code(code).send({error:code>=500?'Fallo interno; no se confirmó la operación':err.message});if(code>=500)console.error(err);});
@@ -27,11 +31,7 @@ export function buildApp(){
    const b=req.body as {kind:string;value:string;brand?:string},value=cleanCatalog(b.value);if(!usableCatalog(value))fail('Introduce un valor válido');const rawBrand=b.kind.startsWith('modelo_')?cleanCatalog(b.brand||''):'',brand=usableCatalog(rawBrand)?rawBrand:'';
    return (await pool.query(`INSERT INTO local_hpi.field_dictionary AS d(kind,value,normalized,brand,brand_key,origin) VALUES($1,$2,$3,$4,$5,'manual') ON CONFLICT(kind,normalized,brand_key) DO UPDATE SET value=d.value RETURNING `+catalogColumns,[b.kind,value,normalizeCatalog(value),brand,normalizeCatalog(brand)])).rows[0];
  });
- app.get('/api/local/work-orders',async()=> (await pool.query('SELECT id,code,name,name_generated AS "nameGenerated",origin,review_status AS "reviewStatus",header,source_ids AS "sourceIds",header_sources AS "headerSources" FROM local_hpi.work_orders ORDER BY code,name,id')).rows);
- app.post('/api/local/quotation-numbers',{schema:{body:{type:'object',additionalProperties:false,required:['reportKey'],properties:{reportKey:{type:'string',minLength:1,maxLength:100}}}}},async req=>{
-   const reportKey=(req.body as {reportKey:string}).reportKey.trim();if(!reportKey)fail('Falta identidad del borrador');
-   return transaction(async c=>{await c.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',['quotation:'+reportKey]);let row=(await c.query('SELECT number FROM local_hpi.quotation_numbers WHERE report_key=$1',[reportKey])).rows[0];if(!row)row=(await c.query('INSERT INTO local_hpi.quotation_numbers(report_key) VALUES($1) RETURNING number',[reportKey])).rows[0];return {reportKey,number:String(row.number),label:'COT-'+String(row.number).padStart(6,'0'),status:'reservado_local'};});
- });
+ app.get('/api/local/work-orders',async()=> (await pool.query('SELECT id,code,name,revision,bulletins,customer_id AS "customerId",name_generated AS "nameGenerated",origin,review_status AS "reviewStatus",header,source_ids AS "sourceIds",header_sources AS "headerSources" FROM local_hpi.work_orders ORDER BY code,name,id')).rows);
  app.get('/api/local/report-template/ot2321',async(_req,reply)=>{
    try{return reply.type('application/json').send(await bytes('original-preview/manifest.json'));}
    catch(error:any){if(error.code==='ENOENT')fail('Preparar primero los recursos privados del formato original',503);throw error;}

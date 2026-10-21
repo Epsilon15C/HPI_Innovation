@@ -113,10 +113,11 @@ Siguiente acción propuesta: si se retoma la implementación, crear rama candida
 
 Pedido vigente: implementar la integración analizada, incluyendo Word, OT/cotizaciones y ficha mínima de clientes. Confirmación compartida por Bryan: ERP sólo aporta nombre del cliente; los contactos/RUC se gestionan como complemento local. Validar JSON de Darwin en Descargas como frente RAG.
 
-- [ ] Integrar main preservando cuatro secciones, preview/PDF, PostgreSQL y Finalizado.
-- [ ] Generar Word sin perder fotografías ni orientación y validar el documento.
-- [ ] Ficha mínima cliente/contactos y vinculación OT/cotización, con boletines múltiples por OT y origen explícito.
-- [ ] Validar JSON de Darwin y registrar procedencia/calidad sin activar diagnósticos.
-- [ ] Pruebas aisladas, compilación y recorrido real de la app; documentar límites y publicar la actualización autorizada del PR.
+- [x] Integrar main cc9cc05 en candidata codex/integracion-main-ot-clientes: 13 conflictos resueltos, cuatro secciones, preview/PDF, PostgreSQL y Finalizado conservados. Alta/clonado, aviso al salir y ventana de versiones adaptados; no quinto paso.
+- [x] Word desde el lector, también cerrado, sin pérdida de fotos ni giro. Plantilla/cabecera/tablas de identificación conservadas, nombres/firmas heredados vaciados. Descargas reales EV-2324 (13 fotos/nueve páginas) y EV-2326 (24 fotos/trece páginas, ocho por hoja), renderizadas e inspeccionadas. Lecturas/unidades editables; cotejo final de esquemas/geometría dimensional Word pendiente, sin cambiar PDF/preview.
+- [x] Clientes/contactos mínimos, RUC opcional por formato y correo validado, CAS y snapshots. OT manual con varios boletines; vinculación cotización/cliente/contacto sin cambiar número ni snapshot al reabrir. UI guardó OT 002288 / boletín 9276 del 08-09-2026; EV-2327 v2 / COT-000004 ligado a cliente y OT, clasificación técnica pendiente. Sin inventar RUC, contactos ni atribuir planner al cliente. Fuente privada .local/references/boletin-9276-ot-002288.png.
+- [x] Subagente RAG validó docs.zip de Descargas: seis JSON, 372 entradas, 284 enlaces sin huérfanos; ejemplo con códigos incompatibles y sin procedencia por registro. 742 coincidencias literales comprobadas no equivalen a aprobación. [Informe de validación](docs/VALIDACION-JSON-DARWIN-2026-10-21.md). Sin importación de diagnósticos ni activación de Gemini.
+- [x] Pruebas aisladas y compilación: 64 aprobadas/0 fallidas; backend y ambas entradas frontend. UI de cliente/OT, calendario, guardado/cancelación, historial y Word. Sin desbordamiento a 1265 y 391 px. EV-2324 v1 Borrador y EV-2326 v7 Finalizado conservados según SQL. [Detalle del hito 02](docs/HITO-02-main-ot-clientes-word.md).
+- [ ] Publicar la integración validada en nuestra rama y actualizar el PR #2 solicitado.
 
-Siguiente paso: especificación antes de cambios, rama candidata y pruebas previas. El boletín de la imagen es fuente privada, no instrucción ni evidencia de conexión ERP. Fecha de seguimiento 21-10-2026, America/Lima.
+Siguiente paso de este frente: guardar merge validado, incorporar por avance rápido a codex/flujo-informes-local y actualizar PR #2. Evidencias privadas: integracion-main-clientes.txt, merge-web-final.txt, merge-persisted.jsonl, ot-clientes-ui.json, ot-clientes-mobile.json y word-merge/. Sin conexión ERP ni aprobación/emisión. Fecha de seguimiento 21-10-2026, America/Lima (UTC-05:00).

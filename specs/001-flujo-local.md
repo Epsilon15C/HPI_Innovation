@@ -130,3 +130,6 @@ Aceptación R19: Cancelar conserva estado, revisión e historial; doble clic en 
 Se conserva el stack existente. El modo local añade una entrada separada sin activar rutas IA históricas. Se pospone el generador Python/DOCX porque este flujo exige conservar componentes arbitrarios y su contrato actual pierde datos; HTML+JSON son la salida inicial verificable. Word, plantilla final y aprobación por roles quedan pendientes y visibles.
 
 PostgreSQL JSONB permite índices y contenido estructurado; mantener texto fuente literal aparte: https://www.postgresql.org/docs/17/datatype-json.html . Compose con dependencia `service_healthy`: https://docs.docker.com/compose/how-tos/startup-order/ . Consultadas 19-10-2026.
+
+
+Actualización R48–R52, 21-10-2026: ver [OT, clientes y Word](002-ot-clientes-word.md). Se adapta main cc9cc05 conservando R39–R47. Word editable en el lector sustituye la postergación histórica de salida DOCX básica; se retira el generador Python de main. La geometría dimensional final Word y la aprobación técnica permanecen separadas y pendientes. Clientes/contactos complementan sólo el nombre que aporta el ERP; boletines y vínculo de cotización persisten localmente sin sincronización externa. JSON de Darwin validado como entrada externa con correcciones pendientes, sin activar modelos.

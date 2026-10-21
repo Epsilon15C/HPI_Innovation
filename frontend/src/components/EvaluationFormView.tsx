@@ -42,6 +42,7 @@ import { PhotoHubManager } from './PhotoHubManager';
 import {ReportPagesPreview} from './ReportPagesPreview';
 import {DimensionalControl} from './DimensionalControl';
 import {WorkOrderPicker} from './WorkOrderPicker';
+import {CustomerContactField} from './CustomerContactField';
 import {QuotationNumberField} from './QuotationNumberField';
 import {AiSuggestions} from './AiSuggestions';
 import {DatePickerField} from './DatePickerField';
@@ -336,6 +337,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                 </div>
                 <p className="subtle">Campos de cabecera de la orden y del cliente según formato físico oficial.</p>
                 <WorkOrderPicker current={current} onUpdate={onUpdate}/>
+                <CustomerContactField current={current} onUpdate={onUpdate}/>
                 <label className={'field field-'+(otName.generated||current.workOrderNameGenerated?'yellow':'green')}><span>Nombre de la OT<small className="field-state">{otName.generated||current.workOrderNameGenerated?'Nombre sugerido a partir del informe':'Nombre registrado'}</small></span><input value={otName.value} onChange={e=>onUpdate({nombreOt:e.target.value,workOrderNameGenerated:false})}/></label>
                 <div className="form-grid">
                   {renderTextField('Cliente / Razón Social', 'cliente', 'Nombre de la empresa')}

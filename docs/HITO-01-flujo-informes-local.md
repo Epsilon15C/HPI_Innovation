@@ -3,6 +3,8 @@
 Fecha: 19-10-2026, America/Lima (UTC−05:00).
 Rama: `codex/flujo-informes-local`. Base de comparación: `main`, commit `f90e4986b19a2821b2e4014b5799eb00c0c8d4316d`.
 
+Actualización 21-10-2026: este documento describe el hito histórico. El [hito 02](HITO-02-main-ot-clientes-word.md) incorpora main, Word, ficha de clientes/OT e historial de versiones. Sus resultados sustituyen los pendientes de generación Word básica de este registro.
+
 ## Resultado del hito
 
 La aplicación conserva React/TypeScript y usa PostgreSQL 17 mediante Docker. Permite completar un informe en cuatro secciones, ver sus hojas dentro de la app, guardarlo con sus fotos, descargarlo y bloquear su edición al finalizar. Es un hito de desarrollo local; no representa aprobación técnica ni integración ERP terminada.

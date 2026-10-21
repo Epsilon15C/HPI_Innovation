@@ -1,5 +1,5 @@
 import React from 'react';
-import { Plus, ChevronRight, LockKeyhole } from 'lucide-react';
+import { Plus, ChevronRight } from 'lucide-react';
 import { Evaluation } from '../types/hpi';
 import { EvaluationsTable } from './EvaluationsTable';
 
@@ -67,15 +67,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         <EvaluationsTable rows={records.slice(0, 5)} onOpen={onOpen} />
       </div>
 
-      <div className="info-panel">
-        <LockKeyhole size={20} />
-        <div>
-          <strong>Acceso interno HPI</strong>
-          <p>
-            Los usuarios con acceso pueden editar, revisar, aprobar y emitir informes.
-          </p>
-        </div>
-      </div>
     </>
   );
 };

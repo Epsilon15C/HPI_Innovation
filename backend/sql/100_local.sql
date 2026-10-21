@@ -73,6 +73,19 @@ CREATE TABLE IF NOT EXISTS local_hpi.imports (
  PRIMARY KEY(source_system,external_id)
 );
 CREATE INDEX IF NOT EXISTS local_corpus_category ON local_hpi.corpus_chunks(category);
+CREATE TABLE IF NOT EXISTS local_hpi.customers (
+ id uuid PRIMARY KEY, revision integer NOT NULL DEFAULT 1 CHECK(revision>0),
+ data jsonb NOT NULL CHECK(jsonb_typeof(data)='object'), updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS customer_ruc_unique ON local_hpi.customers ((data->>'ruc')) WHERE COALESCE(data->>'ruc','')<>'';
+ALTER TABLE local_hpi.work_orders ADD COLUMN IF NOT EXISTS customer_id uuid REFERENCES local_hpi.customers(id);
+ALTER TABLE local_hpi.work_orders ADD COLUMN IF NOT EXISTS revision integer NOT NULL DEFAULT 1;
+ALTER TABLE local_hpi.work_orders ADD COLUMN IF NOT EXISTS bulletins jsonb NOT NULL DEFAULT '[]';
+ALTER TABLE local_hpi.work_orders DROP CONSTRAINT IF EXISTS work_orders_origin_check;
+ALTER TABLE local_hpi.work_orders ADD CONSTRAINT work_orders_origin_check CHECK(origin IN ('informes_historicos','prueba_local','manual_local'));
+ALTER TABLE local_hpi.quotation_numbers ADD COLUMN IF NOT EXISTS work_order_id uuid REFERENCES local_hpi.work_orders(id);
+ALTER TABLE local_hpi.quotation_numbers ADD COLUMN IF NOT EXISTS customer_id uuid REFERENCES local_hpi.customers(id);
+ALTER TABLE local_hpi.quotation_numbers ADD COLUMN IF NOT EXISTS contact_snapshot jsonb;
 CREATE INDEX IF NOT EXISTS local_corpus_payload ON local_hpi.corpus_chunks USING gin(payload);
 -- Exports are append-only even if an application later tries to modify them.
 CREATE OR REPLACE FUNCTION local_hpi.immutable_export() RETURNS trigger LANGUAGE plpgsql AS $$

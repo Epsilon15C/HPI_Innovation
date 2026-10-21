@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Plus, Search } from 'lucide-react';
+import { Plus, Search, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react';
 import { Evaluation } from '../types/hpi';
 import { EvaluationsTable } from './EvaluationsTable';
 
@@ -7,15 +7,47 @@ interface EvaluationsListViewProps {
   records: Evaluation[];
   onCreate: () => void;
   onOpen: (id: string) => void;
+  onClone?: (evaluation: Evaluation) => void;
+}
+
+function getPageNumbers(current: number, total: number): (number | '...')[] {
+  if (total <= 7) {
+    return Array.from({ length: total }, (_, i) => i + 1);
+  }
+  if (current <= 4) {
+    return [1, 2, 3, 4, 5, '...', total];
+  }
+  if (current >= total - 3) {
+    return [1, '...', total - 4, total - 3, total - 2, total - 1, total];
+  }
+  return [1, '...', current - 1, current, current + 1, '...', total];
 }
 
 export const EvaluationsListView: React.FC<EvaluationsListViewProps> = ({
   records,
   onCreate,
-  onOpen
+  onOpen,
+  onClone
 }) => {
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('Todos');
+  const [pageSize, setPageSize] = useState<number>(10);
+  const [currentPage, setCurrentPage] = useState<number>(1);
+
+  const handleQueryChange = (val: string) => {
+    setQuery(val);
+    setCurrentPage(1);
+  };
+
+  const handleStatusFilterChange = (val: string) => {
+    setStatusFilter(val);
+    setCurrentPage(1);
+  };
+
+  const handlePageSizeChange = (val: number) => {
+    setPageSize(val);
+    setCurrentPage(1);
+  };
 
   const filtered = records.filter(r => {
     const matchesFilter = statusFilter === 'Todos' || r.estado === statusFilter;
@@ -23,6 +55,14 @@ export const EvaluationsListView: React.FC<EvaluationsListViewProps> = ({
     const matchesQuery = searchTarget.includes(query.toLowerCase().trim());
     return matchesFilter && matchesQuery;
   });
+
+  const totalRows = filtered.length;
+  const totalPages = Math.max(1, Math.ceil(totalRows / pageSize));
+  const safePage = Math.min(currentPage, totalPages);
+
+  const startIndex = (safePage - 1) * pageSize;
+  const endIndex = Math.min(startIndex + pageSize, totalRows);
+  const paginatedRows = filtered.slice(startIndex, endIndex);
 
   return (
     <>
@@ -44,12 +84,12 @@ export const EvaluationsListView: React.FC<EvaluationsListViewProps> = ({
             <input
               placeholder="Buscar por OT, CIL, EV o cliente…"
               value={query}
-              onChange={e => setQuery(e.target.value)}
+              onChange={e => handleQueryChange(e.target.value)}
             />
           </div>
           <select 
             value={statusFilter} 
-            onChange={e => setStatusFilter(e.target.value)}
+            onChange={e => handleStatusFilterChange(e.target.value)}
           >
             <option>Todos</option>
             <option>Borrador</option>
@@ -59,7 +99,93 @@ export const EvaluationsListView: React.FC<EvaluationsListViewProps> = ({
           </select>
         </div>
 
-        <EvaluationsTable rows={filtered} onOpen={onOpen} />
+        <EvaluationsTable rows={paginatedRows} onOpen={onOpen} onClone={onClone} />
+
+        <div className="pagination-bar">
+          <div className="pagination-info">
+            {totalRows > 0 ? (
+              <>
+                Mostrando <strong>{startIndex + 1}–{endIndex}</strong> de <strong>{totalRows}</strong> {totalRows === 1 ? 'evaluación' : 'evaluaciones'}
+                {(query || statusFilter !== 'Todos') && ' (filtradas)'}
+              </>
+            ) : (
+              '0 evaluaciones encontradas'
+            )}
+          </div>
+
+          <div className="pagination-controls">
+            <div className="page-size-selector">
+              <span>Filas por página:</span>
+              <select
+                value={pageSize}
+                onChange={e => handlePageSizeChange(Number(e.target.value))}
+              >
+                <option value={10}>10</option>
+                <option value={25}>25</option>
+                <option value={50}>50</option>
+              </select>
+            </div>
+
+            {totalPages > 1 && (
+              <div className="page-nav-buttons">
+                <button
+                  type="button"
+                  className="page-btn"
+                  disabled={safePage === 1}
+                  onClick={() => setCurrentPage(1)}
+                  title="Primera página"
+                >
+                  <ChevronsLeft size={15} />
+                </button>
+
+                <button
+                  type="button"
+                  className="page-btn"
+                  disabled={safePage === 1}
+                  onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                  title="Página anterior"
+                >
+                  <ChevronLeft size={15} />
+                </button>
+
+                {getPageNumbers(safePage, totalPages).map((pageNum, idx) => (
+                  pageNum === '...' ? (
+                    <span key={`ellipsis-${idx}`} className="page-ellipsis">…</span>
+                  ) : (
+                    <button
+                      key={pageNum}
+                      type="button"
+                      className={`page-btn ${safePage === pageNum ? 'page-btn-active' : ''}`}
+                      onClick={() => setCurrentPage(Number(pageNum))}
+                    >
+                      {pageNum}
+                    </button>
+                  )
+                ))}
+
+                <button
+                  type="button"
+                  className="page-btn"
+                  disabled={safePage === totalPages}
+                  onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                  title="Página siguiente"
+                >
+                  <ChevronRight size={15} />
+                </button>
+
+                <button
+                  type="button"
+                  className="page-btn"
+                  disabled={safePage === totalPages}
+                  onClick={() => setCurrentPage(totalPages)}
+                  title="Última página"
+                >
+                  <ChevronsRight size={15} />
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
       </div>
     </>
   );

@@ -17,6 +17,7 @@ function validate(content:any,key:string){
  const clean={...content};delete clean.savedRevision;delete clean.savedAt;delete clean.savedEditingStatus;return clean;
 }
 export function registerSavedEvaluations(app:FastifyInstance){
+ app.get('/api/local/saved-evaluations/:key/versions',{schema:{params:keySchema}},async req=>(await pool.query(`SELECT id,revision,sha256,saved_at AS "savedAt",editing_status AS "editingStatus" FROM local_hpi.saved_evaluation_versions WHERE id=$1 ORDER BY revision DESC`,[(req.params as any).key])).rows);
  app.get('/api/local/saved-evaluations',async()=> (await pool.query(`SELECT ${metadata},content->>'ev' AS ev,content->>'ot' AS ot,content->>'cliente' AS cliente,content->>'nombreOt' AS "nombreOt",content->>'descripcion' AS descripcion FROM local_hpi.saved_evaluations ORDER BY saved_at DESC,id`)).rows);
  app.get('/api/local/saved-evaluations/:key',{schema:{params:keySchema}},async req=>{
    const row=(await pool.query(`SELECT ${metadata},content FROM local_hpi.saved_evaluations WHERE id=$1`,[(req.params as any).key])).rows[0];if(!row)reject('Informe guardado no encontrado',404);return row;

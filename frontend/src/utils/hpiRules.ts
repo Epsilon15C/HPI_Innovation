@@ -448,3 +448,15 @@ export function findDuplicateEvaluation(
   // Retorna undefined: la unicidad está garantizada por el EV-XXXX único de la evaluación
   return undefined;
 }
+
+// Compatibility for the retained main document/stepper views; editor remains four sections.
+export function getDetailedMissingRequirements(report:Evaluation):import('../types/hpi').MissingRequirementItem[]{
+ return (['generales','componentes','dimensiones','repuestos'] as const).flatMap(tab=>formStepProgress(report,tab).missing.map((label,index)=>({id:tab+'-'+index,label,sectionTitle:tab,tab})));
+}
+export function cloneEvaluationAsTwin(source:Evaluation,records:Evaluation[],newOt?:string):Evaluation{
+ const fresh=createEmptyEvaluation(records);
+ return {...fresh,ot:newOt??source.ot,nombreOt:source.nombreOt,cliente:source.cliente,atencion:source.atencion,descripcion:source.descripcion,modelo:source.modelo,marca:source.marca,tipoCilindro:source.tipoCilindro,numeroEtapas:source.numeroEtapas,maquinaDescripcion:source.maquinaDescripcion,maquinaMarca:source.maquinaMarca,maquinaModelo:source.maquinaModelo,
+ customerId:source.customerId,customerSnapshot:source.customerSnapshot,contactSnapshot:source.contactSnapshot,
+ ...(newOt&&newOt!==source.ot?{}:{workOrderId:source.workOrderId,workOrderOrigin:source.workOrderOrigin,workOrderBulletins:source.workOrderBulletins}),
+ componentesEvaluados:source.componentesEvaluados.map(c=>({...crearComponenteEvaluado(c.tipo,c.categoria),posicion:c.posicion}))};
+}

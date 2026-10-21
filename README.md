@@ -2,6 +2,8 @@
 
 Clon independiente de `Epsilon15C/HPI_Innovation`, base `f90e4986b19a2821b2e4014b5799eb00c8d4316d`, rama `codex/flujo-informes-local`. Trabajo iniciado el 19-10-2026, America/Lima. Conserva la aplicación histórica y añade un modo local sin IA ni conexión ERP.
 
+Consulta el [hito 02](docs/HITO-02-main-ot-clientes-word.md) para la integración de main, Word, Clientes y OT, cotización vinculada e historial PostgreSQL. La [validación del JSON de Darwin](docs/VALIDACION-JSON-DARWIN-2026-10-21.md) conserva las entradas pendientes de revisión.
+
 ## Abrir
 
 Con Docker Desktop activo, desde esta carpeta:
@@ -10,9 +12,9 @@ Con Docker Desktop activo, desde esta carpeta:
 ./harness/start-local.ps1
 ```
 
-Abrir **http://127.0.0.1:5183**. La aplicación principal conserva el shell React original e integra el selector OT, diccionario y guardado de ficha/fotos en PostgreSQL. El formulario tiene cuatro secciones con Siguiente manual y mini resumen. Tras la cuarta sección, Ver reporte completo permite ver las hojas, guardar y descargar PDF. Informes guardados permite editar borradores, finalizar y reabrir explícitamente la edición.
+Abrir **http://127.0.0.1:5183**. La aplicación principal conserva el shell React original e integra el selector OT, diccionario y guardado de ficha/fotos en PostgreSQL. El formulario tiene cuatro secciones con Siguiente manual y mini resumen. Tras la cuarta sección, Ver reporte completo permite ver las hojas, guardar y descargar PDF o Word. Informes guardados permite editar borradores, finalizar y reabrir explícitamente la edición.
 
-El preview se actualiza al editar, con saltos de página, máximo ocho fotos por hoja, giro/ampliación y checks de revisión. La barra izquierda y el preview se ocultan por separado. Finalizado bloquea edición; no equivale a aprobación técnica ni emisión. La gestión DOCX y las aprobaciones heredadas no están integradas con este recorrido.
+El preview se actualiza al editar, con saltos de página, máximo ocho fotos por hoja, giro/ampliación y checks de revisión. La barra izquierda y el preview se ocultan por separado. Finalizado bloquea edición; no equivale a aprobación técnica ni emisión. El lector genera Word editable desde la plantilla de main. Las aprobaciones técnicas heredadas conservan su alcance pendiente.
 
 El [detalle del hito 01](docs/HITO-01-flujo-informes-local.md) registra alcance, pruebas, límites y las diferencias pendientes de la barra lateral original. **http://127.0.0.1:5183/local.html** conserva el prototipo inicial de importación/corpus y exportación HTML/JSON. La jerarquía OT → tareas → informes y el ERP externo siguen pendientes.
 El script crea una clave local en `.env` si falta; no la imprime. PostgreSQL sólo está accesible dentro de la red Docker. Detener con `docker compose stop`; volver a iniciar con el mismo script. La base permanece en el volumen `hpi-informes-local_pgdata`; no borrar ese volumen para reiniciar.
@@ -62,4 +64,4 @@ El segundo conserva un dump y lo restaura en `hpi_restore_check`, comparando con
 
 Se implementó la base del flujo azul: alta/edición, componentes dinámicos, fotos asignables, lecturas manuales, tipo/gráfico, persistencia, versiones y exportación pendiente de aprobación. La posición de foto agrupa y ordena evidencia dentro del componente; no es un editor libre de páginas. Los gráficos sólo muestran lecturas numéricas no negativas con unidad común; no determinan conformidad.
 
-La plantilla final y las tablas históricas necesitan revisión humana. La aprobación por roles, Word definitivo, interfaz ERP, OCR adicional, modelos, embeddings y RAG no están implementados en este modo. La precisión técnica de la extracción no se deduce de compilar o pasar pruebas. Este servicio está pensado para el equipo local; no habilitar acceso LAN/Internet como si ya tuviera autenticación empresarial.
+La plantilla final y las tablas históricas necesitan revisión humana. La aprobación por roles, interfaz ERP, OCR adicional, modelos, embeddings y RAG no están implementados en este modo. Word editable ya se genera en el lector; falta el cotejo final de geometría/esquemas dimensionales con el original. La precisión técnica de la extracción no se deduce de compilar o pasar pruebas. Este servicio está pensado para el equipo local; no habilitar acceso LAN/Internet como si ya tuviera autenticación empresarial.

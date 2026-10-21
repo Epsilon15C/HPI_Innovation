@@ -105,7 +105,11 @@ export interface Evaluation {
   ot: string;
   nombreOt?: string;
   workOrderId?: string;
-  workOrderOrigin?: 'informes_historicos'|'prueba_local';
+  workOrderOrigin?: 'informes_historicos'|'prueba_local'|'manual_local';
+  customerId?:string;
+  customerSnapshot?:Omit<import('../../../shared/customer').CustomerData,'contacts'>;
+  contactSnapshot?:import('../../../shared/customer').Contact;
+  workOrderBulletins?:import('../../../shared/customer').Bulletin[];
   workOrderNameGenerated?: boolean;
   numeroCotizacion?: string;
   cil?: string;
@@ -153,12 +157,17 @@ export interface Evaluation {
   dimensionUnits?: Record<string, Record<string, string>>;
   docx: string;
   pdf: string;
+  docxBaseGenerado?:string;
+  docxBaseFecha?:string;
   motivo: string;
   emitidos: string[];
   // UI review of current page content; does not grant technical approval.
   pageReviews?: Record<string,{checked:boolean;fingerprint:string;notApplicable?:boolean}>;
 }
 
-export type PageId = 'inicio' | 'evaluaciones' | 'formulario' | 'documentos' | 'revision' | 'historial';
+export type PageId = 'inicio' | 'evaluaciones' | 'formulario' | 'documentos' | 'revision' | 'historial' | 'maestros';
 
 export type FormTab = 'generales' | 'componentes' | 'dimensiones' | 'repuestos';
+export interface MissingRequirementItem {id:string;label:string;sectionTitle:string;tab:FormTab;targetId?:string;compIndex?:number;compId?:string}
+export type EvaluationStepId='datos'|'componentes'|'repuestos'|'documentos'|'emision';
+export interface EvaluationStepInfo {id:EvaluationStepId;stepTag:string;title:string;label:string;shortLabel:string;description:string;status:'completed'|'current'|'warning'|'locked'|'pending';page:PageId;tab?:FormTab;missingCount?:number}

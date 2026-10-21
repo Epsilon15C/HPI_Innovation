@@ -19,3 +19,6 @@ Corrección posterior R42: máximo ocho fotografías por página de componente, 
 5. Validar arranque, reimportación, conflictos, persistencia, snapshot y exportación. Documentar qué falta de ERP, formato final, modelos, aprobación y roles.
 
 Precisiones del mismo pedido: instalar skills locales para SDD/TDD, Docker/datos y marca HPI; añadir logo/paleta portables; desactivar Gemini; priorizar editor flotante al pulsar fotos y vista previa a la derecha. Implementados en este clon. La selección por dimensiones reduce recursos gráficos pequeños en el borrador inicial, conservando todos los bytes de evidencia. Validación y pendientes reales en `ESTADO.md`.
+
+
+Actualización 21-10-2026: integración de main cc9cc05 en rama candidata, con Word, ventanas de alta/clonado/salida, ficha mínima de clientes/contactos, boletines de OT y vínculo de cotización. Contratos en specs/002-ot-clientes-word.md. El quinto paso permanece fuera del formulario; el historial consulta versiones PostgreSQL. Validación JSON delegada terminada sin importar diagnósticos. Detalle y límites en docs/HITO-02-main-ot-clientes-word.md. La actualización sustituye el pendiente anterior de generación Word básica, conservando el cotejo geométrico final y las aprobaciones técnicas como pendientes.
