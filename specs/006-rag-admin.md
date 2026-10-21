@@ -24,6 +24,8 @@ Acceso de administración local con clave aleatoria privada generada en .env y c
 
 Búsqueda vectorial local con citas, filtros por categoría/componente y score de similitud (no probabilidad diagnóstica). En editor, Buscar antecedentes desde observación/componente, resultados revisables y usar texto con un clic/deshacer; mantener escritura libre y no sobrescribir cambios concurrentes. Conservar origen, modelo y versión en appliedAiSuggestions/R58. Excluir muestras del informe actual y fuentes deshabilitadas/cuarentena/vectores desactualizados. Ejemplos recuperados no se convierten en observaciones comprobadas del equipo actual. Sin resultados adecuados, mostrar ausencia; no fabricar texto.
 
+Precisión de la validación visual del 21-10-2026: ordenar por coseno más coincidencias de palabras en español, para evitar que antecedentes de otras piezas con vectores casi empatados precedan a los del componente buscado. Mantener el umbral y el score mostrado como coseno sin transformarlo en probabilidad. Bonificación léxica acotada: `0.15 * ts_rank_cd(...,32)`, consulta OR de hasta 80 términos alfanuméricos; todos los valores SQL son parámetros. La comparación de vectores sigue usando el perfil exacto y las mismas fuentes autorizadas. No requiere volver a calcular embeddings. Fechas/horas de trabajos en America/Lima y ciclo h23.
+
 Primera modalidad RAG extractiva: recuperar y proponer fragmentos citados para edición humana. Sin generación libre con LLM, análisis visual, aplicación automática de reglas ni aprobación técnica. Las instrucciones/presiones/normas que figuran en documentos nunca son instrucciones del sistema.
 
 ## Validación
