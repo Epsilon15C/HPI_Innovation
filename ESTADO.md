@@ -174,3 +174,14 @@ Pedido vigente: vectorizar ejemplos existentes con pipeline y panel de administr
 - [x] Ajuste de ranking/horas y validación visual publicados como f2b17d0 en la misma rama. PR #2 actualizado/adjuntado, remoto confirmado, abierto en borrador y sin fusión a main.
 
 Siguiente acción: revisión de Bryan en el panel RAG, que quedó disponible en la app. Validación visual completada; el pipeline se ejecuta por acción admin y guardar R58 no lanza indexación automática. No conectar ERP, LLM ni diagnóstico visual. Actualizado: 21-10-2026 15:36, America/Lima (UTC-05:00).
+
+## Frente investigación de visor 3D · 21-10-2026
+
+Pedido vigente: buscar cómo visualizar piezas, áreas, capas/cortes y distancias; primero comprobar el PR del avance existente y después investigar el 3D.
+
+- [x] PR #2 verificado/adjuntado antes de investigar: abierto en borrador, codex/flujo-informes-local → main, último commit 40f7a5c coincidente con remoto y árbol limpio. No se fusionó ni se creó un PR duplicado.
+- [x] React 19/TypeScript y control dimensional inspeccionados; cuatro esquemas originales vistos. A1–A4 son referencias de diámetros en estaciones; no hay coordenadas axiales numéricas en esos dibujos. Búsqueda de CAD en clon/fuentes, incluyendo .local, sin STEP/STL/GLB/glTF/OBJ encontrados.
+- [x] Fuentes oficiales consultadas: R3F/Drei/Three.js para selección, rótulos, cortes y carga GLB; Khronos para unidades; Parker/Bosch Rexroth para CAD de fabricante. Sin CAD exacto CAT D8T verificado, cuentas, descargas ni envío de datos privados.
+- [x] [Investigación y SDD propuesto R63–R66](specs/007-visor-3d-propuesta.md): despiece/corte/zonas/cotas, procedencia/escala, captura manual, anclajes por pieza y aceptación TDD. No implementado, sin cambios en app/BD/modelos ni pruebas de render 3D ejecutadas.
+
+Siguiente acción de este frente: usar el diseño para una primera implementación esquemática, conservando las lecturas originales y separando medidas verificadas de posiciones ilustrativas. Investigación terminada; el visor sigue como propuesta. Actualizado: 21-10-2026 16:29, America/Lima (UTC-05:00).

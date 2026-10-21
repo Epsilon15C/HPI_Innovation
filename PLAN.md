@@ -1,5 +1,7 @@
 # Plan de implementación local
 
+Investigación vigente 21-10-2026: [propuesta de visor 3D](specs/007-visor-3d-propuesta.md), posterior al checkpoint del PR #2. Revisados esquemas/lecturas existentes y opciones oficiales para despiece, selección de zonas, cortes y cotas. Propuesta de cilindro esquemático primero; mediciones sólo con geometría/unidades/mapeo comprobados. No se ha implementado el visor ni instalado dependencias 3D en esta investigación.
+
 Frente vigente R59–R62: pipeline de vectorización de ejemplos y panel admin RAG local. Corpus/JSON/R58 → fragmentos citados → embeddings multilingües locales/pgvector → búsqueda y sugerencias extractivas con aplicación manual. Trabajos persistidos, errores/reintentos y administración de fuentes; login admin local. [Contrato](specs/006-rag-admin.md). Esta autorización habilita embeddings locales y sustituye sólo esa restricción previa; Gemini y proveedores siguen desactivados.
 
 Extensión vigente del 21-10-2026: [R58 · valores para análisis posterior](specs/005-aprendizaje-informes.md). Capturar automáticamente cada nueva versión y cada generación archivada en tablas PostgreSQL con procedencia y revisión pendiente. Distinguir guardado, cierre, exportación y estado de emisión reportado; no activar modelos ni el flujo técnico de emisión. Conservar los valores y referencias de fotos sin duplicar base64. Validar transacción, idempotencia, consulta y restauración.
