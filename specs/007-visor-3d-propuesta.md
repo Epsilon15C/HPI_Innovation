@@ -6,6 +6,8 @@
 
 ## Contrato de la primera implementación autorizada
 
+**Precisión posterior de Bryan, 21-10-2026: sustituye la interfaz amplia de esta primera entrega.** Dejar un botón pequeño Vista 3D para consulta de una pieza y sus cotas registradas, con giro/zoom/restablecer y esquema 2D. Ventana compacta, encuadre de la pieza seleccionada y selector de familia; sin despiece, controles de corte, zonas o evidencia adicionales en el recorrido. La camisa conserva el corte ilustrativo para ver su interior. Cotas literales de sólo lectura; no deformar la geometría con valores ambiguos ni afirmar que está calibrada. El motor avanzado queda como antecedente interno y en Git, sin controles visibles. Esta precisión prevalece sobre los controles y la ventana ampliada descritos a continuación.
+
 Visor local de consulta, abierto desde Componentes y Control dimensional, cargado bajo demanda. Cuatro familias de geometría esquemática: camisa, vástago, tapa principal y pistón. Mostrar Montado/Separado con separación ajustable, giro/zoom/restablecer, aislamiento/ocultación y cortes longitudinal/transversal. El corte transversal se aplica a la pieza seleccionada con recorrido porcentual; la geometría cortada conserva el cierre de su perfil de revolución. La separación y los perfiles son ilustrativos y nunca se calculan desde lecturas del informe.
 
 Piezas y zonas seleccionables por clic o lista accesible. Para componentes repetidos, elegir el componente del informe por su ID para consultar sus fotos/comentario/recomendación; las cotas actuales son generales por familia porque el contrato existente no almacena lecturas por componente. Un componente sin correspondencia conocida no se asigna a otra pieza automáticamente.

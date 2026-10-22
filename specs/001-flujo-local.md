@@ -10,6 +10,8 @@ Extensión vigente del 21-10-2026: [R55–R57 · gestión y archivos Word/PDF](0
 
 [R63–R66 · visor esquemático 3D](007-visor-3d-propuesta.md): consulta bajo demanda desde Componentes/Control dimensional, despiece/cortes/zonas y cotas literales. Geometría sin escala; no cambia el informe, el preview ni el Word. Los anclajes ilustrativos no producen distancias reales. La primera entrega no persiste anotaciones ni añade medición CAD.
 
+Precisión posterior R63–R66: botón pequeño Vista 3D y ventana compacta para una pieza/cotas/giro/zoom/2D; retirar controles avanzados del recorrido. [R67/R68 · inicio de fase 2](008-fase2-requerimientos.md): requerimientos internos SOL desde versión de informe o manual, edición e historial separados de los informes; sin envíos/compras/ERP.
+
 ## Alcance actual (azul)
 
 Entrada → OT y cabecera de componente/máquina → operación y campos del informe → ordenar imágenes por página/componente → completar datos → tipo de informe y gráficos → exportar pendiente de aprobación.

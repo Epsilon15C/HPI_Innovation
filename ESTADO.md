@@ -198,3 +198,17 @@ Pedido vigente: implementar visor esquemático con piezas separadas, cortes, sel
 - [x] Implementación publicada como 5539213 en codex/flujo-informes-local; PR #2 actualizado/adjuntado con visor, evidencia y límites. Confirmado abierto en borrador, destino main y sin fusión. API/BD/vectorizer saludables; web y worker activos.
 
 Siguiente acción: revisión de Bryan desde Ver pieza en 3D; visor disponible localmente y PR #2 conserva el hito. Sin bloqueo. Geometría sin escala, sin anotaciones persistidas, medición CAD ni cambios del Word. La investigación anterior queda como antecedente de esta implementación. Fecha: 21-10-2026 20:10, America/Lima (UTC-05:00).
+
+## Frente visor compacto y fase 2 · 21-10-2026
+
+Pedido vigente: dejar el 3D como opción pequeña de consulta de cotas y movimiento; proponer diez mejoras y empezar la fase 2 conforme al plan. La prioridad del PLAN padre es informes, después cotizaciones/proveedores/siguientes acciones.
+
+- [x] Visor compacto: botón pequeño Vista 3D, ventana hasta 840 px, una pieza encuadrada, cotas literales, giro/zoom/restablecer y 2D. Sin controles avanzados visibles. UI escritorio/móvil comprobada (391 px, modal 368 px), Escape/foco y 26 entradas de camisa sin cambios. Evidencias visor3d-compact-* privadas; precisión propagada a SDD/PLAN/README/skill.
+- [x] [Diez mejoras propuestas](docs/FASE-2-MEJORAS.md) y contrato [R67/R68](specs/008-fase2-requerimientos.md), alineados con informes → cotizaciones/proveedores → siguientes acciones. Separados del precio/plazo del piloto y de accesos externos.
+- [x] Cotizaciones: requerimientos internos SOL desde informe guardado/versionado o entrada manual; filas independientes, cantidades literales, origen/hash inmutables por API, edición CAS, historial inmutable y guardado idempotente. No envíos/compras/ERP. Migración aditiva 130 y backup ampliado a dos tablas nuevas.
+- [x] TDD tres contratos rojos previos; 85 pruebas aprobadas/0 fallos desde hpi_test vacía, incluidas reversión completa de creación/edición ante fallo inducido al archivar. Backend y ambas entradas frontend compilados; Docker local actualizado, API/BD/vectorizer saludables y web/worker activos.
+- [x] UI real SOL-000001 de QA, origen EV-2325 V2: dos repuestos reales copiados, cancelación sin persistencia, edición V2 e historial V1 con cantidad original. Alta manual cancelada. Escritorio 1280 y móvil 391 px sin desbordamiento global; tabla con desplazamiento propio. Viewport retirado. Sin guardar/finalizar informes.
+- [x] Respaldo previo hpi-20261022-015554.dump y final hpi-20261022-020041.dump restaurados. 17 huellas original/restauración iguales; las 15 tablas previas idénticas entre respaldos. Evidencias purchase-{red,green,conservacion,desktop,mobile} privadas. [Hito 07](docs/HITO-07-fase2-requerimientos.md) documenta alcance, comprobaciones y límites.
+- [ ] Publicar el incremento y actualizar/adjuntar el PR #2 existente.
+
+Siguiente acción: conservar el incremento en la rama/PR; después proveedores/contactos y ofertas por requerimiento/ítem, seguidos de comparación/revisión técnica y próximas acciones. Sólo el primer módulo de requerimientos está construido y validado. Sin bloqueo. Fecha: 21-10-2026 21:03, America/Lima (UTC-05:00).

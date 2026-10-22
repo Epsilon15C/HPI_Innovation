@@ -1,5 +1,7 @@
 # Hito 06 · Visor 3D esquemático
 
+**Corrección posterior:** Bryan pidió reducirlo a una opción pequeña para ver cotas y mover la pieza. La interfaz vigente usa Vista 3D, ventana compacta, una familia encuadrada, lecturas, giro/zoom/restablecer y esquema 2D. Retira los controles avanzados de la interfaz. El contenido siguiente conserva el alcance y la validación del primer hito, no el recorrido vigente. Ver la precisión superior del SDD 007.
+
 21-10-2026, America/Lima. Rama `codex/flujo-informes-local`; continuación del PR #2, sin fusión a main. Pedido autorizado: piezas separadas, cortes, zonas seleccionables y cotas existentes. El [SDD 007](../specs/007-visor-3d-propuesta.md) distingue esta primera consulta de las propuestas de CAD y anotaciones futuras.
 
 ## Comportamiento entregado
