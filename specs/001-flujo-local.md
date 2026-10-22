@@ -147,3 +147,13 @@ Actualización R48–R52, 21-10-2026: ver [OT, clientes y Word](002-ot-clientes-
 R53–R54: [altas contextuales y navegación](003-altas-contextuales.md). Todos los selectores de datos de negocio permiten alta en ventana y Otro / Sin especificar. Los valores ausentes no completan obligatorios ni crean identidades ficticias. Corrección de Bryan del 21-10-2026.
 
 R69–R71: [Proveedores y ofertas por ítem](009-proveedores-ofertas.md), directorio/contactos, SOL/versión/fila, precios exactos y snapshots/historial. Bandeja privada para textos/fotos sin ingesta automática. Complementa los requerimientos R67/R68; no cambia informes ni autoriza compras/envíos.
+
+## R72 · El diseño explica el flujo
+
+Regla general de interfaz pedida por Bryan el 22-10-2026: **evitar etiquetas y descripciones secundarias innecesarias; dejar que el diseño haga la explicación**. Aplicar a todas las pantallas y ventanas, incluidas las nuevas de fase 2.
+
+Usar jerarquía visual, agrupación, espacio y controles claros para expresar qué se puede hacer y cómo se relacionan los datos. Retirar subtítulos que repiten el título, rótulos obvios, ayudas permanentes redundantes y notas internas de implementación. Mostrar ayuda puntual sólo donde resuelva una duda real.
+
+Conservar nombres claros de campos y acciones, etiquetas accesibles, valores/unidades, errores y avisos necesarios para comprender un efecto o dato ausente. La reducción de texto no debe ocultar conflictos de guardado, confundir una necesidad con una oferta recibida ni depender únicamente del color.
+
+Aceptación: cada texto secundario debe aportar una decisión, una distinción de datos o la solución de un error que el diseño no comunique por sí solo. Si repite información visible, se elimina. Revisar la pantalla con sus estados vacío, completo y error, manteniendo identificación de campos y navegación por teclado. Este registro fija el criterio; no afirma que todas las pantallas existentes ya estén revisadas.

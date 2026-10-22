@@ -16,6 +16,8 @@ Crear con clave UUID idempotente, verificar revisión actual de requerimiento y 
 
 ## R71 · Interfaz y datos reales
 
+Aplicar también R72 del SDD general: evitar etiquetas y descripciones secundarias redundantes; expresar la relación SOL/ítem/oferta mediante jerarquía y agrupación. Conservar sólo la ayuda necesaria para distinguir datos solicitados, datos ofrecidos y estados.
+
 Cotizaciones mantiene tres pestañas: Requerimientos, Proveedores, Ofertas por ítem. Selector SOL con OT/cliente, lista de sus ítems y ofertas por estado/proveedor/referencia. Ventanas de alta/edición con Cancelar/Escape/foco. Selector proveedor con Agregar nuevo y Otro / Sin especificar; lo último sólo permite Por consultar sin crear proveedor ficticio. Campos cortos en columnas y controles con etiquetas. Ofertas obsoletas identificadas; no botón de compra/envío/aprobación técnica.
 
 Revisar los informes originales y registrar archivo/página de cada dato. Las referencias públicas del directorio previo no prueban oferta, stock, compatibilidad ni vínculo comercial con HPI. Excluir precios/contactos ficticios de demo. Cargar necesidad real desde informe de OT 2321; entradas Por consultar explícitas si no hay oferta comercial trazable. Material privado y evidencia fuera de Git.
