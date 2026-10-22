@@ -10,6 +10,7 @@ import {storeSource,textHash} from '../src/local/rag-data.js';
 import {processNextRagJob} from '../src/local/rag-jobs.js';
 import {applyRagResult} from '../../frontend/src/utils/ragSuggestions.js';
 import {supplierOfferChecks} from './supplier-offer-checks.js';
+import {purchaseOrderLinkChecks} from './purchase-order-link-checks.js';
 test('PostgreSQL real · flujo azul y corpus verde',async t=>{
  assert.ok(process.env.DATABASE_URL?.endsWith('/hpi_test'),'Usar únicamente la base aislada hpi_test');
  const app=buildApp();
@@ -271,5 +272,6 @@ test('PostgreSQL real · flujo azul y corpus verde',async t=>{
  await t.test('R11: reimportación preserva edición de documento fuente y conteos',async()=>{const source=initial[0],doc=(await call('GET','/reports/'+source.id)).json();doc.content.notes+=' · prueba preservada';await call('PUT','/reports/'+source.id,{expectedRevision:doc.revision,content:doc.content});await seed('/data/seed.json');assert.equal((await call('GET','/reports/'+source.id)).json().content.notes,doc.content.notes);assert.equal(Number((await pool.query('SELECT count(*) n FROM local_hpi.sources')).rows[0].n),43);});
  await t.test('R10: corpus trazable con offset, texto y revisión pendiente',async()=>{const d=(await call('GET','/corpus')).json();assert.ok(d.chunks.length>0);for(const ch of d.chunks){assert.equal(ch.payload.reviewStatus,'pendiente_revision');const p=(await pool.query('SELECT text FROM local_hpi.source_pages WHERE source_id=$1 AND page=$2',[ch.source_id,ch.page])).rows[0].text;assert.equal(p.slice(ch.payload.startOffset,ch.payload.endOffset),ch.payload.text);}});
  await t.test('R11: fallo a mitad de carga revierte toda la transacción',async()=>{const sid=randomUUID();await writeFile('/tmp/bad-seed.json',JSON.stringify({schemaVersion:1,sources:[{id:sid,sha256:'a'.repeat(64),filename:'fallo.pdf',metadata:{},pages:[{page:1,text:'Prueba'},{page:1,text:'Duplicada'}],evidence:[],report:{id:randomUUID(),ot:'X',content}}],corpus:[]}));await assert.rejects(seed('/tmp/bad-seed.json'));assert.equal((await pool.query('SELECT id FROM local_hpi.sources WHERE id=$1',[sid])).rowCount,0);});
+ await purchaseOrderLinkChecks(t,call,purchaseFixture);
  }finally{await app.close();await pool.end();}
 });

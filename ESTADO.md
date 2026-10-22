@@ -226,3 +226,16 @@ Pedido: continuar con datos reales de los informes y SDD/TDD; preparar además u
 - [x] Precisión posterior de Bryan registrada como R72 en specs/001-flujo-local.md y vinculada desde R71: evitar etiquetas/descripciones secundarias redundantes y dejar que el diseño explique el flujo. Contrato documentado; la revisión visual de todas las pantallas no se presenta como realizada.
 
 Siguiente acción: Bryan puede pegar respuestas/fotos en la carpeta preparada y registrar ofertas por ítem. Aplicar R72 al revisar interfaces; comparación, adjuntos gestionados y revisión técnica siguen pendientes. Sin bloqueo local. Fecha: 22-10-2026 11:26, America/Lima (UTC-05:00).
+
+## Frente limpieza visual y OT en ofertas · 22-10-2026
+
+Pedido vigente: aplicar R72 en Proveedores/Ofertas y añadir panel pequeño para crear OT o enlazarla. Contrato R73 en specs/009-proveedores-ofertas.md; conservar informe y versiones anteriores.
+
+- [x] SDD R73 previo y tres contratos rojos por ruta ausente; 92 pruebas aprobadas/0 fallos desde hpi_test vacía. Enlace/desvinculación versionados, origen/ítems conservados, CAS de OT/SOL, idempotencia, código literal/ceros, snapshot protegido, origen incompatible/inexistente, edición regular e historial/rollback. Sin migración ni backfill.
+- [x] R72 aplicado a Proveedores/Ofertas y textos redundantes del listado de requerimientos. Tarjetas con proveedor/estado/precio y datos ofrecidos presentes; Detalle conserva procedencia/notas/versiones. Panel OT con búsqueda, alta mínima anidada y Otro / Sin especificar; creación y enlace separados. Sin alterar ERP ni informes.
+- [x] Backend/ambas entradas frontend compilados y Docker local actualizado. UI: búsqueda vacía, duplicado de OT sin crear registro, cancelación/Escape/foco, enlace OT real 2321 en SOL-000002 V2, oferta Por consultar revisada a V2 sin precios nuevos, V1 intacta y persistencia tras recarga. OT incompatible rechazada y Actualizar recupera el requerimiento sin mutación. Alta nueva comprobada en hpi_test; en la base de trabajo no se crearon OT ficticias.
+- [x] Escritorio 1280/móvil 391 comprobados sin desbordamiento global; tabla de proveedores con desplazamiento propio. Viewport retirado. Capturas clean-ot-* y clean-suppliers-desktop.png privadas. [Hito 09](docs/HITO-09-interfaz-limpia-ot.md), SDD/PLAN/README actualizados.
+- [x] Respaldos hpi-20261022-163512.dump y hpi-20261022-163903.dump restaurados; 21 huellas coinciden. Diecisiete tablas no afectadas, versiones originales SOL/ofertas y SOL-000001 conservadas. Evidencias clean-ot-{conservacion,final-backup}.json; sólo SOL-000002 y oferta añaden V2.
+- [ ] Conservar el hito en la rama y PR #2 existente.
+
+Siguiente acción: conservar el hito en PR #2 y revisión de Bryan en Proveedores/Ofertas. Sin bloqueo. Comparación, adjuntos gestionados y homologación siguen pendientes del plan previo. Fecha: 22-10-2026 11:43, America/Lima (UTC-05:00).
