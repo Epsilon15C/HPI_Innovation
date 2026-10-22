@@ -48,6 +48,8 @@ import {QuickCreateDialog} from './QuickCreateDialog';
 import {DialogFrame} from './DialogFrame';
 import {QuotationNumberField} from './QuotationNumberField';
 import {AiSuggestions} from './AiSuggestions';
+import {CylinderViewerButton} from './CylinderViewerButton';
+import {cylinderFamily} from '../../../shared/cylinder-viewer';
 import {DatePickerField} from './DatePickerField';
 import {CatalogField} from './CatalogField';
 import {useReferenceCatalog} from './useReferenceCatalog';
@@ -738,6 +740,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                     {/* Cuerpo expandido del componente */}
                     {isExpanded && (
                       <div style={{ marginTop: '16px' }}>
+                        {cylinderFamily(c.tipo)&&<div style={{marginBottom:12}}><CylinderViewerButton current={current} initialPiece={cylinderFamily(c.tipo)!} initialComponentId={c.id}/></div>}
                         {/* Cuadrícula de Fotografías */}
                         <div style={{ marginBottom: '16px' }}>
                           <span style={{ fontSize: '13px', fontWeight: 600, color: '#334155' }}>

@@ -1,0 +1,44 @@
+export type CylinderPiece='camisa'|'vastago'|'tapa'|'piston';
+export type ProfilePoint={axial:number;radius:number};
+export type CylinderZone={id:string;label:string;refs:string[];from:number;to:number;surface:'inner'|'outer'|'end'};
+export type PieceDefinition={name:string;dimensionPiece:string;diagram:string;color:string;profile:ProfilePoint[];zones:CylinderZone[];exploded:[number,number,number]};
+const profile=(points:number[][]):ProfilePoint[]=>points.map(([axial,radius])=>({axial,radius}));
+export const cylinderPieces:Record<CylinderPiece,PieceDefinition>={
+ camisa:{name:'Camisa',dimensionPiece:'Camisa',diagram:'camisa',color:'#407d89',exploded:[-1,-2.2,0],profile:profile([[-3.1,1.02],[2.3,1.02],[2.3,.85],[-3.1,.85],[-3.1,1.02]]),zones:[{id:'interior',label:'Superficie interior / bruñido',refs:['A1','A2','A3','A4','B'],from:.1,to:.85,surface:'inner'},{id:'exterior',label:'Superficie exterior',refs:['C','D','E'],from:.1,to:.85,surface:'outer'},{id:'boca',label:'Boca y extremo de la camisa',refs:['B'],from:.85,to:1,surface:'end'}]},
+ vastago:{name:'Vástago',dimensionPiece:'Vástago',diagram:'vastago',color:'#a4b6c5',exploded:[.6,2.1,0],profile:profile([[-2.6,.25],[-2.05,.25],[-2.05,.33],[5.8,.33],[5.8,0],[-2.6,0],[-2.6,.25]]),zones:[{id:'cromado',label:'Superficie cromada',refs:['A1','A2','A3','A4'],from:.13,to:.95,surface:'outer'},{id:'rosca',label:'Extremo de unión / rosca referencial',refs:['B1','B2','C'],from:0,to:.13,surface:'end'}]},
+ tapa:{name:'Tapa principal',dimensionPiece:'Tapa principal',diagram:'tapa',color:'#637b8b',exploded:[3.1,-.5,0],profile:profile([[2.3,1.16],[2.5,1.16],[2.5,.98],[3.05,.98],[3.05,.36],[2.75,.36],[2.75,.42],[2.55,.42],[2.55,.36],[2.3,.36],[2.3,1.16]]),zones:[{id:'exterior',label:'Cuerpo y brida exterior',refs:['A','C','D'],from:0,to:1,surface:'outer'},{id:'sellos',label:'Alojamiento interior de sellos',refs:['B'],from:.2,to:.8,surface:'inner'}]},
+ piston:{name:'Pistón',dimensionPiece:'Pistón',diagram:'piston',color:'#bd9258',exploded:[-3.2,1.2,0],profile:profile([[-2.6,.83],[-2.44,.83],[-2.44,.75],[-2.28,.75],[-2.28,.83],[-1.94,.83],[-1.94,.75],[-1.78,.75],[-1.78,.83],[-1.6,.83],[-1.6,.33],[-2.6,.33],[-2.6,.83]]),zones:[{id:'exterior',label:'Diámetro exterior y extremos',refs:['A','C','D'],from:0,to:1,surface:'outer'},{id:'ranuras',label:'Ranuras de sellado',refs:['A'],from:.16,to:.82,surface:'outer'},{id:'interior',label:'Alojamiento del vástago',refs:['B'],from:0,to:1,surface:'inner'}]}
+};
+export const cylinderPieceIds=Object.keys(cylinderPieces) as CylinderPiece[];
+export function dimensionKeys(piece:CylinderPiece){return piece==='camisa'?['A1','A2','A3','A4','B','C','D','E','F','G','H','I']:piece==='vastago'?['A1','A2','A3','A4','B1','B2','C','D','E','F','G','H','I']:['A','B','C','D'];}
+export function dimensionRows(piece:CylinderPiece,values:Record<string,string>={},units:Record<string,string>={}){
+ return [...new Set([...dimensionKeys(piece),...Object.keys(values),...Object.keys(units)])].map(key=>({key,value:values[key]??'',unit:units[key]??''}));
+}
+export function clipProfile(profile:ProfilePoint[],percent:number):ProfilePoint[]{
+ if(profile.length<3||!Number.isFinite(percent)||profile.some(p=>!Number.isFinite(p.axial)||!Number.isFinite(p.radius)||p.radius<0)||percent<=0)return [];
+ const copy=profile.map(p=>({...p}));if(percent>=100)return copy;
+ const min=Math.min(...profile.map(p=>p.axial)),max=Math.max(...profile.map(p=>p.axial)),limit=min+(max-min)*percent/100,result:ProfilePoint[]=[];
+ const points=copy[0].axial===copy[copy.length-1].axial&&copy[0].radius===copy[copy.length-1].radius?copy.slice(0,-1):copy;
+ let previous=points[points.length-1];for(const point of points){const inside=point.axial<=limit,wasInside=previous.axial<=limit;if(inside!==wasInside){const t=(limit-previous.axial)/(point.axial-previous.axial);result.push({axial:limit,radius:previous.radius+t*(point.radius-previous.radius)});}if(inside)result.push({...point});previous=point;}
+ if(result.length>=3)result.push({...result[0]});return result;
+}
+export function cylinderFamily(label:string):CylinderPiece|null{
+ const value=label.normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
+ if(['camisa','cilindro / camisa','cilindro','tubo / camisa'].includes(value))return 'camisa';
+ if(value==='vastago')return 'vastago';if(['tapa principal','tapa delantera'].includes(value))return 'tapa';if(['piston','piston / embolo','embolo'].includes(value))return 'piston';return null;
+}
+export function profileBounds(piece:CylinderPiece){const p=cylinderPieces[piece].profile;return {min:Math.min(...p.map(p=>p.axial)),max:Math.max(...p.map(p=>p.axial)),outer:Math.max(...p.map(p=>p.radius)),inner:Math.min(...p.map(p=>p.radius))};}
+export function dimensionAnchor(piece:CylinderPiece,key:string):{axial:number;radius:number;kind:'diameter'|'length'}|null{
+ const bounds=profileBounds(piece),length=bounds.max-bounds.min;
+ if((piece==='camisa'||piece==='vastago')&&/^A[1-4]$/.test(key))return {axial:bounds.min+length*(.18+(Number(key[1])-1)*.21),radius:piece==='camisa'?bounds.inner:bounds.outer,kind:'diameter'};
+ if((piece==='tapa'||piece==='piston')&&['A','B','C','D'].includes(key))return {axial:bounds.min+length*(key==='C'?.9:key==='A'?.1:.5),radius:key==='B'?bounds.inner:bounds.outer,kind:key==='D'?'length':'diameter'};
+ if(piece==='camisa'&&['B','C','D','E'].includes(key))return {axial:bounds.min+length*(key==='B'?.05:.5),radius:key==='B'?bounds.inner:bounds.outer,kind:['D','E'].includes(key)?'length':'diameter'};
+ return null;
+}
+export function pointZone(piece:CylinderPiece,axial:number,radius:number){
+ const b=profileBounds(piece),t=(axial-b.min)/(b.max-b.min),zones=cylinderPieces[piece].zones;
+ if(piece==='vastago')return t<.13?'rosca':'cromado';
+ if(piece==='camisa')return t>.88?'boca':radius<(b.inner+b.outer)/2?'interior':'exterior';
+ if(radius<(b.inner+b.outer)/2)return piece==='tapa'?'sellos':'interior';
+ return piece==='piston'&&t>.16&&t<.82?'ranuras':zones[0].id;
+}

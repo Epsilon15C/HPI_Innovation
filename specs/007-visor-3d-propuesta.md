@@ -1,8 +1,18 @@
-# 007 · Investigación y propuesta de visor 3D de componentes
+# 007 · Visor 3D esquemático de componentes
 
 21-10-2026, America/Lima. Pedido de Bryan: buscar una forma de ver mejor las piezas, ubicar el área y visualizar capas/cortes y distancias. Orden confirmado: primero conservar el avance en el PR y después investigar el 3D.
 
-**Estado: investigación realizada y diseño propuesto; visor todavía no implementado.** El PR #2 fue verificado antes de esta investigación: rama `codex/flujo-informes-local`, último avance `40f7a5c`, remoto coincidente, borrador abierto hacia `main`. No se fusionó. Esta propuesta no cambia informes, medidas, base, Docker ni dependencias instaladas.
+**Estado: primera implementación local autorizada y construida el 21-10-2026.** Bryan pidió visor esquemático con piezas separadas, cortes, selección de zonas y consulta de cotas existentes. La investigación se conservó después del checkpoint del PR #2, sin fusión a main. Contrato implementado y límites en [hito 06](../docs/HITO-06-visor-3d.md). Los apartados de investigación siguientes conservan propuestas futuras; anotaciones persistidas, CAD calibrado y medición entre puntos no forman parte de esta entrega.
+
+## Contrato de la primera implementación autorizada
+
+Visor local de consulta, abierto desde Componentes y Control dimensional, cargado bajo demanda. Cuatro familias de geometría esquemática: camisa, vástago, tapa principal y pistón. Mostrar Montado/Separado con separación ajustable, giro/zoom/restablecer, aislamiento/ocultación y cortes longitudinal/transversal. El corte transversal se aplica a la pieza seleccionada con recorrido porcentual; la geometría cortada conserva el cierre de su perfil de revolución. La separación y los perfiles son ilustrativos y nunca se calculan desde lecturas del informe.
+
+Piezas y zonas seleccionables por clic o lista accesible. Para componentes repetidos, elegir el componente del informe por su ID para consultar sus fotos/comentario/recomendación; las cotas actuales son generales por familia porque el contrato existente no almacena lecturas por componente. Un componente sin correspondencia conocida no se asigna a otra pieza automáticamente.
+
+Cotas de sólo lectura, con texto y unidad literales, incluidas claves adicionales y cero. A1–A4 resaltan estaciones ilustrativas, sin coordenadas longitudinales medidas. Mostrar el esquema original para verificar la referencia; referencias sin anclaje revisado mantienen la lectura disponible y señalan ubicación pendiente. Camisa B y vástago B2 se incorporan a las referencias disponibles; conservar B1 existente sin renombrarlo ni tratarlo como B.
+
+Abrir, seleccionar, cortar, separar o cerrar no modifica la evaluación ni guarda anotaciones/modelos nuevos en PostgreSQL. No se exportan renders al informe/Word ni se mezclan con fotos. No hay migración, edición 3D de medidas, cálculo de tolerancias/holguras, carga CAD ni diagnóstico. Ante fallo/contexto WebGL perdido, mantener lista, cotas y esquema 2D y ofrecer reintentar. Probar valores/cortes/mapeo con TDD, render real, selección, cierre y móvil/escritorio; conservar el flujo de captura existente.
 
 ## Evidencia disponible
 
@@ -55,4 +65,4 @@ Mantener el snapshot/versionado del informe; no añadir dependencias de ERP o Ge
 
 TDD antes de implementar: selección pieza↔campo correcta; valores/unidades ausentes sin conversiones inventadas; A1–A4 sin longitudes axiales falsas; corte/despiece sin mutar medidas; anclajes estables al girar o separar y pendientes al cambiar modelo; lectura/captura con teclado; cerrar/cancelar sin pérdida; guardado con CAS y Finalizado; fallo WebGL con fallback 2D. Probar después el render real en móvil/escritorio y confirmar que el preview y el Word mantienen su comportamiento.
 
-La primera implementación recomendada es un visor esquemático del cilindro simple con selección de piezas, despiece, corte y vínculos a cotas/fotos. Las mediciones precisas se habilitarían por cada dimensión respaldada por geometría y unidades verificadas. Esta fase de investigación no ejecutó esos tests ni construyó todavía el visor.
+La investigación recomendó un visor esquemático del cilindro simple con selección de piezas, despiece, corte y vínculos a cotas/fotos. Esa primera consulta está implementada después de la autorización de Bryan; no incluye captura ni persistencia de anotaciones. Las mediciones precisas requieren geometría y unidades verificadas por dimensión. TDD: tres contratos rojos iniciales, cinco pruebas del dominio verdes y 81 pruebas totales aprobadas. El hito 06 detalla el render observado y los límites de validación.

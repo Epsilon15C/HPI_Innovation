@@ -8,6 +8,8 @@ Extensión vigente del 21-10-2026: [R55–R57 · gestión y archivos Word/PDF](0
 
 [R59–R62 · pipeline y panel RAG](006-rag-admin.md) autoriza embeddings locales con pgvector, administración de fuentes/trabajos y recuperación extractiva con citas y aplicación manual. Sustituye sólo la restricción previa sobre embeddings; Gemini, generación libre, aprobación técnica y envío de documentos a proveedores permanecen desactivados.
 
+[R63–R66 · visor esquemático 3D](007-visor-3d-propuesta.md): consulta bajo demanda desde Componentes/Control dimensional, despiece/cortes/zonas y cotas literales. Geometría sin escala; no cambia el informe, el preview ni el Word. Los anclajes ilustrativos no producen distancias reales. La primera entrega no persiste anotaciones ni añade medición CAD.
+
 ## Alcance actual (azul)
 
 Entrada → OT y cabecera de componente/máquina → operación y campos del informe → ordenar imágenes por página/componente → completar datos → tipo de informe y gráficos → exportar pendiente de aprobación.

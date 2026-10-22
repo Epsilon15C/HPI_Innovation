@@ -186,3 +186,15 @@ Pedido vigente: buscar cómo visualizar piezas, áreas, capas/cortes y distancia
 - [x] Investigación publicada como 6faefa3 en codex/flujo-informes-local; PR #2 actualizado/adjuntado, abierto en borrador y sin fusionar. La descripción separa el RAG implementado del visor 3D propuesto.
 
 Siguiente acción de este frente: usar el diseño para una primera implementación esquemática, conservando las lecturas originales y separando medidas verificadas de posiciones ilustrativas. Investigación terminada; el visor sigue como propuesta. Actualizado: 21-10-2026 16:29, America/Lima (UTC-05:00).
+
+## Frente implementación del visor 3D · 21-10-2026
+
+Pedido vigente: implementar visor esquemático con piezas separadas, cortes, selección de zonas y cotas existentes. Alcance concreto de consulta en specs/007-visor-3d-propuesta.md; sin CAD calibrado ni cambios de medidas/BD.
+
+- [x] TDD: tres contratos de negocio rojos antes del código; cinco pruebas del dominio verdes (lecturas literales, claves adicionales/cero/unidades ausentes, familias, perfiles/cortes cerrados y estaciones/zonas). Suite completa: 81 aprobadas/0 fallos en hpi_test. Evidencias visor3d-{red,green,green-domain}.txt privadas.
+- [x] Visor local de sólo lectura bajo demanda desde Componentes/Control dimensional. Camisa/vástago/tapa/pistón, Montado/Separado, despiece ajustable, cortes longitudinal/transversal cerrados, giro/zoom/restablecer, ocultar/aislar/transparencia, selección por geometría/lista, zonas/cotas y esquema original 2D. Referencias sin anclaje pendientes; datos/fotos por ID. Three/R3F/Drei fijados, sin recursos remotos ni IA.
+- [x] Compilación TypeScript y ambas entradas frontend, web Docker local actualizado. UI real EV-2325: clic sobre vástago, A2 literal sin unidad inventada, B1 conservada, corte transversal 35/80 %, montaje, giro/zoom, aislamiento, 2D, acceso desde componente con sus cuatro fotos, Escape/foco. 26 entradas de camisa idénticas después de cerrar. Escritorio 1280 y móvil 391 px sin desbordamiento; encuadre móvil corregido y viewport retirado. Sin errores de consola final. Pérdida real de GPU no forzada.
+- [x] Huellas de las 15 tablas de maestros/informes/versiones/archivos/R58/RAG idénticas al respaldo previo hpi-20261021-203203.dump. Sin guardar/finalizar informes. Evidencias privadas visor3d-db-conservacion.json y visor3d-ui-conservacion.json; capturas visor3d-{desktop,mobile,transversal,2d}.png. [Hito 06](docs/HITO-06-visor-3d.md), SDD/PLAN/README y skill UX actualizados.
+- [ ] Publicar implementación en la misma rama y actualizar/adjuntar el PR #2 existente, sin fusionar.
+
+Siguiente acción: publicar el hito en el PR #2 y confirmar rama remota. Visor construido/validado localmente; geometría sin escala, sin anotaciones persistidas, medición CAD ni cambios del Word. Fecha: 21-10-2026 20:08, America/Lima (UTC-05:00).

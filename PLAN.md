@@ -1,6 +1,6 @@
 # Plan de implementación local
 
-Investigación vigente 21-10-2026: [propuesta de visor 3D](specs/007-visor-3d-propuesta.md), posterior al checkpoint del PR #2. Revisados esquemas/lecturas existentes y opciones oficiales para despiece, selección de zonas, cortes y cotas. Propuesta de cilindro esquemático primero; mediciones sólo con geometría/unidades/mapeo comprobados. No se ha implementado el visor ni instalado dependencias 3D en esta investigación.
+Implementación vigente 21-10-2026: [visor 3D esquemático](specs/007-visor-3d-propuesta.md), autorizado después del checkpoint del PR #2 y su investigación. Cuatro piezas, despiece, cortes, selección de zonas/cotas y esquema original 2D en consulta de sólo lectura. Three.js/R3F/Drei cargados bajo demanda, sin migración ni modificación de informes. TDD y evidencia en [hito 06](docs/HITO-06-visor-3d.md). Las mediciones precisas requieren geometría/unidades/mapeo comprobados y quedan fuera de esta entrega.
 
 Frente vigente R59–R62: pipeline de vectorización de ejemplos y panel admin RAG local. Corpus/JSON/R58 → fragmentos citados → embeddings multilingües locales/pgvector → búsqueda y sugerencias extractivas con aplicación manual. Trabajos persistidos, errores/reintentos y administración de fuentes; login admin local. [Contrato](specs/006-rag-admin.md). Esta autorización habilita embeddings locales y sustituye sólo esa restricción previa; Gemini y proveedores siguen desactivados.
 

@@ -14,6 +14,8 @@ Los informes guardados tienen código estable **INF**, versión **V** y acción 
 
 El [hito 05](docs/HITO-05-rag-pipeline-admin.md) incorpora **Administración RAG** en la barra lateral: fuentes y fragmentos, trabajos, modelo y búsqueda. Usa embeddings locales y PostgreSQL/pgvector. En componentes, **Antecedentes y sugerencias** recupera textos con citas y permite añadirlos con un clic y deshacer. Primera modalidad extractiva: el técnico elige textos históricos; no hay generación libre ni diagnóstico automático. [Contrato R59–R62](specs/006-rag-admin.md).
 
+El [hito 06](docs/HITO-06-visor-3d.md) incorpora **Ver pieza en 3D** en Componentes y Control dimensional. Permite separar/montar camisa, vástago, tapa y pistón, girar/acercar, cortar, ocultar/aislar piezas y seleccionar zonas o cotas existentes. El esquema original 2D sigue disponible. Es una consulta esquemática **sin escala**: conserva valores/unidades literales y no guarda cambios en el informe. Las posiciones y los cortes son ilustrativos. [Contrato R63–R66](specs/007-visor-3d-propuesta.md).
+
 Con Docker Desktop activo, desde esta carpeta:
 
 ```powershell
