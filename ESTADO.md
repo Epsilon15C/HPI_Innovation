@@ -256,3 +256,13 @@ Pedido vigente: Otro con casilla, corregir Failed to fetch y quitar RAG del nomb
 - [ ] Si persiste el bloqueo reportado, capturar su punto exacto en el diálogo nativo/lector de archivos: las 13 muestras cargaron en la prueba automatizada; no se confirmó la causa específica del caso de Bryan.
 
 Siguiente acción: probar la versión corregida al cargar desde Imagenes; se deja pestaña nueva con el código vigente. La pestaña antigua de Administración conservaba el bundle/aviso anterior y su recarga automatizada no cambió de versión; no se declara actualizada. Sin bloqueo de compilación/servicios; diagnóstico nativo exacto pendiente de reproducción. PR #2 sincronizado y disponible para revisión; sin merge. Fecha: 22-10-2026 14:33, America/Lima (UTC-05:00).
+
+## Frente paginación y diagnóstico de logs · 22-10-2026
+
+Pedido: mejorar paginación y revisar errores de BD/logs. Contrato R78/R79 en specs/011-paginacion-logs.md.
+
+- [x] PageNavigator compartido: contador, flechas, título/continuación, selector y foco; listado con página activa/filas por página. UI primera/última hoja, continuación, lector individual y listado 2/2 comprobados; exportación conserva diez hojas. Móvil 391 px sin desbordamiento global; viewport retirado. Web compilada/activa, sin cambios de composición ni guardado.
+- [x] test-db en perfil test, tmpfs sin volumen/puerto de trabajo, runner API efímero dirigido a hpi_test. Harness conserva logs antes de retirar sólo test-db. Suite limpia: 98 aprobadas/0 fallos; veinte negativos identificados db=hpi_test app=hpi-tests y cero ERROR nuevos en db/API/worker durante la misma ventana.
+- [x] 21 huellas iguales al respaldo del hito 10; hpi_local sin funciones QA. SDD/PLAN/README/skill actualizados y [hito 11](docs/HITO-11-paginacion-logs.md). Evidencias pagination-* privadas. Sin reiniciar ni alterar db/API/worker/volumen pgdata.
+
+Hallazgo: 60 ERROR recientes coinciden con tres suites negativas compartiendo db; el recorte histórico de 6.000 líneas muestra 320 mensajes de esas mismas familias, sin otras familias ERROR/FATAL/PANIC. Se conservan históricos y protecciones. Siguiente acción: revisar la paginación en la pestaña nueva; futuras suites usan test-db y sus logs privados. Investigar cualquier error operativo nuevo por su servicio/fecha, sin atribuirlo automáticamente a QA. Sin fallo operativo reproducido en esta ventana. Fecha: 22-10-2026 14:59, America/Lima (UTC-05:00).

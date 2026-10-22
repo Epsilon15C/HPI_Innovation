@@ -12,6 +12,8 @@ Los informes guardados tienen código estable **INF**, versión **V** y acción 
 
 ## Abrir
 
+El [hito 11](docs/HITO-11-paginacion-logs.md) unifica la paginación del preview/lector y estiliza el listado. Las pruebas usan PostgreSQL efímero `test-db`, separado de la BD de trabajo; sus errores negativos se conservan en `.local/validation/test-db.log`. [R78/R79](specs/011-paginacion-logs.md).
+
 El [hito 10](docs/HITO-10-campos-carga-imagenes.md) añade **Otro** con casilla, simplifica el nombre a **Administración** y corrige cargas de fotos que podían quedar esperando. El preview omite datos que no utiliza. Hay 13 JPG reales para subir en `entrada-proveedores/OT-2321/Imagenes`, con índice privado de origen. [Contrato R74–R77](specs/010-campos-manuales-administracion.md).
 
 El [hito 09](docs/HITO-09-interfaz-limpia-ot.md) aplica R72 a Proveedores/Ofertas: tarjetas resumidas y Detalle desplegable. Un panel compacto permite buscar/enlazar una OT o crearla con datos mínimos. El vínculo conserva snapshot y versión SOL, sin modificar el informe de origen. [Contrato R73](specs/009-proveedores-ofertas.md).
@@ -78,7 +80,7 @@ La marca portable vive en `brand/`. El logo se coteja por SHA-256 con el origina
 ./harness/backup-local.ps1
 ```
 
-TDD guarda evidencia red/green en `.local/validation/`. El primer script recrea **únicamente `hpi_test`**, base desechable distinta de `hpi_local`, y ejecuta dominio e integración real. Requiere reconstruir el API si se cambiaron las pruebas: `docker compose up -d --build`.
+TDD guarda evidencia red/green en `.local/validation/`. El primer script recrea **únicamente el servicio `test-db`** del perfil `test`, con base hpi_test en tmpfs, ejecuta dominio/integración en runner efímero y conserva sus logs antes de retirarlo. No usa el volumen ni recrea bases del servicio db de trabajo. Requiere reconstruir la imagen API al cambiar pruebas/código: `docker compose build api`. Los ERROR de contratos negativos quedan en test-db.log; no son errores de la BD de trabajo.
 
 El segundo conserva un dump y lo restaura en `hpi_restore_check`, comparando conteos y huellas de filas de clientes, equipos, OT, fichas, versiones, archivos, muestras y las siete tablas RAG. Ejecutarlo sin trabajos activos para comparar un estado estable. También hay que respaldar `.local/data`, `.local/imports` y `.local/rag/models` para conservar originales, entradas y caché, y `.env` por separado en ubicación privada. El dump incluye las fichas/fotos guardadas en JSONB y los Word/PDF archivados. No se ha configurado respaldo remoto. Las copias de entrega viven en `entregables/`, excluido de Git.
 

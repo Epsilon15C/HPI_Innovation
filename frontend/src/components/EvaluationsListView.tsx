@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Plus, Search, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react';
 import { Evaluation } from '../types/hpi';
 import { EvaluationsTable } from './EvaluationsTable';
+import './page-navigator.css';
 
 interface EvaluationsListViewProps {
   records: Evaluation[];
@@ -117,6 +118,7 @@ export const EvaluationsListView: React.FC<EvaluationsListViewProps> = ({
             <div className="page-size-selector">
               <span>Filas por página:</span>
               <select
+                aria-label="Filas por página"
                 value={pageSize}
                 onChange={e => handlePageSizeChange(Number(e.target.value))}
               >
@@ -156,6 +158,8 @@ export const EvaluationsListView: React.FC<EvaluationsListViewProps> = ({
                       key={pageNum}
                       type="button"
                       className={`page-btn ${safePage === pageNum ? 'page-btn-active' : ''}`}
+                      aria-label={'Página '+pageNum}
+                      aria-current={safePage===pageNum?'page':undefined}
                       onClick={() => setCurrentPage(Number(pageNum))}
                     >
                       {pageNum}

@@ -1,5 +1,7 @@
 # Plan de implementación local
 
+Precisión 22-10-2026, R78/R79: control compartido de paginación para preview/lector y listado estilizado; conservar geometría/contenido/exportaciones. PostgreSQL de pruebas en test-db efímero separado de db, logs privados con BD/aplicación y verificación de errores de la ventana operativa. [Hito 11](docs/HITO-11-paginacion-logs.md).
+
 Precisión vigente 22-10-2026: Otro con casilla en los diccionarios/tipo de cilindro, Administración sin RAG en el título y recuperación de fallos de conexión. La carga de fotos termina con éxito/error o tiempo máximo, muestra mensajes en línea y procesa lotes directos secuencialmente. Preview compone sólo campos utilizados. [R74–R77](specs/010-campos-manuales-administracion.md), evidencia y límites en [hito 10](docs/HITO-10-campos-carga-imagenes.md). Hay 13 JPG reales para subir desde la carpeta privada OT-2321/Imagenes.
 
 Precisión vigente del 22-10-2026: aplicar R72 en Proveedores/Ofertas y panel compacto para crear/enlazar OT. [R73](specs/009-proveedores-ofertas.md): vínculo versionado separado del origen documental, revisión de OT/SOL, alta mínima y búsqueda en ventana, sin ERP. [Hito 09](docs/HITO-09-interfaz-limpia-ot.md) registra alcance y evidencia; el cambio de versión conserva ofertas previas hasta revisión explícita.
