@@ -6,6 +6,15 @@ import type {Evaluation} from '../../frontend/src/types/hpi.js';
 
 function fixture():Evaluation{return {id:'layout-fixture',ev:'PRUEBA',ot:'PRUEBA',cliente:'Cliente de prueba',fecha:'2026-10-19',atencion:'',referencia:'',guia:'',descripcion:'Cilindro',modelo:'Modelo de prueba',marca:'Marca de prueba',aplicacion:'Prueba',serie:'',parte:'',horas:'',tipoCilindro:'Cilindro hidráulico simple',numeroEtapas:1,maquinaDescripcion:'Máquina',maquinaModelo:'Modelo',maquinaMarca:'Marca',maquinaSerie:'',horometro:'',estado:'Borrador',revision:1,recepcionFoto:{id:'arrival',nombre:'Recepción',dataUrl:'/test/arrival.png'},componentesEvaluados:[{id:'camisa',tipo:'Cilindro / camisa',categoria:'Principales',fotos:Array.from({length:10},(_,i)=>({id:'photo-'+i,nombre:'Foto '+i,dataUrl:'/test/'+i+'.png'})),comentario:'No presenta corrosión. Revisar las medidas.',recomendacion:'Comprobar con el criterio informado.'},{id:'rod',tipo:'Vástago',categoria:'Principales',fotos:[],comentario:'',recomendacion:''}],dimensiones:{Camisa:{A1:'4.501',B1:'4.720'}},repuestos:[{item:1,descripcion:'Sello de prueba',np:'',cantidad:'1'}],trabajos:['Verificar dimensiones.'],conclusiones:['Pendiente de revisión humana.'],docx:'',pdf:'',motivo:'',emitidos:[]};}
 
+test('R76: componer páginas no recorre galería, mapas heredados ni exportaciones; conserva snapshots',()=>{
+ const r=fixture(),expected=originalReportPages(r);
+ for(const key of ['galeriaFotos','componentes','emitidos'])Object.defineProperty(r,key,{enumerable:true,get(){throw new Error('No recorrer '+key);}});
+ const pages=originalReportPages(r);assert.deepEqual(pages,expected);
+ r.componentesEvaluados[0].fotos[0].dataUrl='/test/edited.png';r.dimensiones!.Camisa.A1='9';
+ assert.equal(pages.find(p=>p.componentId==='camisa')!.photos[0].dataUrl,'/test/0.png');
+ assert.equal((pages.find(p=>p.kind==='dimensions')!.payload as any).values.Camisa.A1,'4.501');
+});
+
 test('R21: finalizar una carga asíncrona y escribir conserva fotos y los últimos textos de todas las piezas',()=>{
  let r=fixture();const photo={id:'new-photo',nombre:'Nueva foto',dataUrl:'/test/new.png'};
  const finishUpload=()=>{r={...r,...patchEvaluationComponent(r,'camisa',latest=>({fotos:[...latest.fotos,photo]}))};};

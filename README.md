@@ -12,9 +12,11 @@ Los informes guardados tienen código estable **INF**, versión **V** y acción 
 
 ## Abrir
 
+El [hito 10](docs/HITO-10-campos-carga-imagenes.md) añade **Otro** con casilla, simplifica el nombre a **Administración** y corrige cargas de fotos que podían quedar esperando. El preview omite datos que no utiliza. Hay 13 JPG reales para subir en `entrada-proveedores/OT-2321/Imagenes`, con índice privado de origen. [Contrato R74–R77](specs/010-campos-manuales-administracion.md).
+
 El [hito 09](docs/HITO-09-interfaz-limpia-ot.md) aplica R72 a Proveedores/Ofertas: tarjetas resumidas y Detalle desplegable. Un panel compacto permite buscar/enlazar una OT o crearla con datos mínimos. El vínculo conserva snapshot y versión SOL, sin modificar el informe de origen. [Contrato R73](specs/009-proveedores-ofertas.md).
 
-El [hito 05](docs/HITO-05-rag-pipeline-admin.md) incorpora **Administración RAG** en la barra lateral: fuentes y fragmentos, trabajos, modelo y búsqueda. Usa embeddings locales y PostgreSQL/pgvector. En componentes, **Antecedentes y sugerencias** recupera textos con citas y permite añadirlos con un clic y deshacer. Primera modalidad extractiva: el técnico elige textos históricos; no hay generación libre ni diagnóstico automático. [Contrato R59–R62](specs/006-rag-admin.md).
+El [hito 05](docs/HITO-05-rag-pipeline-admin.md) incorpora **Administración** en la barra lateral: fuentes y fragmentos, trabajos, modelo y búsqueda. Usa embeddings locales y PostgreSQL/pgvector. En componentes, **Antecedentes y sugerencias** recupera textos con citas y permite añadirlos con un clic y deshacer. Primera modalidad extractiva: el técnico elige textos históricos; no hay generación libre ni diagnóstico automático. [Contrato R59–R62](specs/006-rag-admin.md).
 
 El [hito 06](docs/HITO-06-visor-3d.md) incorpora el visor, simplificado después por Bryan: un botón pequeño **Vista 3D** en Componentes/Control dimensional abre una pieza encuadrada, sus cotas existentes y giro/zoom/restablecer. El esquema original 2D sigue disponible. Ventana compacta sin controles avanzados; consulta **sin escala**, valores/unidades literales y sin guardado de cambios en el informe. [Contrato vigente R63–R66](specs/007-visor-3d-propuesta.md).
 

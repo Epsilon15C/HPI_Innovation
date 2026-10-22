@@ -44,7 +44,6 @@ import {DimensionalControl} from './DimensionalControl';
 import {WorkOrderPicker} from './WorkOrderPicker';
 import {CustomerContactField} from './CustomerContactField';
 import {EquipmentPicker} from './EquipmentPicker';
-import {QuickCreateDialog} from './QuickCreateDialog';
 import {DialogFrame} from './DialogFrame';
 import {QuotationNumberField} from './QuotationNumberField';
 import {AiSuggestions} from './AiSuggestions';
@@ -99,6 +98,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
   const advanceSection=()=>{if(!sectionProgress.complete||!sectionProgress.next)return;const next=sectionProgress.next as FormTab;setClosedSections(prev=>({...prev,[tab]:true,[next]:false}));setPreviewComponentId('');setTab(next);requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>('[data-step="'+next+'"]')?.focus());};
   useEffect(()=>{setTab('generales');setClosedSections({});setPreviewComponentId('');setExpandedCompIds(Object.fromEntries(current.componentesEvaluados.map((c,i)=>[c.id,i===0])));},[current.id]);
   const [processingPhoto, setProcessingPhoto] = useState(false);
+  const [photoError,setPhotoError]=useState(''),[photoProgress,setPhotoProgress]=useState('');
   const [consolidadoMsg, setConsolidadoMsg] = useState<string | null>(null);
 
   // Estado para acordeón de componentes: conjunto de IDs abiertos
@@ -228,14 +228,16 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
     if (!file) return;
     try {
       setProcessingPhoto(true);
+      setPhotoError('');setPhotoProgress('Cargando fotografía…');
       const photoItem = await processImageFile(file);
       setPreviewComponentId('recepcion');
       onUpdate({ recepcionFoto: photoItem });
     } catch (err) {
       console.error('Error procesando imagen de recepción:', err);
-      alert('No se pudo procesar la imagen seleccionada.');
+      setPhotoError((err as Error).message||'No se pudo procesar la imagen seleccionada.');
     } finally {
       setProcessingPhoto(false);
+      setPhotoProgress('');
       e.target.value = '';
     }
   };
@@ -246,13 +248,15 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
     if (!files.length) return;
     try {
       setProcessingPhoto(true);
-      const photos = await Promise.all(files.map(processImageFile));
+      setPhotoError('');const photos:PhotoItem[]=[];
+      for(const [index,file] of files.entries()){setPhotoProgress(`Cargando foto ${index+1} de ${files.length}…`);photos.push(await processImageFile(file));}
       updateComponenteEvaluado(comp.id, latest=>({fotos:[...latest.fotos,...photos]}));
     } catch (err) {
       console.error(`Error procesando foto de ${comp.tipo}:`, err);
-      alert('No se pudo procesar la imagen seleccionada.');
+      setPhotoError((err as Error).message||'No se pudo procesar la imagen seleccionada.');
     } finally {
       setProcessingPhoto(false);
+      setPhotoProgress('');
       e.target.value = '';
     }
   };
@@ -370,17 +374,19 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                   <label className="field" style={{ gridColumn: '1 / -1' }}>
                     <span style={{ fontWeight: 700, color: '#0369a1' }}>Tipo de cilindro (Arquitectura)*:</span>
                     <select
-                      value={current.tipoCilindro || ''}
-                      onChange={e => e.target.value==='__new__'?setCreatingArchitecture(true):handleFieldChange('tipoCilindro',e.target.value as TipoCilindro)}
+                      aria-label="Tipo de cilindro"
+                      value={creatingArchitecture?'__other__':current.tipoCilindro || ''}
+                      onChange={e => {if(e.target.value==='__other__')setCreatingArchitecture(true);else {setCreatingArchitecture(false);handleFieldChange('tipoCilindro',e.target.value as TipoCilindro);}}}
                       style={{ padding: '8px', borderRadius: '6px', border: '1px solid #38bdf8', fontWeight: 600 }}
                     >
-                      <option value="">Otro / Sin especificar · Pendiente de clasificar</option>
+                      <option value="">Sin especificar</option>
+                      <option value="__other__">Otro</option>
                       {current.tipoCilindro&&!TIPOS_CILINDRO.some(t=>t.value===current.tipoCilindro)&&<option value={current.tipoCilindro}>{current.tipoCilindro}</option>}
                       {TIPOS_CILINDRO.map(t => (
                         <option key={t.value} value={t.value}>{t.label}</option>
                       ))}
-                      <option value="__new__">+ Agregar nuevo tipo</option>
                     </select>
+                    {creatingArchitecture&&<input autoFocus aria-label="Tipo de cilindro · Otro" placeholder="Escribe el valor" value={current.tipoCilindro||''} onChange={e=>handleFieldChange('tipoCilindro',e.target.value as TipoCilindro)} style={{marginTop:8}}/>}
                   </label>
 
                   {/* Número de etapas si es telescópico */}
@@ -439,6 +445,8 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
           {/* Pestaña 2: Recepción + Componentes Evaluados Dinámicos */}
           {tab === 'componentes' && (
             <>
+              {photoProgress&&<p role="status">{photoProgress}</p>}
+              {photoError&&<p role="alert" className="saved-report-error">{photoError}</p>}
               {/* Sección 4: Recepción (Decisión D-HPI-028) */}
               <div className="section form-section">
                 <div className="section-head">
@@ -1294,7 +1302,6 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
           </div>
         );
       })()}
-      {creatingArchitecture&&<QuickCreateDialog title="Agregar tipo de cilindro" fields={[{key:'name',label:'Tipo de cilindro',required:true}]} description="Se conservará en este informe. Las piezas se añaden manualmente; no se aplicará un preset desconocido." onClose={()=>setCreatingArchitecture(false)} onSave={values=>handleFieldChange('tipoCilindro',values.name)}/>}
     </>
   );
 };

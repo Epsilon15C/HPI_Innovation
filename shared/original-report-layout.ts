@@ -2,6 +2,7 @@ import geometry from './hpi-report-template.json';
 type PhotoItem={id:string;nombre:string;dataUrl:string;rotation?:0|90|180|270;orientationMode?:'auto'|'manual';naturalWidth?:number;naturalHeight?:number};
 type Spare={item:number;descripcion:string;np:string;cantidad:string};
 type LayoutInput={cliente:string;ot:string;fecha:string;atencion:string;referencia:string;guia:string;descripcion:string;modelo:string;marca:string;aplicacion:string;serie:string;parte:string;horas:string;maquinaDescripcion:string;maquinaModelo:string;maquinaMarca:string;maquinaSerie:string;horometro:string;recepcionFoto:PhotoItem|null;recepcionComentario?:string;tipoCilindro:string;numeroEtapas:number;componentesEvaluados:{id:string;tipo:string;posicion?:string;fotos:PhotoItem[];comentario:string;recomendacion:string;numeroParte?:string;mediciones?:Record<string,string>}[];dimensiones?:Record<string,Record<string,string>>;dimensionUnits?:Record<string,Record<string,string>>;repuestos:Spare[];trabajos:string[];conclusiones:string[]};
+const layoutFields=['cliente','ot','fecha','atencion','referencia','guia','descripcion','modelo','marca','aplicacion','serie','parte','horas','maquinaDescripcion','maquinaModelo','maquinaMarca','maquinaSerie','horometro','recepcionFoto','recepcionComentario','tipoCilindro','numeroEtapas','componentesEvaluados','dimensiones','dimensionUnits','repuestos','trabajos','conclusiones'] as const satisfies readonly (keyof LayoutInput)[];
 
 export type ReportBlock={key:string;label:string;lines:string[];y:number;fontSize:number;lineHeight:number};
 export type ReportRow=Spare&{lines:string[][];y:number;height:number;continuation?:boolean};
@@ -38,8 +39,9 @@ export function reportLines(text:string,width=518,size=10):string[]{
  if(line)lines.push(line);return lines;
 }
 export function originalReportPages(input:LayoutInput):OriginalPage[]{
- // Detach payloads so checks cannot follow later in-place form mutations.
- const r:LayoutInput=JSON.parse(JSON.stringify(input)),pages:OriginalPage[]=[];
+ // Detach only report fields. Runtime evaluations also carry galleries,
+ // legacy photo maps and exports which do not belong to the composition.
+ const r:LayoutInput=JSON.parse(JSON.stringify(Object.fromEntries(layoutFields.map(key=>[key,input[key]])))),pages:OriginalPage[]=[];
  const add=(kind:OriginalPage['kind'],title:string,payload:unknown,componentId?:string)=>{
    const continuation=pages.filter(p=>p.kind===kind&&p.componentId===componentId).length;
    const id=(componentId?'pieza:'+componentId:kind)+':'+continuation;

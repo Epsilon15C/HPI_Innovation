@@ -23,7 +23,7 @@ export const navigationItems = [
   { id: 'documentos' as PageId, label: 'Informes guardados', icon: FileText },
   { id: 'maestros' as PageId, label: 'Gestión de datos', icon: Users },
   { id: 'cotizaciones' as PageId, label: 'Cotizaciones', icon: ShoppingCart },
-  { id: 'rag' as PageId, label: 'Administración RAG', icon: Database },
+  { id: 'rag' as PageId, label: 'Administración', icon: Database },
   { id: 'historial' as PageId, label: 'Historial', icon: History }
 ];
 
