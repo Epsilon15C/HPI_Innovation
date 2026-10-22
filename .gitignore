@@ -11,6 +11,8 @@ __pycache__/
 *.pyc
 .venv/
 *.tsbuildinfo
+entrada-proveedores/*
+!entrada-proveedores/LEEME.md
 
 .npm/
 venv/

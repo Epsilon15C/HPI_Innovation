@@ -212,3 +212,16 @@ Pedido vigente: dejar el 3D como opción pequeña de consulta de cotas y movimie
 - [x] Incremento publicado como a67e832 en codex/flujo-informes-local; PR #2 actualizado/adjuntado, abierto en borrador, destino main, sin fusión. Árbol limpio al confirmar.
 
 Siguiente acción: proveedores/contactos y ofertas por requerimiento/ítem, seguidos de comparación/revisión técnica y próximas acciones. Sólo el primer módulo de requerimientos está construido y validado; el PR #2 conserva el hito y la app queda en Cotizaciones. Sin bloqueo. Fecha: 21-10-2026 21:04, America/Lima (UTC-05:00).
+
+## Frente proveedores y ofertas por ítem · 22-10-2026
+
+Pedido: continuar con datos reales de los informes y SDD/TDD; preparar además una carpeta para pegar textos y copiar imágenes. Contrato R69–R71 en specs/009-proveedores-ofertas.md. No confundir necesidad del informe con oferta comercial ni usar los precios ficticios de la demo.
+
+- [x] Fuentes: búsqueda de términos comerciales en texto de 43 fuentes/286 páginas sin coincidencias; cotejo visual OT 2321 páginas 4–6. Página 6 respalda dos repuestos/cantidades, sin proveedor/precio. SOL-000002 V1 desde EV-2324 V1 conserva datos reales. Ferreyros registrado como referencia pública corroborada, Por consultar y sin precio; no como oferta recibida. Auditoría privada offers-source-audit.json.
+- [x] SDD previo y cuatro contratos rojos; 89 pruebas aprobadas/0 fallos desde hpi_test recreada. Proveedores/contactos versionados, duplicados/CAS, ofertas por SOL/versión/ID de fila, varios proveedores, null/cero/decimal exacto, origen obsoleto/ajeno, snapshots e historial inmutable y rollback. Migración aditiva 140; cuatro tablas nuevas.
+- [x] Tres pestañas de Cotizaciones, alta anidada/Escape/foco, bloqueo de Cotizado sin datos, guardado Por consultar, separación por ítem, historia con hora Perú, búsqueda, edición cancelada y persistencia tras recarga comprobados en navegador. Escritorio 1280 y móvil 391, modal/fechas sin desbordamiento global; viewport retirado. Backend/ambas entradas frontend compilados; Docker local actualizado. Capturas offers-{desktop,mobile,mobile-editor}.png privadas.
+- [x] Respaldo previo hpi-20261022-161337.dump y final hpi-20261022-162150.dump restaurados; 21 huellas original/restauración coinciden. Las quince tablas anteriores y SOL-000001/versiones siguen idénticas al respaldo previo. Datos del informe original intactos; evidencia offers-conservacion.json y offers-final-backup.json.
+- [x] Carpeta entrada-proveedores/OT-2321 con Textos/Imagenes/Documentos, plantilla vacía y guía; comando prepare-supplier-inbox.ps1 conserva archivos existentes. Contenido privado excluido de Git/Docker, sin importación ni adjuntos automáticos. Documentados SDD/PLAN/README y [hito 08](docs/HITO-08-proveedores-ofertas.md).
+- [ ] Publicar el hito en codex/flujo-informes-local y actualizar/adjuntar PR #2 existente.
+
+Siguiente acción: conservar el hito en PR #2; Bryan puede pegar respuestas/fotos en la carpeta preparada y registrar ofertas por ítem. Comparación, adjuntos gestionados y revisión técnica siguen pendientes. Sin bloqueo local. Fecha: 22-10-2026 11:25, America/Lima (UTC-05:00).

@@ -37,6 +37,10 @@ SELECT jsonb_object_agg(name,fingerprint ORDER BY name) FROM (
  UNION ALL SELECT 'rag_admin_audit',md5(coalesce(string_agg(row_to_json(t)::text,'|' ORDER BY id),'')) FROM local_hpi.rag_admin_audit t
  UNION ALL SELECT 'purchase_requests',md5(coalesce(string_agg(row_to_json(t)::text,'|' ORDER BY id),'')) FROM local_hpi.purchase_requests t
  UNION ALL SELECT 'purchase_request_versions',md5(coalesce(string_agg(row_to_json(t)::text,'|' ORDER BY id,revision),'')) FROM local_hpi.purchase_request_versions t
+ UNION ALL SELECT 'suppliers',md5(coalesce(string_agg(row_to_json(t)::text,'|' ORDER BY id),'')) FROM local_hpi.suppliers t
+ UNION ALL SELECT 'supplier_versions',md5(coalesce(string_agg(row_to_json(t)::text,'|' ORDER BY id,revision),'')) FROM local_hpi.supplier_versions t
+ UNION ALL SELECT 'item_offers',md5(coalesce(string_agg(row_to_json(t)::text,'|' ORDER BY id),'')) FROM local_hpi.item_offers t
+ UNION ALL SELECT 'item_offer_versions',md5(coalesce(string_agg(row_to_json(t)::text,'|' ORDER BY id,revision),'')) FROM local_hpi.item_offer_versions t
 ) checks
 '@
  $originalDetails=(docker compose exec -T db psql -U hpi_local -d hpi_local -At -c $detailSql) -join ''

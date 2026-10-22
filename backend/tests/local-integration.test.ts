@@ -9,6 +9,7 @@ import {transaction} from '../src/local/store.js';
 import {storeSource,textHash} from '../src/local/rag-data.js';
 import {processNextRagJob} from '../src/local/rag-jobs.js';
 import {applyRagResult} from '../../frontend/src/utils/ragSuggestions.js';
+import {supplierOfferChecks} from './supplier-offer-checks.js';
 test('PostgreSQL real · flujo azul y corpus verde',async t=>{
  assert.ok(process.env.DATABASE_URL?.endsWith('/hpi_test'),'Usar únicamente la base aislada hpi_test');
  const app=buildApp();
@@ -16,6 +17,7 @@ test('PostgreSQL real · flujo azul y corpus verde',async t=>{
  await migrate();await seed('/data/seed.json');
  const call=async(method:string,url:string,payload?:any)=>app.inject({method:method as any,url:'/api/local'+url,payload});
  const purchaseFixture=async()=>{const id='purchase-source-'+randomUUID(),content={id,ev:'EV QA aislada',ot:'OT QA',cliente:'Cliente QA',componentesEvaluados:[],repuestos:[{item:1,np:'MISMO',descripcion:'Sello A',cantidad:'0'},{item:2,np:'MISMO',descripcion:'Sello B',cantidad:''},{item:3,np:'X',descripcion:'Retén',cantidad:'2,50 por confirmar'}],trabajos:[],conclusiones:[]};const receipt=await call('PUT','/saved-evaluations/'+id,{expectedRevision:0,content});assert.equal(receipt.statusCode,200);return {id,content,body:{draftKey:randomUUID(),reportId:id,reportRevision:1}};};
+ await supplierOfferChecks(t,call,purchaseFixture);
  await t.test('R67: solicitud idempotente, filas repetidas y cantidades literales sin modificar informe',async()=>{
   const source=await purchaseFixture();const responses=await Promise.all([call('POST','/purchase-requests',source.body),call('POST','/purchase-requests',source.body)]);assert.deepEqual(responses.map(r=>r.statusCode).sort(),[200,201]);const a=responses[0].json(),b=responses[1].json();assert.equal(a.id,b.id);assert.match(a.code,/^SOL-\d+$/);assert.equal(a.source.reportId,source.id);assert.equal(a.source.revision,1);assert.equal(a.source.sha256,snapshotHash(source.content));assert.deepEqual(a.data.items.map((r:any)=>r.quantity),['0','','2,50 por confirmar']);assert.equal(new Set(a.data.items.map((r:any)=>r.id)).size,3);assert.equal(a.data.items[0].np,a.data.items[1].np);assert.equal(a.data.items[0].unit,'');assert.equal(a.data.items[0].origin.rowIndex,0);
   assert.deepEqual((await call('GET','/saved-evaluations/'+source.id)).json().content,source.content);

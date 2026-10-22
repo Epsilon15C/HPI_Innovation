@@ -18,6 +18,8 @@ El [hito 06](docs/HITO-06-visor-3d.md) incorpora el visor, simplificado después
 
 La fase 2 comienza en **Cotizaciones** con requerimientos internos: crear desde la versión actual de un informe guardado o con entrada manual, editar repuestos aparte y conservar versiones con código SOL. No envía solicitudes ni registra compras. [Hito 07 y validación](docs/HITO-07-fase2-requerimientos.md), [contrato R67/R68](specs/008-fase2-requerimientos.md), [diez mejoras y secuencia](docs/FASE-2-MEJORAS.md).
 
+El [hito 08](docs/HITO-08-proveedores-ofertas.md) añade **Proveedores** y **Ofertas por ítem** en Cotizaciones: contactos/procedencia, varias ofertas por fila SOL/versión, precios decimales exactos, estados y versiones inmutables. Por consultar no implica contacto ni precio recibido. [Contrato R69–R71](specs/009-proveedores-ofertas.md). Carpeta local para pegar textos y copiar fotos/documentos por OT: [entrada-proveedores](entrada-proveedores/LEEME.md). Preparar con `./harness/prepare-supplier-inbox.ps1 -OT 2321`; conserva archivos existentes y excluye su contenido de Git/Docker. La bandeja no importa ni adjunta automáticamente los archivos.
+
 Con Docker Desktop activo, desde esta carpeta:
 
 ```powershell

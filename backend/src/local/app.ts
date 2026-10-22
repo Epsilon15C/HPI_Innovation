@@ -14,6 +14,7 @@ import {registerManagement} from './management.js';
 import {registerReportFiles} from './report-files.js';
 import {registerLearning} from './learning.js';
 import {registerPurchaseRequests} from './purchase-requests.js';
+import {registerSupplierOffers} from './supplier-offers.js';
 import {registerRag,type RagOptions} from './rag.js';
 const catalogColumns='id,kind,value,normalized,brand,brand_key AS "brandKey",occurrences,source_ots AS "sourceOts",origin,revision';
 const uuid='^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$';
@@ -31,6 +32,7 @@ export function buildApp(options:{rag?:RagOptions}={}){
  registerReportFiles(app);
  registerLearning(app);
  registerPurchaseRequests(app);
+ registerSupplierOffers(app);
  registerRag(app,options.rag);
  app.get('/api/local/text-library',async()=>buildTextLibrary((await pool.query('SELECT id,source_id,page,payload FROM local_hpi.corpus_chunks ORDER BY source_id,page,id')).rows));
  app.register(multipart,{limits:{files:1,fileSize:15*1024*1024}});

@@ -1,5 +1,6 @@
 .git
 .local
+entrada-proveedores
 entregables
 **/node_modules
 **/dist
