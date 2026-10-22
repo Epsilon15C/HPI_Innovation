@@ -1,5 +1,16 @@
 # Plan de implementación local
 
+## Avance vigente · 22-10-2026
+
+Bryan retomó el resumen y pidió completar R80/R81, corregir textos e incluir el cuerpo intermedio de la plantilla de Darwin. Implementación local y validación en [hito 12](docs/HITO-12-cotas-2d-cuerpo-intermedio.md).
+
+- [x] R80: cuatro lecturas A1–A4 en fila, nombres/símbolos, esquema original proporcional, selección, zoom y ampliación; visor compacto integrado. Escritorio/391 px comprobados.
+- [x] R81: Cotizaciones y sus pantallas comerciales fuera de navegación/recorrido; sin asignación automática de correlativo en el formulario. Registros existentes conservados; su plataforma futura sigue separada.
+- [x] R82: cuerpo intermedio opcional y repetible, A–E/campos adicionales desde PLANTILLA.docx, hojas propias en preview/PDF y tablas Word editables. Textos del diámetro de vástago aclarados por la nueva fuente.
+- [x] Compilación API/ambas entradas web; 104 pruebas aprobadas/0 fallos en test-db efímero, comprobación UI/exportaciones y conservación de 21 huellas más cotizaciones. Sin modificar informes guardados.
+
+Siguiente acción: revisión funcional de Bryan en localhost. Los apartados siguientes conservan decisiones/hitos anteriores; R81 prevalece sobre continuar Cotizaciones dentro de esta app. Estado detallado en ESTADO.md.
+
 Precisión 22-10-2026, R78/R79: control compartido de paginación para preview/lector y listado estilizado; conservar geometría/contenido/exportaciones. PostgreSQL de pruebas en test-db efímero separado de db, logs privados con BD/aplicación y verificación de errores de la ventana operativa. [Hito 11](docs/HITO-11-paginacion-logs.md).
 
 Precisión vigente 22-10-2026: Otro con casilla en los diccionarios/tipo de cilindro, Administración sin RAG en el título y recuperación de fallos de conexión. La carga de fotos termina con éxito/error o tiempo máximo, muestra mensajes en línea y procesa lotes directos secuencialmente. Preview compone sólo campos utilizados. [R74–R77](specs/010-campos-manuales-administracion.md), evidencia y límites en [hito 10](docs/HITO-10-campos-carga-imagenes.md). Hay 13 JPG reales para subir desde la carpeta privada OT-2321/Imagenes.

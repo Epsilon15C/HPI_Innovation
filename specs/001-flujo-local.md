@@ -1,5 +1,7 @@
 # 001 · Informes locales desde OT y evidencia
 
+Precisión posterior del 22-10-2026: [R80 · control dimensional 2D](012-control-dimensional-2d.md) y [R81 · separación de Cotizaciones](013-separacion-cotizaciones.md). Cotizaciones irá en una plataforma aparte; las referencias anteriores a desarrollarla dentro de esta app quedan como antecedentes. Bryan retomó el resumen y pidió completar/probar R80/R81 y [R82 · cuerpo intermedio/textos](014-cuerpo-intermedio-textos.md). Implementación y evidencia local en el [hito 12](../docs/HITO-12-cotas-2d-cuerpo-intermedio.md); la pausa anterior queda superada.
+
 Pedido y diagrama de Bryan: 19-10-2026, America/Lima. Estado: especificación de esta primera implementación local. No certifica formato industrial aprobado.
 
 Extensión vigente del 21-10-2026: [R55–R57 · gestión y archivos Word/PDF](004-gestion-archivos-word.md). Incluye maestros personalizables, códigos INF/V/ARC, recuperación exacta y prueba de edición del Word.

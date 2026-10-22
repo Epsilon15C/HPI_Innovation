@@ -1,5 +1,9 @@
 # HPI · Desarrollo local de informes
 
+Actualización vigente, 22-10-2026: [hito 12](docs/HITO-12-cotas-2d-cuerpo-intermedio.md), vista 2D con cotas en fila, cuerpo intermedio opcional desde la plantilla de Darwin y Cotizaciones fuera del recorrido de esta app. Los registros comerciales se conservan para la futura plataforma. Los hitos anteriores describen la evolución, no accesos comerciales vigentes.
+
+Para preparar el esquema recibido en otra instalación: `python harness/prepare-intermediate-template.py "E:\Descargas\PLANTILLA.docx"`. Verifica la huella de la plantilla antes de extraer el original al volumen privado; no incorpora el DOCX ni sus imágenes a Git.
+
 Clon independiente de `Epsilon15C/HPI_Innovation`, base `f90e4986b19a2821b2e4014b5799eb00c8d4316d`, rama `codex/flujo-informes-local`. Trabajo iniciado el 19-10-2026, America/Lima. Conserva la aplicación histórica y añade informes y búsqueda semántica locales, sin conexión ERP ni Gemini.
 
 Consulta el [hito 02](docs/HITO-02-main-ot-clientes-word.md) para la integración de main, Word, Clientes y OT, cotización vinculada e historial PostgreSQL. La [validación del JSON de Darwin](docs/VALIDACION-JSON-DARWIN-2026-10-21.md) conserva las entradas pendientes de revisión.

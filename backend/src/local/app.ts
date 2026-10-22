@@ -48,8 +48,8 @@ export function buildApp(options:{rag?:RagOptions}={}){
    try{return reply.type('application/json').send(await bytes('original-preview/manifest.json'));}
    catch(error:any){if(error.code==='ENOENT')fail('Preparar primero los recursos privados del formato original',503);throw error;}
  });
- app.get('/api/local/report-template/ot2321/assets/:name',{schema:{params:{type:'object',required:['name'],properties:{name:{type:'string',pattern:'^(header|footer|cover|dimensions|signature-left|signature-right|arrival|diagram-camisa|diagram-vastago|diagram-tapa|diagram-piston|source-[1-6]|component-[0-3]-photo-[0-3])\\.png$'}}}}},async(req,reply)=>{
-   try{return reply.header('X-Content-Type-Options','nosniff').type('image/png').send(await bytes('original-preview/'+(req.params as any).name));}
+ app.get('/api/local/report-template/ot2321/assets/:name',{schema:{params:{type:'object',required:['name'],properties:{name:{type:'string',pattern:'^((header|footer|cover|dimensions|signature-left|signature-right|arrival|diagram-camisa|diagram-vastago|diagram-tapa|diagram-piston|source-[1-6]|component-[0-3]-photo-[0-3])\\.png|diagram-intermedio\\.jpeg)$'}}}}},async(req,reply)=>{
+   try{return reply.header('X-Content-Type-Options','nosniff').type((req.params as any).name.endsWith('.jpeg')?'image/jpeg':'image/png').send(await bytes('original-preview/'+(req.params as any).name));}
    catch(error:any){if(error.code==='ENOENT')fail('Recurso del formato no encontrado',404);throw error;}
  });
  app.get('/api/local/reports',async()=> (await pool.query(`SELECT r.id,r.ot,r.revision,r.status,r.content->>'title' title,r.content->'header'->>'cliente' client,s.filename FROM local_hpi.reports r LEFT JOIN local_hpi.sources s ON s.id=r.source_id ORDER BY r.ot,r.id`)).rows);

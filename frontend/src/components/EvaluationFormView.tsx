@@ -45,7 +45,6 @@ import {WorkOrderPicker} from './WorkOrderPicker';
 import {CustomerContactField} from './CustomerContactField';
 import {EquipmentPicker} from './EquipmentPicker';
 import {DialogFrame} from './DialogFrame';
-import {QuotationNumberField} from './QuotationNumberField';
 import {AiSuggestions} from './AiSuggestions';
 import {CylinderViewerButton} from './CylinderViewerButton';
 import {cylinderFamily} from '../../../shared/cylinder-viewer';
@@ -345,18 +344,17 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                     Identificador de evaluación: {current.ev}
                   </span>
                 </div>
-                <p className="subtle">Campos de cabecera de la orden y del cliente según formato físico oficial.</p>
+
                 <WorkOrderPicker current={current} onUpdate={onUpdate}/>
                 <CustomerContactField current={current} onUpdate={onUpdate}/>
                 <EquipmentPicker current={current} onUpdate={onUpdate}/>
                 <label className={'field field-'+(otName.generated||current.workOrderNameGenerated?'yellow':'green')}><span>Nombre de la OT<small className="field-state">{otName.generated||current.workOrderNameGenerated?'Nombre sugerido a partir del informe':'Nombre registrado'}</small></span><input value={otName.value} onChange={e=>onUpdate({nombreOt:e.target.value,workOrderNameGenerated:false})}/></label>
                 <div className="form-grid">
-                  {renderTextField('Cliente / Razón Social', 'cliente', 'Nombre de la empresa')}
-                  <QuotationNumberField current={current} onUpdate={onUpdate}/>
-                  {renderTextField('Atención Sr.', 'atencion', 'Contacto o responsable')}
+                  {renderTextField('Cliente / Razón social', 'cliente', 'Nombre de la empresa')}
+                  {renderTextField('Contacto', 'atencion', 'Contacto o responsable')}
                   <DatePickerField value={current.fecha} onChange={fecha=>onUpdate({fecha})}/>
                   {renderTextField('Referencia del cliente', 'referencia', 'Solicitud u orden de compra del cliente')}
-                  {renderTextField('N° Guía de remisión', 'guia', 'GR-XXXXX')}
+                  {renderTextField('N.° de guía de remisión', 'guia', 'GR-XXXXX')}
                 </div>
               </div>
 
@@ -372,7 +370,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                 <div className="form-grid" style={{ marginBottom: '16px' }}>
                   {/* Selector de Tipo de Cilindro */}
                   <label className="field" style={{ gridColumn: '1 / -1' }}>
-                    <span style={{ fontWeight: 700, color: '#0369a1' }}>Tipo de cilindro (Arquitectura)*:</span>
+                    <span style={{ fontWeight: 700, color: '#0369a1' }}>Tipo de cilindro:</span>
                     <select
                       aria-label="Tipo de cilindro"
                       value={creatingArchitecture?'__other__':current.tipoCilindro || ''}
@@ -413,7 +411,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                       disabled={!TIPOS_CILINDRO.some(t=>t.value===current.tipoCilindro)}
                       style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px' }}
                     >
-                      <Layers size={16} /> Reconfigurar componentes por preset
+                      <Layers size={16} /> Restablecer componentes
                     </button>
                   </div>
                 </div>
@@ -971,7 +969,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
           )}
 
           {/* Pestaña 3: Control dimensional dinámico */}
-          {tab === 'dimensiones' && <DimensionalControl current={current} onUpdate={onUpdate}/>}
+          {tab === 'dimensiones' && <DimensionalControl current={current} onUpdate={onUpdate} onPieceChange={setPreviewComponentId}/>}
 
           {/* Pestaña 4: Repuestos y Cierre (Decisión D-HPI-029) */}
           {tab === 'repuestos' && (

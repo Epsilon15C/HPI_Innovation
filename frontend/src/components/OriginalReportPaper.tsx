@@ -1,6 +1,6 @@
 import type {Evaluation} from '../types/hpi';
 import type {OriginalPage} from '../../../shared/original-report-layout';
-import {reportLines,dimensionCell,spareTable,reportPhotoGrid,reportPhotoPosition} from '../../../shared/original-report-layout';
+import {reportLines,dimensionCell,dimensionTableWidths,spareTable,reportPhotoGrid,reportPhotoPosition} from '../../../shared/original-report-layout';
 import geometry from '../../../shared/hpi-report-template.json';
 import {photoImageFrame,photoDisplayRotation} from '../../../shared/photo-presentation';
 
@@ -8,7 +8,7 @@ export type OriginalTemplate={schemaVersion:1;template:string;sourceSha256:strin
 const labels:Record<OriginalPage['kind'],string>={cover:'1.  DATOS GENERALES',component:'5.  DESCRIPCIÓN',dimensions:'6.  CONTROL DIMENSIONAL',spares:'7.  LISTADO DE REPUESTOS',work:'8.  MAQUINADO Y RECUPERACIONES',conclusions:'9.  CONCLUSIONES'};
 const numberDate=(value:string)=>/^\d{4}-\d{2}-\d{2}$/.test(value)?value.split('-').reverse().join('/'):value;
 export function OriginalReportPaper({page,report,template,sourceUnchanged=false}:{page:OriginalPage;report:Evaluation;template:OriginalTemplate;sourceUnchanged?:boolean}){
- const base=template.assetsBase,first=page.continuation===0,cover=page.kind==='cover'&&first,dims=page.kind==='dimensions'&&first;
+ const base=template.assetsBase,first=page.continuation===0,cover=page.kind==='cover'&&first,dims=page.kind==='dimensions'&&first&&!page.dimensionTable;
  const component=report.componentesEvaluados.find(c=>c.id===page.componentId);
  const textLines=(lines:string[],x:number,y:number,size=10,lineHeight=12)=>lines.map((line,i)=><text key={i} x={x} y={y+i*lineHeight} fontSize={size} xmlSpace="preserve">{line.replace(/\n$/,'')}</text>);
  const asset=(name:string,x=0,y=0,width=594.96,height=842.04)=><image href={base+name+'.png'} x={x} y={y} width={width} height={height} preserveAspectRatio="none"/>;
@@ -26,6 +26,12 @@ export function OriginalReportPaper({page,report,template,sourceUnchanged=false}
      <text x="41" y="107.2" fontSize="10.56" fontWeight="bold" fill="white">{labels[page.kind]}{page.continuation?' · CONTINUACIÓN':''}</text>
      {page.kind==='component'&&<><rect x="18.6" y="110.3" width="558" height="13.4" fill="#1a7082" stroke="black" strokeWidth=".5"/><text x="20" y="120.7" fontSize="10.56" fontWeight="bold" fill="white">{page.title.toLocaleUpperCase('es-PE')} N° PARTE: {component?.numeroParte||''}</text></>}
      <rect data-content-frame="true" x="18.6" y={page.kind==='component'?123.7:110.3} width="558" height={page.frameHeight} fill="none" stroke="black" strokeWidth=".5"/>
+     {page.dimensionTable&&<g data-dimension-table={page.dimensionTable.name}>
+       <text x="34" y="139" fontSize="12" fontWeight="bold">{page.dimensionTable.name.toLocaleUpperCase('es-PE')}</text>
+       {page.dimensionTable.image&&<image href={base+'diagram-intermedio.jpeg'} x="42" y="151" width="510" height="175" preserveAspectRatio="xMidYMid meet"/>}
+       {['Cota','Valor','Unidad'].map((label,col)=>{const x=38+dimensionTableWidths.slice(0,col).reduce((a,b)=>a+b,0),y=126+(page.dimensionTable!.image?200:28);return <g key={label}><rect x={x} y={y} width={dimensionTableWidths[col]} height="20" fill="#1a7082" stroke="black" strokeWidth=".5"/><text x={x+6} y={y+14} fontSize="11" fontWeight="bold" fill="white">{label}</text></g>;})}
+       {page.dimensionTable.rows.map((row,index)=><g key={index} data-dimension-reading={row.key}>{dimensionTableWidths.map((width,col)=>{const x=38+dimensionTableWidths.slice(0,col).reduce((a,b)=>a+b,0),y=126+row.y;return <g key={col}><rect x={x} y={y} width={width} height={row.height} fill={index%2?'#f5f8f9':'white'} stroke="#9baeb4" strokeWidth=".4"/>{textLines(row.lines[col],x+6,y+16,11,15)}</g>;})}</g>)}
+     </g>}
      {page.photos.map((photo,i)=>{const {x,y}=reportPhotoPosition(i),{width,height,padding}=reportPhotoGrid;return <g key={photo.id} data-photo-id={photo.id}><rect x={x} y={y} width={width} height={height} fill="white" stroke="#9aa6aa" strokeWidth=".35"/>{photograph(photo,{x:x+padding,y:y+padding,width:width-2*padding,height:height-2*padding})}<title>{photo.nombre}</title></g>;})}
      {page.blocks.map((block,i)=>{const y=126+block.y,bullet=block.label==='•',list=bullet||block.key==='comentario'||block.key==='recomendacion';return <g key={block.key+':'+i} data-text-key={block.key}><text x="24" y={y+12} fontSize={block.fontSize} fontWeight="bold">{bullet?'':block.label}</text>{list&&block.lines.map((line,j)=>(j===0||block.lines[j-1].endsWith('\n'))&&line.trim()?<text key={j} x="36" y={y+28+j*block.lineHeight} fontSize={block.fontSize}>•</text>:null)}{textLines(block.lines,list?55:36,y+28,block.fontSize,block.lineHeight)}</g>;})}
      {page.kind==='spares'&&<g><rect x={spareTable.x} y="128" width={408} height="18" fill="#1a7082" stroke="black" strokeWidth=".5"/>{['ITEM','DESCRIPCIÓN','N° PARTE','CANT.'].map((label,i)=>{const x=spareTable.x+spareTable.widths.slice(0,i).reduce((a,b)=>a+b,0);return <text key={label} x={x+spareTable.widths[i]/2} textAnchor="middle" y="140" fill="white" fontSize="10" fontWeight="bold">{label}</text>;})}{page.rows.map((row,i)=><g key={i} data-spare-item={row.item}>{spareTable.widths.map((width,col)=>{const x=spareTable.x+spareTable.widths.slice(0,col).reduce((a,b)=>a+b,0);return <g key={x}><rect x={x} y={126+row.y} width={width} height={row.height} fill="white" stroke="black" strokeWidth=".5"/>{textLines(row.lines[col],x+4,139+row.y)}</g>;})}</g>)}</g>}

@@ -6,6 +6,26 @@ import type {Evaluation} from '../../frontend/src/types/hpi.js';
 
 function fixture():Evaluation{return {id:'layout-fixture',ev:'PRUEBA',ot:'PRUEBA',cliente:'Cliente de prueba',fecha:'2026-10-19',atencion:'',referencia:'',guia:'',descripcion:'Cilindro',modelo:'Modelo de prueba',marca:'Marca de prueba',aplicacion:'Prueba',serie:'',parte:'',horas:'',tipoCilindro:'Cilindro hidráulico simple',numeroEtapas:1,maquinaDescripcion:'Máquina',maquinaModelo:'Modelo',maquinaMarca:'Marca',maquinaSerie:'',horometro:'',estado:'Borrador',revision:1,recepcionFoto:{id:'arrival',nombre:'Recepción',dataUrl:'/test/arrival.png'},componentesEvaluados:[{id:'camisa',tipo:'Cilindro / camisa',categoria:'Principales',fotos:Array.from({length:10},(_,i)=>({id:'photo-'+i,nombre:'Foto '+i,dataUrl:'/test/'+i+'.png'})),comentario:'No presenta corrosión. Revisar las medidas.',recomendacion:'Comprobar con el criterio informado.'},{id:'rod',tipo:'Vástago',categoria:'Principales',fotos:[],comentario:'',recomendacion:''}],dimensiones:{Camisa:{A1:'4.501',B1:'4.720'}},repuestos:[{item:1,descripcion:'Sello de prueba',np:'',cantidad:'1'}],trabajos:['Verificar dimensiones.'],conclusiones:['Pendiente de revisión humana.'],docx:'',pdf:'',motivo:'',emitidos:[]};}
 
+test('R82: dos cuerpos intermedios tienen tablas/hojas independientes, sin duplicar ni perder cero o unidad sola',()=>{
+ const r=fixture(),baseline=originalReportPages(r);
+ assert.ok(!baseline.some(p=>(p as any).dimensionTable));
+ r.numeroEtapas=3;
+ r.dimensiones!['Cuerpo intermedio']={A:'0',B:'152.40',C:'1200',Dureza:'Por medir'};
+ r.dimensiones!['Cuerpo intermedio 2']={A:'101.60',E:'Sin medir','Lectura extra':'No aplica'};
+ r.dimensionUnits={'Cuerpo intermedio':{A:'mm','Espesor de Cr':'µm'},'Cuerpo intermedio 2':{A:'mm'}};
+ const before=JSON.stringify(r),pages=originalReportPages(r),tables=pages.filter(p=>(p as any).dimensionTable).map(p=>(p as any).dimensionTable);
+ assert.deepEqual(tables.map(t=>t.name),['Cuerpo intermedio','Cuerpo intermedio 2']);
+ assert.ok(pages.filter(p=>p.dimensionTable).every(p=>p.continuation===0),'Cada cuerpo empieza como sección propia');
+ assert.equal(tables[0].rows.find((row:any)=>row.key==='A').value,'0');
+ assert.equal(tables[1].rows.find((row:any)=>row.key==='A').value,'101.60');
+ assert.equal(tables[0].rows.find((row:any)=>row.key==='Espesor de Cr').unit,'µm');
+ assert.equal(tables[0].rows.find((row:any)=>row.key==='Espesor de Cr').value,'');
+ assert.equal(tables[1].rows.find((row:any)=>row.key==='Lectura extra').value,'No aplica');
+ assert.ok(pages.every(p=>p.usedHeight<=p.contentHeight));
+ assert.equal(JSON.stringify(r),before);
+ assert.deepEqual(pages.filter(p=>p.kind!=='dimensions'),baseline.filter(p=>p.kind!=='dimensions').map(p=>p.kind==='cover'?pages.find(n=>n.id===p.id):p));
+});
+
 test('R76: componer páginas no recorre galería, mapas heredados ni exportaciones; conserva snapshots',()=>{
  const r=fixture(),expected=originalReportPages(r);
  for(const key of ['galeriaFotos','componentes','emitidos'])Object.defineProperty(r,key,{enumerable:true,get(){throw new Error('No recorrer '+key);}});

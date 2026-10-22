@@ -1,4 +1,5 @@
 import geometry from './hpi-report-template.json';
+import {dimensionGroups,intermediateNames,isIntermediate} from './dimension-reference';
 type PhotoItem={id:string;nombre:string;dataUrl:string;rotation?:0|90|180|270;orientationMode?:'auto'|'manual';naturalWidth?:number;naturalHeight?:number};
 type Spare={item:number;descripcion:string;np:string;cantidad:string};
 type LayoutInput={cliente:string;ot:string;fecha:string;atencion:string;referencia:string;guia:string;descripcion:string;modelo:string;marca:string;aplicacion:string;serie:string;parte:string;horas:string;maquinaDescripcion:string;maquinaModelo:string;maquinaMarca:string;maquinaSerie:string;horometro:string;recepcionFoto:PhotoItem|null;recepcionComentario?:string;tipoCilindro:string;numeroEtapas:number;componentesEvaluados:{id:string;tipo:string;posicion?:string;fotos:PhotoItem[];comentario:string;recomendacion:string;numeroParte?:string;mediciones?:Record<string,string>}[];dimensiones?:Record<string,Record<string,string>>;dimensionUnits?:Record<string,Record<string,string>>;repuestos:Spare[];trabajos:string[];conclusiones:string[]};
@@ -6,7 +7,10 @@ const layoutFields=['cliente','ot','fecha','atencion','referencia','guia','descr
 
 export type ReportBlock={key:string;label:string;lines:string[];y:number;fontSize:number;lineHeight:number};
 export type ReportRow=Spare&{lines:string[][];y:number;height:number;continuation?:boolean};
-export type OriginalPage={id:string;title:string;kind:'cover'|'component'|'dimensions'|'spares'|'work'|'conclusions';componentId?:string;continuation:number;photos:PhotoItem[];photoRowHeight:number;blocks:ReportBlock[];rows:ReportRow[];payload:unknown;usedHeight:number;contentHeight:number;frameHeight:number};
+export type DimensionTableRow={key:string;label:string;value:string;unit:string;lines:string[][];y:number;height:number};
+export type DimensionTable={name:string;image:boolean;rows:DimensionTableRow[]};
+export const dimensionTableWidths=[285,155,78];
+export type OriginalPage={dimensionTable?:DimensionTable;id:string;title:string;kind:'cover'|'component'|'dimensions'|'spares'|'work'|'conclusions';componentId?:string;continuation:number;photos:PhotoItem[];photoRowHeight:number;blocks:ReportBlock[];rows:ReportRow[];payload:unknown;usedHeight:number;contentHeight:number;frameHeight:number};
 export const spareTable={x:93,widths:[54,163,137,54]};
 export const reportPhotoGrid={columns:2,maxPerPage:8,width:250,height:140,gapX:28,gapY:10,x:33.6,y:126,padding:3} as const;
 export function reportPhotoPosition(index:number){return {x:reportPhotoGrid.x+(index%reportPhotoGrid.columns)*(reportPhotoGrid.width+reportPhotoGrid.gapX),y:reportPhotoGrid.y+Math.floor(index/reportPhotoGrid.columns)*(reportPhotoGrid.height+reportPhotoGrid.gapY)};}
@@ -43,7 +47,7 @@ export function originalReportPages(input:LayoutInput):OriginalPage[]{
  // legacy photo maps and exports which do not belong to the composition.
  const r:LayoutInput=JSON.parse(JSON.stringify(Object.fromEntries(layoutFields.map(key=>[key,input[key]])))),pages:OriginalPage[]=[];
  const add=(kind:OriginalPage['kind'],title:string,payload:unknown,componentId?:string)=>{
-   const continuation=pages.filter(p=>p.kind===kind&&p.componentId===componentId).length;
+   const continuation=pages.filter(p=>p.kind===kind&&p.componentId===componentId&&!p.dimensionTable).length;
    const id=(componentId?'pieza:'+componentId:kind)+':'+continuation;
    const p:OriginalPage={id,kind,title,componentId,continuation,photos:[],photoRowHeight:0,blocks:[],rows:[],payload,usedHeight:0,contentHeight:HEIGHT,frameHeight:kind==='component'?628:641.4};pages.push(p);return p;
  };
@@ -81,12 +85,32 @@ export function originalReportPages(input:LayoutInput):OriginalPage[]{
  }
  const dimensionPayload={values:r.dimensiones||{},units:r.dimensionUnits||{}};
  add('dimensions','Control dimensional',dimensionPayload).usedHeight=HEIGHT;
+ // Each optional intermediate body has its own page/table; no overlapping the original four.
+ for(const name of intermediateNames(r.dimensiones,r.dimensionUnits)){
+   const values=r.dimensiones?.[name]||{},units=r.dimensionUnits?.[name]||{};
+   let part=0;
+   const start=(image:boolean)=>{const page=add('dimensions',name,{name,values,units});page.id='dimensions:'+name+':'+part;page.continuation=part++;page.dimensionTable={name,image,rows:[]};page.usedHeight=image?220:48;return page;};
+   let page=start(true);
+   for(const reading of dimensionGroups('intermedio',values,units).flatMap(group=>group.readings)){
+     const label=reading.key.length<=2?reading.label:((reading.symbol?reading.symbol+' ':'')+reading.name);
+     const cells=[label,reading.value,reading.unit].map((v,i)=>reportLines(v,dimensionTableWidths[i]-12,11));
+     let remaining=Math.max(1,...cells.map(lines=>lines.length)),offset=0;
+     if(remaining*15+10<=HEIGHT-48&&page.usedHeight+remaining*15+10>HEIGHT)page=start(false);
+     while(remaining){
+       if(page.usedHeight+25>HEIGHT)page=start(false);
+       const count=Math.min(remaining,Math.floor((HEIGHT-page.usedHeight-10)/15)),height=count*15+10;
+       page.dimensionTable!.rows.push({key:reading.key,label,value:reading.value,unit:reading.unit,lines:cells.map(lines=>lines.slice(offset,offset+count)),y:page.usedHeight,height});
+       page.usedHeight+=height;remaining-=count;offset+=count;
+     }
+   }
+ }
  let dimensionExtra:OriginalPage|undefined;
- for(const [component,rows] of Object.entries(r.dimensiones||{}))for(const [key,value] of Object.entries(rows)){
+ for(const component of new Set([...Object.keys(r.dimensiones||{}),...Object.keys(r.dimensionUnits||{})])){if(isIntermediate(component))continue;const rows=r.dimensiones?.[component]||{},units=r.dimensionUnits?.[component]||{};for(const key of new Set([...Object.keys(rows),...Object.keys(units)])){const value=rows[key]||'';
    const standard=['Camisa','Vástago'].includes(component)?['A1','A2','A3','A4','B1','C','D','E','F','G','H','I']:['Tapa principal','Pistón'].includes(component)?['A','B','C','D']:[];
    const unit=r.dimensionUnits?.[component]?.[key]||'';
    const field=geometry.dimensionFields.find(f=>f.component===component&&f.key===key),overflow=!!field&&dimensionCell(value,field.rect[2]).overflow;
    if(!standard.includes(key)||unit||overflow){dimensionExtra??=add('dimensions','Control dimensional · valores completos y unidades',dimensionPayload);dimensionExtra=text('dimensions','Control dimensional · valores completos y unidades',dimensionPayload,component+'.'+key,component+' · '+key,value+(unit?' '+unit:''),dimensionExtra);}
+ }
  }
  let spares=add('spares','Listado de repuestos',r.repuestos||[]);spares.usedHeight=20;
  for(const row of r.repuestos||[]){

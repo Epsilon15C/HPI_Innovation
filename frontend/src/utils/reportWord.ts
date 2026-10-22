@@ -1,5 +1,6 @@
 import PizZip from 'pizzip';
 import type {Evaluation,PhotoItem} from '../types/hpi';
+import {isIntermediate} from '../../../shared/dimension-reference';
 import {wordReportPlan} from '../../../shared/word-report';
 import {photoDisplayRotation} from '../../../shared/photo-presentation';
 const W='http://schemas.openxmlformats.org/wordprocessingml/2006/main',REL='http://schemas.openxmlformats.org/package/2006/relationships';
@@ -8,7 +9,7 @@ const p=(text:string,bold=false,size=24)=>text.split('\n').map(line=>`<w:p><w:pP
 const cell=(xml:string,width=5200)=>`<w:tc><w:tcPr><w:tcW w:w="${width}" w:type="dxa"/><w:vAlign w:val="center"/></w:tcPr>${xml||'<w:p/>'}</w:tc>`;
 const row=(cells:string[])=>`<w:tr><w:trPr><w:cantSplit/></w:trPr>${cells.join('')}</w:tr>`;
 const table=(rows:string[],border=true)=>`<w:tbl><w:tblPr><w:tblW w:w="0" w:type="auto"/><w:tblBorders>${['top','left','bottom','right','insideH','insideV'].map(k=>`<w:${k} w:val="${border?'single':'nil'}" w:sz="4" w:color="7B9298"/>`).join('')}</w:tblBorders><w:tblCellMar><w:top w:w="25" w:type="dxa"/><w:bottom w:w="25" w:type="dxa"/></w:tblCellMar></w:tblPr>${rows.join('')}</w:tbl><w:p><w:pPr><w:spacing w:after="0" w:line="40" w:lineRule="exact"/></w:pPr></w:p>`;
-const drawing=(id:number,rid:string,cx:number,cy:number)=>`<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="0"/></w:pPr><w:r><w:drawing><wp:inline xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${id}" name="Fotografía ${id}"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${id}" name="Fotografía ${id}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:embed="${rid}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`;
+const drawing=(id:number,rid:string,cx:number,cy:number,label='Fotografía')=>`<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="0"/></w:pPr><w:r><w:drawing><wp:inline xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${id}" name="${label} ${id}"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${id}" name="${label} ${id}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:embed="${rid}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`;
 
 export async function generateHpiDocxClient(report:Evaluation,templateUrl='/HPI-OP-F004_plantilla_oficial.docx'):Promise<Blob>{
  const response=await fetch(templateUrl);if(!response.ok)throw new Error('No se pudo cargar la plantilla Word');
@@ -37,7 +38,7 @@ export async function generateHpiDocxClient(report:Evaluation,templateUrl='/HPI-
   const ctx=canvas.getContext('2d');if(!ctx)throw new Error('No se pudo preparar la imagen');ctx.translate(canvas.width/2,canvas.height/2);ctx.rotate(angle*Math.PI/180);ctx.drawImage(image,-image.naturalWidth/2,-image.naturalHeight/2);
   const id=++next,rid='hpiPhoto'+id,name='hpi-photo-'+id+'.png',scale=Math.min(maxWidth/canvas.width,maxHeight/canvas.height);
   zip.file('word/media/'+name,canvas.toDataURL('image/png').split(',')[1],{base64:true});const rel=rels.createElementNS(REL,'Relationship');rel.setAttribute('Id',rid);rel.setAttribute('Type','http://schemas.openxmlformats.org/officeDocument/2006/relationships/image');rel.setAttribute('Target','media/'+name);rels.documentElement.appendChild(rel);
-  const xml=drawing(id,rid,Math.round(canvas.width*scale*12700),Math.round(canvas.height*scale*12700));canvas.width=1;canvas.height=1;return xml;
+  const xml=drawing(id,rid,Math.round(canvas.width*scale*12700),Math.round(canvas.height*scale*12700),item.id.startsWith('diagram-')?'Esquema':'Fotografía');canvas.width=1;canvas.height=1;return xml;
  };
  const parts:string[]=[];
  for(const [index,page] of wordReportPlan(report).entries()){
@@ -46,7 +47,11 @@ export async function generateHpiDocxClient(report:Evaluation,templateUrl='/HPI-
   if(page.kind==='cover'&&!page.continuation)parts.push(cover());
   if(page.photos.length){const rows:string[]=[];for(let i=0;i<page.photos.length;i+=2)rows.push(row(await Promise.all(page.photos.slice(i,i+2).map(async item=>cell(await photo(item,page.kind==='cover'?450:244,page.kind==='cover'?230:134))))));parts.push(table(rows,false));}
   if(page.kind==='cover'&&!page.continuation&&report.recepcionComentario)parts.push(p(report.recepcionComentario));
-  if(page.kind==='dimensions'&&!page.continuation){const rows=[row(['Pieza','Referencia','Valor','Unidad'].map(v=>cell(p(v,true,18),2600)))];for(const [component,readings] of Object.entries(report.dimensiones||{}))for(const [key,value] of Object.entries(readings))rows.push(row([component,key,value,report.dimensionUnits?.[component]?.[key]||''].map(v=>cell(p(v,false,18),2600))));parts.push(table(rows));}
+  if(page.kind==='dimensions'&&!page.continuation&&!page.dimensionTable){const rows=[row(['Pieza','Referencia','Valor','Unidad'].map(v=>cell(p(v,true,18),2600)))];for(const [component,readings] of Object.entries(report.dimensiones||{}))for(const [key,value] of Object.entries(readings))if(!isIntermediate(component))rows.push(row([component,key,value,report.dimensionUnits?.[component]?.[key]||''].map(v=>cell(p(v,false,18),2600))));parts.push(table(rows));}
+  if(page.dimensionTable){
+   if(page.dimensionTable.image)parts.push(await photo({id:'diagram-intermedio',nombre:'Esquema de cuerpo intermedio',dataUrl:'/api/local/report-template/ot2321/assets/diagram-intermedio.jpeg',orientationMode:'manual',rotation:0},480,174));
+   parts.push(table([row(['Cota','Valor','Unidad'].map((v,i)=>cell(p(v,true,22),[5700,3100,1560][i]))),...page.dimensionTable.rows.map(reading=>row(reading.lines.map((lines,i)=>cell(p(lines.join(''),false,22),[5700,3100,1560][i]))))]));
+  }
   if(page.rows.length)parts.push(table([row(['ITEM','DESCRIPCIÓN','N° PARTE','CANT.'].map(v=>cell(p(v,true,20),2600))),...page.rows.map(r=>row(r.lines.map(lines=>cell(p(lines.join(''),false,20),2600))))]));
   for(const block of page.blocks){if(block.label&&block.label!=='•')parts.push(p(block.label,true));parts.push(p(block.lines.join('')));}
  }
