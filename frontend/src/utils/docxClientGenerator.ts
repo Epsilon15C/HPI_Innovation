@@ -542,107 +542,75 @@ function populatePistonDocxTable(tbl: Element, comp: ComponenteDimensional, xmlD
 function populateCuerpoIntermedioDocxTable(
   tbl: Element,
   comp: ComponenteDimensional,
-  xmlDoc: Document,
-  imgDecoded: DecodedImage | null,
-  registerImage: (img: DecodedImage) => string,
-  imgId: number
+  xmlDoc: Document
 ) {
   const rows = getDirectRows(tbl);
   rows.forEach(r => setCantSplit(r, xmlDoc));
 
-  // R0: Título y etiqueta de apoyos
+  // R0: Título de la pieza
   if (rows.length > 0) {
     const cells0 = getDirectCells(rows[0]);
     if (cells0[0]) setCellText(cells0[0], comp.nombre.toUpperCase(), xmlDoc, { bold: true, sizePt: 9 });
-    if (cells0[1]) setCellText(cells0[1], 'MEDIDAS Y SELLOS:', xmlDoc, { bold: true, sizePt: 8 });
   }
 
-  // R1: Diagrama de Cuerpo Intermedio en C0 y medidas en C2..C4
+  // R1: Longitud cromada (C) -> celda 3
   if (rows.length > 1) {
     const cells1 = getDirectCells(rows[1]);
-    if (imgDecoded && cells1[0]) {
-      const relId = registerImage(imgDecoded);
-      setCellImage(cells1[0], relId, imgId, 6.2 * CM_TO_EMU, 1.8 * CM_TO_EMU, xmlDoc);
-    }
-    if (cells1[1]) clearCellContents(cells1[1]);
-    if (cells1[2]) setCellText(cells1[2], 'Pestaña apoyo sello ppal:', xmlDoc, { sizePt: 8 });
-    if (cells1[3]) setCellText(cells1[3], '', xmlDoc);
-    if (cells1[4]) setCellText(cells1[4], comp.medidas['pestana_apoyo'] || '', xmlDoc, { align: 'center', sizePt: 9 });
+    if (cells1[3]) setCellText(cells1[3], comp.medidas['C'] || '', xmlDoc, { align: 'center', sizePt: 9 });
   }
 
-  // R2: Ø sellado tapa
+  // R2: Longitud bruñida (D) -> celda 3
   if (rows.length > 2) {
     const cells2 = getDirectCells(rows[2]);
-    if (cells2[2]) setCellText(cells2[2], 'Ø sellado para tapa:', xmlDoc, { sizePt: 8 });
-    if (cells2[3]) setCellText(cells2[3], '', xmlDoc);
-    if (cells2[4]) setCellText(cells2[4], comp.medidas['diametro_sellado_tapa'] || '', xmlDoc, { align: 'center', sizePt: 9 });
+    if (cells2[3]) setCellText(cells2[3], comp.medidas['D'] || '', xmlDoc, { align: 'center', sizePt: 9 });
   }
 
-  // R3: Longitud cromada (C)
+  // R3: Pestaña de apoyo sello principal -> celda 3
   if (rows.length > 3) {
     const cells3 = getDirectCells(rows[3]);
-    if (cells3[2]) setCellText(cells3[2], 'Longitud cromada:', xmlDoc, { sizePt: 8 });
-    if (cells3[3]) setCellText(cells3[3], 'C', xmlDoc, { align: 'center', sizePt: 8 });
-    if (cells3[4]) setCellText(cells3[4], comp.medidas['C'] || '', xmlDoc, { align: 'center', sizePt: 9 });
+    if (cells3[3]) setCellText(cells3[3], comp.medidas['pestana_apoyo'] || '', xmlDoc, { align: 'center', sizePt: 9 });
   }
 
-  // R4: Longitud bruñida (D)
+  // R4: Ø de sellado para tapa -> celda 3
   if (rows.length > 4) {
     const cells4 = getDirectCells(rows[4]);
-    if (cells4[2]) setCellText(cells4[2], 'Longitud bruñida:', xmlDoc, { sizePt: 8 });
-    if (cells4[3]) setCellText(cells4[3], 'D', xmlDoc, { align: 'center', sizePt: 8 });
-    if (cells4[4]) setCellText(cells4[4], comp.medidas['D'] || '', xmlDoc, { align: 'center', sizePt: 9 });
+    if (cells4[3]) setCellText(cells4[3], comp.medidas['diametro_sellado_tapa'] || '', xmlDoc, { align: 'center', sizePt: 9 });
   }
 
-  // R5: Longitud Total (E)
+  // R5: Long. Total (E) -> celda 3
   if (rows.length > 5) {
     const cells5 = getDirectCells(rows[5]);
-    if (cells5[2]) setCellText(cells5[2], 'Longitud Total:', xmlDoc, { sizePt: 8 });
-    if (cells5[3]) setCellText(cells5[3], 'E', xmlDoc, { align: 'center', sizePt: 8 });
-    if (cells5[4]) setCellText(cells5[4], comp.medidas['E'] || '', xmlDoc, { align: 'center', sizePt: 9 });
+    if (cells5[3]) setCellText(cells5[3], comp.medidas['E'] || '', xmlDoc, { align: 'center', sizePt: 9 });
   }
 
-  // R6: Espesor de Cr / Dureza
+  // R6: Ø Exterior cromado A -> celda 2
   if (rows.length > 6) {
     const cells6 = getDirectCells(rows[6]);
-    if (cells6[2]) setCellText(cells6[2], 'Espesor Cr / Dureza:', xmlDoc, { sizePt: 8 });
-    if (cells6[3]) setCellText(cells6[3], '', xmlDoc);
-    const crDur = [comp.medidas['espesor_cr'], comp.medidas['dureza']].filter(Boolean).join(' / ');
-    if (cells6[4]) setCellText(cells6[4], crDur, xmlDoc, { align: 'center', sizePt: 8 });
+    const valA = comp.medidas['A'] || comp.medidas['A_1'] || '';
+    if (cells6[2]) setCellText(cells6[2], valA, xmlDoc, { align: 'center', sizePt: 9 });
   }
 
-  // R7: Diámetros Exteriores (A) e Interiores (B)
+  // R7: Ø Interior bruñido B -> celda 2
   if (rows.length > 7) {
     const cells7 = getDirectCells(rows[7]);
-    if (cells7[0]) setCellText(cells7[0], 'Ø Ext. / Int.:', xmlDoc, { sizePt: 8 });
-    if (cells7[1]) setCellText(cells7[1], 'A', xmlDoc, { align: 'center', sizePt: 8 });
-    const valA = comp.medidas['A'] || comp.medidas['A_1'] || '';
-    if (cells7[2]) setCellText(cells7[2], valA, xmlDoc, { align: 'center', sizePt: 9 });
-    if (cells7[3]) setCellText(cells7[3], '', xmlDoc);
-    if (cells7[4]) setCellText(cells7[4], '', xmlDoc);
-
-    if (cells7[5]) setCellText(cells7[5], 'B', xmlDoc, { align: 'center', sizePt: 8 });
     const valB = comp.medidas['B'] || comp.medidas['B_1'] || '';
-    if (cells7[6]) setCellText(cells7[6], valB, xmlDoc, { align: 'center', sizePt: 9 });
-    if (cells7[7]) setCellText(cells7[7], '', xmlDoc);
-    if (cells7[8]) setCellText(cells7[8], '', xmlDoc);
+    if (cells7[2]) setCellText(cells7[2], valB, xmlDoc, { align: 'center', sizePt: 9 });
   }
 
-  // R8: Diámetro de sellado
-  if (rows.length > 8) {
-    const cells8 = getDirectCells(rows[8]);
-    if (cells8[0]) setCellText(cells8[0], 'Diámetro de sellado:', xmlDoc, { sizePt: 8 });
-    if (cells8[1]) setCellText(cells8[1], '', xmlDoc);
-    if (cells8[2]) setCellText(cells8[2], comp.medidas['diametro_sellado'] || '', xmlDoc, { align: 'center', sizePt: 9 });
+  // R9: Flexión y Diámetro de sellado
+  if (rows.length > 9) {
+    const cells9 = getDirectCells(rows[9]);
+    if (cells9[1]) setCellText(cells9[1], comp.medidas['flexion_1'] || '', xmlDoc, { align: 'center', sizePt: 9 });
+    if (cells9[2]) setCellText(cells9[2], comp.medidas['flexion_2'] || '', xmlDoc, { align: 'center', sizePt: 9 });
+    if (cells9[3]) setCellText(cells9[3], comp.medidas['flexion_3'] || '', xmlDoc, { align: 'center', sizePt: 9 });
+    if (cells9[7]) setCellText(cells9[7], comp.medidas['diametro_sellado'] || '', xmlDoc, { align: 'center', sizePt: 9 });
   }
 
-  // R10: Flexión
+  // R10: Espesor de Cr y Dureza
   if (rows.length > 10) {
     const cells10 = getDirectCells(rows[10]);
-    if (cells10[0]) setCellText(cells10[0], 'Flexión:', xmlDoc, { sizePt: 8 });
-    if (cells10[1]) setCellText(cells10[1], comp.medidas['flexion_1'] || '', xmlDoc, { align: 'center', sizePt: 9 });
-    if (cells10[3]) setCellText(cells10[3], '', xmlDoc);
-    if (cells10[4]) setCellText(cells10[4], '', xmlDoc);
+    if (cells10[1]) setCellText(cells10[1], comp.medidas['espesor_cr'] || '', xmlDoc, { align: 'center', sizePt: 9 });
+    if (cells10[7]) setCellText(cells10[7], comp.medidas['dureza'] || '', xmlDoc, { align: 'center', sizePt: 9 });
   }
 }
 
@@ -1013,7 +981,6 @@ export async function generateHpiDocxClient(
 
       // 2. Extraer plantillas de filas y subtablas oficiales
       const rowTplFull = t11Rows[1].cloneNode(true) as Element;
-      const rowTplPair = t11Rows[3].cloneNode(true) as Element;
 
       const cell0_r1 = getDirectCells(t11Rows[1])[0];
       const tplCamisa = (findFirstTable(cell0_r1) || cell0_r1.getElementsByTagName('w:tbl')[0])?.cloneNode(true) as Element;
@@ -1021,45 +988,49 @@ export async function generateHpiDocxClient(
       const cell0_r2 = getDirectCells(t11Rows[2])[0];
       const tplVastago = (findFirstTable(cell0_r2) || cell0_r2.getElementsByTagName('w:tbl')[0])?.cloneNode(true) as Element;
 
-      const cell0_r3 = getDirectCells(t11Rows[3])[0];
-      const tplTapa = (findFirstTable(cell0_r3) || cell0_r3.getElementsByTagName('w:tbl')[0])?.cloneNode(true) as Element;
+      let tplCuerpoIntermedio: Element | null = null;
+      let rowTplPair: Element;
+      let tplTapa: Element | null = null;
+      let tplPiston: Element | null = null;
 
-      const cell1_r3 = getDirectCells(t11Rows[3])[1];
-      const tplPiston = (findFirstTable(cell1_r3) || cell1_r3.getElementsByTagName('w:tbl')[0])?.cloneNode(true) as Element;
+      if (t11Rows.length >= 5) {
+        // Nueva plantilla oficial (5 filas):
+        // R0: Cabecera "CONTROL DIMENCIONAL"
+        // R1: Camisa (subtabla 0)
+        // R2: Vástago (subtabla 1)
+        // R3: Cuerpo Intermedio (subtabla 2)
+        // R4: Tapa Principal (subtabla 3) + Pistón (subtabla 4)
+        const cell0_r3 = getDirectCells(t11Rows[3])[0];
+        tplCuerpoIntermedio = (findFirstTable(cell0_r3) || cell0_r3.getElementsByTagName('w:tbl')[0])?.cloneNode(true) as Element;
+
+        rowTplPair = t11Rows[4].cloneNode(true) as Element;
+        const cell0_r4 = getDirectCells(t11Rows[4])[0];
+        tplTapa = (findFirstTable(cell0_r4) || cell0_r4.getElementsByTagName('w:tbl')[0])?.cloneNode(true) as Element;
+
+        const cell1_r4 = getDirectCells(t11Rows[4])[1];
+        tplPiston = (findFirstTable(cell1_r4) || cell1_r4.getElementsByTagName('w:tbl')[0])?.cloneNode(true) as Element;
+      } else {
+        // Plantilla legacy (4 filas)
+        rowTplPair = t11Rows[3].cloneNode(true) as Element;
+        const cell0_r3 = getDirectCells(t11Rows[3])[0];
+        tplTapa = (findFirstTable(cell0_r3) || cell0_r3.getElementsByTagName('w:tbl')[0])?.cloneNode(true) as Element;
+
+        const cell1_r3 = getDirectCells(t11Rows[3])[1];
+        tplPiston = (findFirstTable(cell1_r3) || cell1_r3.getElementsByTagName('w:tbl')[0])?.cloneNode(true) as Element;
+      }
 
       // 3. Obtener componentes dimensionales (o inicializar por defecto con retrocompatibilidad)
       const componentesDim: ComponenteDimensional[] = evaluation.componentesDimensionales && evaluation.componentesDimensionales.length > 0
         ? evaluation.componentesDimensionales
         : inicializarComponentesDimensionales(evaluation);
 
-      // 4. Precargar diagrama de cuerpo_intermedio si existe alguno
-      let cuerpoIntermedioDecoded: DecodedImage | null = null;
-      const hasCuerpoIntermedio = componentesDim.some(c => c.plantilla === 'cuerpo_intermedio');
-      if (hasCuerpoIntermedio) {
-        try {
-          const imgUrl = `${baseUrl.endsWith('/') ? baseUrl : baseUrl + '/'}diagramas/cuerpo_intermedio.png`;
-          const resp = await fetch(imgUrl);
-          if (resp.ok) {
-            const blob = await resp.blob();
-            const reader = new FileReader();
-            const dataUrl = await new Promise<string>((resolve) => {
-              reader.onload = () => resolve(reader.result as string);
-              reader.readAsDataURL(blob);
-            });
-            cuerpoIntermedioDecoded = await processImageForDocx(dataUrl);
-          }
-        } catch (err) {
-          console.warn('[DocxClient] No se pudo precargar diagrama cuerpo_intermedio:', err);
-        }
-      }
-
-      // 5. Limpiar filas previas de t11 después de la cabecera (filas 1 en adelante)
+      // 4. Limpiar filas previas de t11 después de la cabecera (filas 1 en adelante)
       for (let r = t11Rows.length - 1; r >= 1; r--) {
         t11.removeChild(t11Rows[r]);
       }
 
-      // 6. Separar componentes en:
-      //    - Componentes Anchos (Camisa, Cuerpo Intermedio, Vástago) -> fila completa
+      // 5. Separar componentes en:
+      //    - Componentes Anchos (Camisa, Vástago, Cuerpo Intermedio) -> fila de 2 celdas unidas
       //    - Componentes Compactos (Tapa, Pistón) -> pares de 2 columnas
       const wideComps = componentesDim.filter(c => c.plantilla === 'camisa' || c.plantilla === 'vastago' || c.plantilla === 'cuerpo_intermedio');
       const compactComps = componentesDim.filter(c => c.plantilla === 'tapa' || c.plantilla === 'piston');
@@ -1078,7 +1049,7 @@ export async function generateHpiDocxClient(
         targetCell.appendChild(trailingP);
       };
 
-      // 7. Renderizar Componentes Anchos
+      // 6. Renderizar Componentes Anchos
       for (const comp of wideComps) {
         const newRow = rowTplFull.cloneNode(true) as Element;
         setCantSplit(newRow, xmlDoc);
@@ -1092,16 +1063,14 @@ export async function generateHpiDocxClient(
         } else if (comp.plantilla === 'vastago' && tplVastago) {
           populatedTable = tplVastago.cloneNode(true) as Element;
           populateVastagoDocxTable(populatedTable, comp, xmlDoc);
-        } else if (comp.plantilla === 'cuerpo_intermedio' && tplCamisa) {
-          populatedTable = tplCamisa.cloneNode(true) as Element;
-          populateCuerpoIntermedioDocxTable(
-            populatedTable,
-            comp,
-            xmlDoc,
-            cuerpoIntermedioDecoded,
-            registerImage,
-            nextImgId++
-          );
+        } else if (comp.plantilla === 'cuerpo_intermedio') {
+          if (tplCuerpoIntermedio) {
+            populatedTable = tplCuerpoIntermedio.cloneNode(true) as Element;
+            populateCuerpoIntermedioDocxTable(populatedTable, comp, xmlDoc);
+          } else if (tplCamisa) {
+            populatedTable = tplCamisa.cloneNode(true) as Element;
+            populateCamisaDocxTable(populatedTable, comp, xmlDoc);
+          }
         }
 
         if (populatedTable) {
@@ -1110,7 +1079,7 @@ export async function generateHpiDocxClient(
         }
       }
 
-      // 8. Renderizar Componentes Compactos (Tapa / Pistón) emparejados en 2 columnas
+      // 7. Renderizar Componentes Compactos (Tapa / Pistón) emparejados en 2 columnas
       for (let i = 0; i < compactComps.length; i += 2) {
         const compA = compactComps[i];
         const compB = compactComps[i + 1];
