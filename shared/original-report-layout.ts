@@ -5,12 +5,12 @@ type Spare={item:number;descripcion:string;np:string;cantidad:string};
 type LayoutInput={cliente:string;ot:string;fecha:string;atencion:string;referencia:string;guia:string;descripcion:string;modelo:string;marca:string;aplicacion:string;serie:string;parte:string;horas:string;maquinaDescripcion:string;maquinaModelo:string;maquinaMarca:string;maquinaSerie:string;horometro:string;recepcionFoto:PhotoItem|null;recepcionComentario?:string;tipoCilindro:string;numeroEtapas:number;componentesEvaluados:{id:string;tipo:string;posicion?:string;fotos:PhotoItem[];comentario:string;recomendacion:string;numeroParte?:string;mediciones?:Record<string,string>}[];dimensiones?:Record<string,Record<string,string>>;dimensionUnits?:Record<string,Record<string,string>>;repuestos:Spare[];trabajos:string[];conclusiones:string[]};
 const layoutFields=['cliente','ot','fecha','atencion','referencia','guia','descripcion','modelo','marca','aplicacion','serie','parte','horas','maquinaDescripcion','maquinaModelo','maquinaMarca','maquinaSerie','horometro','recepcionFoto','recepcionComentario','tipoCilindro','numeroEtapas','componentesEvaluados','dimensiones','dimensionUnits','repuestos','trabajos','conclusiones'] as const satisfies readonly (keyof LayoutInput)[];
 
-export type ReportBlock={key:string;label:string;lines:string[];y:number;fontSize:number;lineHeight:number};
+export type ReportBlock={key:string;label:string;lines:string[];y:number;fontSize:number;lineHeight:number;heading?:boolean};
 export type ReportRow=Spare&{lines:string[][];y:number;height:number;continuation?:boolean};
 export type DimensionTableRow={key:string;label:string;value:string;unit:string;lines:string[][];y:number;height:number};
 export type DimensionTable={name:string;image:boolean;rows:DimensionTableRow[]};
 export const dimensionTableWidths=[285,155,78];
-export type OriginalPage={dimensionTable?:DimensionTable;id:string;title:string;kind:'cover'|'component'|'dimensions'|'spares'|'work'|'conclusions';componentId?:string;continuation:number;photos:PhotoItem[];photoRowHeight:number;blocks:ReportBlock[];rows:ReportRow[];payload:unknown;usedHeight:number;contentHeight:number;frameHeight:number};
+export type OriginalPage={sections?:('work'|'conclusions')[];dimensionTable?:DimensionTable;id:string;title:string;kind:'cover'|'component'|'dimensions'|'spares'|'work'|'conclusions';componentId?:string;continuation:number;photos:PhotoItem[];photoRowHeight:number;blocks:ReportBlock[];rows:ReportRow[];payload:unknown;usedHeight:number;contentHeight:number;frameHeight:number};
 export const spareTable={x:93,widths:[54,163,137,54]};
 export const reportPhotoGrid={columns:2,maxPerPage:8,width:250,height:140,gapX:28,gapY:10,x:33.6,y:126,padding:3} as const;
 export function reportPhotoPosition(index:number){return {x:reportPhotoGrid.x+(index%reportPhotoGrid.columns)*(reportPhotoGrid.width+reportPhotoGrid.gapX),y:reportPhotoGrid.y+Math.floor(index/reportPhotoGrid.columns)*(reportPhotoGrid.height+reportPhotoGrid.gapY)};}
@@ -47,15 +47,15 @@ export function originalReportPages(input:LayoutInput):OriginalPage[]{
  // legacy photo maps and exports which do not belong to the composition.
  const r:LayoutInput=JSON.parse(JSON.stringify(Object.fromEntries(layoutFields.map(key=>[key,input[key]])))),pages:OriginalPage[]=[];
  const add=(kind:OriginalPage['kind'],title:string,payload:unknown,componentId?:string)=>{
-   const continuation=pages.filter(p=>p.kind===kind&&p.componentId===componentId&&!p.dimensionTable).length;
+   const continuation=pages.filter(p=>(p.kind===kind||kind==='conclusions'&&p.sections?.includes('conclusions'))&&p.componentId===componentId&&!p.dimensionTable).length;
    const id=(componentId?'pieza:'+componentId:kind)+':'+continuation;
    const p:OriginalPage={id,kind,title,componentId,continuation,photos:[],photoRowHeight:0,blocks:[],rows:[],payload,usedHeight:0,contentHeight:HEIGHT,frameHeight:kind==='component'?628:641.4};pages.push(p);return p;
  };
- const text=(kind:OriginalPage['kind'],title:string,payload:unknown,key:string,label:string,value:string,page:OriginalPage,componentId?:string)=>{
+ const text=(kind:OriginalPage['kind'],title:string,payload:unknown,key:string,label:string,value:string,page:OriginalPage,componentId?:string,keepTogether=true)=>{
    const readable=key==='comentario'||key==='recomendacion',fontSize=readable?12:10,lineHeight=readable?16:LINE;
    let lines=reportLines(value,518,fontSize);if(!lines.length)lines=[''];
    let current=page,part=0;
-   if(28+lines.length*lineHeight<=HEIGHT&&current.usedHeight+28+lines.length*lineHeight>HEIGHT)current=add(kind,title,payload,componentId);
+   if(keepTogether&&28+lines.length*lineHeight<=HEIGHT&&current.usedHeight+28+lines.length*lineHeight>HEIGHT)current=add(kind,title,payload,componentId);
    while(lines.length){
      let available=Math.floor((HEIGHT-current.usedHeight-32)/lineHeight);
      if(available<1){current=add(kind,title,payload,componentId);available=Math.floor((HEIGHT-32)/lineHeight);}
@@ -125,10 +125,15 @@ export function originalReportPages(input:LayoutInput):OriginalPage[]{
      spares.usedHeight+=height;remaining-=count;offset+=count;
    }
  }
- for(const [kind,title,values] of [['work','Maquinado y recuperaciones',r.trabajos],['conclusions','Conclusiones',r.conclusiones]] as const){
-   let page=add(kind,title,values||[]);
-   for(const [i,value] of (values||[]).entries())page=text(kind,title,values,String(i),'•',value,page);
- }
+ let work=add('work','Maquinado y recuperaciones',r.trabajos||[]);
+ for(const [i,value] of (r.trabajos||[]).entries())work=text('work','Maquinado y recuperaciones',r.trabajos,String(i),'•',value,work);
+ const share=pages.filter(page=>page.kind==='work').length===1&&work.usedHeight<=HEIGHT/2;
+ let conclusions:OriginalPage;
+ if(share){
+   conclusions=work;work.sections=['work','conclusions'];work.title='Maquinado y recuperaciones · Conclusiones';work.payload={work:r.trabajos||[],conclusions:r.conclusiones||[]};
+   work.blocks.push({key:'closing-heading',label:'9. CONCLUSIONES',lines:[],y:work.usedHeight+12,fontSize:10.56,lineHeight:LINE,heading:true});work.usedHeight+=40;
+ }else conclusions=add('conclusions','Conclusiones',r.conclusiones||[]);
+ for(const [i,value] of (r.conclusiones||[]).entries())conclusions=text('conclusions','Conclusiones',r.conclusiones,'conclusions:'+i,'•',value,conclusions,undefined,!share);
  for(const page of pages)if(page.kind==='spares')page.frameHeight=Math.min(641.4,Math.max(70,page.usedHeight+27.7));
  return pages;
 }

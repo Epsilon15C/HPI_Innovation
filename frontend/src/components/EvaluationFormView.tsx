@@ -45,7 +45,7 @@ import {WorkOrderPicker} from './WorkOrderPicker';
 import {CustomerContactField} from './CustomerContactField';
 import {EquipmentPicker} from './EquipmentPicker';
 import {DialogFrame} from './DialogFrame';
-import {AiSuggestions} from './AiSuggestions';
+import {AdaptiveTextarea} from './AdaptiveTextarea';
 import {CylinderViewerButton} from './CylinderViewerButton';
 import {cylinderFamily} from '../../../shared/cylinder-viewer';
 import {intermediateControls,multistageCylinder} from '../../../shared/dimension-reference';
@@ -895,9 +895,9 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                         </div>
 
                         {/* Textos editables por el técnico */}
-                        <label className="field" style={{ marginTop: '12px' }}>
+                        <div className="text-with-suggestions"><label className="field">
                           <span>Comentarios / Observaciones técnicas</span>
-                          <textarea
+                          <AdaptiveTextarea
                             value={c.comentario}
                             onChange={e => updateComponenteEvaluado(c.id, { comentario: e.target.value })}
                             placeholder="Describa el estado visual, rayas, melladuras, picaduras o desgaste detectado..."
@@ -905,18 +905,18 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                           />
                         </label>
 
-                        <QuickTextPicker kind="comentario" label="comentarios" value={c.comentario} library={frequentTexts} onChange={value=>updateComponenteEvaluado(c.id,{comentario:value})}/>
-                        <label className="field">
+                        <QuickTextPicker beside kind="comentario" label="comentarios" value={c.comentario} library={frequentTexts} onChange={value=>updateComponenteEvaluado(c.id,{comentario:value})}/></div>
+                        <div className="text-with-suggestions"><label className="field">
                           <span>Recomendaciones técnicas</span>
-                          <textarea
+                          <AdaptiveTextarea
                             value={c.recomendacion}
                             onChange={e => updateComponenteEvaluado(c.id, { recomendacion: e.target.value })}
                             placeholder="Acciones requeridas (cambio, pulido, rectificado, bruñido, etc.)..."
                             rows={3}
                           />
                         </label>
-                        <QuickTextPicker kind="recomendacion" label="recomendaciones" value={c.recomendacion} library={frequentTexts} onChange={value=>updateComponenteEvaluado(c.id,{recomendacion:value})}/>
-                        <AiSuggestions component={c} reportId={current.id} onChange={patch=>updateComponenteEvaluado(c.id,patch)}/>
+                        <QuickTextPicker beside kind="recomendacion" label="recomendaciones" value={c.recomendacion} library={frequentTexts} onChange={value=>updateComponenteEvaluado(c.id,{recomendacion:value})}/></div>
+
                       </div>
                     )}
                   </div>
@@ -1103,7 +1103,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                 <h2>8. Maquinados y recuperaciones</h2>
                 <p className="subtle">Detalle de trabajos mecánicos en taller.</p>
                 <div className="compact-text-items">{current.trabajos.map((w, i) => (
-                  <textarea
+                  <AdaptiveTextarea
                     className="fulltext"
                     key={i}
                     value={w}
@@ -1131,7 +1131,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
               <div className="section form-section">
                 <h2>9. Conclusiones técnicas</h2>
                 <div className="compact-text-items">{current.conclusiones.map((v, i) => (
-                  <textarea
+                  <AdaptiveTextarea
                     className="fulltext"
                     key={i}
                     value={v}

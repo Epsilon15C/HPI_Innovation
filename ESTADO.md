@@ -322,3 +322,17 @@ Pedido vigente: quitar cuadros separados y poner valores junto a las líneas del
 - [x] Dos regresiones rojas previas, ocho pruebas de referencia verdes y suite final 111 aprobadas/0 fallos en test-db. API/ambas entradas web compiladas y activas; consola sin errores. Evidencias cotas-directas-* privadas y R90 en SDD/PLAN/README/skill UX. Sin guardar ni finalizar originales. Checkpoint funcional 9bca21f publicado y head del PR #2 coincidente en la comprobación; PR abierto en borrador, sin fusión.
 
 Siguiente acción: revisión de Bryan en localhost con cotas directas. Implementado/validado localmente en codex/flujo-informes-local; sin bloqueo. Sin cambio del informe exportado ni de datos guardados. Fecha: 23-10-2026 10:17, America/Lima (UTC−05:00).
+
+
+## Frente coherencia de cotas, textos y cierre · 23-10-2026
+
+Pedido vigente R91–R94: unidades/errores lógicos sin tolerancias; opciones al costado y varias selecciones; quitar Antecedentes y sugerencias; textos largos adaptativos; maquinados/conclusiones juntos hasta media página y explicar almacenamiento de fotos. [Contrato previo](specs/017-coherencia-cotas-textos.md).
+
+- [x] Regresiones rojas reproducidas; 30 pruebas focales verdes para cotas, paginación y plan Word. Código implementado en la rama codex/flujo-informes-local.
+- [x] API/ambas entradas web compiladas y activas; suite final test-db: 117 aprobadas/0 fallos. UI: dos textos, selección/Deshacer, búsqueda/Escape, campos adaptativos de 128 a 528 px; bloque retirado. Escritorio/391 px, sin desbordamiento global y viewport restablecido.
+- [x] UI de geometría: A1/C rojas ante contradicción, corrección inmediata, conversión mm/pulg sólo para comparar y ausencia de unidad pendiente. Lecturas originales restauradas y textos temporales retirados sin guardar/finalizar informes.
+- [x] Caso compartido: nueve páginas PDF/Word; maquinados mayor a media página: diez y conclusiones separadas. Word renderizado con LibreOffice sin red; 23 fotos/11 tablas, texto nativo, sin protección ni palabras fuera de página. No probado en Microsoft Word de escritorio.
+- [x] Veintidós huellas SQL intactas; consola sin errores y sin ERROR/FATAL/PANIC nuevos en el recorte operativo. Evidencias privadas coherencia-textos-*, textos-laterales-* y cierre-textos/.
+- [x] Verificado el recorrido Guardados: fotos dataUrl dentro de content JSONB de saved_evaluations/saved_evaluation_versions; archivos Word/PDF en report_files.bytes. Importación documental conserva originales/recortes privados aparte. Subir a formulario no equivale a guardar en PostgreSQL.
+
+Siguiente acción: revisión de Bryan en http://127.0.0.1:5183/. Implementado y validado localmente en codex/flujo-informes-local; sin despliegue externo ni bloqueo local. Checkpoint del PR #2 pendiente de publicar. Fecha: 23-10-2026 10:44, America/Lima (UTC−05:00).

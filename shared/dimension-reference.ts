@@ -57,6 +57,50 @@ export function updateDimensionReading(values:Record<string,string>,units:Record
  if(!values[key]?.trim()&&value.trim()&&units[key]===undefined)nextUnits[key]='mm';
  return {values:{...values,[key]:value},units:nextUnits};
 }
+
+type Assessment={status:'empty'|'pending'|'ok'|'invalid';message:string;unitInvalid?:boolean;mm?:number};
+const lengthFactors:Record<string,number>={mm:1,cm:10,m:1000,'µm':.001,'μm':.001,um:.001,pulg:25.4,'pulg.':25.4,in:25.4,'"':25.4};
+function numericReading(text:string){
+ const value=text.trim().replace(',','.');
+ if(/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(value))return Number(value);
+ const fraction=value.match(/^([+-]?)(?:(\d+)\s+)?(\d+)\/(\d+)$/);
+ if(!fraction||Number(fraction[4])===0)return NaN;
+ return (fraction[1]==='-'?-1:1)*(Number(fraction[2]||0)+Number(fraction[3])/Number(fraction[4]));
+}
+/** Capture checks only: never infer historical units, tolerances or which reading is wrong. */
+export function assessDimensionReadings(piece:DimensionFamily,values:Record<string,string>={},units:Record<string,string>={}){
+ const result:Record<string,Assessment>={};
+ for(const row of dimensionGroups(piece,values,units).flatMap(group=>group.readings)){
+  const text=row.value.trim(),unit=row.unit.trim().toLocaleLowerCase('es');
+  const geometric=!row.additional&&(row.symbol==='Ø'||row.name.startsWith('Longitud')||row.name.startsWith('Ancho'));
+  if(!text||/^[-–—]$/.test(text)){result[row.key]={status:'empty',message:''};continue;}
+  if(!geometric){result[row.key]={status:'ok',message:''};continue;}
+  if(/^(por medir|sin medir|pendiente|no aplica|n\/a)$/i.test(text)){result[row.key]={status:'pending',message:'Lectura pendiente o no aplicable'};continue;}
+  const number=numericReading(text);
+  if(!Number.isFinite(number)||number<0){result[row.key]={status:'invalid',message:number<0?'La medida no puede ser negativa':'Valor numérico no válido'};continue;}
+  if(!unit){result[row.key]={status:'pending',message:'Falta unidad'};continue;}
+  const factor=lengthFactors[unit];
+  if(factor===undefined){const incompatible=/^(°|hrc|hb|bar|psi|kg|n|mpa|°c)$/.test(unit);result[row.key]={status:incompatible?'invalid':'pending',message:incompatible?'Unidad incompatible con una longitud':'Unidad sin equivalencia para comparar',unitInvalid:incompatible};continue;}
+  const mm=number*factor;
+  result[row.key]=Number.isFinite(mm)?{status:'ok',message:'',mm}:{status:'invalid',message:'Valor fuera del rango numérico'};
+ }
+ const rules:Record<DimensionFamily,[string,string,boolean][]>= {
+  camisa:[...['A1','A2','A3','A4'].map(key=>[key,'C',true] as [string,string,boolean]),['D','E',false]],
+  vastago:[['D','E',false]],tapa:[['B','A',true],['C','A',false]],piston:[['B','A',true],['C','A',false]],
+  intermedio:[['B','A',true],['C','E',false],['D','E',false]]
+ };
+ for(const [smaller,larger,strict] of rules[piece]){
+  const a=result[smaller]?.mm,b=result[larger]?.mm;
+  if(a===undefined||b===undefined)continue;
+  // Floating point roundoff only; this is not a mechanical tolerance.
+  const epsilon=Number.EPSILON*Math.max(1,Math.abs(a),Math.abs(b))*8;
+  if(strict?a>=b-epsilon:a>b+epsilon){
+   const message=`Revisar ${smaller} y ${larger}: ${smaller} debe ser ${strict?'menor que':'menor o igual que'} ${larger}`;
+   for(const key of [smaller,larger]){const current=result[key];result[key]={...current,status:'invalid',message:current.message?current.message+'; '+message:message};}
+  }
+ }
+ return result;
+}
 type InlinePosition={x:number;y:number;rotation:number;span:number;fontSize:number;textAnchor:'middle'|'start'};
 const inline=(x:number,y:number,rotation=-90,span=96,fontSize=12,textAnchor:'middle'|'start'='middle'):InlinePosition=>({x,y,rotation,span,fontSize,textAnchor});
 // Text positions beside the original dimension lines, in source-image pixels. No CAD scale.
@@ -68,15 +112,16 @@ const inlinePositions:Record<DimensionFamily,Record<string,InlinePosition>>={
  intermedio:{A:inline(548,98,-90,90),B:inline(34,98,-90,78),C:inline(321,10,0,150,9,'start'),D:inline(260,124,0,170,10,'start'),E:inline(286,195,0,170,10,'start')}
 };
 export function dimensionAnnotations(piece:DimensionFamily,values:Record<string,string>={},units:Record<string,string>={}){
- const diagram=dimensionDiagram[piece];
+ const diagram=dimensionDiagram[piece],assessments=assessDimensionReadings(piece,values,units);
  const readings=dimensionGroups(piece,values,units).flatMap(group=>group.readings).filter(row=>row.value.trim()&&!/^[-–—]$/.test(row.value.trim())).flatMap(row=>{
   const anchor=diagramAnchor(piece,row.key),position=inlinePositions[piece][row.key];
   if(!anchor||!position)return [];
-  const text=(piece==='camisa'&&row.key==='B1'?'B1 · ':'')+(row.symbol?row.symbol:'')+row.value+(row.unit?' '+row.unit:'');
+  const assessment=assessments[row.key],displayUnit=row.unit||(!row.additional&&assessment.status!=='empty'?'?':'');
+  const text=(piece==='camisa'&&row.key==='B1'?'B1 · ':'')+(row.symbol?row.symbol:'')+row.value+(displayUnit?' '+displayUnit:'');
   const chars=Array.from(text),max=Math.max(6,Math.floor(position.span/(position.fontSize*.62))),lines:string[]=[];
   while(chars.length&&lines.length<2){const space=chars.slice(0,max+1).lastIndexOf(' '),length=chars.length>max&&space>=Math.floor(max/2)?space:max;lines.push(chars.splice(0,length).join(''));if(chars[0]===' ')chars.shift();}
   if(chars.length)lines[1]=Array.from(lines[1]).slice(0,max-1).join('')+'…';
-  return [{...row,...position,anchor,lines}];
+  return [{...row,...position,anchor,lines,...assessment,displayUnit}];
  });
  return {readings,width:diagram.width,height:diagram.height};
 }

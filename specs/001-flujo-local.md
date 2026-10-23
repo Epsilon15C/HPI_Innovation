@@ -1,5 +1,7 @@
 # 001 · Informes locales desde OT y evidencia
 
+Incremento vigente 23-10-2026, R91–R94: unidades/coherencia geométrica sin tolerancias; textos frecuentes al costado, varias adiciones y texto largo adaptativo; bloque de antecedentes retirado. Maquinados y conclusiones comparten hoja si maquinados ocupa como máximo media página. [Contrato](017-coherencia-cotas-textos.md). Implementado y validado localmente: 117 pruebas aisladas, UI escritorio/móvil y PDF/Word; 22 huellas de datos conservadas. Ver ESTADO.md.
+
 Precisión vigente R90: valores junto a las líneas originales, sin cuadros ni conectores añadidos y actualizados al editar la tabla. Sustituye las llamadas externas de R88; [contrato y evidencia](016-cotas-sobre-dibujo-unidades.md).
 
 [R88/R89 · cotas sobre el dibujo y unidades](016-cotas-sobre-dibujo-unidades.md): esquema original anotado y mm para nuevas lecturas; sin inferir escala, ubicación ausente ni unidad histórica.

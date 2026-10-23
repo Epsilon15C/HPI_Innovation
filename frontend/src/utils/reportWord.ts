@@ -53,7 +53,7 @@ export async function generateHpiDocxClient(report:Evaluation,templateUrl='/HPI-
    parts.push(table([row(['Cota','Valor','Unidad'].map((v,i)=>cell(p(v,true,22),[5700,3100,1560][i]))),...page.dimensionTable.rows.map(reading=>row(reading.lines.map((lines,i)=>cell(p(lines.join(''),false,22),[5700,3100,1560][i]))))]));
   }
   if(page.rows.length)parts.push(table([row(['ITEM','DESCRIPCIÓN','N° PARTE','CANT.'].map(v=>cell(p(v,true,20),2600))),...page.rows.map(r=>row(r.lines.map(lines=>cell(p(lines.join(''),false,20),2600))))]));
-  for(const block of page.blocks){if(block.label&&block.label!=='•')parts.push(p(block.label,true));parts.push(p(block.lines.join('')));}
+  for(const block of page.blocks){if(block.label&&block.label!=='•')parts.push(p(block.label,true));if(!block.heading)parts.push(p(block.lines.join('')));}
  }
  const content=parser.parseFromString(`<w:body xmlns:w="${W}">${parts.join('')}</w:body>`,'application/xml');if(content.querySelector('parsererror'))throw new Error('No se pudo componer Word');
  while(body.firstChild)body.removeChild(body.firstChild);for(const node of Array.from(content.documentElement.childNodes))body.appendChild(doc.importNode(node,true));body.appendChild(section);

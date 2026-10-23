@@ -60,14 +60,15 @@ test('R21: finalizar una carga asíncrona y escribir conserva fotos y los últim
  assert.equal(r.componentes!['Cilindro'].fotos.length,11);
 });
 
-test('R21: diez fotos se reparten una sola vez; cada componente y sección comienza en hoja nueva',()=>{
+test('R21/R94: diez fotos se reparten una sola vez; componentes separados y cierre compartido si cabe',()=>{
  const r=fixture(),before=JSON.stringify(r),pages=originalReportPages(r);
  assert.equal(pages[0]?.kind,'cover');
  const photos=pages.filter(p=>p.componentId==='camisa').flatMap(p=>p.photos.map((f:any)=>f.id));
  assert.deepEqual(photos,r.componentesEvaluados[0].fotos.map(f=>f.id));
  assert.ok(pages.filter(p=>p.componentId==='camisa').length>=2);
  assert.ok(pages.some(p=>p.componentId==='rod'));
- for(const kind of ['dimensions','spares','work','conclusions'])assert.ok(pages.some(p=>p.kind===kind));
+ for(const kind of ['dimensions','spares','work'])assert.ok(pages.some(p=>p.kind===kind));
+ assert.ok(pages.some(p=>p.blocks.some(b=>b.key==='conclusions:0')));
  assert.equal(JSON.stringify(r),before,'La composición no modifica los datos fuente');
  assert.ok(!getMissingRequirements(r).some(m=>m.includes('(#1)')),'Diez fotos no bloquean el envío por un máximo heredado');
 });
@@ -171,4 +172,28 @@ test('R38: comentarios y recomendaciones mantienen 12 puntos al crecer y contin�
  assert.ok(pages.every(p=>p.usedHeight<=p.contentHeight));
  assert.equal(pages.flatMap(p=>p.photos).length,10);
  assert.equal(JSON.stringify(r),before);
+});
+
+
+test('R94: compartir cierre sólo con maquinado de hasta media hoja; texto completo y sin mutación',()=>{
+ const r=fixture();r.trabajos=Array.from({length:7},(_,i)=>'Trabajo '+i);r.conclusiones=['Conclusión primera.','Conclusión segunda.'];
+ const before=JSON.stringify(r),pages=originalReportPages(r),work=pages.find(p=>p.kind==='work')!;
+ assert.ok(work.title.includes('Conclusiones'));
+ assert.ok(work.blocks.some(b=>b.label==='9. CONCLUSIONES'));
+ assert.deepEqual(work.blocks.filter(b=>b.key.startsWith('conclusions:')).flatMap(b=>b.lines).join(''),r.conclusiones.join(''));
+ assert.ok(!pages.some(p=>p.kind==='conclusions'));assert.equal(JSON.stringify(r),before);
+ r.trabajos.push('Octavo trabajo');const separate=originalReportPages(r);
+ assert.ok(separate.find(p=>p.kind==='work')!.usedHeight>work.contentHeight/2);
+ assert.ok(separate.some(p=>p.kind==='conclusions'));
+ assert.ok(!separate.find(p=>p.kind==='work')!.blocks.some(b=>b.key.startsWith('conclusions:')));
+});
+
+test('R94: conclusiones largas continúan sin pérdida, orden ni invasión del pie; maquinado multipágina no comparte',()=>{
+ const r=fixture();r.trabajos=['Revisión.'];r.conclusiones=['No omitir. '.repeat(1400)+'FIN'];
+ const pages=originalReportPages(r),lines=pages.flatMap(p=>p.blocks.filter(b=>b.key==='conclusions:0').flatMap(b=>b.lines));
+ assert.equal(lines.join(''),r.conclusiones[0]);assert.ok(pages.every(p=>p.usedHeight<=p.contentHeight));
+ assert.ok(pages.some(p=>p.kind==='conclusions'));assert.ok(pages.find(p=>p.kind==='work')!.blocks.some(b=>b.key==='conclusions:0'));
+ assert.equal(pages.find(p=>p.kind==='conclusions')!.continuation,1,'La hoja compartida ya contiene el comienzo de conclusiones');
+ r.trabajos=['Maquinado largo. '.repeat(1200)];const many=originalReportPages(r);
+ assert.ok(many.filter(p=>p.kind==='work').length>1);assert.ok(many.filter(p=>p.kind==='work').every(p=>!p.blocks.some(b=>b.key.startsWith('conclusions:'))));
 });

@@ -1,5 +1,7 @@
 # HPI · Desarrollo local de informes
 
+Incremento vigente 23-10-2026, R91–R94: unidades/coherencia geométrica sin tolerancias; textos frecuentes al costado, varias adiciones y texto largo adaptativo; bloque de antecedentes retirado. Maquinados y conclusiones comparten hoja si maquinados ocupa como máximo media página. [Contrato](specs/017-coherencia-cotas-textos.md). Implementado y validado localmente: 117 pruebas aisladas, UI escritorio/móvil y PDF/Word; 22 huellas de datos conservadas. Ver ESTADO.md.
+
 Corrección vigente 23-10-2026, R90: cotas directamente junto a las líneas originales, sin cuadros ni conectores añadidos. Actualización desde tabla a dibujo/ampliación/preview, proporción original y Ajustar/zoom responsive. Sustituye las llamadas exteriores de R88. Validación: 111 pruebas aisladas y UI; 22 huellas de datos conservadas. [Contrato y evidencia](specs/016-cotas-sobre-dibujo-unidades.md).
 
 Precisión vigente 23-10-2026, R88/R89: cotas literales enlazadas al dibujo 2D original; sin listado duplicado dentro de ese modo. mm al introducir nuevas lecturas y selector de pulg/otras/unidad libre, sin conversión ni relleno histórico. Compilación y 110 pruebas aisladas aprobadas; UI/22 huellas conservadas. [Contrato y evidencia](specs/016-cotas-sobre-dibujo-unidades.md).
