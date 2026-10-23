@@ -100,6 +100,8 @@ export interface ComponentInfo {
 
 export interface Evaluation {
   documentCode?:string;
+  formatCode?:string;
+  formatDate?:string;
   machineEquipmentId?:string;
   componentEquipmentId?:string;
   machineEquipmentSnapshot?:import('../../../shared/equipment').EquipmentData;

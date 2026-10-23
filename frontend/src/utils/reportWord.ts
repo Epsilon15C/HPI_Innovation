@@ -1,6 +1,7 @@
 import PizZip from 'pizzip';
 import type {Evaluation,PhotoItem} from '../types/hpi';
 import {isIntermediate} from '../../../shared/dimension-reference';
+import {reportHeader,sourceReportHeader} from '../../../shared/report-header';
 import {wordReportPlan} from '../../../shared/word-report';
 import {photoDisplayRotation} from '../../../shared/photo-presentation';
 const W='http://schemas.openxmlformats.org/wordprocessingml/2006/main',REL='http://schemas.openxmlformats.org/package/2006/relationships';
@@ -17,6 +18,16 @@ export async function generateHpiDocxClient(report:Evaluation,templateUrl='/HPI-
  const doc=parser.parseFromString(zip.file('word/document.xml')?.asText()||'','application/xml'),body=doc.getElementsByTagNameNS(W,'body')[0];
  if(!body||doc.querySelector('parsererror'))throw new Error('Plantilla Word inválida');
  const sections=body.getElementsByTagNameNS(W,'sectPr'),section=sections[sections.length-1]?.cloneNode(true) as Element|undefined;if(!section)throw new Error('La plantilla no define página');
+ const header=reportHeader(report);
+ for(const name of Object.keys(zip.files).filter(name=>/^word\/header\d*\.xml$/.test(name))){
+  const xml=parser.parseFromString(zip.file(name)!.asText(),'application/xml');
+  for(const cell of Array.from(xml.getElementsByTagNameNS(W,'tc'))){
+   const runs=Array.from(cell.getElementsByTagNameNS(W,'t')),text=runs.map(run=>run.textContent||'').join('').trim();
+   const value=text===sourceReportHeader.code?header.code:text===sourceReportHeader.date.split('-').reverse().join('/')?header.dateText:undefined;
+   if(value!==undefined&&runs.length){runs[0].textContent=value;for(const run of runs.slice(1))run.textContent='';}
+  }
+  zip.file(name,serialize.serializeToString(xml));
+ }
  const sourceTables=Array.from(body.children).filter(el=>el.localName==='tbl');
  const cover=()=>{const tables=sourceTables.slice(0,3).map(el=>el.cloneNode(true) as Element);if(tables.length!==3)throw new Error('La plantilla no contiene las tablas de cabecera');
   const set=(tableIndex:number,rowIndex:number,col:number,value:unknown)=>{const rows=Array.from(tables[tableIndex].children).filter(el=>el.localName==='tr'),cells=Array.from(rows[rowIndex]?.children||[]).filter(el=>el.localName==='tc'),target=cells[col];if(!target)throw new Error('La estructura de la plantilla cambió');for(const node of Array.from(target.children))if(node.localName!=='tcPr')node.remove();const paragraph=parser.parseFromString(`<w:body xmlns:w="${W}">${p(String(value??''),false,20)}</w:body>`,'application/xml');for(const node of Array.from(paragraph.documentElement.childNodes))target.appendChild(doc.importNode(node,true));};

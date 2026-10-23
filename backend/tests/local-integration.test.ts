@@ -38,12 +38,12 @@ test('PostgreSQL real · flujo azul y corpus verde',async t=>{
  });
  await t.test('R40: ficha completa guardada en BD, idempotencia, conflicto y recuperación con fotos',async()=>{
    const key='saved-integration-'+randomUUID(),photo='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l+0AAAAASUVORK5CYII=';
-   const content={id:key,ev:'EV de prueba aislada',ot:'OT compartida',cliente:'Cliente de prueba',fecha:'2026-10-19',componentesEvaluados:[],recepcionFoto:{id:'p',nombre:'p.png',dataUrl:photo,rotation:90,naturalWidth:1,naturalHeight:1},repuestos:[],trabajos:[],conclusiones:[],estado:'Borrador'};
+   const content={formatCode:'HPI-OP-F009',formatDate:'2026-11-03',id:key,ev:'EV de prueba aislada',ot:'OT compartida',cliente:'Cliente de prueba',fecha:'2026-10-19',componentesEvaluados:[],recepcionFoto:{id:'p',nombre:'p.png',dataUrl:photo,rotation:90,naturalWidth:1,naturalHeight:1},repuestos:[],trabajos:[],conclusiones:[],estado:'Borrador'};
    const first=await call('PUT','/saved-evaluations/'+key,{expectedRevision:0,content});assert.equal(first.statusCode,200);assert.equal(first.json().revision,1);
    const again=await call('PUT','/saved-evaluations/'+key,{expectedRevision:0,content});assert.equal(again.statusCode,200);assert.equal(again.json().revision,1);
    const edited={...content,cliente:'Cliente corregido'};assert.equal((await call('PUT','/saved-evaluations/'+key,{expectedRevision:1,content:edited})).json().revision,2);
    assert.equal((await call('PUT','/saved-evaluations/'+key,{expectedRevision:1,content:{...edited,cliente:'Obsoleto'}})).statusCode,409);
-   const read=(await call('GET','/saved-evaluations/'+key)).json();assert.equal(read.content.cliente,'Cliente corregido');assert.equal(read.content.recepcionFoto.dataUrl,photo);
+   const read=(await call('GET','/saved-evaluations/'+key)).json();assert.equal(read.content.cliente,'Cliente corregido');assert.equal(read.content.formatCode,'HPI-OP-F009');assert.equal(read.content.formatDate,'2026-11-03');assert.equal(read.content.recepcionFoto.dataUrl,photo);
    assert.equal(read.content.recepcionFoto.rotation,90);assert.equal(read.content.recepcionFoto.naturalWidth,1);
    assert.equal((await call('PUT','/saved-evaluations/'+key,{expectedRevision:2,content:{...edited,recepcionFoto:{...edited.recepcionFoto,rotation:45}}})).statusCode,400);
    const list=await call('GET','/saved-evaluations');assert.equal(list.statusCode,200);assert.ok(list.json().some((row:any)=>row.id===key));assert.ok(!list.body.includes(photo));

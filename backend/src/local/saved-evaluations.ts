@@ -7,6 +7,8 @@ const metadata='id,document_code AS "documentCode",revision,sha256,saved_at AS "
 function reject(message:string,statusCode=400):never{throw Object.assign(new Error(message),{statusCode});}
 function validate(content:any,key:string){
  if(!content||content.id!==key||typeof content.ev!=='string'||typeof content.ot!=='string'||typeof content.cliente!=='string')reject('Ficha inválida o identidad diferente');
+ if(content.formatDate!==undefined&&(typeof content.formatDate!=='string'||content.formatDate!==''&&!/^\d{4}-\d{2}-\d{2}$/.test(content.formatDate)))reject('Fecha del formato inválida');
+ if(content.formatCode!==undefined&&(typeof content.formatCode!=='string'||content.formatCode.length>100))reject('Código del formato inválido');
  for(const field of ['componentesEvaluados','repuestos','trabajos','conclusiones'])if(!Array.isArray(content[field]))reject('Falta la lista '+field);
  for(const field of ['trabajos','conclusiones'])if(content[field].some((v:any)=>typeof v!=='string'))reject('Texto inválido');
  const photo=(p:any)=>{if(!p||typeof p.id!=='string'||typeof p.nombre!=='string'||typeof p.dataUrl!=='string'||!/^data:image\/(png|jpeg|svg\+xml);base64,[a-zA-Z0-9+/=\r\n]+$/.test(p.dataUrl)&&!/^data:image\/svg\+xml;charset=utf-8,/.test(p.dataUrl))reject('Fotografía inválida');};

@@ -1,16 +1,17 @@
+import {reportHeader} from './report-header';
 import geometry from './hpi-report-template.json';
 import {dimensionGroups,intermediateControls,isIntermediate} from './dimension-reference';
 type PhotoItem={id:string;nombre:string;dataUrl:string;rotation?:0|90|180|270;orientationMode?:'auto'|'manual';naturalWidth?:number;naturalHeight?:number};
 type Spare={item:number;descripcion:string;np:string;cantidad:string};
-type LayoutInput={cliente:string;ot:string;fecha:string;atencion:string;referencia:string;guia:string;descripcion:string;modelo:string;marca:string;aplicacion:string;serie:string;parte:string;horas:string;maquinaDescripcion:string;maquinaModelo:string;maquinaMarca:string;maquinaSerie:string;horometro:string;recepcionFoto:PhotoItem|null;recepcionComentario?:string;tipoCilindro:string;numeroEtapas:number;componentesEvaluados:{id:string;tipo:string;posicion?:string;fotos:PhotoItem[];comentario:string;recomendacion:string;numeroParte?:string;mediciones?:Record<string,string>}[];dimensiones?:Record<string,Record<string,string>>;dimensionUnits?:Record<string,Record<string,string>>;repuestos:Spare[];trabajos:string[];conclusiones:string[]};
-const layoutFields=['cliente','ot','fecha','atencion','referencia','guia','descripcion','modelo','marca','aplicacion','serie','parte','horas','maquinaDescripcion','maquinaModelo','maquinaMarca','maquinaSerie','horometro','recepcionFoto','recepcionComentario','tipoCilindro','numeroEtapas','componentesEvaluados','dimensiones','dimensionUnits','repuestos','trabajos','conclusiones'] as const satisfies readonly (keyof LayoutInput)[];
+type LayoutInput={formatDate?:string;formatCode?:string;cliente:string;ot:string;fecha:string;atencion:string;referencia:string;guia:string;descripcion:string;modelo:string;marca:string;aplicacion:string;serie:string;parte:string;horas:string;maquinaDescripcion:string;maquinaModelo:string;maquinaMarca:string;maquinaSerie:string;horometro:string;recepcionFoto:PhotoItem|null;recepcionComentario?:string;tipoCilindro:string;numeroEtapas:number;componentesEvaluados:{id:string;tipo:string;posicion?:string;fotos:PhotoItem[];comentario:string;recomendacion:string;numeroParte?:string;mediciones?:Record<string,string>}[];dimensiones?:Record<string,Record<string,string>>;dimensionUnits?:Record<string,Record<string,string>>;repuestos:Spare[];trabajos:string[];conclusiones:string[]};
+const layoutFields=['formatDate','formatCode','cliente','ot','fecha','atencion','referencia','guia','descripcion','modelo','marca','aplicacion','serie','parte','horas','maquinaDescripcion','maquinaModelo','maquinaMarca','maquinaSerie','horometro','recepcionFoto','recepcionComentario','tipoCilindro','numeroEtapas','componentesEvaluados','dimensiones','dimensionUnits','repuestos','trabajos','conclusiones'] as const satisfies readonly (keyof LayoutInput)[];
 
 export type ReportBlock={key:string;label:string;lines:string[];y:number;fontSize:number;lineHeight:number;heading?:boolean};
 export type ReportRow=Spare&{lines:string[][];y:number;height:number;continuation?:boolean};
 export type DimensionTableRow={key:string;label:string;value:string;unit:string;lines:string[][];y:number;height:number};
 export type DimensionTable={name:string;image:boolean;rows:DimensionTableRow[]};
 export const dimensionTableWidths=[285,155,78];
-export type OriginalPage={sections?:('work'|'conclusions')[];dimensionTable?:DimensionTable;id:string;title:string;kind:'cover'|'component'|'dimensions'|'spares'|'work'|'conclusions';componentId?:string;continuation:number;photos:PhotoItem[];photoRowHeight:number;blocks:ReportBlock[];rows:ReportRow[];payload:unknown;usedHeight:number;contentHeight:number;frameHeight:number};
+export type OriginalPage={header:ReturnType<typeof reportHeader>;sections?:('work'|'conclusions')[];dimensionTable?:DimensionTable;id:string;title:string;kind:'cover'|'component'|'dimensions'|'spares'|'work'|'conclusions';componentId?:string;continuation:number;photos:PhotoItem[];photoRowHeight:number;blocks:ReportBlock[];rows:ReportRow[];payload:unknown;usedHeight:number;contentHeight:number;frameHeight:number};
 export const spareTable={x:93,widths:[54,163,137,54]};
 export const reportPhotoGrid={columns:2,maxPerPage:8,width:250,height:140,gapX:28,gapY:10,x:33.6,y:126,padding:3} as const;
 export function reportPhotoPosition(index:number){return {x:reportPhotoGrid.x+(index%reportPhotoGrid.columns)*(reportPhotoGrid.width+reportPhotoGrid.gapX),y:reportPhotoGrid.y+Math.floor(index/reportPhotoGrid.columns)*(reportPhotoGrid.height+reportPhotoGrid.gapY)};}
@@ -49,7 +50,7 @@ export function originalReportPages(input:LayoutInput):OriginalPage[]{
  const add=(kind:OriginalPage['kind'],title:string,payload:unknown,componentId?:string)=>{
    const continuation=pages.filter(p=>(p.kind===kind||kind==='conclusions'&&p.sections?.includes('conclusions'))&&p.componentId===componentId&&!p.dimensionTable).length;
    const id=(componentId?'pieza:'+componentId:kind)+':'+continuation;
-   const p:OriginalPage={id,kind,title,componentId,continuation,photos:[],photoRowHeight:0,blocks:[],rows:[],payload,usedHeight:0,contentHeight:HEIGHT,frameHeight:kind==='component'?628:641.4};pages.push(p);return p;
+   const p:OriginalPage={header:reportHeader(r),id,kind,title,componentId,continuation,photos:[],photoRowHeight:0,blocks:[],rows:[],payload,usedHeight:0,contentHeight:HEIGHT,frameHeight:kind==='component'?628:641.4};pages.push(p);return p;
  };
  const text=(kind:OriginalPage['kind'],title:string,payload:unknown,key:string,label:string,value:string,page:OriginalPage,componentId?:string,keepTogether=true)=>{
    const readable=key==='comentario'||key==='recomendacion',fontSize=readable?12:10,lineHeight=readable?16:LINE;
@@ -64,7 +65,7 @@ export function originalReportPages(input:LayoutInput):OriginalPage[]{
      current.usedHeight+=28+take.length*lineHeight;part++;
    }return current;
  };
- const general={cliente:r.cliente,ot:r.ot,fecha:r.fecha,atencion:r.atencion,referencia:r.referencia,guia:r.guia,descripcion:r.descripcion,modelo:r.modelo,marca:r.marca,aplicacion:r.aplicacion,serie:r.serie,parte:r.parte,horas:r.horas,maquinaDescripcion:r.maquinaDescripcion,maquinaModelo:r.maquinaModelo,maquinaMarca:r.maquinaMarca,maquinaSerie:r.maquinaSerie,horometro:r.horometro,recepcionFoto:r.recepcionFoto,recepcionComentario:r.recepcionComentario,tipoCilindro:r.tipoCilindro,numeroEtapas:r.numeroEtapas};
+ const general={formatCode:r.formatCode,formatDate:r.formatDate,cliente:r.cliente,ot:r.ot,fecha:r.fecha,atencion:r.atencion,referencia:r.referencia,guia:r.guia,descripcion:r.descripcion,modelo:r.modelo,marca:r.marca,aplicacion:r.aplicacion,serie:r.serie,parte:r.parte,horas:r.horas,maquinaDescripcion:r.maquinaDescripcion,maquinaModelo:r.maquinaModelo,maquinaMarca:r.maquinaMarca,maquinaSerie:r.maquinaSerie,horometro:r.horometro,recepcionFoto:r.recepcionFoto,recepcionComentario:r.recepcionComentario,tipoCilindro:r.tipoCilindro,numeroEtapas:r.numeroEtapas};
  add('cover','Datos generales y llegada',general).usedHeight=HEIGHT;
  // Long cover values continue on another sheet instead of covering another field.
  let coverContinuation:OriginalPage|undefined;
@@ -137,3 +138,5 @@ export function originalReportPages(input:LayoutInput):OriginalPage[]{
  for(const page of pages)if(page.kind==='spares')page.frameHeight=Math.min(641.4,Math.max(70,page.usedHeight+27.7));
  return pages;
 }
+
+export const reportReviewPayload=(page:OriginalPage)=>({content:page.payload,header:page.header});

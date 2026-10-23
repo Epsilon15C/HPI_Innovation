@@ -38,7 +38,7 @@ import {
 } from '../utils/hpiRules';
 import { processImageFile } from '../utils/imageUtils';
 import { getStatusClass } from './EvaluationsTable';
-import { PhotoHubManager } from './PhotoHubManager';
+import {sourceReportHeader} from '../../../shared/report-header';
 import {ReportPagesPreview} from './ReportPagesPreview';
 import {DimensionalControl} from './DimensionalControl';
 import {WorkOrderPicker} from './WorkOrderPicker';
@@ -341,7 +341,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
             <>
               <div className="section form-section">
                 <div className="section-head">
-                  <h2>1. Datos generales (HPI-OP-F004)</h2>
+                  <h2>1. Datos generales</h2>
                   <span className="counter" style={{ background: '#f0fdf4', color: '#166534', border: '1px solid #bbf7d0', fontWeight: 600 }}>
                     Identificador de evaluación: {current.ev}
                   </span>
@@ -353,7 +353,9 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                 <div className="form-grid">
                   {renderTextField('Cliente / Razón social', 'cliente', 'Nombre de la empresa')}
                   {renderTextField('Contacto', 'atencion', 'Contacto o responsable')}
-                  <DatePickerField value={current.fecha} onChange={fecha=>onUpdate({fecha})}/>
+                  <DatePickerField fieldLabel="Fecha del informe" value={current.fecha} onChange={fecha=>onUpdate({fecha})}/>
+                  <DatePickerField fieldLabel="Fecha del formato" value={current.formatDate??sourceReportHeader.date} onChange={formatDate=>onUpdate({formatDate})}/>
+                  <label className="field"><span>Código del formato</span><input aria-label="Código del formato" maxLength={20} value={current.formatCode??sourceReportHeader.code} onChange={event=>onUpdate({formatCode:event.target.value})}/></label>
                   {renderTextField('Referencia del cliente', 'referencia', 'Solicitud u orden de compra del cliente')}
                   {renderTextField('N.° de guía de remisión', 'guia', 'GR-XXXXX')}
                 </div>
@@ -664,31 +666,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                 </div></DialogFrame>
               )}
 
-              {/* Bandeja de Fotografías de la Orden (Carga Masiva WhatsApp + Clasificación IA) */}
-              <PhotoHubManager
-                galeriaFotos={current.galeriaFotos || []}
-                componentes={comps}
-                recepcionFoto={current.recepcionFoto}
-                contextoCilindro={{
-                  descripcion: current.descripcion,
-                  tipoCilindro: current.tipoCilindro,
-                  numeroEtapas: current.numeroEtapas,
-                  aplicacion: current.aplicacion,
-                  marca: current.marca,
-                  modelo: current.modelo,
-                  serie: current.serie,
-                  parte: current.parte,
-                  horas: current.horas,
-                  maquinaDescripcion: current.maquinaDescripcion,
-                  maquinaMarca: current.maquinaMarca,
-                  maquinaModelo: current.maquinaModelo,
-                  maquinaSerie: current.maquinaSerie,
-                  horometro: current.horometro
-                }}
-                onUpdateGaleria={fotos => onUpdate({ galeriaFotos: fotos })}
-                onUpdateComponenteFotos={(compId, fotos) => updateComponenteEvaluado(compId, { fotos })}
-                onSetRecepcionFoto={foto => {setPreviewComponentId('recepcion');onUpdate({ recepcionFoto: foto });}}
-              />
+              {/* R97: bandeja masiva oculta; la galería existente se conserva. */}
 
               {/* Lista Dinámica con Acordeón */}
               {comps.map((c, i) => {

@@ -336,3 +336,16 @@ Pedido vigente R91–R94: unidades/errores lógicos sin tolerancias; opciones al
 - [x] Verificado el recorrido Guardados: fotos dataUrl dentro de content JSONB de saved_evaluations/saved_evaluation_versions; archivos Word/PDF en report_files.bytes. Importación documental conserva originales/recortes privados aparte. Subir a formulario no equivale a guardar en PostgreSQL.
 
 Siguiente acción: revisión de Bryan en http://127.0.0.1:5183/. Implementado y validado localmente en codex/flujo-informes-local; sin despliegue externo ni bloqueo local. Checkpoint funcional a667d37 publicado; head del PR #2 coincidente al comprobar, abierto en borrador, actualizado y adjuntado, sin fusión. Fecha: 23-10-2026 10:46, America/Lima (UTC−05:00).
+
+
+## Frente aplicación, encabezado y bandeja · 23-10-2026
+
+Pedido vigente: desplegar Aplicación del componente, editar fecha/código del encabezado y ocultar temporalmente bandeja WhatsApp. Contrato previo R95–R97 en specs/018-aplicacion-encabezado-bandeja.md.
+
+- [x] Reproducido: lista montada pero recortada por overflow:hidden. Código/fecha/revisión rastreados al PDF original y encabezado nativo de Word: HPI-OP-F004, 04/07/2024, 01.
+- [x] Dos regresiones rojas y veinte pruebas focales verdes. Catálogo en portal, código opcional versionado, fecha del formato separada por decisión posterior de Bryan, en todas las hojas y encabezado Word; bandeja sin montar, fotos existentes conservadas.
+- [x] Regresión adicional de fechas separadas roja/verde; API/ambas entradas web compiladas y activas, suite test-db 119 aprobadas/0 fallos. UI escritorio/391 px: catálogo sin recorte, selección, OTRO/manual, teclado/Escape, sin desbordamiento y viewport retirado.
+- [x] Código/fecha del formato temporales en las nueve hojas, fecha del informe independiente. PDF/Word descargados sin guardar: nueve páginas/23 fotos; encabezado Word nativo correcto en todas las hojas, sin protección ni palabras fuera de página en LibreOffice. Portada PDF inspeccionada; sin prueba en Microsoft Word de escritorio. Valores originales restaurados y preview al 100 %.
+- [x] Bandeja/carga masiva ausentes; carga por componente presente. Veintidós huellas SQL idénticas; consola y recorte operativo sin errores nuevos. Evidencia privada encabezado-* y aplicacion-*; fuentes/fotos fuera de Git.
+
+Siguiente acción: revisión de Bryan en http://127.0.0.1:5183/ tras recargar su pestaña. Código y Fecha del formato independientes y editables; defecto documental 04/07/2024 conservado. Implementado/validado localmente en codex/flujo-informes-local, sin bloqueo ni despliegue externo. Checkpoint del PR #2 por publicar. Fecha: 23-10-2026 15:20, America/Lima (UTC−05:00).

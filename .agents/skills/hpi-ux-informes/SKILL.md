@@ -78,3 +78,6 @@ Corrección vigente de Bryan R90, 23-10-2026: los valores van directamente junto
 
 
 R91–R94, 23-10-2026: advertir captura inválida y contradicción interior/exterior o parcial/total con unidades compatibles, sin inventar tolerancias. No inferir unidades históricas. Textos frecuentes al costado del editor, varios clics sin duplicar; botones/textareas adaptativos sin recortar textos largos. Retirar Antecedentes y sugerencias del formulario. Maquinados comparte hoja con conclusiones sólo hasta media página útil; mantener títulos, contenido/continuaciones y navegación del preview. Consultar specs/017-coherencia-cotas-textos.md.
+
+
+R95–R97: catálogos en portal sobre los contenedores, con ajuste al viewport, OTRO/manual y Escape propio. Código y Fecha del formato editables en Datos generales, independientes de Fecha del informe, INF/EV/OT y revisión técnica. Defaults documentales HPI-OP-F004 y 04/07/2024; decisión expresa de Bryan de conservar fechas separadas. Actualizar todas las hojas y encabezados Word nativos. Bandeja masiva WhatsApp oculta temporalmente sin borrar galerías ni retirar carga por componente/llegada. Ver specs/018-aplicacion-encabezado-bandeja.md.

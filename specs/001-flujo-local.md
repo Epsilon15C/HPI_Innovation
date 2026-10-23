@@ -1,5 +1,7 @@
 # 001 · Informes locales desde OT y evidencia
 
+R95–R97, 23-10-2026: catálogos flotantes sin recorte; código y fecha del formato editables, separados de Fecha del informe, en preview/PDF/Word; bandeja WhatsApp oculta con fotos conservadas. 119 pruebas aisladas y UI/exportaciones verificadas. [Contrato y evidencia](018-aplicacion-encabezado-bandeja.md).
+
 Incremento vigente 23-10-2026, R91–R94: unidades/coherencia geométrica sin tolerancias; textos frecuentes al costado, varias adiciones y texto largo adaptativo; bloque de antecedentes retirado. Maquinados y conclusiones comparten hoja si maquinados ocupa como máximo media página. [Contrato](017-coherencia-cotas-textos.md). Implementado y validado localmente: 117 pruebas aisladas, UI escritorio/móvil y PDF/Word; 22 huellas de datos conservadas. Ver ESTADO.md.
 
 Precisión vigente R90: valores junto a las líneas originales, sin cuadros ni conectores añadidos y actualizados al editar la tabla. Sustituye las llamadas externas de R88; [contrato y evidencia](016-cotas-sobre-dibujo-unidades.md).
