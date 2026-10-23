@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {dimensionGroups,dimensionLabel,dimensionDiagram,diagramAnchor} from '../../shared/dimension-reference.js';
+import {dimensionGroups,dimensionLabel,dimensionDiagram,diagramAnchor,intermediateControls,multistageCylinder} from '../../shared/dimension-reference.js';
 import {cylinderPieceIds} from '../../shared/cylinder-viewer.js';
 
 test('R80: nombres y símbolos proceden de la pieza, con A1–A4 juntos y ambigüedad documental conservada',()=>{
@@ -42,4 +42,17 @@ test('R80: agrupar no fusiona referencias, pierde ceros/textos ni impone unidade
 test('R80: rótulos 2D respetan los límites/proporción del recorte original y no se confunden con medidas',()=>{
  for(const piece of cylinderPieceIds){const diagram=dimensionDiagram[piece];assert.ok(diagram.width>0&&diagram.height>0);for(const label of diagram.labels){assert.ok(label.x>=0&&label.x<=diagram.width);assert.ok(label.y>=0&&label.y<=diagram.height);assert.equal(diagramAnchor(piece,label.ref)?.ref,label.ref);}}
  assert.equal(diagramAnchor('piston','Holgura adicional'),null);
+});
+
+test('R83: alta sólo en multietapa, hasta N menos uno, con recuperación de números libres sin mutar datos',()=>{
+ const values={'Cuerpo intermedio':{A:'0'},'Cuerpo intermedio 3':{A:'102'}},units={'Cuerpo intermedio 2':{A:'mm'}};
+ const before=JSON.stringify({values,units}),report={tipoCilindro:multistageCylinder,numeroEtapas:3,dimensiones:values,dimensionUnits:units};
+ assert.deepEqual(intermediateControls(report).names,['Cuerpo intermedio','Cuerpo intermedio 2']);assert.equal(intermediateControls(report).nextName,null);
+ assert.deepEqual(intermediateControls(report).hidden,['Cuerpo intermedio 3']);
+ assert.equal(intermediateControls({...report,numeroEtapas:4}).capacity,3);
+ assert.equal(intermediateControls({...report,dimensionUnits:{},numeroEtapas:4}).nextName,'Cuerpo intermedio 2','Reutiliza la tabla libre, no salta a la cuarta');
+ for(const tipoCilindro of ['Cilindro hidráulico simple','Cilindro neumático','Otro','']){const s=intermediateControls({...report,tipoCilindro});assert.equal(s.enabled,false);assert.equal(s.capacity,0);assert.equal(s.nextName,null);assert.deepEqual(s.names,[]);}
+ assert.equal(intermediateControls({...report,numeroEtapas:NaN}).capacity,1);
+ assert.equal(intermediateControls({...report,numeroEtapas:99}).capacity,7);
+ assert.equal(JSON.stringify({values,units}),before);
 });

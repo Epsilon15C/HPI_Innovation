@@ -9,7 +9,7 @@ function fixture():Evaluation{return {id:'layout-fixture',ev:'PRUEBA',ot:'PRUEBA
 test('R82: dos cuerpos intermedios tienen tablas/hojas independientes, sin duplicar ni perder cero o unidad sola',()=>{
  const r=fixture(),baseline=originalReportPages(r);
  assert.ok(!baseline.some(p=>(p as any).dimensionTable));
- r.numeroEtapas=3;
+ r.tipoCilindro='Cilindro hidráulico telescópico / multietapa';r.numeroEtapas=3;
  r.dimensiones!['Cuerpo intermedio']={A:'0',B:'152.40',C:'1200',Dureza:'Por medir'};
  r.dimensiones!['Cuerpo intermedio 2']={A:'101.60',E:'Sin medir','Lectura extra':'No aplica'};
  r.dimensionUnits={'Cuerpo intermedio':{A:'mm','Espesor de Cr':'µm'},'Cuerpo intermedio 2':{A:'mm'}};
@@ -24,6 +24,22 @@ test('R82: dos cuerpos intermedios tienen tablas/hojas independientes, sin dupli
  assert.ok(pages.every(p=>p.usedHeight<=p.contentHeight));
  assert.equal(JSON.stringify(r),before);
  assert.deepEqual(pages.filter(p=>p.kind!=='dimensions'),baseline.filter(p=>p.kind!=='dimensions').map(p=>p.kind==='cover'?pages.find(n=>n.id===p.id):p));
+});
+
+test('R83: cuerpo intermedio sólo se muestra en multietapa y según N menos una etapas; ocultar no borra lecturas',()=>{
+ const r=fixture();
+ r.dimensiones!['Cuerpo intermedio']={A:'0'};r.dimensiones!['Cuerpo intermedio 2']={A:'101.60'};r.dimensiones!['Cuerpo intermedio 3']={B:'Otro valor'};
+ r.dimensionUnits={'Cuerpo intermedio 2':{A:'mm'}};
+ const before=JSON.stringify({values:r.dimensiones,units:r.dimensionUnits});
+ const names=()=>originalReportPages(r).filter(p=>p.dimensionTable).map(p=>p.dimensionTable!.name);
+ assert.deepEqual(names(),[],'Simple no expone cuerpo intermedio');
+ r.tipoCilindro='Cilindro hidráulico telescópico / multietapa';r.numeroEtapas=2;assert.deepEqual(names(),['Cuerpo intermedio']);
+ r.numeroEtapas=3;assert.deepEqual(names(),['Cuerpo intermedio','Cuerpo intermedio 2']);
+ r.numeroEtapas=8;assert.deepEqual(names(),['Cuerpo intermedio','Cuerpo intermedio 2','Cuerpo intermedio 3']);
+ r.tipoCilindro='Cilindro neumático';assert.deepEqual(names(),[]);
+ const text=originalReportPages(r).flatMap(p=>p.blocks.flatMap(b=>[b.label,...b.lines])).join(' ');assert.ok(!text.includes('Cuerpo intermedio'));
+ r.tipoCilindro='Cilindro hidráulico telescópico / multietapa';r.numeroEtapas=3;assert.deepEqual(names(),['Cuerpo intermedio','Cuerpo intermedio 2']);
+ assert.equal(JSON.stringify({values:r.dimensiones,units:r.dimensionUnits}),before);
 });
 
 test('R76: componer páginas no recorre galería, mapas heredados ni exportaciones; conserva snapshots',()=>{

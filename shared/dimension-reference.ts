@@ -4,6 +4,18 @@ export const dimensionNames:Record<DimensionFamily,string>={camisa:'Camisa',vast
 export const isIntermediate=(name:string)=>/^Cuerpo intermedio(?: [1-9]\d*)?$/.test(name);
 export function intermediateNames(values:Record<string,unknown>={},units:Record<string,unknown>={}){return [...new Set([...Object.keys(values),...Object.keys(units)])].filter(isIntermediate);}
 
+export const multistageCylinder='Cilindro hidráulico telescópico / multietapa';
+export function intermediateControls(report:{tipoCilindro?:string;numeroEtapas?:number;dimensiones?:Record<string,unknown>;dimensionUnits?:Record<string,unknown>}){
+ const enabled=report.tipoCilindro===multistageCylinder;
+ const stages=Math.min(8,Math.max(2,Math.trunc(Number(report.numeroEtapas))||2));
+ const capacity=enabled?stages-1:0,all=intermediateNames(report.dimensiones,report.dimensionUnits);
+ const index=(name:string)=>name==='Cuerpo intermedio'?1:Number(name.slice('Cuerpo intermedio '.length));
+ const names=enabled?all.filter(name=>index(name)<=capacity).sort((a,b)=>index(a)-index(b)).slice(0,capacity):[];
+ const candidates=Array.from({length:capacity},(_,i)=>i===0?'Cuerpo intermedio':'Cuerpo intermedio '+(i+1));
+ const nextName=names.length<capacity?candidates.find(name=>!all.includes(name))||null:null;
+ return {enabled,stages,capacity,names,hidden:all.filter(name=>!names.includes(name)),nextName};
+}
+
 
 type Definition={key:string;name:string;group:string;symbol:''|'Ø'};
 export type DimensionReading=Definition&{value:string;unit:string;additional:boolean;label:string};

@@ -1,5 +1,7 @@
 # Plan de implementación local
 
+Precisión vigente 23-10-2026, R83: cuerpo intermedio visible sólo en multietapa y hasta N − 1 tablas según las 2–8 etapas elegidas. Altas explícitas, recuperación del primer número libre y tablas fuera de alcance ocultas sin borrar lecturas. Misma política en editor/preview/PDF/Word; selector por clic. Implementado localmente: 106 pruebas aprobadas, UI y descargas comprobadas; 22 huellas de datos conservadas. [Contrato y evidencia](specs/014-cuerpo-intermedio-textos.md).
+
 ## Avance vigente · 22-10-2026
 
 Bryan retomó el resumen y pidió completar R80/R81, corregir textos e incluir el cuerpo intermedio de la plantilla de Darwin. Implementación local y validación en [hito 12](docs/HITO-12-cotas-2d-cuerpo-intermedio.md).

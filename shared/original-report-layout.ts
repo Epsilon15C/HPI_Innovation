@@ -1,5 +1,5 @@
 import geometry from './hpi-report-template.json';
-import {dimensionGroups,intermediateNames,isIntermediate} from './dimension-reference';
+import {dimensionGroups,intermediateControls,isIntermediate} from './dimension-reference';
 type PhotoItem={id:string;nombre:string;dataUrl:string;rotation?:0|90|180|270;orientationMode?:'auto'|'manual';naturalWidth?:number;naturalHeight?:number};
 type Spare={item:number;descripcion:string;np:string;cantidad:string};
 type LayoutInput={cliente:string;ot:string;fecha:string;atencion:string;referencia:string;guia:string;descripcion:string;modelo:string;marca:string;aplicacion:string;serie:string;parte:string;horas:string;maquinaDescripcion:string;maquinaModelo:string;maquinaMarca:string;maquinaSerie:string;horometro:string;recepcionFoto:PhotoItem|null;recepcionComentario?:string;tipoCilindro:string;numeroEtapas:number;componentesEvaluados:{id:string;tipo:string;posicion?:string;fotos:PhotoItem[];comentario:string;recomendacion:string;numeroParte?:string;mediciones?:Record<string,string>}[];dimensiones?:Record<string,Record<string,string>>;dimensionUnits?:Record<string,Record<string,string>>;repuestos:Spare[];trabajos:string[];conclusiones:string[]};
@@ -86,7 +86,7 @@ export function originalReportPages(input:LayoutInput):OriginalPage[]{
  const dimensionPayload={values:r.dimensiones||{},units:r.dimensionUnits||{}};
  add('dimensions','Control dimensional',dimensionPayload).usedHeight=HEIGHT;
  // Each optional intermediate body has its own page/table; no overlapping the original four.
- for(const name of intermediateNames(r.dimensiones,r.dimensionUnits)){
+ for(const name of intermediateControls(r).names){
    const values=r.dimensiones?.[name]||{},units=r.dimensionUnits?.[name]||{};
    let part=0;
    const start=(image:boolean)=>{const page=add('dimensions',name,{name,values,units});page.id='dimensions:'+name+':'+part;page.continuation=part++;page.dimensionTable={name,image,rows:[]};page.usedHeight=image?220:48;return page;};

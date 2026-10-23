@@ -48,6 +48,7 @@ import {DialogFrame} from './DialogFrame';
 import {AiSuggestions} from './AiSuggestions';
 import {CylinderViewerButton} from './CylinderViewerButton';
 import {cylinderFamily} from '../../../shared/cylinder-viewer';
+import {intermediateControls,multistageCylinder} from '../../../shared/dimension-reference';
 import {DatePickerField} from './DatePickerField';
 import {CatalogField} from './CatalogField';
 import {useReferenceCatalog} from './useReferenceCatalog';
@@ -374,7 +375,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                     <select
                       aria-label="Tipo de cilindro"
                       value={creatingArchitecture?'__other__':current.tipoCilindro || ''}
-                      onChange={e => {if(e.target.value==='__other__')setCreatingArchitecture(true);else {setCreatingArchitecture(false);handleFieldChange('tipoCilindro',e.target.value as TipoCilindro);}}}
+                      onChange={e => {if(e.target.value==='__other__')setCreatingArchitecture(true);else {setCreatingArchitecture(false);const tipoCilindro=e.target.value as TipoCilindro;onUpdate({tipoCilindro,...(tipoCilindro===multistageCylinder?{numeroEtapas:intermediateControls({...current,tipoCilindro}).stages}:{})});}}}
                       style={{ padding: '8px', borderRadius: '6px', border: '1px solid #38bdf8', fontWeight: 600 }}
                     >
                       <option value="">Sin especificar</option>
@@ -391,14 +392,12 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                   {current.tipoCilindro === 'Cilindro hidráulico telescópico / multietapa' && (
                     <label className="field">
                       <span style={{ fontWeight: 700, color: '#0369a1' }}>Número de etapas*:</span>
-                      <input
-                        type="number"
-                        min="2"
-                        max="8"
-                        value={current.numeroEtapas || 2}
-                        onChange={e => handleFieldChange('numeroEtapas', parseInt(e.target.value) || 2)}
+                      <select
+                        aria-label="Número de etapas"
+                        value={intermediateControls(current).stages}
+                        onChange={e => handleFieldChange('numeroEtapas', Number(e.target.value))}
                         style={{ padding: '8px', borderRadius: '6px', border: '1px solid #38bdf8', fontWeight: 600 }}
-                      />
+                      >{[2,3,4,5,6,7,8].map(n=><option key={n} value={n}>{n}</option>)}</select>
                     </label>
                   )}
 

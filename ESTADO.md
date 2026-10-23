@@ -280,3 +280,15 @@ Pedido vigente: continuar desde el resumen, terminar/probar R80/R81, corregir te
 - [x] Checkpoint funcional 05f1095 publicado en codex/flujo-informes-local; PR #2 actualizado/adjuntado y head coincidente, abierto en borrador con destino main, sin fusión. Fuentes y evidencias privadas fuera del commit; el seguimiento de publicación se conserva en un commit documental posterior.
 
 Siguiente acción: revisión de Bryan en http://127.0.0.1:5183/; mantener Cotizaciones fuera de esta app. El cuerpo intermedio usa 2D original, sin 3D inventado ni CAD calibrado. Sin bloqueo local. Ruta principal/rama: HPI_Innovation_local, codex/flujo-informes-local. Actualizado: 22-10-2026 18:38, America/Lima (UTC-05:00).
+
+## Frente cuerpo intermedio por etapas · 23-10-2026
+
+Pedido vigente: mostrar cuerpo intermedio sólo en cilindro multietapa y permitir tablas según número de etapas. R83 en specs/014-cuerpo-intermedio-textos.md; convención N − 1 del preset existente.
+
+- [x] Contrato previo, regresión roja y dominio verde: 19/19. Suite en test-db: 106 aprobadas/0 fallos.
+- [x] Política común de visibilidad/capacidad para editor y composición: altas limitadas, número libre y tablas fuera de alcance ocultas sin borrar valores/unidades. Selector de etapas de 2 a 8.
+- [x] Compilación API/ambas entradas web y activación local. UI: simple sin botón/tablas; dos etapas permite una tabla, tres permite dos y bloquea nuevas altas. Reducir/restablecer etapas y cambiar a simple/multietapa conserva la lectura 101.60; número de etapas por desplegable. Datos de tablas temporales retirados al terminar, sin guardar/finalizar informes.
+- [x] Descargas sin guardar: multietapa de tres etapas con dos tablas Word/doce páginas PDF; simple con cero tablas/diez páginas PDF. Ambas conservan 23 fotos y ZIP/XML válido. Política compartida en preview/Word/PDF; sin cambiar geometría de las tablas.
+- [x] Veintidós huellas de maestros/informes/versiones/archivos/comercial/RAG iguales antes/después. Evidencias intermedio-etapas-* privadas; sin migración ni modificación de datos guardados.
+
+Siguiente acción: revisión funcional de Bryan en localhost con la opción multietapa. R83 implementado y validado localmente en codex/flujo-informes-local; PR #2 existente, abierto en borrador y sin fusión. Sin bloqueo local. Fecha: 23-10-2026 09:01, America/Lima (UTC-05:00).

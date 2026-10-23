@@ -1,5 +1,7 @@
 # HPI · Desarrollo local de informes
 
+R83, 23-10-2026: Añadir cuerpo intermedio aparece sólo para cilindro hidráulico telescópico / multietapa. Con 2 etapas permite 1 tabla; con 3, 2; hasta 8 etapas. Reducir etapas oculta las tablas restantes sin borrar lecturas y las recupera al restablecer la selección. Preview, PDF y Word respetan la misma selección. [Contrato](specs/014-cuerpo-intermedio-textos.md).
+
 Actualización vigente, 22-10-2026: [hito 12](docs/HITO-12-cotas-2d-cuerpo-intermedio.md), vista 2D con cotas en fila, cuerpo intermedio opcional desde la plantilla de Darwin y Cotizaciones fuera del recorrido de esta app. Los registros comerciales se conservan para la futura plataforma. Los hitos anteriores describen la evolución, no accesos comerciales vigentes.
 
 Para preparar el esquema recibido en otra instalación: `python harness/prepare-intermediate-template.py "E:\Descargas\PLANTILLA.docx"`. Verifica la huella de la plantilla antes de extraer el original al volumen privado; no incorpora el DOCX ni sus imágenes a Git.
