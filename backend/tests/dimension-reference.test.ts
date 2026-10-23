@@ -1,3 +1,4 @@
+import * as dimensionReference from '../../shared/dimension-reference.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {dimensionGroups,dimensionLabel,dimensionDiagram,diagramAnchor,intermediateControls,multistageCylinder} from '../../shared/dimension-reference.js';
@@ -55,4 +56,29 @@ test('R83: alta sólo en multietapa, hasta N menos uno, con recuperación de nú
  assert.equal(intermediateControls({...report,numeroEtapas:NaN}).capacity,1);
  assert.equal(intermediateControls({...report,numeroEtapas:99}).capacity,7);
  assert.equal(JSON.stringify({values,units}),before);
+});
+
+test('R88: cotas anotadas conservan valores, B/B1, ceros y unidades, sin cruces de etiquetas ni anclajes inventados',()=>{
+ const values={A1:'0',A2:'4.502',A3:'4.501',A4:'4.501',B:'LEGADO',B1:'4.720',C:'105',D:'62.250',E:'67.750',F:'-',G:'-',H:'-',I:'-','Extra':'No aplica'},units={A1:'mm',A2:'pulg'},before=JSON.stringify({values,units});
+ const result=(dimensionReference as any).dimensionAnnotations('camisa',values,units);
+ assert.equal(result.callouts.find((r:any)=>r.key==='A1').value,'0');
+ assert.equal(result.callouts.find((r:any)=>r.key==='A1').unit,'mm');
+ assert.equal(result.callouts.find((r:any)=>r.key==='A2').unit,'pulg');
+ assert.equal(result.callouts.find((r:any)=>r.key==='B').value,'LEGADO');assert.equal(result.callouts.find((r:any)=>r.key==='B1').value,'4.720');
+ assert.ok(!result.callouts.some((r:any)=>r.key==='Extra'||r.value==='-'));
+ for(const a of result.callouts){assert.ok(a.x>=0&&a.x+a.width<=684);assert.ok(a.y+a.height<=0||a.y>=183);for(const b of result.callouts){if(a===b)continue;assert.ok(a.x+a.width<=b.x||b.x+b.width<=a.x||a.y+a.height<=b.y||b.y+b.height<=a.y);}}
+ assert.equal((dimensionReference as any).dimensionAnnotations('vastago',{D:'10'},{}).callouts.length,0);
+ const literal='1234567890 '.repeat(15);const long=(dimensionReference as any).dimensionAnnotations('camisa',{A1:literal},{A1:'pulg'}).callouts[0];assert.equal(long.lines.join(''),literal+' pulg');assert.ok(long.lines.every((line:string)=>line.length<=13));
+ for(const piece of ['camisa','vastago','tapa','piston','intermedio'] as const){const data=Object.fromEntries(dimensionDiagram[piece].labels.map(label=>[label.ref,'0']));const layout=(dimensionReference as any).dimensionAnnotations(piece,data,{});for(const row of layout.callouts){assert.ok(row.x>=0&&row.x+row.width<=dimensionDiagram[piece].width);assert.ok(row.y>=-layout.top&&row.y+row.height<=dimensionDiagram[piece].height+layout.bottom);}}
+ assert.equal(JSON.stringify({values,units}),before);
+});
+test('R89: mm sólo para primer valor nuevo; conservar unidades explícitas e históricas sin convertir el número',()=>{
+ const edit=(dimensionReference as any).updateDimensionReading;
+ assert.equal(edit({}, {}, 'A1','4.501').units.A1,'mm');
+ assert.equal(edit({}, {A1:'pulg'},'A1','4.501').units.A1,'pulg');
+ assert.equal(edit({}, {A1:''},'A1','0').units.A1,'');
+ assert.equal(edit({A1:'4.501'}, {},'A1','4.502').units.A1,undefined);
+ assert.equal(edit({}, {},'A1','').units.A1,undefined);
+ const values={A1:'1',A2:'2'},units={A1:'pulg'};const next=edit(values,units,'A2','0');
+ assert.equal(next.values.A2,'0');assert.equal(next.values.A1,'1');assert.equal(next.units.A1,'pulg');assert.equal(units.A2,undefined);assert.equal(values.A2,'2');
 });

@@ -1,5 +1,10 @@
 # HPI · Desarrollo local de informes
 
+Precisión vigente 23-10-2026, R88/R89: cotas literales enlazadas al dibujo 2D original; sin listado duplicado dentro de ese modo. mm al introducir nuevas lecturas y selector de pulg/otras/unidad libre, sin conversión ni relleno histórico. Compilación y 110 pruebas aisladas aprobadas; UI/22 huellas conservadas. [Contrato y evidencia](specs/016-cotas-sobre-dibujo-unidades.md).
+
+Precisión vigente 23-10-2026, R84–R87: cinco pestañas de captura; llegada en Datos generales, identificación en Datos del componente y Componentes evaluados independiente. OTRO con casilla en Marca/Modelo; textos frecuentes visibles de un clic; preview al 100 % y zoom con rueda; calendario flotante sin recorte. No se añade validación ni aprobación. [Contrato](specs/015-captura-calendario-zoom.md).
+
+
 R83, 23-10-2026: Añadir cuerpo intermedio aparece sólo para cilindro hidráulico telescópico / multietapa. Con 2 etapas permite 1 tabla; con 3, 2; hasta 8 etapas. Reducir etapas oculta las tablas restantes sin borrar lecturas y las recupera al restablecer la selección. Preview, PDF y Word respetan la misma selección. [Contrato](specs/014-cuerpo-intermedio-textos.md).
 
 Actualización vigente, 22-10-2026: [hito 12](docs/HITO-12-cotas-2d-cuerpo-intermedio.md), vista 2D con cotas en fila, cuerpo intermedio opcional desde la plantilla de Darwin y Cotizaciones fuera del recorrido de esta app. Los registros comerciales se conservan para la futura plataforma. Los hitos anteriores describen la evolución, no accesos comerciales vigentes.

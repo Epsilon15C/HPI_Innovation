@@ -9,6 +9,7 @@ import {OriginalReportPaper} from './OriginalReportPaper';
 import type {OriginalTemplate} from './OriginalReportPaper';
 import './report-pages.css';
 import {PageNavigator} from './PageNavigator';
+import {usePreviewZoom,previewZoomOptions} from './usePreviewZoom';
 const wording={red:'Obligatorio pendiente',yellow:'Pendiente de revisión',green:'Revisada y completa'};
 const zoomStyle=(zoom:string)=>({'--paper-width':zoom==='width'||zoom==='page'?'100%':594.96*4/3*Number(zoom)/100+'px'} as CSSProperties);
 function emptyMessage(page:{kind:string;payload:unknown}){
@@ -19,7 +20,7 @@ function emptyMessage(page:{kind:string;payload:unknown}){
 }
 const emptyNotice=(page:{kind:string;payload:unknown})=>emptyMessage(page)?<p className="preview-empty-note" role="status">{emptyMessage(page)}</p>:null;
 function ZoomControl({value,onChange,panel=false}:{value:string;onChange:(value:string)=>void;panel?:boolean}){
- return <label className="preview-zoom-control">Zoom <select aria-label={panel?'Zoom del panel':'Zoom del lector'} value={value} onChange={event=>onChange(event.target.value)}>{panel&&<option value="page">Hoja completa</option>}<option value="width">Ancho de página</option>{['100','125','150','200'].map(zoom=><option key={zoom} value={zoom}>{zoom}%</option>)}</select></label>;
+ return <label className="preview-zoom-control">Zoom <select aria-label={panel?'Zoom del panel':'Zoom del lector'} value={value} onChange={event=>onChange(event.target.value)}>{panel&&<option value="page">Hoja completa</option>}<option value="width">Ancho de página</option>{previewZoomOptions(value).map(zoom=><option key={zoom} value={zoom}>{zoom}%</option>)}</select></label>;
 }
 export function ReportPagesPreview({current,onUpdate,onLoadOriginal,onHide,onViewReport,activeSection,activeComponentId}:{current:Evaluation;onUpdate:(changes:Partial<Evaluation>)=>void;onLoadOriginal:(report:Evaluation)=>void;onHide:()=>void;onViewReport?:()=>void;activeSection:string;activeComponentId:string}){
  const [template,setTemplate]=useState<OriginalTemplate|null>(null),[templateError,setTemplateError]=useState('');
@@ -27,10 +28,11 @@ export function ReportPagesPreview({current,onUpdate,onLoadOriginal,onHide,onVie
  const missing=getMissingRequirements(current);
  const pages=useMemo(()=>originalReportPages(current).map(p=>({...p,missing:p.kind==='cover'?missing.filter(m=>/^[1-5]\./.test(m)):p.kind==='component'?missing.filter(m=>m.includes(`(#${current.componentesEvaluados.findIndex(c=>c.id===p.componentId)+1}):`)):p.kind==='spares'?missing.filter(m=>m.startsWith('7.')):p.kind==='work'?missing.filter(m=>m.startsWith('8.')):p.kind==='conclusions'?missing.filter(m=>m.startsWith('9.')):[],pending:p.kind==='dimensions'&&!(p.dimensionTable?p.dimensionTable.rows.some(row=>row.value.trim()):Object.values(current.dimensiones||{}).some(rows=>Object.values(rows).some(v=>String(v).trim())))})),[current]);
  const [selected,setSelected]=useState('cover:0'),[expanded,setExpanded]=useState(false),[allPages,setAllPages]=useState(false),closeButton=useRef<HTMLButtonElement>(null);
- const [panelZoom,setPanelZoom]=useState('page'),[readerZoom,setReaderZoom]=useState('100');
+ const [panelZoom,setPanelZoom]=useState('100'),[readerZoom,setReaderZoom]=useState('100');
  const panelRef=useRef<HTMLElement>(null);
+ const panelWheel=usePreviewZoom(panelZoom,setPanelZoom),readerWheel=usePreviewZoom(readerZoom,setReaderZoom);
  useEffect(()=>{const fit=()=>{const panel=panelRef.current;if(panel)panel.style.setProperty('--preview-height',Math.max(240,window.innerHeight-Math.max(16,panel.getBoundingClientRect().top)-16)+'px');};const frame=requestAnimationFrame(fit);window.addEventListener('scroll',fit,{passive:true});window.addEventListener('resize',fit);return()=>{cancelAnimationFrame(frame);window.removeEventListener('scroll',fit);window.removeEventListener('resize',fit);};},[activeSection,current.id]);
- useEffect(()=>{setSelected(activeSection==='generales'?'cover:0':activeSection==='dimensiones'?(pages.find(p=>p.dimensionTable?.name===activeComponentId)?.id||'dimensions:0'):activeSection==='repuestos'?(activeComponentId==='trabajos'?'work:0':activeComponentId==='conclusiones'?'conclusions:0':'spares:0'):activeSection==='componentes'?(activeComponentId==='recepcion'?'cover:0':'pieza:'+(activeComponentId||current.componentesEvaluados[0]?.id)+':0'):selected);},[activeSection,activeComponentId,current.id]);
+ useEffect(()=>{setSelected((activeSection==='generales'||activeSection==='equipo')?'cover:0':activeSection==='dimensiones'?(pages.find(p=>p.dimensionTable?.name===activeComponentId)?.id||'dimensions:0'):activeSection==='repuestos'?(activeComponentId==='trabajos'?'work:0':activeComponentId==='conclusiones'?'conclusions:0':'spares:0'):activeSection==='componentes'?(activeComponentId==='recepcion'?'cover:0':'pieza:'+(activeComponentId||current.componentesEvaluados[0]?.id)+':0'):selected);},[activeSection,activeComponentId,current.id]);
  const page=pages.find(p=>p.id===selected)||pages[0],state=pageState(page.missing,page.payload,current.pageReviews?.[page.id],page.pending);
  const templateFingerprint=useMemo(()=>template?pageFingerprint(originalReportPages(template.content).map(p=>p.payload)):null,[template]);
  const currentFingerprint=useMemo(()=>current.sourceDocument?.sha256===template?.sourceSha256?pageFingerprint(pages.map(p=>p.payload)):null,[pages,current.sourceDocument?.sha256,template?.sourceSha256]);
@@ -46,12 +48,12 @@ export function ReportPagesPreview({current,onUpdate,onLoadOriginal,onHide,onVie
    {navigation()}
    <div className="preview-reading-tools"><ZoomControl value={panelZoom} onChange={setPanelZoom} panel/></div>
    {emptyNotice(page)}
-   <div key={page.id} className={'paper-frame frame-'+state} role="region" aria-label="Área de la vista previa" tabIndex={0} data-zoom={panelZoom} style={zoomStyle(panelZoom)} title={wording[state]}>{body()}</div>
+   <div ref={panelWheel} key={page.id} className={'paper-frame frame-'+state} role="region" aria-label="Área de la vista previa" tabIndex={0} data-zoom={panelZoom} style={zoomStyle(panelZoom)} title={wording[state]}>{body()}</div>
    {expanded&&createPortal(<div className="pages-modal-backdrop"><div className="pages-modal" role="dialog" aria-modal="true" aria-label="Páginas del informe ampliadas">
      <div className="pages-modal-head"><h2>Vista previa · {current.ot?('OT '+current.ot):current.ev}</h2><button ref={closeButton} onClick={()=>setExpanded(false)}>Cerrar páginas</button></div>
      {navigation()}
      <div className="preview-reading-tools"><label className="page-review"><input type="checkbox" checked={allPages} onChange={e=>setAllPages(e.target.checked)}/>Mostrar todas las páginas</label><ZoomControl value={readerZoom} onChange={setReaderZoom}/></div>
-     <div key={page.id+':'+allPages} className="preview-reader-viewport" role="region" aria-label="Páginas del informe" tabIndex={0} data-zoom={readerZoom} style={zoomStyle(readerZoom)}>
+     <div ref={readerWheel} key={page.id+':'+allPages} className="preview-reader-viewport" role="region" aria-label="Páginas del informe" tabIndex={0} data-zoom={readerZoom} style={zoomStyle(readerZoom)}>
      {allPages&&template?<div className="all-report-pages">{pages.map((p,i)=><div className="large-paper" key={p.id}><p className="page-number">Página {i+1} de {pages.length} · {p.title}</p>{emptyNotice(p)}<OriginalReportPaper page={p} report={current} template={template} sourceUnchanged={sourceUnchanged}/></div>)}</div>:<div className="large-paper">{emptyNotice(page)}{body()}</div>}
      <details className="preview-options"><summary>Revisión y opciones del informe</summary>{controls()}<div className="preview-source-actions"><button disabled={!template} onClick={()=>template&&onLoadOriginal(template.content)}>Cargar OT 2321 de referencia</button><button onClick={downloadDetails}>JSON de esta composición</button></div></details>
      </div>

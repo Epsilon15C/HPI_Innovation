@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {originalReportPages,dimensionCell,reportPhotoGrid,reportPhotoPosition} from '../../shared/original-report-layout.js';
-import {getMissingRequirements,generalStepProgress,formStepProgress,formStepSummary,patchEvaluationComponent} from '../../frontend/src/utils/hpiRules.js';
+import {getMissingRequirements,generalStepProgress,formStepProgress,formStepSummary,getDetailedMissingRequirements,patchEvaluationComponent} from '../../frontend/src/utils/hpiRules.js';
 import type {Evaluation} from '../../frontend/src/types/hpi.js';
 
 function fixture():Evaluation{return {id:'layout-fixture',ev:'PRUEBA',ot:'PRUEBA',cliente:'Cliente de prueba',fecha:'2026-10-19',atencion:'',referencia:'',guia:'',descripcion:'Cilindro',modelo:'Modelo de prueba',marca:'Marca de prueba',aplicacion:'Prueba',serie:'',parte:'',horas:'',tipoCilindro:'Cilindro hidráulico simple',numeroEtapas:1,maquinaDescripcion:'Máquina',maquinaModelo:'Modelo',maquinaMarca:'Marca',maquinaSerie:'',horometro:'',estado:'Borrador',revision:1,recepcionFoto:{id:'arrival',nombre:'Recepción',dataUrl:'/test/arrival.png'},componentesEvaluados:[{id:'camisa',tipo:'Cilindro / camisa',categoria:'Principales',fotos:Array.from({length:10},(_,i)=>({id:'photo-'+i,nombre:'Foto '+i,dataUrl:'/test/'+i+'.png'})),comentario:'No presenta corrosión. Revisar las medidas.',recomendacion:'Comprobar con el criterio informado.'},{id:'rod',tipo:'Vástago',categoria:'Principales',fotos:[],comentario:'',recomendacion:''}],dimensiones:{Camisa:{A1:'4.501',B1:'4.720'}},repuestos:[{item:1,descripcion:'Sello de prueba',np:'',cantidad:'1'}],trabajos:['Verificar dimensiones.'],conclusiones:['Pendiente de revisión humana.'],docx:'',pdf:'',motivo:'',emitidos:[]};}
@@ -87,22 +87,29 @@ test('R42: máximo ocho fotos por hoja, recuadro horizontal limitado aun con poc
  }
 });
 
-test('R23: avanzar generales exige sus obligatorios; los opcionales y fotos de otro paso no bloquean',()=>{
- const r=fixture();r.recepcionFoto=null;r.componentesEvaluados=[];
- assert.equal(generalStepProgress(r).complete,true);
- r.tipoCilindro='' as any;assert.equal(generalStepProgress(r).complete,false);
- r.tipoCilindro='Cilindro hidráulico simple';r.cliente='';assert.equal(generalStepProgress(r).complete,false);
- r.cliente='Cliente de prueba';r.atencion='';r.guia='';assert.equal(generalStepProgress(r).complete,true);
+test('R84: llegada pertenece a generales; identificación y componentes tienen requisitos propios',()=>{
+ const r=fixture();r.recepcionFoto=null;r.modelo='';r.maquinaMarca='';
+ assert.deepEqual(generalStepProgress(r).missing,getMissingRequirements(r).filter(m=>m.startsWith('4.')));
+ assert.equal(generalStepProgress(r).total,4);
+ assert.ok(formStepProgress(r,'equipo').missing.some(m=>m.startsWith('2. Modelo')));
+ assert.ok(formStepProgress(r,'equipo').missing.some(m=>m==='3. Marca de la máquina'));
+ assert.ok(formStepProgress(r,'componentes').missing.every(m=>!m.startsWith('4.')));
+ const links=getDetailedMissingRequirements(r);
+ assert.equal(links.find(m=>m.label.startsWith('4.'))?.tab,'generales');
+ assert.equal(links.find(m=>m.label.startsWith('3. Marca'))?.tab,'equipo');
+ r.recepcionFoto={id:'arrival',nombre:'Llegada',dataUrl:'/arrival.png'};assert.equal(generalStepProgress(r).complete,true);
+ r.cliente='';assert.equal(generalStepProgress(r).complete,false);
 });
 
-test('R23: todos los pasos respetan sus requisitos; dimensiones es manual y validación no aprueba',()=>{
- const r=fixture();assert.equal(formStepProgress(r,'generales').next,'componentes');
+test('R84: cinco pestañas avanzan sólo con Siguiente y resumen, sin una sección de validación',()=>{
+ const r=fixture();assert.equal(formStepProgress(r,'generales').next,'equipo');
+ assert.equal(formStepProgress(r,'equipo').complete,true);assert.equal(formStepProgress(r,'equipo').next,'componentes');
  assert.equal(formStepProgress(r,'componentes').complete,false);
  r.componentesEvaluados=[r.componentesEvaluados[0]];assert.equal(formStepProgress(r,'componentes').complete,true);assert.equal(formStepProgress(r,'componentes').next,'dimensiones');
- const dimensions=formStepProgress(r,'dimensiones');assert.equal(dimensions.complete,true);assert.equal(dimensions.automatic,false);assert.equal(dimensions.next,'repuestos');
- r.conclusiones=[];assert.equal(formStepProgress(r,'repuestos').complete,false);r.conclusiones=['Pendiente de revisión humana.'];assert.equal(formStepProgress(r,'repuestos').complete,true);assert.equal(formStepProgress(r,'repuestos').next,null);
- for(const step of ['generales','componentes','dimensiones','repuestos'])assert.equal(formStepProgress(r,step).automatic,false,'Avance sólo con Siguiente');
- assert.ok(formStepSummary(r,'generales').includes('Cliente de prueba'));assert.ok(formStepSummary(r,'componentes').includes('10 fotografías'));
+ assert.equal(formStepProgress(r,'dimensiones').next,'repuestos');
+ r.conclusiones=[];assert.equal(formStepProgress(r,'repuestos').complete,false);r.conclusiones=['Pendiente de revisión humana.'];assert.equal(formStepProgress(r,'repuestos').next,null);
+ for(const step of ['generales','equipo','componentes','dimensiones','repuestos'])assert.equal(formStepProgress(r,step).automatic,false);
+ assert.ok(formStepSummary(r,'generales').includes('Cliente de prueba'));assert.ok(formStepSummary(r,'equipo').some(v=>v.includes('Modelo de prueba')));assert.ok(formStepSummary(r,'componentes').includes('10 fotografías'));
 });
 
 test('R41: marco de repuestos corto para pocas filas y limitado al área útil cuando continúa',()=>{

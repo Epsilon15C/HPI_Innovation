@@ -20,7 +20,7 @@ export const EvaluationStepper: React.FC<EvaluationStepperProps> = ({
 }) => {
   const missingReqs = getDetailedMissingRequirements(current);
 
-  const missingGenerales = missingReqs.filter(m => m.tab === 'generales').length;
+  const missingGenerales = missingReqs.filter(m => m.tab === 'generales' || m.tab === 'equipo').length;
   const missingComponentes = missingReqs.filter(m => m.tab === 'componentes').length;
   const missingRepuestos = missingReqs.filter(m => m.tab === 'repuestos').length;
 

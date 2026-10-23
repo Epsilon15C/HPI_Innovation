@@ -94,7 +94,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
   const [closedSections,setClosedSections]=useState<Partial<Record<FormTab,boolean>>>({});
   const [previewComponentId,setPreviewComponentId]=useState('');
   const sectionProgress=formStepProgress(current,tab);
-  const sectionTitles:Record<FormTab,string>={generales:'1. Datos generales',componentes:'2. Componentes',dimensiones:'3. Control dimensional',repuestos:'4. Repuestos y cierre'};
+  const sectionTitles:Record<FormTab,string>={generales:'1. Datos generales',equipo:'2. Datos del componente',componentes:'3. Componentes evaluados',dimensiones:'4. Control dimensional',repuestos:'5. Repuestos y cierre'};
   const advanceSection=()=>{if(!sectionProgress.complete||!sectionProgress.next)return;const next=sectionProgress.next as FormTab;setClosedSections(prev=>({...prev,[tab]:true,[next]:false}));setPreviewComponentId('');setTab(next);requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>('[data-step="'+next+'"]')?.focus());};
   useEffect(()=>{setTab('generales');setClosedSections({});setPreviewComponentId('');setExpandedCompIds(Object.fromEntries(current.componentesEvaluados.map((c,i)=>[c.id,i===0])));},[current.id]);
   const [processingPhoto, setProcessingPhoto] = useState(false);
@@ -314,9 +314,10 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
           <div className="tabs">
             {[
               ['generales', '1. Datos generales'],
-              ['componentes', `2. Componentes (${comps.length})`],
-              ['dimensiones', '3. Control dimensional'],
-              ['repuestos', '4. Repuestos y cierre'],
+              ['equipo', '2. Datos del componente'],
+              ['componentes', `3. Componentes evaluados (${comps.length})`],
+              ['dimensiones', '4. Control dimensional'],
+              ['repuestos', '5. Repuestos y cierre'],
             ].map(([id, label]) => (
               <button
                 key={id}
@@ -348,7 +349,6 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
 
                 <WorkOrderPicker current={current} onUpdate={onUpdate}/>
                 <CustomerContactField current={current} onUpdate={onUpdate}/>
-                <EquipmentPicker current={current} onUpdate={onUpdate}/>
                 <label className={'field field-'+(otName.generated||current.workOrderNameGenerated?'yellow':'green')}><span>Nombre de la OT<small className="field-state">{otName.generated||current.workOrderNameGenerated?'Nombre sugerido a partir del informe':'Nombre registrado'}</small></span><input value={otName.value} onChange={e=>onUpdate({nombreOt:e.target.value,workOrderNameGenerated:false})}/></label>
                 <div className="form-grid">
                   {renderTextField('Cliente / Razón social', 'cliente', 'Nombre de la empresa')}
@@ -359,6 +359,68 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                 </div>
               </div>
 
+              {photoProgress&&<p role="status">{photoProgress}</p>}
+              {photoError&&<p role="alert" className="saved-report-error">{photoError}</p>}
+              {/* Sección 4: Recepción (Decisión D-HPI-028) */}
+              <div className="section form-section">
+                <div className="section-head">
+                  <h2>Imagen de llegada</h2>
+                  <span className={`counter ${current.recepcionFoto ? 'status-approved' : ''}`}>
+                    {current.recepcionFoto ? 'Fotografía cargada' : 'Obligatorio'}
+                  </span>
+                </div>
+                <p className="subtle">
+                  Registra el ingreso del equipo y adjunta su fotografía de llegada.
+                </p>
+                <label className="field">
+                  <span>Comentario de llegada</span>
+                  <input value={current.recepcionComentario||''} onFocus={()=>setPreviewComponentId('recepcion')} onChange={e=>{setPreviewComponentId('recepcion');onUpdate({recepcionComentario:e.target.value});}} placeholder="Texto observado al recibir el componente"/>
+                </label>
+
+                <div className="reception-container">
+                  {current.recepcionFoto ? (
+                    <div className="reception-preview-box">
+                      <PhotoPresentation photo={current.recepcionFoto} onChange={patch=>onUpdate(latest=>({recepcionFoto:latest.recepcionFoto?{...latest.recepcionFoto,...patch}:null}))}/>
+                      <div className="reception-actions">
+                        <label className="upload-button">
+                          <Upload size={15} /> Cambiar fotografía
+                          <input
+                            type="file"
+                            accept="image/*"
+                            onChange={handleUploadReceptionPhoto}
+                            disabled={processingPhoto}
+                          />
+                        </label>
+                        <button
+                          className="outline"
+                          onClick={() => onUpdate({ recepcionFoto: null })}
+                          title="Eliminar foto de recepción"
+                        >
+                          <Trash2 size={15} /> Quitar
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <label className="photo-add-label" style={{ minHeight: '160px' }}>
+                      <ImageIcon size={32} />
+                      <span>Subir imagen de llegada</span>
+                      <small style={{ color: '#829da6' }}>Haz clic aquí para seleccionar una imagen (JPG / PNG)</small>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handleUploadReceptionPhoto}
+                        disabled={processingPhoto}
+                      />
+                    </label>
+                  )}
+                </div>
+              </div>
+
+            </>
+          )}
+          {tab === 'equipo' && (
+            <>
+              <EquipmentPicker current={current} onUpdate={onUpdate}/>
               {/* Bloque 3: Datos del Componente Principal y Clasificación Multi-etapa */}
               <div className="section form-section">
                 <div className="section-head">
@@ -427,7 +489,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
               </div>
 
               <div className="section form-section">
-                <h2>3. Datos de la máquina / equipo</h2>
+                <h2>Datos de la máquina / equipo</h2>
                 <div className="form-grid">
                   {renderTextField('Descripción de la máquina', 'maquinaDescripcion', 'Ej: Camión tolva')}
                   {renderTextField('Marca de la máquina', 'maquinaMarca', 'Ej: Caterpillar')}
@@ -444,61 +506,6 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
             <>
               {photoProgress&&<p role="status">{photoProgress}</p>}
               {photoError&&<p role="alert" className="saved-report-error">{photoError}</p>}
-              {/* Sección 4: Recepción (Decisión D-HPI-028) */}
-              <div className="section form-section">
-                <div className="section-head">
-                  <h2>4. Recepción del cilindro</h2>
-                  <span className={`counter ${current.recepcionFoto ? 'status-approved' : ''}`}>
-                    {current.recepcionFoto ? 'Fotografía cargada' : 'Obligatorio'}
-                  </span>
-                </div>
-                <p className="subtle">
-                  Registra el ingreso del equipo y adjunta su fotografía de llegada.
-                </p>
-                <label className="field">
-                  <span>Comentario de llegada</span>
-                  <input value={current.recepcionComentario||''} onFocus={()=>setPreviewComponentId('recepcion')} onChange={e=>{setPreviewComponentId('recepcion');onUpdate({recepcionComentario:e.target.value});}} placeholder="Texto observado al recibir el componente"/>
-                </label>
-
-                <div className="reception-container">
-                  {current.recepcionFoto ? (
-                    <div className="reception-preview-box">
-                      <PhotoPresentation photo={current.recepcionFoto} onChange={patch=>onUpdate(latest=>({recepcionFoto:latest.recepcionFoto?{...latest.recepcionFoto,...patch}:null}))}/>
-                      <div className="reception-actions">
-                        <label className="upload-button">
-                          <Upload size={15} /> Cambiar fotografía
-                          <input
-                            type="file"
-                            accept="image/*"
-                            onChange={handleUploadReceptionPhoto}
-                            disabled={processingPhoto}
-                          />
-                        </label>
-                        <button
-                          className="outline"
-                          onClick={() => onUpdate({ recepcionFoto: null })}
-                          title="Eliminar foto de recepción"
-                        >
-                          <Trash2 size={15} /> Quitar
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <label className="photo-add-label" style={{ minHeight: '160px' }}>
-                      <ImageIcon size={32} />
-                      <span>Subir fotografía obligatoria de Recepción</span>
-                      <small style={{ color: '#829da6' }}>Haz clic aquí para seleccionar una imagen (JPG / PNG)</small>
-                      <input
-                        type="file"
-                        accept="image/*"
-                        onChange={handleUploadReceptionPhoto}
-                        disabled={processingPhoto}
-                      />
-                    </label>
-                  )}
-                </div>
-              </div>
-
               {/* Barra de cabecera de Componentes Dinámicos */}
               <div style={{
                 display: 'flex',
@@ -515,7 +522,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                 <div>
                   <h2 style={{ margin: 0, fontSize: '18px', color: '#0f172a', display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <Boxes size={20} color="#0284c7" />
-                    5. Componentes Evaluados ({comps.length})
+                    Componentes evaluados ({comps.length})
                   </h2>
                   <small style={{ color: '#64748b' }}>
                     Arquitectura: {current.tipoCilindro || 'Pendiente de clasificar'} · Lista dinámica de piezas inspeccionadas
@@ -707,7 +714,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                         {isExpanded ? <ChevronDown size={20} color="#0284c7" /> : <ChevronRight size={20} color="#64748b" />}
                         <div>
                           <h3 style={{ margin: 0, fontSize: '16px', color: '#0f172a' }}>
-                            5.{i + 1} {c.tipo} {c.posicion ? `· ${c.posicion}` : ''}
+                            3.{i + 1} {c.tipo} {c.posicion ? `· ${c.posicion}` : ''}
                           </h3>
                           <div style={{ display: 'flex', gap: '8px', alignItems: 'center', marginTop: '4px' }}>
                             <span style={{ fontSize: '11px', background: '#f1f5f9', color: '#475569', padding: '2px 6px', borderRadius: '4px' }}>
@@ -1095,7 +1102,6 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
               <div className="section form-section">
                 <h2>8. Maquinados y recuperaciones</h2>
                 <p className="subtle">Detalle de trabajos mecánicos en taller.</p>
-                <QuickTextPicker kind="trabajo" label="trabajos" value={current.trabajos} library={frequentTexts} onChange={value=>{setPreviewComponentId('trabajos');onUpdate({trabajos:value});}}/>
                 <div className="compact-text-items">{current.trabajos.map((w, i) => (
                   <textarea
                     className="fulltext"
@@ -1112,7 +1118,9 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                     rows={2}
                   />
                 ))}
-                </div><button
+                </div>
+                <QuickTextPicker kind="trabajo" label="trabajos" value={current.trabajos} library={frequentTexts} onChange={value=>{setPreviewComponentId('trabajos');onUpdate({trabajos:value});}}/>
+                <button
                   className="add-line"
                   onClick={() => onUpdate({ trabajos: [...current.trabajos, ''] })}
                 >
@@ -1122,7 +1130,6 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
 
               <div className="section form-section">
                 <h2>9. Conclusiones técnicas</h2>
-                <QuickTextPicker kind="conclusion" label="conclusiones" value={current.conclusiones} library={frequentTexts} onChange={value=>{setPreviewComponentId('conclusiones');onUpdate({conclusiones:value});}}/>
                 <div className="compact-text-items">{current.conclusiones.map((v, i) => (
                   <textarea
                     className="fulltext"
@@ -1139,7 +1146,9 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                     rows={2}
                   />
                 ))}
-                </div><button
+                </div>
+                <QuickTextPicker kind="conclusion" label="conclusiones" value={current.conclusiones} library={frequentTexts} onChange={value=>{setPreviewComponentId('conclusiones');onUpdate({conclusiones:value});}}/>
+                <button
                   className="add-line"
                   onClick={() => onUpdate({ conclusiones: [...current.conclusiones, ''] })}
                 >

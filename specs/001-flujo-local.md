@@ -1,5 +1,9 @@
 # 001 · Informes locales desde OT y evidencia
 
+[R88/R89 · cotas sobre el dibujo y unidades](016-cotas-sobre-dibujo-unidades.md): esquema original anotado y mm para nuevas lecturas; sin inferir escala, ubicación ausente ni unidad histórica.
+
+Corrección vigente de Bryan, 23-10-2026: [R84–R87](015-captura-calendario-zoom.md) sustituye la captura en cuatro pestañas por cinco: generales/llegada, identificación, componentes evaluados, dimensiones, repuestos/cierre. Conserva Ver reporte completo como acción final; sin nueva validación ni aprobación.
+
 Precisión posterior del 22-10-2026: [R80 · control dimensional 2D](012-control-dimensional-2d.md) y [R81 · separación de Cotizaciones](013-separacion-cotizaciones.md). Cotizaciones irá en una plataforma aparte; las referencias anteriores a desarrollarla dentro de esta app quedan como antecedentes. Bryan retomó el resumen y pidió completar/probar R80/R81 y [R82 · cuerpo intermedio/textos](014-cuerpo-intermedio-textos.md). Implementación y evidencia local en el [hito 12](../docs/HITO-12-cotas-2d-cuerpo-intermedio.md); la pausa anterior queda superada.
 
 Pedido y diagrama de Bryan: 19-10-2026, America/Lima. Estado: especificación de esta primera implementación local. No certifica formato industrial aprobado.

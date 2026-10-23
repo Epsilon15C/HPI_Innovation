@@ -50,3 +50,35 @@ export const dimensionDiagram:Record<DimensionFamily,Diagram>={
  piston:{width:522,height:280,note:'',labels:labels([['A',66,169],['B',267,171],['C',422,169],['D',275,37]])}
 };
 export function diagramAnchor(piece:DimensionFamily,key:string){const ref=piece==='camisa'&&key==='B1'?'B':key;return dimensionDiagram[piece].labels.find(label=>label.ref===ref)||null;}
+
+/** New readings use mm. Explicit and historical units are preserved without conversion. */
+export function updateDimensionReading(values:Record<string,string>,units:Record<string,string>,key:string,value:string){
+ const nextUnits={...units};
+ if(!values[key]?.trim()&&value.trim()&&units[key]===undefined)nextUnits[key]='mm';
+ return {values:{...values,[key]:value},units:nextUnits};
+}
+export function dimensionAnnotations(piece:DimensionFamily,values:Record<string,string>={},units:Record<string,string>={}){
+ const diagram=dimensionDiagram[piece];
+ const readings=dimensionGroups(piece,values,units).flatMap(group=>group.readings).filter(row=>row.value.trim()&&!/^[-–—]$/.test(row.value.trim())).flatMap(row=>{const anchor=diagramAnchor(piece,row.key);return anchor?[{...row,anchor}]:[];});
+ const wrap=(text:string)=>{const chars=Array.from(text),lines:string[]=[];while(chars.length)lines.push(chars.splice(0,13).join(''));return lines;};
+ const width=112,gap=8,columns=Math.max(1,Math.floor(diagram.width/(width+gap)));
+ const callouts:{key:string;value:string;unit:string;symbol:string;label:string;anchor:{ref:string;x:number;y:number};x:number;y:number;width:number;height:number;lines:string[]}[]=[];
+ let top=0,bottom=0;
+ for(const above of [true,false]){
+  const band=readings.filter(row=>(row.anchor.y<diagram.height*.45)===above).sort((a,b)=>a.anchor.x-b.anchor.x||a.key.localeCompare(b.key));
+  const rowCount=Math.ceil(band.length/columns);
+  const packed=Array.from({length:rowCount},(_,index)=>band.filter((_,i)=>i%rowCount===index).map(row=>({...row,lines:wrap(row.value+(row.unit?' '+row.unit:''))})));
+  const rowHeights=packed.map(row=>Math.max(...row.map(item=>28+item.lines.length*14)));
+  const height=rowHeights.reduce((total,size)=>total+size+gap,0)+(band.length?16:0);
+  if(above)top=height;else bottom=height;
+  let y=above?-height:diagram.height+16;
+  for(let index=0;index<packed.length;index++){
+   const row=packed[index],positions=row.map(item=>Math.max(0,Math.min(diagram.width-width,item.anchor.x-width/2)));
+   for(let i=1;i<positions.length;i++)positions[i]=Math.max(positions[i],positions[i-1]+width+gap);
+   for(let i=positions.length-1;i>=0;i--)positions[i]=Math.min(positions[i],i===positions.length-1?diagram.width-width:positions[i+1]-width-gap);
+   row.forEach((item,i)=>callouts.push({key:item.key,value:item.value,unit:item.unit,symbol:item.symbol,label:item.label,anchor:item.anchor,x:positions[i],y,width,height:rowHeights[index],lines:item.lines}));
+   y+=rowHeights[index]+gap;
+  }
+ }
+ return {callouts,top,bottom,width:diagram.width,height:diagram.height+top+bottom};
+}

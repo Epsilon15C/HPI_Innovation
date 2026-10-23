@@ -174,7 +174,7 @@ export interface Evaluation {
 
 export type PageId = 'inicio' | 'evaluaciones' | 'formulario' | 'documentos' | 'revision' | 'historial' | 'maestros' | 'rag';
 
-export type FormTab = 'generales' | 'componentes' | 'dimensiones' | 'repuestos';
+export type FormTab = 'generales' | 'equipo' | 'componentes' | 'dimensiones' | 'repuestos';
 export interface MissingRequirementItem {id:string;label:string;sectionTitle:string;tab:FormTab;targetId?:string;compIndex?:number;compId?:string}
 export type EvaluationStepId='datos'|'componentes'|'repuestos'|'documentos'|'emision';
 export interface EvaluationStepInfo {id:EvaluationStepId;stepTag:string;title:string;label:string;shortLabel:string;description:string;status:'completed'|'current'|'warning'|'locked'|'pending';page:PageId;tab?:FormTab;missingCount?:number}

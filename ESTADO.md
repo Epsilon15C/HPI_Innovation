@@ -292,3 +292,23 @@ Pedido vigente: mostrar cuerpo intermedio sólo en cilindro multietapa y permiti
 - [x] Veintidós huellas de maestros/informes/versiones/archivos/comercial/RAG iguales antes/después. Evidencias intermedio-etapas-* privadas; sin migración ni modificación de datos guardados.
 
 Siguiente acción: revisión funcional de Bryan en localhost con la opción multietapa. R83 implementado y validado localmente en codex/flujo-informes-local; PR #2 existente, abierto en borrador y sin fusión. Sin bloqueo local. Fecha: 23-10-2026 09:01, America/Lima (UTC-05:00).
+
+## Frente captura y calendario · 23-10-2026
+
+Pedido vigente: OTRO en Marca/Modelo, llegada en Datos generales, Componentes evaluados separado, textos frecuentes de un clic, preview 100 %/rueda y calendario sin recorte. Contrato previo R84–R87 en specs/015-captura-calendario-zoom.md.
+
+- [x] Cinco pestañas y obligatorios propios comprobados; llegada en generales y OTRO/manual en Marca/Modelo.
+- [x] Textos visibles de un clic/Deshacer, preview 100 %/rueda en panel y reporte completo; calendario flotante completo en escritorio/391 px, ajuste de altura y Escape sin cerrar el alta de OT.
+- [x] API/ambas entradas web compiladas, 108 pruebas aprobadas en test-db; 22 huellas de datos iguales y consola sin errores. Diez páginas/23 fotos en lector; sin guardar originales. Evidencias captura-* privadas.
+
+Siguiente acción: continuar el nuevo pedido de cotas sobre el dibujo y unidades. Rama codex/flujo-informes-local. Fecha: 23-10-2026 09:47, America/Lima (UTC−05:00).
+
+## Frente cotas sobre el dibujo y unidades · 23-10-2026
+
+Pedido vigente: lecturas visibles en el esquema 2D, sin repetir su tabla, y mm por defecto con selección de pulg/otras unidades. Contrato previo R88/R89 en specs/016-cotas-sobre-dibujo-unidades.md.
+
+- [x] Cotas enlazadas al recorte original con clave/símbolo/valor/unidad y llamadas sin solapamiento; sin tabla duplicada en modo 2D. Cuatro piezas, ampliación y Escape comprobados; sin inventar posiciones ausentes ni transformar fuentes.
+- [x] mm para lecturas nuevas; pulg/cm/m/µm/°/HRC/HB, Sin especificar y OTRO libre. UI: cero conservado al pasar de mm a pulg/bar; lectura QA retirada y A1 original restaurada. Sin conversión ni relleno histórico.
+- [x] Rojo previo y dominio verde, API/ambas entradas web compiladas, suite test-db: 110 aprobadas/0 fallos. UI en 1280/391 px, sin desbordamiento global y desplazamiento propio del esquema; viewport retirado. Veintidós huellas iguales y cero ERROR/FATAL/PANIC operativos en la ventana revisada. Evidencias cotas-anotadas-* privadas; sin guardar/finalizar originales.
+
+Siguiente acción: revisión de Bryan en localhost. Implementado/validado localmente en codex/flujo-informes-local; conservar los campos sin anclaje en la tabla y no inferir escala. Integrar este checkpoint al PR #2 existente, sin fusión. Sin bloqueo local. Fecha: 23-10-2026 09:56, America/Lima (UTC−05:00).
