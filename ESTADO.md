@@ -312,3 +312,13 @@ Pedido vigente: lecturas visibles en el esquema 2D, sin repetir su tabla, y mm p
 - [x] Rojo previo y dominio verde, API/ambas entradas web compiladas, suite test-db: 110 aprobadas/0 fallos. UI en 1280/391 px, sin desbordamiento global y desplazamiento propio del esquema; viewport retirado. Veintidós huellas iguales y cero ERROR/FATAL/PANIC operativos en la ventana revisada. Evidencias cotas-anotadas-* privadas; sin guardar/finalizar originales.
 
 Siguiente acción: revisión de Bryan en localhost. Implementado/validado localmente en codex/flujo-informes-local; conservar los campos sin anclaje en la tabla y no inferir escala. Checkpoint funcional 78c3758 publicado y head del PR #2 coincidente en la comprobación; abierto en borrador, sin fusión. Sin bloqueo local. Fecha: 23-10-2026 09:56, America/Lima (UTC−05:00).
+
+## Frente cotas junto a las líneas · 23-10-2026
+
+Pedido vigente: quitar cuadros separados y poner valores junto a las líneas del dibujo, actualizados al editar la tabla. R90 sustituye las llamadas exteriores de R88; contrato en specs/016-cotas-sobre-dibujo-unidades.md.
+
+- [x] Lecturas junto a las líneas del recorte, orientadas como la cota; sin cuadros, puntos ni conectores añadidos ni bandas externas. Referencias desalineadas ajustadas desde los píxeles originales.
+- [x] UI: A1 4.503 se refleja en dibujo, ampliación y preview; restaurado a 4.501. Cero/pulg comprobados y valores restaurados. Cuatro piezas, selección y Escape; móvil 391 px con Ajustar sin desbordar y zoom 200 % con desplazamiento propio. Viewport retirado; 22 huellas guardadas idénticas.
+- [x] Dos regresiones rojas previas, ocho pruebas de referencia verdes y suite final 111 aprobadas/0 fallos en test-db. API/ambas entradas web compiladas y activas; consola sin errores. Evidencias cotas-directas-* privadas y R90 en SDD/PLAN/README/skill UX. Sin guardar ni finalizar originales. Checkpoint pendiente de publicar en el PR #2 existente.
+
+Siguiente acción: revisión de Bryan en localhost con cotas directas. Implementado/validado localmente en codex/flujo-informes-local; sin bloqueo. Sin cambio del informe exportado ni de datos guardados. Fecha: 23-10-2026 10:17, America/Lima (UTC−05:00).

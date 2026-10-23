@@ -1,5 +1,9 @@
 # 016 · Cotas sobre el dibujo y unidades
 
+Corrección vigente de Bryan · R90, 23-10-2026: sustituye las llamadas exteriores de R88 por lecturas directamente junto a las líneas originales. Sin cuadros, puntos ni conectores añadidos; sin bandas vacías fuera del recorte. Conservar proporción y actualizar desde la tabla al editar valor o unidad, también en la ampliación y en el modo 2D del visor. No cambiar medidas, exportación ni unidades históricas. Reubicar referencias desalineadas según los píxeles originales. El contraste usa un halo fino del texto, sin paneles. Los valores extensos conservan el literal en título accesible y pie al seleccionar; si no caben junto a una línea, usar hasta dos líneas y una elipsis explícita, sin reducir a texto ilegible. B/B1 siguen separados; una referencia sin posición comprobada sigue en la tabla, sin inventar anclaje.
+
+Aceptación R90: mismo ancho/alto del dibujo, lecturas dentro del recorte próximas a la línea correspondiente, cero/unidades/negativos literales, actualización tras cambios de tabla, sin cajas/conectores externos y sin mutación. Comprobar cuatro piezas y cuerpo intermedio, ampliación, escritorio/móvil, suite aislada y conservación de datos guardados.
+
 Decisión de Bryan, 23-10-2026, America/Lima.
 
 ## R88 · Lecturas sobre el esquema original
@@ -21,3 +25,11 @@ Rojo previo y verde: valores/ceros/unidades, B/B1, cotas sin anclaje, ausencia d
 - Nueva lectura Unidad QA: mm inicial, cero, pulg y OTRO bar sin convertir el valor; retirada al terminar. Las cotas históricas sin unidad siguen Sin especificar. D/E de vástago y campos sin rótulo conservan la tabla; no se les asignó un lugar inventado.
 - Veintidós huellas idénticas a las previas a ambos frentes y cero ERROR/FATAL/PANIC en db/API/worker desde 09:05 hasta la comprobación de 09:55, America/Lima. Sin migración ni guardado/finalización de originales.
 - Evidencias privadas: cotas-anotadas-{red,green,build-final,suite,conservacion,operational} y capturas desktop/mobile. Compilación API/ambas entradas web y servicios actualizados en localhost. No equivale a validación mecánica ni CAD calibrado.
+
+## Evidencia R90 · 23-10-2026
+
+- Rojo previo: altura extendida de la composición frente al recorte original y ausencia de lecturas directas. Verde: ocho pruebas de referencia, con literales/cero/unidades, cinco familias y conservación de fuentes/valores. Suite final reconstruida: 111 aprobadas/0 fallos en test-db efímero.
+- API y ambas entradas web compiladas y activadas. El último ajuste CSS de Ajustar/zoom se compiló y comprobó en navegador; no altera el dominio ni la exportación. Se conserva el aviso anterior del chunk 3D grande, sin fallo de compilación.
+- UI: tabla A1 4.501 → 4.503 cambia dibujo, ampliación y celda del preview; restaurada. A2 cero/pulg sin conversión y restaurada. Cuatro piezas sin cuadros ni paths añadidos; viewBox original y cotas junto a sus líneas, sin bandas vacías.
+- Móvil 391 px: Ajustar muestra el recorte completo; 200 % permite desplazar sólo el dibujo y volver a Ajustar. Sin desbordamiento global. Escape y foco conservados; viewport retirado. Capturas cotas-directas-desktop.png y cotas-directas-mobile-zoom.png privadas. Consola del navegador sin errores en la comprobación.
+- Veintidós huellas SQL iguales antes/después; sin guardar ni finalizar originales. El cuerpo intermedio comparte el compositor y se valida por dominio; en esta corrección no se repitió un alta multietapa en el navegador ni un render de Word, cuya composición no cambia.

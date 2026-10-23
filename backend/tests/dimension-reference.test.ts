@@ -58,20 +58,27 @@ test('R83: alta sólo en multietapa, hasta N menos uno, con recuperación de nú
  assert.equal(JSON.stringify({values,units}),before);
 });
 
-test('R88: cotas anotadas conservan valores, B/B1, ceros y unidades, sin cruces de etiquetas ni anclajes inventados',()=>{
+test('R90: cotas directamente en el recorte, próximas a la referencia, con cero y unidades literales',()=>{
  const values={A1:'0',A2:'4.502',A3:'4.501',A4:'4.501',B:'LEGADO',B1:'4.720',C:'105',D:'62.250',E:'67.750',F:'-',G:'-',H:'-',I:'-','Extra':'No aplica'},units={A1:'mm',A2:'pulg'},before=JSON.stringify({values,units});
- const result=(dimensionReference as any).dimensionAnnotations('camisa',values,units);
- assert.equal(result.callouts.find((r:any)=>r.key==='A1').value,'0');
- assert.equal(result.callouts.find((r:any)=>r.key==='A1').unit,'mm');
- assert.equal(result.callouts.find((r:any)=>r.key==='A2').unit,'pulg');
- assert.equal(result.callouts.find((r:any)=>r.key==='B').value,'LEGADO');assert.equal(result.callouts.find((r:any)=>r.key==='B1').value,'4.720');
- assert.ok(!result.callouts.some((r:any)=>r.key==='Extra'||r.value==='-'));
- for(const a of result.callouts){assert.ok(a.x>=0&&a.x+a.width<=684);assert.ok(a.y+a.height<=0||a.y>=183);for(const b of result.callouts){if(a===b)continue;assert.ok(a.x+a.width<=b.x||b.x+b.width<=a.x||a.y+a.height<=b.y||b.y+b.height<=a.y);}}
- assert.equal((dimensionReference as any).dimensionAnnotations('vastago',{D:'10'},{}).callouts.length,0);
- const literal='1234567890 '.repeat(15);const long=(dimensionReference as any).dimensionAnnotations('camisa',{A1:literal},{A1:'pulg'}).callouts[0];assert.equal(long.lines.join(''),literal+' pulg');assert.ok(long.lines.every((line:string)=>line.length<=13));
- for(const piece of ['camisa','vastago','tapa','piston','intermedio'] as const){const data=Object.fromEntries(dimensionDiagram[piece].labels.map(label=>[label.ref,'0']));const layout=(dimensionReference as any).dimensionAnnotations(piece,data,{});for(const row of layout.callouts){assert.ok(row.x>=0&&row.x+row.width<=dimensionDiagram[piece].width);assert.ok(row.y>=-layout.top&&row.y+row.height<=dimensionDiagram[piece].height+layout.bottom);}}
+ const result=dimensionReference.dimensionAnnotations('camisa',values,units);
+ assert.equal(result.height,183,'No añadir bandas de etiquetas fuera del dibujo');assert.equal(result.width,684);
+ const rows=(result as any).readings;
+ assert.equal(rows.find((r:any)=>r.key==='A1').value,'0');assert.equal(rows.find((r:any)=>r.key==='A1').unit,'mm');
+ assert.equal(rows.find((r:any)=>r.key==='A2').unit,'pulg');assert.equal(rows.find((r:any)=>r.key==='B').value,'LEGADO');assert.equal(rows.find((r:any)=>r.key==='B1').value,'4.720');
+ assert.ok(!rows.some((r:any)=>r.key==='Extra'||r.value==='-'));
+ for(const row of rows){assert.ok(Math.hypot(row.x-row.anchor.x,row.y-row.anchor.y)<70,'Lectura junto a su referencia, no en un panel exterior');assert.ok(row.x>=0&&row.x<=684&&row.y>=0&&row.y<=183);}
+ assert.equal((dimensionReference.dimensionAnnotations('vastago',{D:'10'},{}) as any).readings.length,0);
+ for(const piece of ['camisa','vastago','tapa','piston','intermedio'] as const){const data=Object.fromEntries(dimensionDiagram[piece].labels.map(label=>[label.ref,'0']));const layout=dimensionReference.dimensionAnnotations(piece,data,{});assert.equal(layout.height,dimensionDiagram[piece].height);for(const row of (layout as any).readings){assert.ok(row.x>=0&&row.x<=layout.width&&row.y>=0&&row.y<=layout.height);}}
  assert.equal(JSON.stringify({values,units}),before);
 });
+test('R90: volver a componer tras editar la tabla actualiza valor/unidad sin convertir ni dejar un snapshot anterior',()=>{
+ const values={A1:'4.501'},units={A1:'pulg'},before=dimensionReference.dimensionAnnotations('camisa',values,units);
+ values.A1='0';units.A1='mm';const after=dimensionReference.dimensionAnnotations('camisa',values,units);
+ assert.equal((before as any).readings[0].value,'4.501');assert.equal((after as any).readings[0].value,'0');assert.equal((after as any).readings[0].unit,'mm');
+ assert.ok((after as any).readings[0].lines.join('').includes('0 mm'));
+ const literal='1234567890 '.repeat(15);const long=(dimensionReference.dimensionAnnotations('camisa',{A1:literal},{A1:'pulg'}) as any).readings[0];assert.equal(long.value,literal);assert.equal(long.unit,'pulg');assert.ok(long.lines.length<=2);assert.ok(long.lines.join('').includes('…'),'Abreviación visible y literal conservado, sin achicar la tipografía');
+});
+
 test('R89: mm sólo para primer valor nuevo; conservar unidades explícitas e históricas sin convertir el número',()=>{
  const edit=(dimensionReference as any).updateDimensionReading;
  assert.equal(edit({}, {}, 'A1','4.501').units.A1,'mm');

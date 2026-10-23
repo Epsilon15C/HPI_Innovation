@@ -43,11 +43,11 @@ type Diagram={width:number;height:number;note:string;labels:{ref:string;x:number
 const labels=(rows:[string,number,number][])=>rows.map(([ref,x,y])=>({ref,x,y}));
 // Label centres in the original cropped PNG; not measured geometry.
 export const dimensionDiagram:Record<DimensionFamily,Diagram>={
- camisa:{width:684,height:183,note:'',labels:labels([['A1',120,121],['A2',164,121],['A3',208,121],['A4',252,121],['B',78,121],['C',34,121],['D',187,54],['E',189,35],['F',357,70],['G',361,155],['H',652,115],['I',591,117]])},
- vastago:{width:694,height:166,note:'',labels:labels([['A1',112,119],['A2',156,119],['A3',198,119],['A4',240,119],['B1',77,65],['B2',76,144],['C',35,113],['F',370,53],['G',368,135],['H',651,111],['I',594,111]])},
+ camisa:{width:684,height:183,note:'',labels:labels([['A1',120,121],['A2',164,121],['A3',210,122],['A4',260,122],['B',78,121],['C',34,121],['D',187,54],['E',189,35],['F',357,70],['G',361,155],['H',652,115],['I',591,117]])},
+ vastago:{width:694,height:166,note:'',labels:labels([['A1',112,99],['A2',158,99],['A3',211,99],['A4',260,99],['B1',67,67],['B2',73,119],['C',33,99],['F',386,43],['G',390,135],['H',682,107],['I',620,108]])},
  intermedio:{width:573,height:207,note:'',labels:labels([['A',563,99],['B',15,98],['C',307,7],['D',248,123],['E',274,194]])},
  tapa:{width:501,height:273,note:'',labels:labels([['A',85,145],['B',140,145],['C',418,145],['D',264,38]])},
- piston:{width:522,height:280,note:'',labels:labels([['A',66,169],['B',267,171],['C',422,169],['D',275,37]])}
+ piston:{width:522,height:280,note:'',labels:labels([['A',88,175],['B',275,175],['C',419,175],['D',259,40]])}
 };
 export function diagramAnchor(piece:DimensionFamily,key:string){const ref=piece==='camisa'&&key==='B1'?'B':key;return dimensionDiagram[piece].labels.find(label=>label.ref===ref)||null;}
 
@@ -57,28 +57,26 @@ export function updateDimensionReading(values:Record<string,string>,units:Record
  if(!values[key]?.trim()&&value.trim()&&units[key]===undefined)nextUnits[key]='mm';
  return {values:{...values,[key]:value},units:nextUnits};
 }
+type InlinePosition={x:number;y:number;rotation:number;span:number;fontSize:number;textAnchor:'middle'|'start'};
+const inline=(x:number,y:number,rotation=-90,span=96,fontSize=12,textAnchor:'middle'|'start'='middle'):InlinePosition=>({x,y,rotation,span,fontSize,textAnchor});
+// Text positions beside the original dimension lines, in source-image pixels. No CAD scale.
+const inlinePositions:Record<DimensionFamily,Record<string,InlinePosition>>={
+ camisa:{A1:inline(98,124),A2:inline(144,124),A3:inline(190,124),A4:inline(238,124),B1:inline(64,124),B:inline(52,124),C:inline(15,124,-90,94),D:inline(202,55,0,110,12,'start'),E:inline(202,35,0,110,12,'start'),F:inline(377,90,-90,70),G:inline(390,148,-90,64),H:inline(670,118),I:inline(607,119,-90,70)},
+ vastago:{A1:inline(133,99,-90,74),A2:inline(180,99,-90,74),A3:inline(234,99,-90,74),A4:inline(281,99,-90,74),B1:inline(70,50,0,90),B2:inline(70,140,0,90),C:inline(16,99,-90,76),F:inline(411,65),G:inline(417,128,-90,70),H:inline(660,107,-90,86),I:inline(637,110,-90,60)},
+ tapa:{A:inline(65,145,-90,140,12),B:inline(114,145,-90,84,11),C:inline(455,145,-90,130,12),D:inline(282,39,0,116,12,'start')},
+ piston:{A:inline(145,175,-90,155,12),B:inline(316,172,-90,70),C:inline(449,172,-90,94,11),D:inline(285,43,0,110,12,'start')},
+ intermedio:{A:inline(548,98,-90,90),B:inline(34,98,-90,78),C:inline(321,10,0,150,9,'start'),D:inline(260,124,0,170,10,'start'),E:inline(286,195,0,170,10,'start')}
+};
 export function dimensionAnnotations(piece:DimensionFamily,values:Record<string,string>={},units:Record<string,string>={}){
  const diagram=dimensionDiagram[piece];
- const readings=dimensionGroups(piece,values,units).flatMap(group=>group.readings).filter(row=>row.value.trim()&&!/^[-–—]$/.test(row.value.trim())).flatMap(row=>{const anchor=diagramAnchor(piece,row.key);return anchor?[{...row,anchor}]:[];});
- const wrap=(text:string)=>{const chars=Array.from(text),lines:string[]=[];while(chars.length)lines.push(chars.splice(0,13).join(''));return lines;};
- const width=112,gap=8,columns=Math.max(1,Math.floor(diagram.width/(width+gap)));
- const callouts:{key:string;value:string;unit:string;symbol:string;label:string;anchor:{ref:string;x:number;y:number};x:number;y:number;width:number;height:number;lines:string[]}[]=[];
- let top=0,bottom=0;
- for(const above of [true,false]){
-  const band=readings.filter(row=>(row.anchor.y<diagram.height*.45)===above).sort((a,b)=>a.anchor.x-b.anchor.x||a.key.localeCompare(b.key));
-  const rowCount=Math.ceil(band.length/columns);
-  const packed=Array.from({length:rowCount},(_,index)=>band.filter((_,i)=>i%rowCount===index).map(row=>({...row,lines:wrap(row.value+(row.unit?' '+row.unit:''))})));
-  const rowHeights=packed.map(row=>Math.max(...row.map(item=>28+item.lines.length*14)));
-  const height=rowHeights.reduce((total,size)=>total+size+gap,0)+(band.length?16:0);
-  if(above)top=height;else bottom=height;
-  let y=above?-height:diagram.height+16;
-  for(let index=0;index<packed.length;index++){
-   const row=packed[index],positions=row.map(item=>Math.max(0,Math.min(diagram.width-width,item.anchor.x-width/2)));
-   for(let i=1;i<positions.length;i++)positions[i]=Math.max(positions[i],positions[i-1]+width+gap);
-   for(let i=positions.length-1;i>=0;i--)positions[i]=Math.min(positions[i],i===positions.length-1?diagram.width-width:positions[i+1]-width-gap);
-   row.forEach((item,i)=>callouts.push({key:item.key,value:item.value,unit:item.unit,symbol:item.symbol,label:item.label,anchor:item.anchor,x:positions[i],y,width,height:rowHeights[index],lines:item.lines}));
-   y+=rowHeights[index]+gap;
-  }
- }
- return {callouts,top,bottom,width:diagram.width,height:diagram.height+top+bottom};
+ const readings=dimensionGroups(piece,values,units).flatMap(group=>group.readings).filter(row=>row.value.trim()&&!/^[-–—]$/.test(row.value.trim())).flatMap(row=>{
+  const anchor=diagramAnchor(piece,row.key),position=inlinePositions[piece][row.key];
+  if(!anchor||!position)return [];
+  const text=(piece==='camisa'&&row.key==='B1'?'B1 · ':'')+(row.symbol?row.symbol:'')+row.value+(row.unit?' '+row.unit:'');
+  const chars=Array.from(text),max=Math.max(6,Math.floor(position.span/(position.fontSize*.62))),lines:string[]=[];
+  while(chars.length&&lines.length<2){const space=chars.slice(0,max+1).lastIndexOf(' '),length=chars.length>max&&space>=Math.floor(max/2)?space:max;lines.push(chars.splice(0,length).join(''));if(chars[0]===' ')chars.shift();}
+  if(chars.length)lines[1]=Array.from(lines[1]).slice(0,max-1).join('')+'…';
+  return [{...row,...position,anchor,lines}];
+ });
+ return {readings,width:diagram.width,height:diagram.height};
 }

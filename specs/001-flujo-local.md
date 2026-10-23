@@ -1,5 +1,7 @@
 # 001 · Informes locales desde OT y evidencia
 
+Precisión vigente R90: valores junto a las líneas originales, sin cuadros ni conectores añadidos y actualizados al editar la tabla. Sustituye las llamadas externas de R88; [contrato y evidencia](016-cotas-sobre-dibujo-unidades.md).
+
 [R88/R89 · cotas sobre el dibujo y unidades](016-cotas-sobre-dibujo-unidades.md): esquema original anotado y mm para nuevas lecturas; sin inferir escala, ubicación ausente ni unidad histórica.
 
 Corrección vigente de Bryan, 23-10-2026: [R84–R87](015-captura-calendario-zoom.md) sustituye la captura en cuatro pestañas por cinco: generales/llegada, identificación, componentes evaluados, dimensiones, repuestos/cierre. Conserva Ver reporte completo como acción final; sin nueva validación ni aprobación.

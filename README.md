@@ -1,5 +1,7 @@
 # HPI · Desarrollo local de informes
 
+Corrección vigente 23-10-2026, R90: cotas directamente junto a las líneas originales, sin cuadros ni conectores añadidos. Actualización desde tabla a dibujo/ampliación/preview, proporción original y Ajustar/zoom responsive. Sustituye las llamadas exteriores de R88. Validación: 111 pruebas aisladas y UI; 22 huellas de datos conservadas. [Contrato y evidencia](specs/016-cotas-sobre-dibujo-unidades.md).
+
 Precisión vigente 23-10-2026, R88/R89: cotas literales enlazadas al dibujo 2D original; sin listado duplicado dentro de ese modo. mm al introducir nuevas lecturas y selector de pulg/otras/unidad libre, sin conversión ni relleno histórico. Compilación y 110 pruebas aisladas aprobadas; UI/22 huellas conservadas. [Contrato y evidencia](specs/016-cotas-sobre-dibujo-unidades.md).
 
 Precisión vigente 23-10-2026, R84–R87: cinco pestañas de captura; llegada en Datos generales, identificación en Datos del componente y Componentes evaluados independiente. OTRO con casilla en Marca/Modelo; textos frecuentes visibles de un clic; preview al 100 % y zoom con rueda; calendario flotante sin recorte. No se añade validación ni aprobación. [Contrato](specs/015-captura-calendario-zoom.md).
