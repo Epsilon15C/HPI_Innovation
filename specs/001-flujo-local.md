@@ -1,5 +1,7 @@
 # 001 · Informes locales desde OT y evidencia
 
+Investigación del 24-10-2026, R98–R104: panel de trabajadores y portal de clientes con entregas versionadas, conjunto 3D y puntos ligados a fotos de hallazgos. [Arquitectura, fases y TDD](019-portal-clientes-informes-interactivos.md). Propuesta documentada; sin portal publicado, migraciones ni cambios del visor actual. Primer incremento previsto: instancias de piezas y marcas manuales en local.
+
 R95–R97, 23-10-2026: catálogos flotantes sin recorte; código y fecha del formato editables, separados de Fecha del informe, en preview/PDF/Word; bandeja WhatsApp oculta con fotos conservadas. 119 pruebas aisladas y UI/exportaciones verificadas. [Contrato y evidencia](018-aplicacion-encabezado-bandeja.md).
 
 Incremento vigente 23-10-2026, R91–R94: unidades/coherencia geométrica sin tolerancias; textos frecuentes al costado, varias adiciones y texto largo adaptativo; bloque de antecedentes retirado. Maquinados y conclusiones comparten hoja si maquinados ocupa como máximo media página. [Contrato](017-coherencia-cotas-textos.md). Implementado y validado localmente: 117 pruebas aisladas, UI escritorio/móvil y PDF/Word; 22 huellas de datos conservadas. Ver ESTADO.md.

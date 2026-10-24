@@ -349,3 +349,16 @@ Pedido vigente: desplegar Aplicación del componente, editar fecha/código del e
 - [x] Bandeja/carga masiva ausentes; carga por componente presente. Veintidós huellas SQL idénticas; consola y recorte operativo sin errores nuevos. Evidencia privada encabezado-* y aplicacion-*; fuentes/fotos fuera de Git.
 
 Siguiente acción: revisión de Bryan en http://127.0.0.1:5183/ tras recargar su pestaña. Código y Fecha del formato independientes y editables; valor por defecto del formato 04/07/2024 conservado. Implementado/validado localmente en codex/flujo-informes-local, sin bloqueo ni despliegue externo. Checkpoint funcional 3f3f198 publicado, PR #2 actualizado/adjuntado y head coincidente al verificar; abierto en borrador y sin fusión. Fecha: 23-10-2026 15:21, America/Lima (UTC−05:00).
+
+
+## Frente portal de clientes y hallazgos 3D · 24-10-2026
+
+Pedido: investigar desarrollo replicable con panel trabajadores/clientes, reunir 3D y entregar enlace interactivo + historial/PDF. Precisión: clic en puntos de fallo abre sus fotografías. Bryan pidió un subagente para casos visuales y enlaces.
+
+- [x] Código actual revisado: R3F/Drei/Three, geometrías esquemáticas de cuatro familias, controles de conjunto existentes pero UI compacta; cuerpo intermedio 2D. Sin CAD exacto encontrado en .local. Versiones/archivos reutilizables; sin autenticación general de portal ni autorización de cliente en las rutas locales actuales.
+- [x] Fuentes primarias investigadas para visor, anclajes, OIDC, RLS, archivos privados y Compose. [SDD R98–R104](specs/019-portal-clientes-informes-interactivos.md): roles, entrega fija, aislamiento, instancias/anclajes, casos TDD y cuatro incrementos. Sin fechas/costos comprometidos.
+- [x] Subagente completó seis [referencias visuales](docs/REFERENCIAS-inspeccion-3d-2026-10-24.md). Demo Nira probada sin cuenta: punto → fotografía marcada/ficha/carrusel. Capturas revisadas y privadas en .local/validation/portal-research/. Agisoft/PIX4D/Flyability/Bentley documentales; demo Open3DInspection 404, sin ejecutar código.
+- [ ] Implementar primer incremento local: conjunto por instancias y marca manual vinculada a fotos reales, siguiendo rojo/verde y sin alterar fuentes.
+- [ ] Después: identidad/roles y acceso por cliente; entregas inmutables/mini panel; instalación y restore en segundo entorno antes de piloto externo.
+
+Resultado de este turno: investigación y SDD, no implementación del portal ni del nuevo anclaje. No se reiniciaron servicios, ejecutaron migraciones ni modificaron datos; tampoco se crearon cuentas, subieron archivos a terceros o enviaron mensajes. No se ejecutó la suite funcional porque cambió sólo documentación. Siguiente acción: incremento local R101/R102 antes de abrir acceso externo; cerrar modalidad de acceso y responsables de entrega para el piloto. Rama codex/flujo-informes-local. Fecha: 24-10-2026 09:26, America/Lima (UTC−05:00).
