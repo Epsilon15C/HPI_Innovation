@@ -447,3 +447,16 @@ Pedido vigente: listado de todos los informes entregados al cliente, búsqueda p
 - [x] Checkpoint funcional 850654d publicado; PR #2 privado actualizado/adjuntado, en borrador y sin fusión. Head del PR y rama remota coincidentes al verificar.
 
 Siguiente acción: revisión de Bryan del panel cuyo enlace privado está en .local/validation/customer-panel-live-link.txt. Implementado/validado localmente; sin bloqueo ni despliegue externo. Cuentas con contraseña/invitaciones siguen fuera del incremento. Rama codex/flujo-informes-local. Fecha: 24-10-2026 14:43, America/Lima (UTC−05:00).
+
+## Frente prueba real del panel con varias OT · 24-10-2026
+
+Pedido vigente: probar informes reales del mismo cliente y distintas OT, búsqueda, abrir cada 3D y descargar cada PDF. Se usarán San Martin / OT 2321 existente y copias de verificación de fuentes OT 2323 y 2328, sin modificar originales ni considerar Finalizado una aprobación técnica.
+
+- [x] Repositorio/estado/plan/corpus revisados. Confirmadas cabeceras reales y cliente; respaldo previo con restauración aislada terminado.
+- [x] Copias reales OT 2323 (INF-000010/EV-2331, 12 fotos) y OT 2328 (INF-000011/EV-2332, 15 fotos), guardadas y finalizadas V2 desde UI; PDF/entregas añadidos al mismo panel de San Martin. Fuentes y 27 fotos cotejadas por SHA-256, sin asignar unidades/conclusiones ausentes ni coordenadas 3D inventadas.
+- [x] Cliente sin sesión del trabajador: búsqueda exacta de cada OT, parcial 232 con tres resultados y 999999 sin resultados; giro en los tres 3D, fotos propias y selección aislada de vástago 2328. Cada PDF descargado coincide con su archivo: 2321/8 páginas, 2323/8 y 2328/10. Móvil con tres tarjetas sin desbordamiento; 0 errores y 3 avisos Three.Clock.
+- [x] Detectada/corregida caché del HTML de acceso: prueba roja por falta de no-store, verde HTTP en raíz/ingreso y login UI sin recarga posterior. Docker web compilado/activado; R115 y harness/test-login-cache.ps1 actualizados.
+- [x] Respaldo previo y final restaurados, 37 tablas/6 secuencias idénticas. Las filas previas de 37 tablas conservan huellas excluyendo sólo dos copias/derivados; avanzan únicamente contadores de informe y archivo. Evidencia y límites en docs/HITO-19-prueba-real-panel-varias-ot.md.
+- [ ] Publicar checkpoint y actualizar PR privado existente, sin fusionar.
+
+Siguiente acción: checkpoint/PR y revisión de Bryan del mismo panel, ahora con tres OT reales. Prueba funcional terminada localmente, sin bloqueo ni despliegue externo. OT 2323 sin foto de llegada y fuentes nuevas sin conclusiones; se conserva el apartado vacío de la plantilla, incluida página separada en 2328. No equivale a aprobación técnica. Rama codex/flujo-informes-local. Fecha: 24-10-2026 15:06, America/Lima (UTC−05:00).

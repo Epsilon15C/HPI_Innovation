@@ -1,5 +1,7 @@
 # HPI · Desarrollo local de informes
 
+Prueba real 24-10-2026: el panel de San Martin contiene entregas de OT 2321, 2323 y 2328, con búsqueda, tres visores y tres PDF cotejados con su archivo. Las dos copias nuevas conservan fotos/textos reales y están identificadas internamente como verificación. [Hito 19: resultados, fuentes y límites](docs/HITO-19-prueba-real-panel-varias-ot.md). Incluye corrección de caché del HTML de acceso; regresión HTTP con `./harness/test-login-cache.ps1`.
+
 R117–R119, 24-10-2026: **Mis informes** reúne las entregas vinculadas a una ficha de cliente, con búsqueda por OT, versiones, paginación y acciones Ver informe / Vista 3D / PDF. Preparar desde Guardados → Compartir → Panel del cliente, seleccionar ficha, añadir entrega y crear enlace del panel. El acceso conserva aislamiento, vencimiento y revocación; no agrupa empresas por nombre. [Uso y evidencia del hito 18](docs/HITO-18-panel-cliente-entregas.md).
 
 R113–R116, 24-10-2026: **panel separado para clientes**, enlace temporal de entrega fija con PDF y acceso del trabajador con contraseña. Guardados → Compartir permite previsualizar el cliente; un informe Finalizado permite crear y revocar su enlace. El cliente consulta resumen, fotos, páginas originales y conjunto 3D con hallazgos. Las sugerencias del pool aplican sólo filtros a la foto/zona actual, con Deshacer y original al costado. [Uso, pruebas y límites del hito 17](docs/HITO-17-filtros-pool-portal-cliente.md).

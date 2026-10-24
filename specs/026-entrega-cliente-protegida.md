@@ -19,6 +19,8 @@ Token de 256 bits generado con CSPRNG, sólo hash en PostgreSQL; viaja en fragme
 
 ## R116 · Docker y portabilidad
 
+R115, regresión detectada al probar varias OT: HTML del acceso anónimo, entrada y fallbacks HTML deben usar Cache-Control no-store. Un login correcto debe conducir al trabajador sin reutilizar el HTML de acceso desde caché. Conservar caché normal de recursos estáticos versionados; comprobar anónimo HTTP y login real, sin confundir un error de red de la prueba con el fallo funcional.
+
 API, PostgreSQL, trabajador, cliente y preparación/indexación del pool se ejecutan en Docker. Añadir imagen de herramientas Python con dependencias fijadas, renderer Node ya existente y perfil tools sin red en ejecución. Originales montados en lectura; resultados privados en volumen/carpeta persistente. Un script Compose completa prepare/render/finish sin paquetes Python/Node del host. Código/brand en imagen; corpus/credenciales/volúmenes fuera de Git y capas.
 
 URL pública configurable, sin localhost incrustado en enlaces de entrega. Configuración local mantiene bind a loopback. Preparar documentación para restaurar datos/credenciales en otra instancia; despliegue/TLS/dominio y cuentas multiusuario no se ejecutan ni se consideran validados en este incremento.
