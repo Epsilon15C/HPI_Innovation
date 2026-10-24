@@ -134,6 +134,10 @@ export function assemblyReferences(state:AssemblyView,components:AssemblyCompone
 }
 export type AssemblyCalloutAnchor={id:string;x:number;y:number};
 export type AssemblyCallout={id:string;x:number;y:number;width:number;height:number;anchorX:number;anchorY:number;side:'left'|'right'};
+export function assemblyCurrentCallouts(anchors:AssemblyCalloutAnchor[],references:AssemblyReference[],visible:string[],width:number,height:number,selectedId=''):AssemblyCallout[]{
+ const current=new Set(references.filter(reference=>visible.includes(reference.partId)).map(reference=>reference.id));
+ return assemblyCalloutLayout(anchors.filter(anchor=>current.has(anchor.id)),width,height,selectedId);
+}
 export function assemblyCalloutLayout(anchors:AssemblyCalloutAnchor[],width:number,height:number,selectedId=''):AssemblyCallout[]{
  if(width<160||height<80)return [];
  const pad=10,gap=8,labelHeight=38,labelWidth=Math.min(140,Math.max(110,width*.27),(width-3*pad)/2),capacity=Math.max(1,Math.floor((height-2*pad+gap)/(labelHeight+gap)));

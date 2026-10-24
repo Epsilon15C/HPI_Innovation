@@ -1,6 +1,13 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
 import * as assembly from '../../shared/cylinder-viewer.js';
 const api=assembly as any;
+test('R126: sustituir una referencia de pieza por un punto no conserva etiquetas retiradas',()=>{
+ const components=[{id:'c',tipo:'Camisa',fotos:[{id:'f',nombre:'Foto',dataUrl:'/foto.jpg'}],comentario:'Observación real',recomendacion:'Pulir'}],state=assembly.defaultAssembly(components),old=assembly.assemblyReferences(state,components),anchors=old.map(r=>({id:r.id,x:100,y:100}));
+ state.points=[{id:'new',partId:state.parts[0].id,position:[1,0,0],photoIds:['f'],observation:''}];const current=assembly.assemblyReferences(state,components);
+ const labels=api.assemblyCurrentCallouts?.(anchors,current,[state.parts[0].id],320,270)||assembly.assemblyCalloutLayout(anchors,320,270);
+ assert.equal(labels.length,0,'El fotograma anterior no debe dibujar la referencia general retirada');
+ const newAnchors=[...anchors,{id:current[0].id,x:120,y:120}],fresh=api.assemblyCurrentCallouts?.(newAnchors,current,[state.parts[0].id],320,270)||[];assert.deepEqual(fresh.map((l:any)=>l.id),[current[0].id]);assert.deepEqual(api.assemblyCurrentCallouts(newAnchors,current,[],320,270),[]);
+});
 test('R123: niveles combinados conservan herencia, franjas y rechazo de mezclas contradictorias',()=>{
  const components:any[]=[{id:'c',tipo:'Camisa',fotos:[{id:'f',nombre:'Foto',dataUrl:'data:image/png;base64,AA=='}],comentario:'Observación literal',recomendacion:'Recomendación literal',workAssessment:'good'}];
  const state=assembly.defaultAssembly(components);state.points=[{id:'p',partId:state.parts[0].id,position:[1,0,0],photoIds:['f'],observation:'Punto literal',workAssessment:'work',workAssessments:['minor','work']} as any];

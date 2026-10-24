@@ -1,5 +1,7 @@
 # HPI · Desarrollo local de informes
 
+R126, 24-10-2026: pruebas reales OT 2323 V7 y 2328 V5, dos referencias propias por informe, guardado/reapertura/cliente/PDF conservados. Corregido anclaje obsoleto al crear puntos: 169 pruebas aprobadas. La configuración semántica inicial dejó los 8 componentes pendientes; no se alteraron criterios para forzar colores. [Resultado y límites](docs/HITO-23-prueba-semantica-otras-ot.md).
+
 R124–R125, 24-10-2026: piezas con puntos propios agrupados, selección/enfoque con un clic y etiquetas sin repetición. Clasificar texto con embeddings locales y criterios versionados en PostgreSQL; ejecuciones y vínculo al guardar, propuestas pendientes de revisión. Fuente real OT 2321 V8 y réplica nueva verificadas; 168 pruebas aprobadas. [SDD](specs/029-clasificacion-semantica.md), [hito 22](docs/HITO-22-jerarquia-clasificacion-semantica.md).
 
 R123, 24-10-2026: semáforo con franjas amarillo + rojo por punto, selección y Mostrar todas las piezas destacados; neutro Sin clasificar. Prueba real OT 2321 V5 guardada, entregada y reabierta como cliente sin sesión del trabajador; fotos/recetas preservadas. 166 pruebas aisladas aprobadas. [SDD](specs/028-apartados-vacios-referencias-3d.md) y [hito 21](docs/HITO-21-semaforo-guardado-cliente.md).

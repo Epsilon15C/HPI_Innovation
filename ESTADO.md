@@ -494,3 +494,15 @@ Pedido vigente: pieza única con puntos debajo, sin nombres duplicados; clasific
 - [x] OT 2321/INF-000009 V8 semántica: camisa/tapa/pistón amarillo y vástago rojo; tres puntos, 15 fotos y cuatro recetas conservados. Réplica nueva INF-000014 V1 con ejecución/vínculo propios y resultados iguales; queda Borrador sin entrega. Cliente V8 reabierto/recargado sin sesión trabajador, PDF idéntico al archivo y conservación V2/V8 salvo metadatos/clasificaciones comprobada. Respaldos previo 37 tablas/6 secuencias y final 40/7 restaurados. [Hito 22](docs/HITO-22-jerarquia-clasificacion-semantica.md).
 
 Siguiente acción: revisión de Bryan de la jerarquía y propuestas semánticas de V8. Visión/LLM futuro documentado; OpenAI texto/imagen/JSON verificado, sin API externa activada. Implementado/validado localmente, sin bloqueo ni despliegue externo. Rama codex/flujo-informes-local. Fecha: 24-10-2026 16:26, America/Lima (UTC−05:00).
+
+## Frente prueba semántica con otras OT · 24-10-2026
+
+Pedido vigente: clasificar otros informes reales con textos distintos, guardar y reabrir desde panel cliente; comprobar colores y puntos por pieza. Casos seleccionados OT 2323/INF-000010 y OT 2328/INF-000011, mismo cliente y textos reales conservados. Sin cambios de configuración para forzar colores.
+
+- [x] Respaldos previo 173434 y final 174932 restaurados: 40 tablas/7 secuencias idénticas. Revisiones/entregas anteriores conservadas; textos/lecturas y 27 fotos mantienen sus bytes. Se documentaron metadatos añadidos de giro auto/snapshot de cliente, sin afirmar igualdad literal de JSON.
+- [x] OT 2323/INF-000010 V7: referencias camisa/vástago; OT 2328/INF-000011 V5: camisa/tapa. Ejecutado modelo local real con configuración 1 sin cambios, guardado y vínculo comprobados. Los 8 componentes y 4 puntos quedaron Sin clasificar por cobertura insuficiente de cláusulas. No se forzaron colores.
+- [x] Entregas nuevas abiertas desde panel, búsqueda por OT, puntos/fotos/observaciones propios e iguales después de recargar. PDF descargados con SHA-256 idéntico al archivo. Control anterior OT 2321 V8 conserva rojo y amarillo; cliente sin errores observados y 7 avisos Three.Clock.
+- [x] Corregido fallo R126 de anclaje retirado al crear punto: rojo real → 169/169 aisladas; API/tres builds web Docker y creación/guardado UI comprobados. [Hito 23](docs/HITO-23-prueba-semantica-otras-ot.md).
+- [ ] Revisar/ampliar ejemplos etiquetados para rellenado/barrenado, cromado, pulido y rectificado; la cobertura semántica de estos casos sigue pendiente.
+
+Siguiente acción: revisar los criterios semánticos y ampliar ejemplos validados antes de repetir la evaluación de cobertura. Prueba de conservación/cliente terminada localmente; sin bloqueo técnico, sin API externa ni despliegue externo. Rama codex/flujo-informes-local. Fecha: 24-10-2026 17:52, America/Lima (UTC−05:00).
