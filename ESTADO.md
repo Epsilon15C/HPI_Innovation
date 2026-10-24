@@ -396,6 +396,6 @@ Pedido: probar un informe real con varios puntos, guardar y reabrir desde Inform
 - [x] Copia desde Guardados de EV-2324/OT2321; QA EV-2329 guardada desde Guardar avance como INF-000008/V0001. Tres puntos, dos piezas, cuatro vistas; dos puntos comparten foto con recetas distintas. Pestaña nueva → Guardados → Ver y descargar; tres puntos y ocho páginas recuperados desde PostgreSQL.
 - [x] Cuatro recetas idénticas antes/después y a PostgreSQL; cuatro PNG con SHA-256 idéntico. JPEG nativos iguales a los extraídos, resolución conservada. Snapshot V0001 coincide. Veintidós huellas previas conservadas al excluir sólo la nueva copia y filas derivadas; no se modificaron informes originales.
 - [x] 391 px sin desbordamiento, override retirado, consola sin errores y logs operativos revisados. Evidencia privada damage-*; detalle en docs/HITO-15-inspeccion-localizada-prueba-real.md. Herramientas de rasgos, sin precisión de diagnóstico demostrada; no se reabrió Word de escritorio.
-- [ ] Publicar checkpoint y actualizar PR #2 en borrador, sin fusión.
+- [x] Checkpoint funcional 1d98af2 publicado; PR #2 actualizado y adjuntado, abierto en borrador, sin fusión. Head coincidente comprobado.
 
-Siguiente paso: checkpoint y revisión de Bryan en Guardados → EV-2329 (INF-000008/V0001), estado Borrador. Implementado y comprobado de extremo a extremo local; sin bloqueo ni despliegue externo. Rama codex/flujo-informes-local. Fecha: 24-10-2026 11:06, America/Lima (UTC−05:00).
+Siguiente paso: revisión de Bryan en Guardados → EV-2329 (INF-000008/V0001), estado Borrador. Implementado y comprobado de extremo a extremo local; sin bloqueo ni despliegue externo. Rama codex/flujo-informes-local. Fecha: 24-10-2026 11:08, America/Lima (UTC−05:00).
