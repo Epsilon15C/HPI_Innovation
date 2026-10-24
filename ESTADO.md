@@ -358,7 +358,20 @@ Pedido: investigar desarrollo replicable con panel trabajadores/clientes, reunir
 - [x] Código actual revisado: R3F/Drei/Three, geometrías esquemáticas de cuatro familias, controles de conjunto existentes pero UI compacta; cuerpo intermedio 2D. Sin CAD exacto encontrado en .local. Versiones/archivos reutilizables; sin autenticación general de portal ni autorización de cliente en las rutas locales actuales.
 - [x] Fuentes primarias investigadas para visor, anclajes, OIDC, RLS, archivos privados y Compose. [SDD R98–R104](specs/019-portal-clientes-informes-interactivos.md): roles, entrega fija, aislamiento, instancias/anclajes, casos TDD y cuatro incrementos. Sin fechas/costos comprometidos.
 - [x] Subagente completó seis [referencias visuales](docs/REFERENCIAS-inspeccion-3d-2026-10-24.md). Demo Nira probada sin cuenta: punto → fotografía marcada/ficha/carrusel. Capturas revisadas y privadas en .local/validation/portal-research/. Agisoft/PIX4D/Flyability/Bentley documentales; demo Open3DInspection 404, sin ejecutar código.
-- [ ] Implementar primer incremento local: conjunto por instancias y marca manual vinculada a fotos reales, siguiendo rojo/verde y sin alterar fuentes.
+- [x] Primer incremento local implementado y validado en el frente siguiente: instancias, puntos manuales y fotos propias; ver docs/HITO-13-conjunto-hallazgos-realce.md.
 - [ ] Después: identidad/roles y acceso por cliente; entregas inmutables/mini panel; instalación y restore en segundo entorno antes de piloto externo.
 
 Resultado de este turno: investigación y SDD, no implementación del portal ni del nuevo anclaje. No se reiniciaron servicios, ejecutaron migraciones ni modificaron datos; tampoco se crearon cuentas, subieron archivos a terceros o enviaron mensajes. No se ejecutó la suite funcional porque cambió sólo documentación. Siguiente acción: incremento local R101/R102 antes de abrir acceso externo; cerrar modalidad de acceso y responsables de entrega para el piloto. Rama codex/flujo-informes-local. Fecha: 24-10-2026 09:26, America/Lima (UTC−05:00).
+
+## Frente conjunto local y realce fotográfico · 24-10-2026
+
+Pedido vigente: modelo básico de 4–5 piezas, una/varias visibles, puntos manuales con fotos/observaciones propias; original junto al detalle realzado y herramientas reutilizables para un agente posterior. SDD/TDD local, sin CAD real ni acceso de clientes aún.
+
+- [x] Contratos previos R105–R107 en specs/020-conjunto-3d-local-hallazgos.md y R108 en specs/021-realce-fotografias.md. Dominio 3D: rojo 3/3 y verde 3/3. Rechazo backend sin guardia: rojo esperado400/recibido200 en test-db separado. Subagente realce: rojo 7/8 y verde 8/8, sin BD ni red.
+- [x] Implementación de instancias/anclajes y vínculo propio, vista original/realce con región manual, herramientas tipadas/receta JSON y PNG aparte. Integrados en el visor y en Ampliar fotografía del formulario. Copia orientada y filtros en worker, con cancelación e invalidación de respuestas.
+- [x] API/ambas entradas web compiladas y activas; suite final test-db efímera: 131 aprobadas/0 fallos, guardado/recarga, historial, 409 y cierre 423. Composición PDF/Word excluye assemblyView, nueve páginas conservadas en lector. Sin repetir apertura de Word de escritorio.
+- [x] UI real EV-2325/OT2321: una/varias piezas, quinta forma, separación, giro, punto con dos fotos propias, galería, cierre/reapertura/recarga del borrador; reporte completo sólo consulta. Original 648×449 → región/PNG 200×209 y JSON coincidentes; varios filtros, cierre durante cambio y Escape propio. 391 px sin desbordamiento, viewport retirado y consola sin errores.
+- [x] Veintidós huellas SQL idénticas, sin guardar/finalizar informes existentes; cero errores nuevos en la ventana operativa revisada. Evidencia privada assembly-* y photo-inspection-*; detalle en docs/HITO-13-conjunto-hallazgos-realce.md. 2D comprobado con su control; sin forzar pérdida de GPU.
+- [ ] Publicar checkpoint de este incremento y actualizar PR #2 en borrador, sin fusión.
+
+Siguiente paso: checkpoint/PR y revisión de Bryan en http://127.0.0.1:5183/. Implementado y validado localmente; portal/roles siguen pendientes en el frente anterior. Puntos de QA sólo en borrador del navegador hasta Guardar informe. Sin bloqueo local. Rama codex/flujo-informes-local. Fecha: 24-10-2026 09:57, America/Lima (UTC−05:00).

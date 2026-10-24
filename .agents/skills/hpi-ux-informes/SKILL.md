@@ -81,3 +81,5 @@ R91–R94, 23-10-2026: advertir captura inválida y contradicción interior/exte
 
 
 R95–R97: catálogos en portal sobre los contenedores, con ajuste al viewport, OTRO/manual y Escape propio. Código y Fecha del formato editables en Datos generales, independientes de Fecha del informe, INF/EV/OT y revisión técnica. Defaults documentales HPI-OP-F004 y 04/07/2024; decisión expresa de Bryan de conservar fechas separadas. Actualizar todas las hojas y encabezados Word nativos. Bandeja masiva WhatsApp oculta temporalmente sin borrar galerías ni retirar carga por componente/llegada. Ver specs/018-aplicacion-encabezado-bandeja.md.
+
+R105–R108, 24-10-2026: Vista 3D abre un conjunto básico con casillas para una/varias piezas, aislamiento, separación y marcas manuales. Puntos propios por instancia/componente; clic muestra foto y observación, sin inferir daños. Reporte completo/Finalizado sólo consulta. Original y detalle realzado al costado; región manual, filtros y PNG/receta independientes. En móvil se apilan. Diálogos anidados: Escape/foco propios, no cerrar el padre. Ver specs/020-conjunto-3d-local-hallazgos.md y specs/021-realce-fotografias.md.

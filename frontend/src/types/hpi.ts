@@ -99,6 +99,7 @@ export interface ComponentInfo {
 }
 
 export interface Evaluation {
+  assemblyView?:import('../../../shared/cylinder-viewer').AssemblyView;
   documentCode?:string;
   formatCode?:string;
   formatDate?:string;

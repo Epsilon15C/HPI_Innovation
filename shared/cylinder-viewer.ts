@@ -42,3 +42,38 @@ export function pointZone(piece:CylinderPiece,axial:number,radius:number){
  if(radius<(b.inner+b.outer)/2)return piece==='tapa'?'sellos':'interior';
  return piece==='piston'&&t>.16&&t<.82?'ranuras':zones[0].id;
 }
+
+export type BasicPiece=CylinderPiece|'intermedio';
+export type AssemblyVector=[number,number,number];
+export type AssemblyPart={id:string;componentId?:string;family:BasicPiece;label:string;offset:AssemblyVector};
+export type AssemblyPoint={id:string;partId:string;position:AssemblyVector;photoIds:string[];observation:string};
+export type AssemblyView={schemaVersion:1;modelVersion:'basic-v1';parts:AssemblyPart[];points:AssemblyPoint[]};
+export type AssemblyComponent={id:string;tipo:string;posicion?:string;fotos:{id:string;nombre:string;dataUrl:string;rotation?:0|90|180|270;orientationMode?:'auto'|'manual';naturalWidth?:number;naturalHeight?:number}[];comentario:string;recomendacion:string};
+export const basicPieceNames:Record<BasicPiece,string>={camisa:'Camisa',vastago:'Vástago',tapa:'Tapa principal',piston:'Pistón',intermedio:'Cuerpo intermedio'};
+export const basicFamilies=Object.keys(basicPieceNames) as BasicPiece[];
+export function defaultAssembly(components:AssemblyComponent[]):AssemblyView{
+ const counts:Partial<Record<BasicPiece,number>>={};
+ const parts=components.flatMap(component=>{
+  const family:BasicPiece|null=cylinderFamily(component.tipo)||(/cuerpo intermedio/i.test(component.tipo)?'intermedio':null);if(!family)return [];
+  const count=counts[family]||0;counts[family]=count+1;
+  return [{id:'part:'+component.id,componentId:component.id,family,label:component.tipo+(component.posicion?' · '+component.posicion:''),offset:[count*.5,0,0] as AssemblyVector}];
+ });
+ return {schemaVersion:1,modelVersion:'basic-v1',parts,points:[]};
+}
+export function assemblyPlacement(part:AssemblyPart,index:number,separation:number):AssemblyVector{
+ const base=part.family==='intermedio'?[0,-2.5,1.5]:cylinderPieces[part.family].exploded;
+ return part.offset.map((value,i)=>value+(base[i]+(i===1?index*.35:0))*Math.max(0,Math.min(100,separation))/100) as AssemblyVector;
+}
+export function makeAssemblyPoint(state:AssemblyView,components:AssemblyComponent[],input:AssemblyPoint):AssemblyPoint{
+ const part=state.parts.find(part=>part.id===input.partId),component=components.find(component=>component.id===part?.componentId);
+ if(!part||!component)throw new Error('Vincula la pieza con un componente del informe.');
+ if(state.points.some(point=>point.id===input.id))throw new Error('El punto ya existe.');
+ if(input.position.length!==3||input.position.some(value=>!Number.isFinite(value)||Math.abs(value)>100))throw new Error('Posición del punto no válida.');
+ if(!input.photoIds.length||input.photoIds.some(id=>!component.fotos.some(photo=>photo.id===id)))throw new Error('Selecciona fotos de esta pieza.');
+ return {...input,position:[...input.position],photoIds:[...new Set(input.photoIds)]};
+}
+export function assemblyPointDetails(state:AssemblyView,components:AssemblyComponent[],point:AssemblyPoint){
+ const part=state.parts.find(part=>part.id===point.partId),component=components.find(component=>component.id===part?.componentId);
+ const photos=(component?.fotos||[]).filter(photo=>point.photoIds.includes(photo.id));
+ return {part,component,photos,observation:point.observation.trim()?point.observation:component?.comentario||'',recommendation:component?.recomendacion||'',missingPhotoIds:point.photoIds.filter(id=>!photos.some(photo=>photo.id===id))};
+}

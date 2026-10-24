@@ -50,6 +50,23 @@ test('PostgreSQL real · flujo azul y corpus verde',async t=>{
    assert.equal(Number((await pool.query('SELECT count(*) n FROM local_hpi.saved_evaluation_versions WHERE id=$1',[key])).rows[0].n),2);
    assert.equal((await call('PUT','/saved-evaluations/'+key,{expectedRevision:2,content:{...edited,id:'otro'}})).statusCode,400);
  });
+ await t.test('R107: puntos 3D se guardan con fotos propias, revisión y cierre; rechazar forma inválida/evidencia ajena',async()=>{
+  const id='assembly-'+randomUUID(),photo='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l+0AAAAASUVORK5CYII=';
+  const assemblyView={schemaVersion:1,modelVersion:'basic-v1',parts:[{id:'piece1',componentId:'comp1',family:'camisa',label:'Camisa',offset:[0,0,0]}],points:[{id:'point1',partId:'piece1',position:[.5,1,0],photoIds:['photo1'],observation:'No presenta corrosión.'}]};
+  const content={id,ev:'EV QA 3D',ot:'OT QA 3D',cliente:'QA aislada',componentesEvaluados:[{id:'comp1',tipo:'Camisa',fotos:[{id:'photo1',nombre:'1.png',dataUrl:photo}],comentario:'Texto original.',recomendacion:''},{id:'comp2',tipo:'Camisa',fotos:[{id:'photo2',nombre:'2.png',dataUrl:photo}],comentario:'Otra pieza.',recomendacion:''}],repuestos:[],trabajos:[],conclusiones:[],assemblyView};
+  const malformed={...content,assemblyView:{...assemblyView,parts:[{...assemblyView.parts[0],offset:[0,0,null]}]}};
+  assert.equal((await call('PUT','/saved-evaluations/'+id,{expectedRevision:0,content:malformed})).statusCode,400);
+  const foreign={...content,assemblyView:{...assemblyView,points:[{...assemblyView.points[0],photoIds:['photo2']}]}};
+  assert.equal((await call('PUT','/saved-evaluations/'+id,{expectedRevision:0,content:foreign})).statusCode,400);
+  assert.equal((await call('PUT','/saved-evaluations/'+id,{expectedRevision:0,content})).statusCode,200);
+  assert.deepEqual((await call('GET','/saved-evaluations/'+id)).json().content.assemblyView,assemblyView);
+  const edited={...content,assemblyView:{...assemblyView,parts:[{...assemblyView.parts[0],offset:[0,1,0]}]}};
+  assert.equal((await call('PUT','/saved-evaluations/'+id,{expectedRevision:1,content:edited})).json().revision,2);
+  assert.equal((await call('PUT','/saved-evaluations/'+id,{expectedRevision:1,content})).statusCode,409);
+  assert.equal((await call('POST','/saved-evaluations/'+id+'/finalize',{expectedRevision:2})).statusCode,200);
+  assert.equal((await call('PUT','/saved-evaluations/'+id,{expectedRevision:3,content})).statusCode,423);
+  assert.equal((await pool.query('SELECT content FROM local_hpi.saved_evaluation_versions WHERE id=$1 AND revision=1',[id])).rows[0].content.assemblyView.parts[0].offset[1],0);
+ });
  await t.test('R81/R82: guardar dos cuerpos intermedios conserva valores/unidades sin asignar cotización ni modificar origen',async()=>{
   const source=await purchaseFixture(),id='intermediate-'+randomUUID(),content={...source.content,id,dimensiones:{'Cuerpo intermedio':{A:'0',B:'152,40',Dureza:'Por medir'},'Cuerpo intermedio 2':{A:'101.60',E:'Sin medir'}},dimensionUnits:{'Cuerpo intermedio':{A:'mm','Espesor de Cr':'µm'},'Cuerpo intermedio 2':{A:'mm'}}};
   const before=(await pool.query('SELECT count(*)::int n FROM local_hpi.quotation_numbers')).rows[0].n;

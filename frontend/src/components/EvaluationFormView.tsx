@@ -532,6 +532,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                 </div>
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <CylinderViewerButton current={current} onUpdate={onUpdate}/>
                   <button
                     type="button"
                     className="outline"
@@ -730,7 +731,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                     {/* Cuerpo expandido del componente */}
                     {isExpanded && (
                       <div style={{ marginTop: '16px' }}>
-                        {cylinderFamily(c.tipo)&&<div style={{marginBottom:12}}><CylinderViewerButton current={current} initialPiece={cylinderFamily(c.tipo)!} initialComponentId={c.id}/></div>}
+                        {cylinderFamily(c.tipo)&&<div style={{marginBottom:12}}><CylinderViewerButton current={current} initialPiece={cylinderFamily(c.tipo)!} initialComponentId={c.id} onUpdate={onUpdate}/></div>}
                         {/* Cuadrícula de Fotografías */}
                         <div style={{ marginBottom: '16px' }}>
                           <span style={{ fontSize: '13px', fontWeight: 600, color: '#334155' }}>

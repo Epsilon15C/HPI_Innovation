@@ -44,7 +44,7 @@ test('R83: cuerpo intermedio sólo se muestra en multietapa y según N menos una
 
 test('R76: componer páginas no recorre galería, mapas heredados ni exportaciones; conserva snapshots',()=>{
  const r=fixture(),expected=originalReportPages(r);
- for(const key of ['galeriaFotos','componentes','emitidos'])Object.defineProperty(r,key,{enumerable:true,get(){throw new Error('No recorrer '+key);}});
+ for(const key of ['galeriaFotos','componentes','emitidos','assemblyView'])Object.defineProperty(r,key,{enumerable:true,get(){throw new Error('No recorrer '+key);}});
  const pages=originalReportPages(r);assert.deepEqual(pages,expected);
  r.componentesEvaluados[0].fotos[0].dataUrl='/test/edited.png';r.dimensiones!.Camisa.A1='9';
  assert.equal(pages.find(p=>p.componentId==='camisa')!.photos[0].dataUrl,'/test/0.png');

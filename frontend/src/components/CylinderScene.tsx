@@ -5,13 +5,13 @@ import * as THREE from 'three';
 import {cylinderPieceIds,cylinderPieces,clipProfile,dimensionAnchor,pointZone,profileBounds,type CylinderPiece} from '../../../shared/cylinder-viewer';
 
 export type CylinderSceneProps={piece:CylinderPiece;zone:string;dimension:string|null;dimensionLabel:string;separation:number;cut:'none'|'longitudinal'|'transverse';cutPosition:number;opening:number;hidden:CylinderPiece[];ghost:boolean;reset:number;focusPiece?:boolean;onPick:(piece:CylinderPiece,zone?:string)=>void;onError:(message:string)=>void};
-class GraphicsBoundary extends Component<{children:ReactNode;onError:(message:string)=>void},{failed:boolean}>{
+export class GraphicsBoundary extends Component<{children:ReactNode;onError:(message:string)=>void},{failed:boolean}>{
  state={failed:false};
  static getDerivedStateFromError(){return {failed:true};}
  componentDidCatch(error:Error){this.props.onError(error.message);}
  render(){return this.state.failed?null:this.props.children;}
 }
-function WatchContext({onError}:{onError:(message:string)=>void}){
+export function WatchContext({onError}:{onError:(message:string)=>void}){
  const {gl}=useThree();
  useEffect(()=>{const lost=(event:Event)=>{event.preventDefault();onError('Se perdió el contexto gráfico.');};gl.domElement.addEventListener('webglcontextlost',lost);return()=>gl.domElement.removeEventListener('webglcontextlost',lost);},[gl,onError]);return null;
 }

@@ -1,5 +1,6 @@
 import type {FastifyInstance} from 'fastify';
 import {pool,transaction} from './store.js';
+import {assemblyViewSchema,validateAssemblyReferences,validateRawAssemblyVectors} from './assembly-view.js';
 import {snapshotHash} from './domain.js';
 
 const keySchema={type:'object',required:['key'],properties:{key:{type:'string',minLength:1,maxLength:100}}};
@@ -16,6 +17,7 @@ function validate(content:any,key:string){
  for(const c of content.componentesEvaluados){if(!c||typeof c.id!=='string'||typeof c.tipo!=='string'||!Array.isArray(c.fotos)||typeof c.comentario!=='string'||typeof c.recomendacion!=='string')reject('Componente inválido');c.fotos.forEach(photo);}
  for(const p of [content.recepcionFoto,...content.componentesEvaluados.flatMap((component:any)=>component.fotos),...(Array.isArray(content.galeriaFotos)?content.galeriaFotos:[])].filter(Boolean)){if(p.rotation!==undefined&&![0,90,180,270].includes(p.rotation))reject('Giro de fotografía inválido');for(const field of ['naturalWidth','naturalHeight'])if(p[field]!==undefined&&(!Number.isFinite(p[field])||p[field]<=0||p[field]>100000))reject('Dimensiones de fotografía inválidas');}
  for(const p of [content.recepcionFoto,...content.componentesEvaluados.flatMap((component:any)=>component.fotos),...(Array.isArray(content.galeriaFotos)?content.galeriaFotos:[])].filter(Boolean))if(p.orientationMode!==undefined&&!['auto','manual'].includes(p.orientationMode))reject('Modo de orientación inválido');
+ validateAssemblyReferences(content);
  const clean={...content};delete clean.savedRevision;delete clean.savedAt;delete clean.savedEditingStatus;delete clean.documentCode;return clean;
 }
 export function registerSavedEvaluations(app:FastifyInstance){
@@ -24,7 +26,7 @@ export function registerSavedEvaluations(app:FastifyInstance){
  app.get('/api/local/saved-evaluations/:key',{schema:{params:keySchema}},async req=>{
    const row=(await pool.query(`SELECT ${metadata},content FROM local_hpi.saved_evaluations WHERE id=$1`,[(req.params as any).key])).rows[0];if(!row)reject('Informe guardado no encontrado',404);return row;
  });
- app.put('/api/local/saved-evaluations/:key',{bodyLimit:40*1024*1024,schema:{params:keySchema,body:{type:'object',additionalProperties:false,required:['expectedRevision','content'],properties:{expectedRevision:{type:'integer',minimum:0},content:{type:'object'}}}}},async req=>{
+ app.put('/api/local/saved-evaluations/:key',{bodyLimit:40*1024*1024,preValidation:async req=>{validateRawAssemblyVectors((req.body as any)?.content);},schema:{params:keySchema,body:{type:'object',additionalProperties:false,required:['expectedRevision','content'],properties:{expectedRevision:{type:'integer',minimum:0},content:{type:'object',properties:{assemblyView:assemblyViewSchema}}}}}},async req=>{
    const key=(req.params as any).key,b=req.body as {expectedRevision:number;content:any},content=validate(b.content,key),sha256=snapshotHash(content);
    return transaction(async c=>{
      await c.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',['saved-evaluation:'+key]);
