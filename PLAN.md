@@ -1,5 +1,7 @@
 # Plan de implementación local
 
+R127, 24-10-2026: ampliación en PostgreSQL a 50 ejemplos (40 citas nuevas de 19 documentos), importación Docker con cotejo de fuente/página/hash y activación atómica. Mismo motor/umbrales; OT 2323 V10 y 2328 V8 con 8 piezas/4 puntos clasificados, guardados/reabiertos en cliente. 170 pruebas aisladas; datos técnicos y PDF conservados. Etiquetas propuestas pendientes de revisión técnica; cobertura sin afirmar exactitud. [Hito 24](docs/HITO-24-ejemplos-reales-clasificacion.md).
+
 R126, 24-10-2026: pruebas reales OT 2323 V7 y 2328 V5, dos referencias propias por informe, guardado/reapertura/cliente/PDF conservados. Corregido anclaje obsoleto al crear puntos: 169 pruebas aprobadas. La configuración semántica inicial dejó los 8 componentes pendientes; no se alteraron criterios para forzar colores. [Resultado y límites](docs/HITO-23-prueba-semantica-otras-ot.md).
 
 R124–R125, 24-10-2026: piezas con puntos propios agrupados, selección/enfoque con un clic y etiquetas sin repetición. Clasificar texto con embeddings locales y criterios versionados en PostgreSQL; ejecuciones y vínculo al guardar, propuestas pendientes de revisión. Fuente real OT 2321 V8 y réplica nueva verificadas; 168 pruebas aprobadas. [SDD](specs/029-clasificacion-semantica.md), [hito 22](docs/HITO-22-jerarquia-clasificacion-semantica.md).

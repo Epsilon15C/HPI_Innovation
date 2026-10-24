@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';import {randomUUID} from 'node:crypto';
 import {buildApp} from '../src/local/app.js';import {pool} from '../src/local/store.js';
+import {activateClassificationExamples} from '../src/local/work-classification-config.js';
 export async function workClassificationChecks(t:any){await t.test('R125: configuración PostgreSQL, semántica inyectada, réplicas, ambigüedad, persistencia y entradas obsoletas',async()=>{
  const initial=(await pool.query('SELECT * FROM local_hpi.work_classification_configs WHERE active')).rows[0],vectors=new Map<string,number[]>(),v=(n:number)=>Array.from({length:384},(_,i)=>i===n?1:0);for(const e of initial.data.examples)vectors.set(e.text,v(e.level==='good'?0:e.level==='minor'?1:2));
  vectors.set('Intervención leve',v(1));vectors.set('Reconstrucción extensa',v(2));vectors.set('Sin reparar',v(0));vectors.set('Ambiguo',v(1).map((x,i)=>(x+v(2)[i])/Math.sqrt(2)));vectors.set('Caso nuevo leve',v(3));
@@ -20,4 +21,19 @@ export async function workClassificationChecks(t:any){await t.test('R125: config
   const reconfigured=await call({...input,components:[{...input.components[0],recommendation:'Intervención leve'}],points:[]});assert.equal(reconfigured.json().configVersion,next.version);assert.deepEqual(reconfigured.json().results[0].levels,['work']);assert.notEqual(reconfigured.json().id,run.id);
   drift=true;assert.equal((await call({...input,reportId:'changed-profile-'+id})).statusCode,409);drift=false;available=false;assert.equal((await call({...input,reportId:'unavailable-'+id})).statusCode,503);assert.ok((await pool.query("SELECT count(*)::int n FROM local_hpi.work_classification_runs WHERE status='error'")).rows[0].n>0);
  }finally{await pool.query('UPDATE local_hpi.work_classification_configs SET active=false WHERE active');await pool.query('UPDATE local_hpi.work_classification_configs SET active=true WHERE version=$1',[initial.version]);await app.close();}
+});await t.test('R127: citas verificadas, versión nueva atómica y rechazo sin cambiar configuración',async()=>{
+ const initial=(await pool.query('SELECT version,data FROM local_hpi.work_classification_configs WHERE active')).rows[0];
+ const source=(await pool.query('SELECT s.id,s.sha256,p.page,p.text FROM local_hpi.sources s JOIN local_hpi.source_pages p ON p.source_id=s.id WHERE length(p.text)>50 ORDER BY s.id,p.page LIMIT 1')).rows[0];
+ const example={id:'documentary-test',level:'minor',text:source.text.slice(0,50),reviewStatus:'pendiente_revision',source:{id:source.id,sha256:source.sha256,page:source.page}};
+ const config={...initial.data,examples:[...initial.data.examples,example]};
+ try{
+  await assert.rejects(activateClassificationExamples(pool,{expectedVersion:initial.version,config:{...config,examples:[...initial.data.examples,{...example,text:'Cita inventada que no pertenece al documento'}]}}),/cita/i);
+  await assert.rejects(activateClassificationExamples(pool,{expectedVersion:initial.version,config:{...config,minScore:0.1}}),/umbrales/i);
+  await assert.rejects(activateClassificationExamples(pool,{expectedVersion:initial.version,config:{...config,examples:[...initial.data.examples,{...example,source:{...example.source,sha256:'0'.repeat(64)}}]}}),/fuente/i);
+  assert.equal((await pool.query('SELECT version FROM local_hpi.work_classification_configs WHERE active')).rows[0].version,initial.version);
+  const next=await activateClassificationExamples(pool,{expectedVersion:initial.version,config});assert.notEqual(next.version,initial.version);
+  assert.deepEqual((await pool.query('SELECT data FROM local_hpi.work_classification_configs WHERE version=$1',[initial.version])).rows[0].data,initial.data);
+  await assert.rejects(activateClassificationExamples(pool,{expectedVersion:initial.version,config}),/versión/i);
+  assert.equal((await pool.query('SELECT version FROM local_hpi.work_classification_configs WHERE active')).rows[0].version,next.version);
+ }finally{await pool.query('UPDATE local_hpi.work_classification_configs SET active=false WHERE active');await pool.query('UPDATE local_hpi.work_classification_configs SET active=true WHERE version=$1',[initial.version]);}
 });}

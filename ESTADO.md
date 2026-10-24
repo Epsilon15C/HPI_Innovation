@@ -503,6 +503,19 @@ Pedido vigente: clasificar otros informes reales con textos distintos, guardar y
 - [x] OT 2323/INF-000010 V7: referencias camisa/vástago; OT 2328/INF-000011 V5: camisa/tapa. Ejecutado modelo local real con configuración 1 sin cambios, guardado y vínculo comprobados. Los 8 componentes y 4 puntos quedaron Sin clasificar por cobertura insuficiente de cláusulas. No se forzaron colores.
 - [x] Entregas nuevas abiertas desde panel, búsqueda por OT, puntos/fotos/observaciones propios e iguales después de recargar. PDF descargados con SHA-256 idéntico al archivo. Control anterior OT 2321 V8 conserva rojo y amarillo; cliente sin errores observados y 7 avisos Three.Clock.
 - [x] Corregido fallo R126 de anclaje retirado al crear punto: rojo real → 169/169 aisladas; API/tres builds web Docker y creación/guardado UI comprobados. [Hito 23](docs/HITO-23-prueba-semantica-otras-ot.md).
-- [ ] Revisar/ampliar ejemplos etiquetados para rellenado/barrenado, cromado, pulido y rectificado; la cobertura semántica de estos casos sigue pendiente.
+- [x] Ampliación y repetición autorizadas después: configuración 2 y prueba documentadas en el frente R127 siguiente. Revisión técnica de etiquetas continúa pendiente.
 
 Siguiente acción: revisar los criterios semánticos y ampliar ejemplos validados antes de repetir la evaluación de cobertura. Prueba de conservación/cliente terminada localmente; sin bloqueo técnico, sin API externa ni despliegue externo. Rama codex/flujo-informes-local. Fecha: 24-10-2026 17:52, America/Lima (UTC−05:00).
+
+## Frente ampliación de ejemplos reales · R127 · 24-10-2026
+
+Pedido vigente: ampliar ejemplos documentales, repetir OT 2323/2328, conservar configuración/resultados en PostgreSQL sin colores por OT. Mismo motor/modelo/umbrales para comparar el efecto de los ejemplos.
+
+- [x] Configuración 2 activa: 40 citas nuevas de 19 documentos, más 10 referencias previas intactas. Documento/SHA/página/texto verificados en PostgreSQL. Fuentes de contraste 2323/2328 excluidas de la selección. Etiquetas propuestas pendientes de revisión; no entrenamiento ni precisión industrial validada.
+- [x] Importador Docker reproducible: cita falsa/hash incorrecto/umbral cambiado/versión obsoleta rechazados; activación transaccional y versión previa conservada. SDD R127, rojo real → 170/170 aisladas y API compilada/activada. Web sin cambios.
+- [x] OT 2323 V10: camisa/vástago amarillo+rojo, tapa/pistón amarillo, dos puntos mixtos. OT 2328 V8: camisa/tapa mixtos, vástago rojo, pistón amarillo, dos puntos mixtos. 8 piezas/4 puntos completos frente a todos pendientes antes; 23 cláusulas aceptadas. Seis frases comunes a ejemplos de otros documentos: cobertura, no exactitud.
+- [x] Ejecuciones, vínculos y niveles aplicados iguales en PostgreSQL. Cliente sin sesión trabajador: búsqueda, ambos puntos de cada OT, fotos propias y recarga conservados. Igualdad completa del resto del JSON al retirar sólo tres campos de clasificación; 27 fotos, textos, cotas, posiciones y recetas intactos. PDF V10/V8 descargados con hash/bytes idénticos al archivo. Consola sin errores observados, cuatro avisos Three.Clock.
+- [x] Respaldos previo 182229 y final 182814 restaurados: 40 tablas/7 secuencias idénticas. Fuentes, configuración JSON y evidencia fuera de Git. [Hito 24](docs/HITO-24-ejemplos-reales-clasificacion.md).
+- [ ] Revisión técnica de niveles propuestos y evaluación de precisión con etiquetas independientes antes de usarlo como criterio industrial.
+
+Siguiente acción: revisión de Bryan de ambas entregas y de los criterios propuestos; no hay bloqueo técnico. Implementado/validado localmente, sin API externa ni despliegue externo. Rama codex/flujo-informes-local, único worktree en esta raíz. Fecha: 24-10-2026 18:30, America/Lima (UTC−05:00).

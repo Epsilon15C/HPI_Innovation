@@ -12,7 +12,7 @@ PostgreSQL conserva configuración versionada con ejemplos, criterios, umbrales 
 
 Clasificar texto es una acción breve del trabajador disponible también para informes nuevos. Calcula y aplica niveles al borrador; Guardar conserva la revisión y su vínculo con la ejecución. Controlar respuestas obsoletas: si cambia el texto durante la llamada, no aplicar el resultado. Al guardar un resultado con textos distintos, rechazar como obsoleto y permitir volver a clasificar; una corrección manual retira el vínculo automático del borrador. Sin motor disponible, conservar borrador/colores y mostrar error reintentable; no inventar una clasificación. Cliente y entregas permanecen de sólo lectura e inmutables.
 
-Ninguna configuración contiene IDs de informes, nombres de cliente u OT específicos. Añadir un nuevo ejemplo/configuración en PostgreSQL debe afectar nuevas ejecuciones sin cambiar TypeScript. Mantener la misma salida para un adaptador posterior de visión, LLM o multimodal. «jev» queda pendiente de identificar; no asumir que sea JEPA ni activar un modelo con ese nombre.
+Ninguna regla de asignación depende de IDs de informes, clientes u OT. Las citas de ejemplos sí conservan ID/hash del documento, página y texto literal para auditoría; esos campos no entran al embedding ni deciden niveles. Añadir un nuevo ejemplo/configuración en PostgreSQL debe afectar nuevas ejecuciones sin cambiar TypeScript. Mantener la misma salida para un adaptador posterior de visión, LLM o multimodal. «jev» queda pendiente de identificar; no asumir que sea JEPA ni activar un modelo con ese nombre.
 
 ## Integración futura verificada
 
@@ -25,3 +25,9 @@ TDD: endpoint inicialmente ausente; clasificación con embeddings inyectados, DB
 Precisión de UX: un clic en la fila de pieza la selecciona/enfoca y filtra los puntos de esa pieza. Mostrar todas recupera el conjunto. Conservar selección múltiple explícita por casillas. Eliminar Sólo esta pieza como paso redundante y la lista global de puntos de otras piezas; sin rótulo General adicional.
 
 R126, prueba con otros informes del 24-10-2026: al crear/eliminar puntos o cambiar piezas visibles, filtrar de inmediato los anclajes anteriores contra las referencias y piezas actuales antes de componer etiquetas. Un fotograma con datos previos no debe acceder a una referencia retirada ni cerrar WebGL. Mantener fotos/textos sin cambios; probar sustitución general → punto, creación, ocultar y consulta del cliente.
+
+## R127 · Ampliación documental reproducible
+
+Importar ejemplos mediante una herramienta Docker local, sin publicar el corpus. Exigir versión activa esperada, conservar sin cambios los ejemplos anteriores y los umbrales/motor, y comprobar cada ejemplo añadido contra source_pages de PostgreSQL: documento, SHA-256, página y cita literal (se permite normalizar espacios). La etiqueta es una propuesta pendiente de revisión técnica. Rechazar citas inexistentes, etiquetas inválidas o versiones obsoletas sin cambiar la configuración activa. Insertar/activar una nueva versión en una transacción; conservar todas las versiones anteriores.
+
+Para esta comparación excluir los documentos originales de las OT 2323 y 2328 de la selección de ejemplos. La exclusión pertenece al manifiesto de evaluación, nunca a las reglas de clasificación. Las frases comunes entre documentos pueden repetirse: medir cobertura y conservación, no presentar exactitud ni generalización industrial. Repetir ambas OT con el mismo modelo y umbrales; guardar ejecución y vínculo por revisión, entregar y reabrir desde el panel cliente. Conservar textos, fotos, posiciones y recetas.
