@@ -1,19 +1,19 @@
 const id={type:'string',minLength:1,maxLength:200},vector={type:'array',minItems:3,maxItems:3,items:{type:'number',minimum:-100,maximum:100}};
 const color={type:'string',pattern:'^#[0-9a-fA-F]{6}$'},fraction={type:'number',minimum:0,maximum:1};
-const photoRecipeSchema={type:'object',additionalProperties:false,required:['version','source','steps'],properties:{version:{const:1},source:{type:'object',additionalProperties:false,required:['id'],properties:{id,name:{type:'string',maxLength:1000},rotation:{enum:[0,90,180,270]}}},roi:{type:'object',additionalProperties:false,required:['x','y','width','height'],properties:{x:fraction,y:fraction,width:fraction,height:fraction}},steps:{type:'array',maxItems:8,items:{type:'object',additionalProperties:false,required:['tool','amount'],properties:{tool:{enum:['contrast','gamma','grayscale','edges']},amount:{type:'number',minimum:0,maximum:3}}}},edgeStyle:{type:'object',additionalProperties:false,required:['mode','color','background','threshold'],properties:{mode:{enum:['overlay','isolated']},color,background:color,threshold:{type:'number',minimum:0,maximum:.95}}}}};
+const photoRecipeSchema={type:'object',additionalProperties:false,required:['version','source','steps'],properties:{version:{const:1},source:{type:'object',additionalProperties:false,required:['id'],properties:{id,name:{type:'string',maxLength:1000},rotation:{enum:[0,90,180,270]}}},roi:{type:'object',additionalProperties:false,required:['x','y','width','height'],properties:{x:fraction,y:fraction,width:fraction,height:fraction}},steps:{type:'array',maxItems:8,items:{type:'object',additionalProperties:false,required:['tool','amount'],properties:{tool:{enum:['contrast','gamma','grayscale','edges','local-contrast','dark-marks','scratches']},amount:{type:'number',minimum:0,maximum:3},radius:{type:'integer',minimum:1,maximum:32},minArea:{type:'integer',minimum:1,maximum:10000},direction:{enum:['horizontal','vertical','both']}}}},edgeStyle:{type:'object',additionalProperties:false,required:['mode','color','background','threshold'],properties:{mode:{enum:['overlay','isolated','outline']},color,background:color,threshold:{type:'number',minimum:0,maximum:.95}}}}};
 function validateRawPhotoViews(point:any){
  if(point?.photoViews===undefined)return;
  const reject=():never=>{throw Object.assign(new Error('Vista de fotografía o receta inválida'),{statusCode:400});};
  if(!Array.isArray(point.photoViews)||point.photoViews.length>200||!Array.isArray(point.photoIds))reject();
- const seen=new Set<string>(),ranges:Record<string,[number,number]>={contrast:[0,1],gamma:[.25,3],grayscale:[0,1],edges:[0,1]};
+ const seen=new Set<string>(),ranges:Record<string,[number,number]>={contrast:[0,1],gamma:[.25,3],grayscale:[0,1],edges:[0,1],'local-contrast':[0,1],'dark-marks':[0,1],scratches:[0,1]};
  for(const view of point.photoViews){
   const recipe=view?.recipe;
   if(!view||typeof view.photoId!=='string'||seen.has(view.photoId)||!point.photoIds.includes(view.photoId)||!recipe||recipe.version!==1||recipe.source?.id!==view.photoId||!Array.isArray(recipe.steps)||recipe.steps.length>8)reject();
   seen.add(view.photoId);
   if(recipe.source.rotation!==undefined&&![0,90,180,270].includes(recipe.source.rotation)||recipe.source.name!==undefined&&typeof recipe.source.name!=='string')reject();
-  for(const step of recipe.steps){const range=ranges[step?.tool];if(!range||!Number.isFinite(step.amount)||step.amount<range[0]||step.amount>range[1])reject();}
+  for(const step of recipe.steps){const range=ranges[step?.tool];if(!range||!Number.isFinite(step.amount)||step.amount<range[0]||step.amount>range[1]||step.radius!==undefined&&(!Number.isInteger(step.radius)||step.radius<1||step.radius>32)||step.minArea!==undefined&&(!Number.isInteger(step.minArea)||step.minArea<1||step.minArea>10000)||step.direction!==undefined&&!['horizontal','vertical','both'].includes(step.direction))reject();}
   if(recipe.roi!==undefined){const r=recipe.roi;if(!r||![r.x,r.y,r.width,r.height].every(Number.isFinite)||r.x<0||r.y<0||r.width<=0||r.height<=0||r.x+r.width>1.00000001||r.y+r.height>1.00000001)reject();}
-  if(recipe.edgeStyle!==undefined){const s=recipe.edgeStyle;if(!s||!['overlay','isolated'].includes(s.mode)||![s.color,s.background].every(c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c))||!Number.isFinite(s.threshold)||s.threshold<0||s.threshold>.95)reject();}
+  if(recipe.edgeStyle!==undefined){const s=recipe.edgeStyle;if(!s||!['overlay','isolated','outline'].includes(s.mode)||![s.color,s.background].every(c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c))||!Number.isFinite(s.threshold)||s.threshold<0||s.threshold>.95)reject();}
  }
 }
 // Before AJV coercion: null/string coordinates must never silently become zero/numbers.

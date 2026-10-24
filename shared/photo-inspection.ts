@@ -1,18 +1,20 @@
-export type PhotoToolId='contrast'|'gamma'|'grayscale'|'edges';
-export type EdgeStyle={mode:'overlay'|'isolated';color:string;background:string;threshold:number};
-export type PhotoRecipe={version:1;source?:{id:string;name?:string;rotation?:number};roi?:{x:number;y:number;width:number;height:number};steps:{tool:PhotoToolId;amount:number}[];edgeStyle?:EdgeStyle};
+import {localContrast,localizedResponse} from './localized-photo.js';
+export type PhotoToolId='contrast'|'gamma'|'grayscale'|'edges'|'local-contrast'|'dark-marks'|'scratches';
+export type PhotoStep={tool:PhotoToolId;amount:number;radius?:number;minArea?:number;direction?:'horizontal'|'vertical'|'both'};
+export type EdgeStyle={mode:'overlay'|'isolated'|'outline';color:string;background:string;threshold:number};
+export type PhotoRecipe={version:1;source?:{id:string;name?:string;rotation?:number};roi?:{x:number;y:number;width:number;height:number};steps:PhotoStep[];edgeStyle?:EdgeStyle};
 export type PhotoPixels={width:number;height:number;data:Uint8ClampedArray};
-export const PHOTO_INSPECTION_TOOLS=[{id:'contrast',label:'Contraste',min:0,max:1,initial:.8},{id:'gamma',label:'Iluminación',min:.25,max:3,initial:1.5},{id:'grayscale',label:'Grises',min:0,max:1,initial:1},{id:'edges',label:'Bordes',min:0,max:1,initial:.8}] as const;
+export const PHOTO_INSPECTION_TOOLS=[{id:'local-contrast',label:'Detalle natural',min:0,max:1,initial:.45},{id:'dark-marks',label:'Marcas oscuras',min:0,max:1,initial:.7},{id:'scratches',label:'Rayas',min:0,max:1,initial:.65},{id:'contrast',label:'Contraste',min:0,max:1,initial:.8},{id:'gamma',label:'Iluminación',min:.25,max:3,initial:1.5},{id:'grayscale',label:'Grises',min:0,max:1,initial:1},{id:'edges',label:'Bordes',min:0,max:1,initial:.8}] as const;
 export function inspectionDimensions(width:number,height:number,maxSide=1600){
  if(!Number.isInteger(width)||!Number.isInteger(height)||width<=0||height<=0||!Number.isInteger(maxSide)||maxSide<1||maxSide>1600)throw new Error('Dimensiones inválidas');
  const scale=Math.min(1,maxSide/Math.max(width,height));return {width:Math.max(1,Math.round(width*scale)),height:Math.max(1,Math.round(height*scale))};
 }
 export function validatePhotoRecipe(recipe:PhotoRecipe):void{
  if(!recipe||recipe.version!==1||!Array.isArray(recipe.steps)||recipe.steps.length>8)throw new Error('Receta no compatible');
- for(const step of recipe.steps){const tool=PHOTO_INSPECTION_TOOLS.find(t=>t.id===step?.tool);if(!tool||!Number.isFinite(step.amount)||step.amount<tool.min||step.amount>tool.max)throw new Error('Parámetro de realce inválido');}
+ for(const step of recipe.steps){const tool=PHOTO_INSPECTION_TOOLS.find(t=>t.id===step?.tool);if(!tool||!Number.isFinite(step.amount)||step.amount<tool.min||step.amount>tool.max||step.radius!==undefined&&(!Number.isInteger(step.radius)||step.radius<1||step.radius>32)||step.minArea!==undefined&&(!Number.isInteger(step.minArea)||step.minArea<1||step.minArea>10000)||step.direction!==undefined&&!['horizontal','vertical','both'].includes(step.direction))throw new Error('Parámetro de realce inválido');}
  if(recipe.source&&(typeof recipe.source.id!=='string'||recipe.source.id.length>300||recipe.source.name!==undefined&&typeof recipe.source.name!=='string'||recipe.source.rotation!==undefined&&![0,90,180,270].includes(recipe.source.rotation)))throw new Error('Referencia de fotografía inválida');
  if(recipe.roi){const r=recipe.roi;if(![r.x,r.y,r.width,r.height].every(Number.isFinite)||r.x<0||r.y<0||r.width<=0||r.height<=0||r.x+r.width>1.00000001||r.y+r.height>1.00000001)throw new Error('Zona fuera de la imagen');}
- if(recipe.edgeStyle!==undefined){const style=recipe.edgeStyle;if(!style||!['overlay','isolated'].includes(style.mode)||![style.color,style.background].every(color=>typeof color==='string'&&/^#[0-9a-f]{6}$/i.test(color))||!Number.isFinite(style.threshold)||style.threshold<0||style.threshold>.95)throw new Error('Estilo de bordes inválido');}
+ if(recipe.edgeStyle!==undefined){const style=recipe.edgeStyle;if(!style||!['overlay','isolated','outline'].includes(style.mode)||![style.color,style.background].every(color=>typeof color==='string'&&/^#[0-9a-f]{6}$/i.test(color))||!Number.isFinite(style.threshold)||style.threshold<0||style.threshold>.95)throw new Error('Estilo de bordes inválido');}
 }
 export function clonePhotoRecipe(recipe:PhotoRecipe):PhotoRecipe{
  validatePhotoRecipe(recipe);return {version:1,...(recipe.source?{source:{...recipe.source}}:{}),...(recipe.roi?{roi:{...recipe.roi}}:{}),steps:recipe.steps.map(step=>({...step})),...(recipe.edgeStyle?{edgeStyle:{...recipe.edgeStyle}}:{})};
@@ -28,6 +30,11 @@ export function applyPhotoRecipe(source:PhotoPixels,recipe:PhotoRecipe):PhotoPix
  for(let row=0;row<height;row++)data.set(source.data.subarray(((row+y)*sw+x)*4,((row+y)*sw+x+width)*4),row*width*4);
  for(const step of recipe.steps){
   if(step.amount===0)continue;const previous=data;data=new Uint8ClampedArray(previous);
+  if(step.tool==='local-contrast'){data=localContrast(previous,width,height,step.radius??12,step.amount);continue;}
+  if(step.tool==='dark-marks'||step.tool==='scratches'){
+   const style=recipe.edgeStyle||{mode:'overlay',color:'#ffcc00',background:'#101820',threshold:.15},strength=localizedResponse(previous,width,height,step,style.threshold),ink=rgb(style.color),background=rgb(style.background);
+   for(let at=0;at<strength.length;at++){const x=at%width,y=Math.floor(at/width),cut=style.threshold*255,boundary=strength[at]>cut&&(x===0||x===width-1||y===0||y===height-1||strength[at-1]<=cut||strength[at+1]<=cut||strength[at-width]<=cut||strength[at+width]<=cut),alpha=style.mode==='outline'?(boundary?step.amount:0):Math.max(0,(strength[at]/255-style.threshold)/(1-style.threshold))*step.amount,i=at*4;for(let c=0;c<3;c++)data[i+c]=(style.mode==='isolated'?background[c]:previous[i+c])*(1-alpha)+ink[c]*alpha;}continue;
+  }
   if(step.tool==='edges'){
    const style=recipe.edgeStyle,ink=style?rgb(style.color):[],background=style?rgb(style.background):[];
    const gray=new Float32Array(width*height);for(let i=0;i<gray.length;i++)gray[i]=luminance(previous,i*4);

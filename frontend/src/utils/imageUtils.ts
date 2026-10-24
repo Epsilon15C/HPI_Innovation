@@ -2,9 +2,8 @@ import { PhotoItem } from '../types/hpi';
 import {bestPhotoRotation} from '../../../shared/photo-presentation';
 
 /**
- * Procesa y optimiza una imagen cargada por el usuario.
- * Redimensiona a un ancho/alto máximo de 900px y comprime en JPEG (calidad 0.75)
- * para asegurar previsualización nítida sin exceder la cuota de localStorage.
+ * Conserva JPEG/PNG pequeños sin recomprimir. Los demás usan la optimización
+ * acotada existente para no aumentar el uso del almacenamiento del navegador.
  */
 export async function processImageFile(file: File): Promise<PhotoItem> {
   if (!file.type.startsWith('image/') && !(file.type === '' && /\.(jpe?g|png|webp|gif|bmp|avif)$/i.test(file.name))) {
@@ -27,6 +26,10 @@ export async function processImageFile(file: File): Promise<PhotoItem> {
       img.onload = () => {
         try {
         if(!img!.naturalWidth||!img!.naturalHeight)throw new Error('Dimensiones de imagen inválidas.');
+        const originalDataUrl=String(event.target?.result||'');
+        if(file.size<=512*1024&&img!.naturalWidth*img!.naturalHeight<=16_000_000&&/^data:image\/(jpeg|png);base64,/.test(originalDataUrl)){
+          finish(undefined,{id:'img-'+Date.now()+'-'+Math.random().toString(36).substring(2,7),nombre:file.name,dataUrl:originalDataUrl,naturalWidth:img!.naturalWidth,naturalHeight:img!.naturalHeight,orientationMode:'auto',rotation:bestPhotoRotation(img!.naturalWidth,img!.naturalHeight)});return;
+        }
         const MAX_DIM = 900;
         let width = img!.naturalWidth;
         let height = img!.naturalHeight;

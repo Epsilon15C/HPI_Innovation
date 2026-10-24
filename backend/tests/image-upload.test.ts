@@ -2,16 +2,18 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {processImageFile} from '../../frontend/src/utils/imageUtils.js';
 
-function browser(mode:'ok'|'canvas-error'|'abort'|'stalled'){
+function browser(mode:'ok'|'canvas-error'|'abort'|'stalled',mime='image/jpeg'){
  const names=['FileReader','Image','document'] as const,previous=names.map(name=>Object.getOwnPropertyDescriptor(globalThis,name));
  const callbackErrors:unknown[]=[];
  const invoke=(fn:()=>void)=>queueMicrotask(()=>{try{fn();}catch(e){callbackErrors.push(e);}});
- class Reader{onload:any;onerror:any;onabort:any;readyState=0;result='data:image/jpeg;base64,AAA';readAsDataURL(){this.readyState=1;if(mode==='stalled')return;invoke(()=>{this.readyState=2;if(mode==='abort')this.onabort?.();else this.onload?.({target:this});});}abort(){this.readyState=2;this.onabort?.();}}
+ class Reader{onload:any;onerror:any;onabort:any;readyState=0;result=`data:${mime};base64,AAA`;readAsDataURL(){this.readyState=1;if(mode==='stalled')return;invoke(()=>{this.readyState=2;if(mode==='abort')this.onabort?.();else this.onload?.({target:this});});}abort(){this.readyState=2;this.onabort?.();}}
  class Picture{onload:any;onerror:any;width=1200;height=600;naturalWidth=1200;naturalHeight=600;set src(value:string){if(value)invoke(()=>this.onload?.());}}
  Object.assign(globalThis,{FileReader:Reader,Image:Picture,document:{createElement:()=>({width:0,height:0,getContext:()=>({drawImage(){}}),toDataURL(){if(mode==='canvas-error')throw new Error('Canvas no disponible');return 'data:image/jpeg;base64,BBB';}})}});
  return {callbackErrors,restore(){names.forEach((name,index)=>{const descriptor=previous[index];if(descriptor)Object.defineProperty(globalThis,name,descriptor);else delete (globalThis as any)[name];});}};
 }
 const file={name:'foto-real.jpg',type:'image/jpeg'} as File;
+test('R111: JPEG pequeño conserva bytes y resolución nativa, sin recomprimir evidencia',async()=>{const scope=browser('canvas-error');try{const image=await processImageFile({...file,size:50000} as File);assert.equal(image.dataUrl,'data:image/jpeg;base64,AAA');assert.equal(image.naturalWidth,1200);assert.equal(image.naturalHeight,600);assert.equal(image.nombre,file.name);}finally{scope.restore();}});
+test('R111: PNG pequeño conserva el mismo archivo, sin conversión JPEG ni pérdida de transparencia',async()=>{const scope=browser('canvas-error','image/png');try{const image=await processImageFile({name:'transparente.png',type:'image/png',size:40000} as File);assert.equal(image.dataUrl,'data:image/png;base64,AAA');assert.equal(image.naturalWidth,1200);}finally{scope.restore();}});
 async function outcome(promise:ReturnType<typeof processImageFile>){let timer:ReturnType<typeof setTimeout>;try{return await Promise.race([promise.then(value=>({status:'ok',value}),error=>({status:'error',error})),new Promise<{status:string}>(resolve=>{timer=setTimeout(()=>resolve({status:'pending'}),30);})]);}finally{clearTimeout(timer!);}}
 
 test('R77: una excepción al comprimir o una lectura cancelada libera la carga, sin promesa pendiente',async()=>{
