@@ -1,5 +1,7 @@
 # Plan de implementación local
 
+R124–R125, 24-10-2026: piezas con puntos propios agrupados, selección/enfoque con un clic y etiquetas sin repetición. Clasificar texto con embeddings locales y criterios versionados en PostgreSQL; ejecuciones y vínculo al guardar, propuestas pendientes de revisión. Fuente real OT 2321 V8 y réplica nueva verificadas; 168 pruebas aprobadas. [SDD](specs/029-clasificacion-semantica.md), [hito 22](docs/HITO-22-jerarquia-clasificacion-semantica.md).
+
 R123, 24-10-2026: semáforo con franjas amarillo + rojo por punto, selección y Mostrar todas las piezas destacados; neutro Sin clasificar. Prueba real OT 2321 V5 guardada, entregada y reabierta como cliente sin sesión del trabajador; fotos/recetas preservadas. 166 pruebas aisladas aprobadas. [SDD](specs/028-apartados-vacios-referencias-3d.md) y [hito 21](docs/HITO-21-semaforo-guardado-cliente.md).
 
 Investigación del 24-10-2026, R98–R104: panel de trabajadores y portal de clientes con entregas versionadas, conjunto 3D y puntos ligados a fotos de hallazgos. [Arquitectura, fases y TDD](specs/019-portal-clientes-informes-interactivos.md). Propuesta documentada; sin portal publicado, migraciones ni cambios del visor actual. Primer incremento previsto: instancias de piezas y marcas manuales en local.

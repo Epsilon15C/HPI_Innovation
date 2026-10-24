@@ -119,7 +119,7 @@ export const App: React.FC = () => {
     setViewerReport(null);setSelectedId(report.id);handleNavigate('formulario');
   };
   const copyReport=(report:Evaluation)=>{
-    const next=createEmptyEvaluation(records),copy:Evaluation={...JSON.parse(JSON.stringify(report)),id:next.id,ev:next.ev,nombreOt:(report.nombreOt||report.descripcion||'Informe')+' · Copia',documentCode:undefined,savedRevision:undefined,savedAt:undefined,savedEditingStatus:undefined,numeroCotizacion:'',estado:'Borrador',emitidos:[],docx:'',pdf:''};
+    const next=createEmptyEvaluation(records),copy:Evaluation={...JSON.parse(JSON.stringify(report)),id:next.id,ev:next.ev,workClassificationRunId:undefined,nombreOt:(report.nombreOt||report.descripcion||'Informe')+' · Copia',documentCode:undefined,savedRevision:undefined,savedAt:undefined,savedEditingStatus:undefined,numeroCotizacion:'',estado:'Borrador',emitidos:[],docx:'',pdf:''};
     setRecords(previous=>[copy,...previous]);setViewerReport(null);setSelectedId(copy.id);handleNavigate('formulario');showToast('Copia creada; el informe guardado se conserva.');
   };
 

@@ -1,3 +1,4 @@
+import {registerWorkClassification} from './work-classification.js';
 import Fastify from 'fastify';
 import multipart from '@fastify/multipart';
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
@@ -33,6 +34,7 @@ export function buildApp(options:{rag?:RagOptions;auth?:WorkerAuth}={}){
  registerClientDeliveries(app,{publicBaseUrl:options.auth?.publicBaseUrl||'http://127.0.0.1:5183',dataRoot});
  registerClientPortals(app,{publicBaseUrl:options.auth?.publicBaseUrl||'http://127.0.0.1:5183',dataRoot});
  registerSavedEvaluations(app);
+ registerWorkClassification(app,options.rag?.embeddingClient);
  registerCustomers(app);
  registerQuotations(app);
  registerManagement(app);

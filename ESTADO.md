@@ -484,3 +484,13 @@ Pedido vigente: asignar colores a piezas/puntos de un informe real, guardar y re
 - [x] TDD rojo → 166/166 aisladas; compilación API/trabajador/prototipo/cliente y Docker local. PostgreSQL conserva contenido V2/V5 salvo nombre y clasificaciones: 15 fotos, 3 puntos y 4 recetas. Móvil 391 px con 5 flechas sin solaparse/desbordar; 0 errores en consola observada. PDF V5 descargado con SHA-256 idéntico al archivo. Respaldos previo/final restaurados, 37 tablas/6 secuencias iguales. [Hito 21](docs/HITO-21-semaforo-guardado-cliente.md).
 
 Siguiente acción: revisión de Bryan de la entrega V5 en el panel del cliente. Implementado y validado localmente; sin bloqueo ni despliegue externo. Rama codex/flujo-informes-local. Fecha: 24-10-2026 16:02, America/Lima (UTC−05:00).
+
+## Frente jerarquía y clasificación semántica · 24-10-2026
+
+Pedido vigente: pieza única con puntos debajo, sin nombres duplicados; clasificación semántica de texto persistida/configurada en PostgreSQL y replicable en nuevos informes. Adaptador futuro de visión/LLM documentado, sin conexión externa actual. Contrato specs/029-clasificacion-semantica.md.
+
+- [x] Pieza única con sus puntos debajo; etiquetas sin duplicados, un clic enfoca y filtra evidencia, sin lista global ajena ni Sólo esta pieza. Mostrar todas y casillas conservados. UI real tapa/camisa/punto y 391 px sin desbordamiento; datos históricos intactos.
+- [x] R125 implementado con e5-small q8 local: criterios/umbrales versionados, ejecuciones con entrada/hash/perfil/evidencias y vínculo a revisión en tres tablas PostgreSQL. Clasificar texto aplica al borrador; Guardar persiste; bajo margen o ambigüedad queda pendiente. Corrección manual disponible. TDD rojo real → 168/168 aisladas, incluido cambio de configuración/perfil y texto obsoleto. Builds API/tres entradas web aprobados.
+- [x] OT 2321/INF-000009 V8 semántica: camisa/tapa/pistón amarillo y vástago rojo; tres puntos, 15 fotos y cuatro recetas conservados. Réplica nueva INF-000014 V1 con ejecución/vínculo propios y resultados iguales; queda Borrador sin entrega. Cliente V8 reabierto/recargado sin sesión trabajador, PDF idéntico al archivo y conservación V2/V8 salvo metadatos/clasificaciones comprobada. Respaldos previo 37 tablas/6 secuencias y final 40/7 restaurados. [Hito 22](docs/HITO-22-jerarquia-clasificacion-semantica.md).
+
+Siguiente acción: revisión de Bryan de la jerarquía y propuestas semánticas de V8. Visión/LLM futuro documentado; OpenAI texto/imagen/JSON verificado, sin API externa activada. Implementado/validado localmente, sin bloqueo ni despliegue externo. Rama codex/flujo-informes-local. Fecha: 24-10-2026 16:26, America/Lima (UTC−05:00).

@@ -1,6 +1,7 @@
+import {linkWorkClassification} from './work-classification.js';
 import type {FastifyInstance} from 'fastify';
 import {pool,transaction} from './store.js';
-import {assemblyViewSchema,validateAssemblyReferences,validateRawAssemblyVectors} from './assembly-view.js';
+import {assemblyViewSchema,validateWorkAssessments,validateAssemblyReferences,validateRawAssemblyVectors} from './assembly-view.js';
 import {snapshotHash} from './domain.js';
 
 const keySchema={type:'object',required:['key'],properties:{key:{type:'string',minLength:1,maxLength:100}}};
@@ -18,6 +19,8 @@ function validate(content:any,key:string){
  for(const p of [content.recepcionFoto,...content.componentesEvaluados.flatMap((component:any)=>component.fotos),...(Array.isArray(content.galeriaFotos)?content.galeriaFotos:[])].filter(Boolean)){if(p.rotation!==undefined&&![0,90,180,270].includes(p.rotation))reject('Giro de fotografía inválido');for(const field of ['naturalWidth','naturalHeight'])if(p[field]!==undefined&&(!Number.isFinite(p[field])||p[field]<=0||p[field]>100000))reject('Dimensiones de fotografía inválidas');}
  for(const p of [content.recepcionFoto,...content.componentesEvaluados.flatMap((component:any)=>component.fotos),...(Array.isArray(content.galeriaFotos)?content.galeriaFotos:[])].filter(Boolean))if(p.orientationMode!==undefined&&!['auto','manual'].includes(p.orientationMode))reject('Modo de orientación inválido');
  for(const component of content.componentesEvaluados)if(component.workAssessment!==undefined&&!['good','minor','work'].includes(component.workAssessment))reject('Estado del semáforo inválido');
+ for(const component of content.componentesEvaluados){try{validateWorkAssessments(component);}catch(error){reject((error as Error).message);}}
+ if(content.workClassificationRunId!==undefined&&(typeof content.workClassificationRunId!=='string'||!/^[-a-f0-9]{36}$/.test(content.workClassificationRunId)))reject('Referencia de clasificación inválida');
  validateAssemblyReferences(content);
  const clean={...content};delete clean.savedRevision;delete clean.savedAt;delete clean.savedEditingStatus;delete clean.documentCode;return clean;
 }
@@ -37,11 +40,11 @@ export function registerSavedEvaluations(app:FastifyInstance){
      if((current?.revision||0)!==b.expectedRevision)reject('Existe una versión más reciente. Abre el informe guardado antes de reemplazarlo.',409);
      const revision=(current?.revision||0)+1;
      const row=(await c.query(`INSERT INTO local_hpi.saved_evaluations(id,revision,content,sha256) VALUES($1,$2,$3,$4) ON CONFLICT(id) DO UPDATE SET revision=EXCLUDED.revision,content=EXCLUDED.content,sha256=EXCLUDED.sha256,saved_at=now() RETURNING ${metadata}`,[key,revision,content,sha256])).rows[0];
-     await c.query('INSERT INTO local_hpi.saved_evaluation_versions(id,revision,content,sha256,saved_at) VALUES($1,$2,$3,$4,$5)',[key,revision,content,sha256,row.savedAt]);return row;
+     await c.query('INSERT INTO local_hpi.saved_evaluation_versions(id,revision,content,sha256,saved_at) VALUES($1,$2,$3,$4,$5)',[key,revision,content,sha256,row.savedAt]);await linkWorkClassification(c,content,revision);return row;
    });
  });
  for(const [action,status] of [['finalize','finalizado'],['reopen','borrador']] as const)app.post('/api/local/saved-evaluations/:key/'+action,{schema:{params:keySchema,body:{type:'object',additionalProperties:false,required:['expectedRevision'],properties:{expectedRevision:{type:'integer',minimum:1}}}}},async req=>{
    const key=(req.params as any).key,{expectedRevision}=req.body as {expectedRevision:number};
-   return transaction(async c=>{await c.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',['saved-evaluation:'+key]);const current=(await c.query(`SELECT ${metadata},content FROM local_hpi.saved_evaluations WHERE id=$1 FOR UPDATE`,[key])).rows[0];if(!current)reject('Informe guardado no encontrado',404);if(current.editingStatus===status){const {content,...receipt}=current;return receipt;}if(current.revision!==expectedRevision)reject('Existe otra versión. Actualiza el listado antes de continuar.',409);const row=(await c.query(`UPDATE local_hpi.saved_evaluations SET editing_status=$2,revision=revision+1,saved_at=now() WHERE id=$1 RETURNING ${metadata}`,[key,status])).rows[0];await c.query('INSERT INTO local_hpi.saved_evaluation_versions(id,revision,content,sha256,saved_at,editing_status) VALUES($1,$2,$3,$4,$5,$6)',[key,row.revision,current.content,current.sha256,row.savedAt,status]);return row;});
+   return transaction(async c=>{await c.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',['saved-evaluation:'+key]);const current=(await c.query(`SELECT ${metadata},content FROM local_hpi.saved_evaluations WHERE id=$1 FOR UPDATE`,[key])).rows[0];if(!current)reject('Informe guardado no encontrado',404);if(current.editingStatus===status){const {content,...receipt}=current;return receipt;}if(current.revision!==expectedRevision)reject('Existe otra versión. Actualiza el listado antes de continuar.',409);const row=(await c.query(`UPDATE local_hpi.saved_evaluations SET editing_status=$2,revision=revision+1,saved_at=now() WHERE id=$1 RETURNING ${metadata}`,[key,status])).rows[0];await c.query('INSERT INTO local_hpi.saved_evaluation_versions(id,revision,content,sha256,saved_at,editing_status) VALUES($1,$2,$3,$4,$5,$6)',[key,row.revision,current.content,current.sha256,row.savedAt,status]);await linkWorkClassification(c,current.content,row.revision);return row;});
  });
 }

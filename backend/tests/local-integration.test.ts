@@ -1,3 +1,4 @@
+import {workClassificationChecks} from './work-classification-checks.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID,createHash} from 'node:crypto';
@@ -22,6 +23,8 @@ test('PostgreSQL real · flujo azul y corpus verde',async t=>{
  await clientDeliveryChecks(t,app);
  await clientPortalChecks(t);
  await clientWorkAssessmentChecks(t,app);
+ await workClassificationChecks(t);
+ await t.test('R125: clasificación semántica disponible para informes nuevos',async()=>{const r=await app.inject({method:'POST',url:'/api/local/work-classification/runs',payload:{reportId:'new-semantic-report',components:[],points:[]}});assert.equal(r.statusCode,200);});
  const call=async(method:string,url:string,payload?:any)=>app.inject({method:method as any,url:'/api/local'+url,payload});
  const purchaseFixture=async()=>{const id='purchase-source-'+randomUUID(),content={id,ev:'EV QA aislada',ot:'OT QA',cliente:'Cliente QA',componentesEvaluados:[],repuestos:[{item:1,np:'MISMO',descripcion:'Sello A',cantidad:'0'},{item:2,np:'MISMO',descripcion:'Sello B',cantidad:''},{item:3,np:'X',descripcion:'Retén',cantidad:'2,50 por confirmar'}],trabajos:[],conclusiones:[]};const receipt=await call('PUT','/saved-evaluations/'+id,{expectedRevision:0,content});assert.equal(receipt.statusCode,200);return {id,content,body:{draftKey:randomUUID(),reportId:id,reportRevision:1}};};
  await supplierOfferChecks(t,call,purchaseFixture);

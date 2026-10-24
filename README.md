@@ -1,5 +1,7 @@
 # HPI · Desarrollo local de informes
 
+R124–R125, 24-10-2026: piezas con puntos propios agrupados, selección/enfoque con un clic y etiquetas sin repetición. Clasificar texto con embeddings locales y criterios versionados en PostgreSQL; ejecuciones y vínculo al guardar, propuestas pendientes de revisión. Fuente real OT 2321 V8 y réplica nueva verificadas; 168 pruebas aprobadas. [SDD](specs/029-clasificacion-semantica.md), [hito 22](docs/HITO-22-jerarquia-clasificacion-semantica.md).
+
 R123, 24-10-2026: semáforo con franjas amarillo + rojo por punto, selección y Mostrar todas las piezas destacados; neutro Sin clasificar. Prueba real OT 2321 V5 guardada, entregada y reabierta como cliente sin sesión del trabajador; fotos/recetas preservadas. 166 pruebas aisladas aprobadas. [SDD](specs/028-apartados-vacios-referencias-3d.md) y [hito 21](docs/HITO-21-semaforo-guardado-cliente.md).
 
 R120–R122, 24-10-2026: llegada sin foto y conclusiones vacías fuera de preview/PDF nuevos; visor en separación 0 con flechas clicables y semáforo manual por pieza/punto, con etiquetas y neutro sin evaluación. PDF de las tres OT regenerados/archivados sin sobrescribir anteriores; OT 2328 pasa a 9 páginas. [SDD de apartados/flechas/colores](specs/028-apartados-vacios-referencias-3d.md), [hito 20 y comprobaciones](docs/HITO-20-apartados-vacios-flechas-semaforo.md).

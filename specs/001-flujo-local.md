@@ -1,5 +1,7 @@
 # 001 · Informes locales desde OT y evidencia
 
+R124–R125, 24-10-2026: [jerarquía de piezas/puntos y clasificación semántica replicable](029-clasificacion-semantica.md), configuración/ejecuciones/vínculo en PostgreSQL y adaptador futuro de visión/LLM. Sustituye la clasificación exclusivamente manual. [Hito 22](../docs/HITO-22-jerarquia-clasificacion-semantica.md).
+
 R112, 24-10-2026: [pool privado de casos fotográficos](024-pool-casos-fotograficos.md), 30 fotografías distintas/10 informes con original, zona, detalle y recetas del mismo motor. Galería local de lectura, JSON/CSV/JSONL y revisión técnica pendiente; no añade etapas de captura ni diagnósticos automáticos. [Resultado](../docs/HITO-16-pool-casos-fotograficos.md).
 
 Investigación del 24-10-2026, R98–R104: panel de trabajadores y portal de clientes con entregas versionadas, conjunto 3D y puntos ligados a fotos de hallazgos. [Arquitectura, fases y TDD](019-portal-clientes-informes-interactivos.md). Propuesta documentada; sin portal publicado, migraciones ni cambios del visor actual. Primer incremento previsto: instancias de piezas y marcas manuales en local.

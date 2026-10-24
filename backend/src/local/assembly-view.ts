@@ -1,4 +1,4 @@
-function validateWorkAssessments(value:any){
+export function validateWorkAssessments(value:any){
  if(value.workAssessments===undefined)return;
  const levels=value.workAssessments;
  if(!Array.isArray(levels)||!levels.length||levels.length>2||new Set(levels).size!==levels.length||levels.some((v:unknown)=>!['good','minor','work'].includes(v as string))||levels.includes('good')&&levels.length>1||value.workAssessment!==(levels.includes('work')?'work':levels[0]))throw new Error('Niveles del semáforo inválidos');

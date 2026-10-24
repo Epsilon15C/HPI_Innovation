@@ -85,6 +85,7 @@ export interface ComponenteEvaluado {
   cantidad?: number;
   estadoGeneral?: EstadoComponente;
   workAssessment?:import('../../../shared/cylinder-viewer').WorkAssessment;
+  workAssessments?:import('../../../shared/cylinder-viewer').WorkAssessment[];
   mediciones?: Record<string, string>;
   aiSuggestions?: {id:string;target:'comentario'|'recomendacion';text:string;model?:string;sourceRefs?:string[]}[];
   appliedAiSuggestions?: {id:string;target:'comentario'|'recomendacion';text:string;model?:string;sourceRefs?:string[];appliedAt:string;citation?:Record<string,unknown>;beforeText?:string;afterText?:string}[];
@@ -100,6 +101,7 @@ export interface ComponentInfo {
 }
 
 export interface Evaluation {
+  workClassificationRunId?:string;
   assemblyView?:import('../../../shared/cylinder-viewer').AssemblyView;
   documentCode?:string;
   formatCode?:string;

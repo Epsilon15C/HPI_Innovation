@@ -1,0 +1,5 @@
+import type {Evaluation} from '../types/hpi';
+import type {WorkAssessment} from '../../../shared/cylinder-viewer';
+export function workClassificationInput(report:Evaluation){return {reportId:report.id,components:report.componentesEvaluados.map(c=>({id:c.id,observation:c.comentario,recommendation:c.recomendacion})),points:(report.assemblyView?.points||[]).map(p=>({id:p.id,componentId:report.assemblyView?.parts.find(part=>part.id===p.partId)?.componentId||'',observation:p.observation})).filter(p=>p.componentId)};}
+type Result={kind:'component'|'point';id:string;levels:WorkAssessment[];primary?:WorkAssessment;status:'pending'|'classified'};
+export async function classifyWorkText(report:Evaluation):Promise<{id:string;results:Result[]}>{const response=await fetch('/api/local/work-classification/runs',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(workClassificationInput(report)),signal:AbortSignal.timeout(120000)});const body=await response.json();if(!response.ok)throw new Error(body.error||'No se pudo clasificar el texto');return body;}

@@ -62,7 +62,7 @@ export function assessmentFill(levels:WorkAssessmentStatus[]):string{return leve
 export function assessmentLabel(levels:WorkAssessmentStatus[]):string{return levels.map(v=>workAssessmentLabels[v]).join(' + ');}
 export type AssemblyPoint={id:string;partId:string;position:AssemblyVector;photoIds:string[];observation:string;workAssessment?:WorkAssessment;workAssessments?:WorkAssessment[];photoViews?:{photoId:string;recipe:PhotoRecipe}[]};
 export type AssemblyView={schemaVersion:1;modelVersion:'basic-v1';parts:AssemblyPart[];points:AssemblyPoint[]};
-export type AssemblyComponent={id:string;tipo:string;posicion?:string;workAssessment?:WorkAssessment;fotos:{id:string;nombre:string;dataUrl:string;rotation?:0|90|180|270;orientationMode?:'auto'|'manual';naturalWidth?:number;naturalHeight?:number}[];comentario:string;recomendacion:string};
+export type AssemblyComponent={id:string;tipo:string;posicion?:string;workAssessment?:WorkAssessment;workAssessments?:WorkAssessment[];fotos:{id:string;nombre:string;dataUrl:string;rotation?:0|90|180|270;orientationMode?:'auto'|'manual';naturalWidth?:number;naturalHeight?:number}[];comentario:string;recomendacion:string};
 export const basicPieceNames:Record<BasicPiece,string>={camisa:'Camisa',vastago:'Vástago',tapa:'Tapa principal',piston:'Pistón',intermedio:'Cuerpo intermedio'};
 export const basicFamilies=Object.keys(basicPieceNames) as BasicPiece[];
 export function defaultAssembly(components:AssemblyComponent[]):AssemblyView{
