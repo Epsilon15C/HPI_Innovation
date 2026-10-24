@@ -110,3 +110,5 @@ La plantilla final y las tablas históricas necesitan revisión humana. La aprob
 ## Conjunto 3D y realce local
 
 Componentes evaluados → Vista 3D reúne piezas esquemáticas, permite mostrar una/varias, separar y añadir una forma básica. Añadir punto vincula una superficie con fotos propias y observación; Guardar informe conserva las marcas con su revisión. Desde el reporte completo se consultan sin edición. La foto abre original/realce: arrastra una zona, aplica contraste/iluminación/grises/bordes y descarga PNG/receta JSON separados. También disponible en Ampliar fotografía → Ver detalle / realce. Sin reemplazar evidencia, CAD real ni diagnóstico automático. [Uso, SDD/TDD y límites](docs/HITO-13-conjunto-hallazgos-realce.md).
+
+Las vistas del punto ahora recuerdan zona, filtros, orientación y colores al cerrar la comparación. Guardar avance/informe persiste esos ajustes en PostgreSQL. Cada foto y punto tiene su receta independiente; el reporte de consulta permite explorar sin sobrescribirla. Bordes ofrece Sobre la foto/Fondo uniforme, umbral y colores de un clic/personalizados. [Uso y validación](docs/HITO-14-vistas-por-punto-bordes.md).

@@ -43,10 +43,11 @@ export function pointZone(piece:CylinderPiece,axial:number,radius:number){
  return piece==='piston'&&t>.16&&t<.82?'ranuras':zones[0].id;
 }
 
+import {clonePhotoRecipe,type PhotoRecipe} from './photo-inspection.js';
 export type BasicPiece=CylinderPiece|'intermedio';
 export type AssemblyVector=[number,number,number];
 export type AssemblyPart={id:string;componentId?:string;family:BasicPiece;label:string;offset:AssemblyVector};
-export type AssemblyPoint={id:string;partId:string;position:AssemblyVector;photoIds:string[];observation:string};
+export type AssemblyPoint={id:string;partId:string;position:AssemblyVector;photoIds:string[];observation:string;photoViews?:{photoId:string;recipe:PhotoRecipe}[]};
 export type AssemblyView={schemaVersion:1;modelVersion:'basic-v1';parts:AssemblyPart[];points:AssemblyPoint[]};
 export type AssemblyComponent={id:string;tipo:string;posicion?:string;fotos:{id:string;nombre:string;dataUrl:string;rotation?:0|90|180|270;orientationMode?:'auto'|'manual';naturalWidth?:number;naturalHeight?:number}[];comentario:string;recomendacion:string};
 export const basicPieceNames:Record<BasicPiece,string>={camisa:'Camisa',vastago:'Vástago',tapa:'Tapa principal',piston:'Pistón',intermedio:'Cuerpo intermedio'};
@@ -70,7 +71,22 @@ export function makeAssemblyPoint(state:AssemblyView,components:AssemblyComponen
  if(state.points.some(point=>point.id===input.id))throw new Error('El punto ya existe.');
  if(input.position.length!==3||input.position.some(value=>!Number.isFinite(value)||Math.abs(value)>100))throw new Error('Posición del punto no válida.');
  if(!input.photoIds.length||input.photoIds.some(id=>!component.fotos.some(photo=>photo.id===id)))throw new Error('Selecciona fotos de esta pieza.');
+ validatePointPhotoViews(input);
  return {...input,position:[...input.position],photoIds:[...new Set(input.photoIds)]};
+}
+export function validatePointPhotoViews(point:AssemblyPoint){
+ if(point.photoViews===undefined)return;
+ if(!Array.isArray(point.photoViews)||point.photoViews.length>200)throw new Error('Vistas de fotografía inválidas');
+ const seen=new Set<string>();
+ for(const view of point.photoViews){if(!view||typeof view.photoId!=='string'||!point.photoIds.includes(view.photoId)||seen.has(view.photoId)||view.recipe?.source?.id!==view.photoId)throw new Error('La vista requiere una foto propia del punto y una fuente coincidente');seen.add(view.photoId);clonePhotoRecipe(view.recipe);}
+}
+export function pointPhotoRecipe(point:AssemblyPoint,photoId:string){const view=point.photoViews?.find(view=>view.photoId===photoId);return view?clonePhotoRecipe(view.recipe):undefined;}
+export function rememberPointPhotoView(point:AssemblyPoint,photoId:string,recipe:PhotoRecipe):AssemblyPoint{
+ const views=point.photoViews?.filter(view=>view.photoId!==photoId).map(view=>({photoId:view.photoId,recipe:clonePhotoRecipe(view.recipe)}))||[];
+ const next={...point,photoViews:[...views,{photoId,recipe:clonePhotoRecipe(recipe)}]};validatePointPhotoViews(next);return next;
+}
+export function pointWithPhotos(point:AssemblyPoint,photoIds:string[]):AssemblyPoint{
+ const next={...point,photoIds:[...new Set(photoIds)],...(point.photoViews?{photoViews:point.photoViews.filter(view=>photoIds.includes(view.photoId)).map(view=>({photoId:view.photoId,recipe:clonePhotoRecipe(view.recipe)}))}:{})};validatePointPhotoViews(next);return next;
 }
 export function assemblyPointDetails(state:AssemblyView,components:AssemblyComponent[],point:AssemblyPoint){
  const part=state.parts.find(part=>part.id===point.partId),component=components.find(component=>component.id===part?.componentId);

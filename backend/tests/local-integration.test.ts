@@ -67,7 +67,22 @@ test('PostgreSQL real · flujo azul y corpus verde',async t=>{
   assert.equal((await call('PUT','/saved-evaluations/'+id,{expectedRevision:3,content})).statusCode,423);
   assert.equal((await pool.query('SELECT content FROM local_hpi.saved_evaluation_versions WHERE id=$1 AND revision=1',[id])).rows[0].content.assemblyView.parts[0].offset[1],0);
  });
- await t.test('R81/R82: guardar dos cuerpos intermedios conserva valores/unidades sin asignar cotización ni modificar origen',async()=>{
+   await t.test('R109/R110: recetas por punto/foto persisten completas, independientes y con revisión/cierre',async()=>{
+    const id='point-views-'+randomUUID(),dataUrl='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l+0AAAAASUVORK5CYII=',recipe={version:1,source:{id:'photo1',name:'camisa.png',rotation:90},roi:{x:.1,y:.2,width:.4,height:.5},steps:[{tool:'edges',amount:.8}],edgeStyle:{mode:'isolated',color:'#00d9ff',background:'#101820',threshold:.25}};
+    const point={id:'p1',partId:'piece1',position:[.5,1,0],photoIds:['photo1'],observation:'Nota',photoViews:[{photoId:'photo1',recipe}]},other={...point,id:'p2',photoViews:[{photoId:'photo1',recipe:{...recipe,roi:{x:0,y:0,width:1,height:1}}}]};
+    const content={id,ev:'EV QA vistas',ot:'OT QA vistas',cliente:'QA aislada',componentesEvaluados:[{id:'comp1',tipo:'Camisa',fotos:[{id:'photo1',nombre:'camisa.png',dataUrl}],comentario:'Original',recomendacion:''}],repuestos:[],trabajos:[],conclusiones:[],assemblyView:{schemaVersion:1,modelVersion:'basic-v1',parts:[{id:'piece1',componentId:'comp1',family:'camisa',label:'Camisa',offset:[0,0,0]}],points:[point,other]}};
+    assert.equal((await call('PUT','/saved-evaluations/'+id,{expectedRevision:0,content})).statusCode,200);
+    assert.deepEqual((await call('GET','/saved-evaluations/'+id)).json().content.assemblyView,content.assemblyView);
+    for(const views of [[{photoId:'photo1',recipe:{...recipe,edgeStyle:{...recipe.edgeStyle,threshold:'0.25'}}}],[{photoId:'photo1',recipe:{...recipe,edgeStyle:{...recipe.edgeStyle,color:'red'}}}],[{photoId:'photo1',recipe:{...recipe,source:{id:'another'}}}],[{photoId:'another',recipe}],point.photoViews.concat(point.photoViews)]){
+     const bad={...content,assemblyView:{...content.assemblyView,points:[{...point,photoViews:views},other]}};assert.equal((await call('PUT','/saved-evaluations/'+id,{expectedRevision:1,content:bad})).statusCode,400);
+    }
+    const edited={...content,assemblyView:{...content.assemblyView,points:[{...point,photoViews:[{photoId:'photo1',recipe:{...recipe,edgeStyle:{...recipe.edgeStyle,background:'#ffffff'}}}]},other]}};
+    assert.equal((await call('PUT','/saved-evaluations/'+id,{expectedRevision:1,content:edited})).json().revision,2);
+    assert.equal((await call('PUT','/saved-evaluations/'+id,{expectedRevision:1,content})).statusCode,409);
+    assert.deepEqual((await pool.query('SELECT content FROM local_hpi.saved_evaluation_versions WHERE id=$1 AND revision=1',[id])).rows[0].content.assemblyView.points[0].photoViews,point.photoViews);
+    assert.equal((await call('POST','/saved-evaluations/'+id+'/finalize',{expectedRevision:2})).statusCode,200);assert.equal((await call('PUT','/saved-evaluations/'+id,{expectedRevision:3,content})).statusCode,423);
+   });
+   await t.test('R81/R82: guardar dos cuerpos intermedios conserva valores/unidades sin asignar cotización ni modificar origen',async()=>{
   const source=await purchaseFixture(),id='intermediate-'+randomUUID(),content={...source.content,id,dimensiones:{'Cuerpo intermedio':{A:'0',B:'152,40',Dureza:'Por medir'},'Cuerpo intermedio 2':{A:'101.60',E:'Sin medir'}},dimensionUnits:{'Cuerpo intermedio':{A:'mm','Espesor de Cr':'µm'},'Cuerpo intermedio 2':{A:'mm'}}};
   const before=(await pool.query('SELECT count(*)::int n FROM local_hpi.quotation_numbers')).rows[0].n;
   const receipt=await call('PUT','/saved-evaluations/'+id,{expectedRevision:0,content});assert.equal(receipt.statusCode,200);

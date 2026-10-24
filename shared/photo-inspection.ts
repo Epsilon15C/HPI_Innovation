@@ -1,5 +1,6 @@
 export type PhotoToolId='contrast'|'gamma'|'grayscale'|'edges';
-export type PhotoRecipe={version:1;source?:{id:string;name?:string;rotation?:number};roi?:{x:number;y:number;width:number;height:number};steps:{tool:PhotoToolId;amount:number}[]};
+export type EdgeStyle={mode:'overlay'|'isolated';color:string;background:string;threshold:number};
+export type PhotoRecipe={version:1;source?:{id:string;name?:string;rotation?:number};roi?:{x:number;y:number;width:number;height:number};steps:{tool:PhotoToolId;amount:number}[];edgeStyle?:EdgeStyle};
 export type PhotoPixels={width:number;height:number;data:Uint8ClampedArray};
 export const PHOTO_INSPECTION_TOOLS=[{id:'contrast',label:'Contraste',min:0,max:1,initial:.8},{id:'gamma',label:'Iluminación',min:.25,max:3,initial:1.5},{id:'grayscale',label:'Grises',min:0,max:1,initial:1},{id:'edges',label:'Bordes',min:0,max:1,initial:.8}] as const;
 export function inspectionDimensions(width:number,height:number,maxSide=1600){
@@ -11,7 +12,12 @@ export function validatePhotoRecipe(recipe:PhotoRecipe):void{
  for(const step of recipe.steps){const tool=PHOTO_INSPECTION_TOOLS.find(t=>t.id===step?.tool);if(!tool||!Number.isFinite(step.amount)||step.amount<tool.min||step.amount>tool.max)throw new Error('Parámetro de realce inválido');}
  if(recipe.source&&(typeof recipe.source.id!=='string'||recipe.source.id.length>300||recipe.source.name!==undefined&&typeof recipe.source.name!=='string'||recipe.source.rotation!==undefined&&![0,90,180,270].includes(recipe.source.rotation)))throw new Error('Referencia de fotografía inválida');
  if(recipe.roi){const r=recipe.roi;if(![r.x,r.y,r.width,r.height].every(Number.isFinite)||r.x<0||r.y<0||r.width<=0||r.height<=0||r.x+r.width>1.00000001||r.y+r.height>1.00000001)throw new Error('Zona fuera de la imagen');}
+ if(recipe.edgeStyle!==undefined){const style=recipe.edgeStyle;if(!style||!['overlay','isolated'].includes(style.mode)||![style.color,style.background].every(color=>typeof color==='string'&&/^#[0-9a-f]{6}$/i.test(color))||!Number.isFinite(style.threshold)||style.threshold<0||style.threshold>.95)throw new Error('Estilo de bordes inválido');}
 }
+export function clonePhotoRecipe(recipe:PhotoRecipe):PhotoRecipe{
+ validatePhotoRecipe(recipe);return {version:1,...(recipe.source?{source:{...recipe.source}}:{}),...(recipe.roi?{roi:{...recipe.roi}}:{}),steps:recipe.steps.map(step=>({...step})),...(recipe.edgeStyle?{edgeStyle:{...recipe.edgeStyle}}:{})};
+}
+const rgb=(color:string)=>[1,3,5].map(start=>parseInt(color.slice(start,start+2),16));
 const luminance=(data:Uint8ClampedArray,i:number)=>.2126*data[i]+.7152*data[i+1]+.0722*data[i+2];
 export function applyPhotoRecipe(source:PhotoPixels,recipe:PhotoRecipe):PhotoPixels&{recipe:PhotoRecipe}{
  validatePhotoRecipe(recipe);const {width:sw,height:sh}=source;
@@ -23,13 +29,15 @@ export function applyPhotoRecipe(source:PhotoPixels,recipe:PhotoRecipe):PhotoPix
  for(const step of recipe.steps){
   if(step.amount===0)continue;const previous=data;data=new Uint8ClampedArray(previous);
   if(step.tool==='edges'){
+   const style=recipe.edgeStyle,ink=style?rgb(style.color):[],background=style?rgb(style.background):[];
    const gray=new Float32Array(width*height);for(let i=0;i<gray.length;i++)gray[i]=luminance(previous,i*4);
    const sample=(xx:number,yy:number)=>gray[Math.max(0,Math.min(height-1,yy))*width+Math.max(0,Math.min(width-1,xx))];
    for(let yy=0;yy<height;yy++)for(let xx=0;xx<width;xx++){
     const gx=-sample(xx-1,yy-1)+sample(xx+1,yy-1)-2*sample(xx-1,yy)+2*sample(xx+1,yy)-sample(xx-1,yy+1)+sample(xx+1,yy+1);
     const gy=-sample(xx-1,yy-1)-2*sample(xx,yy-1)-sample(xx+1,yy-1)+sample(xx-1,yy+1)+2*sample(xx,yy+1)+sample(xx+1,yy+1);
     const edge=Math.min(255,Math.hypot(gx,gy)),i=(yy*width+xx)*4;
-    for(let channel=0;channel<3;channel++)data[i+channel]=previous[i+channel]*(1-step.amount)+edge*step.amount;
+    const alpha=style?Math.max(0,(edge/255-style.threshold)/(1-style.threshold))*step.amount:0;
+    for(let channel=0;channel<3;channel++)data[i+channel]=style?(style.mode==='isolated'?background[channel]:previous[i+channel])*(1-alpha)+ink[channel]*alpha:previous[i+channel]*(1-step.amount)+edge*step.amount;
    }
   }else{
    let low=0,high=255;
@@ -45,5 +53,5 @@ export function applyPhotoRecipe(source:PhotoPixels,recipe:PhotoRecipe):PhotoPix
    }
   }
  }
- return {width,height,data,recipe:{version:1,...(recipe.source?{source:{...recipe.source}}:{}),...(r?{roi:{...r}}:{}),steps:recipe.steps.map(step=>({...step}))}};
+ return {width,height,data,recipe:clonePhotoRecipe(recipe)};
 }

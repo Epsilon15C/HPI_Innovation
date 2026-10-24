@@ -1,7 +1,7 @@
 import {useCallback,useState} from 'react';
 import {X,Plus,RotateCcw,Undo2} from 'lucide-react';
 import type {Evaluation} from '../types/hpi';
-import {defaultAssembly,basicFamilies,basicPieceNames,makeAssemblyPoint,assemblyPointDetails,type AssemblyView,type AssemblyPart,type AssemblyPoint,type AssemblyVector,type BasicPiece,type CylinderPiece} from '../../../shared/cylinder-viewer';
+import {defaultAssembly,basicFamilies,basicPieceNames,makeAssemblyPoint,assemblyPointDetails,pointPhotoRecipe,rememberPointPhotoView,pointWithPhotos,type AssemblyView,type AssemblyPart,type AssemblyPoint,type AssemblyVector,type BasicPiece,type CylinderPiece} from '../../../shared/cylinder-viewer';
 import {DialogFrame} from './DialogFrame';
 import {DimensionDiagram} from './DimensionDiagram';
 import {photoDisplayRotation,photoImageFrame} from '../../../shared/photo-presentation';
@@ -22,7 +22,7 @@ export default function AssemblyViewer({current,onClose,onUpdate,initialComponen
  const change=(next:AssemblyView)=>{if(!writable)return;setUndo({before:state,after:JSON.stringify(next)});onUpdate!({assemblyView:next});};
  const select=(id:string)=>{setSelected(id);setPointId('');setPhotoIndex(0);setDraft(null);setError('');setVisible(previous=>previous.includes(id)?previous:[...previous,id]);};
  const openPoint=(id:string)=>{const found=state.points.find(point=>point.id===id);if(!found)return;select(found.partId);setPointId(id);};
- const savePoint=()=>{if(!part||!draft?.position)return;try{const base={...state,points:state.points.filter(point=>point.id!==draft.id)},value=makeAssemblyPoint(base,current.componentesEvaluados,{id:draft.id||crypto.randomUUID(),partId:part.id,position:draft.position,photoIds:draft.photoIds,observation:draft.observation});change({...state,points:draft.id?state.points.map(point=>point.id===draft.id?value:point):[...state.points,value]});setPointId(value.id);setDraft(null);setError('');setPhotoIndex(0);}catch(error){setError((error as Error).message);}};
+ const savePoint=()=>{if(!part||!draft?.position)return;try{const base={...state,points:state.points.filter(point=>point.id!==draft.id)},value=makeAssemblyPoint(base,current.componentesEvaluados,{id:draft.id||crypto.randomUUID(),partId:part.id,position:draft.position,photoIds:draft.photoIds,observation:draft.observation,...(draft.id?{photoViews:pointWithPhotos(state.points.find(point=>point.id===draft.id)!,draft.photoIds).photoViews}:{})});change({...state,points:draft.id?state.points.map(point=>point.id===draft.id?value:point):[...state.points,value]});setPointId(value.id);setDraft(null);setError('');setPhotoIndex(0);}catch(error){setError((error as Error).message);}};
  const addPart=()=>{const source=current.componentesEvaluados.find(component=>component.id===newComponent),next:AssemblyPart={id:crypto.randomUUID(),family:newFamily,label:source?source.tipo+(source.posicion?' · '+source.posicion:''):basicPieceNames[newFamily],offset:[0,0,0],...(source?{componentId:source.id}:{})};change({...state,parts:[...state.parts,next]});select(next.id);setAdding(false);};
  const onGraphicsError=useCallback((message:string)=>{setGraphicsError(message);setMode('2d');},[]);
  const begin=()=>{setDraft({photoIds:component?.fotos.slice(0,1).map(photo=>photo.id)||[],observation:''});setPointId('');setError('');};
@@ -47,5 +47,5 @@ export default function AssemblyViewer({current,onClose,onUpdate,initialComponen
     </>}{error&&<p role="alert">{error}</p>}
    </section>
   </main></div><footer className="assembly-footer"><span>{writable?'Cambios en el borrador del informe':'Consulta del informe'}</span>{undo&&writable&&undo.after===JSON.stringify(state)&&<button type="button" onClick={()=>{onUpdate!({assemblyView:undo.before});setUndo(null);setPointId('');}}><Undo2 size={14}/>Deshacer</button>}<button type="button" className="outline" onClick={onClose}>Listo</button></footer>
- </div>{zoom&&photo&&<PhotoInspection photo={photo} onClose={()=>setZoom(false)}/>}</DialogFrame>;
+ </div>{zoom&&photo&&<PhotoInspection key={(point?.id||'component')+':'+photo.id} photo={photo} initialRecipe={point?pointPhotoRecipe(point,photo.id):undefined} onRemember={point&&writable?recipe=>change({...state,points:state.points.map(item=>item.id===point.id?rememberPointPhotoView(item,photo.id,recipe):item)}):undefined} onClose={()=>setZoom(false)}/>}</DialogFrame>;
 }

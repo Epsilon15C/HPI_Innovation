@@ -375,3 +375,15 @@ Pedido vigente: modelo básico de 4–5 piezas, una/varias visibles, puntos manu
 - [x] Checkpoint funcional a71f4d0 publicado en nuestra rama; PR #2 actualizado y adjuntado, abierto en borrador, sin fusión. Head coincidente comprobado al publicar.
 
 Siguiente paso: revisión de Bryan en http://127.0.0.1:5183/. Implementado y validado localmente; portal/roles siguen pendientes en el frente anterior. Puntos de QA sólo en borrador del navegador hasta Guardar informe. Sin bloqueo local. Rama codex/flujo-informes-local. Fecha: 24-10-2026 09:58, America/Lima (UTC−05:00).
+
+## Frente vistas por punto y bordes de color · 24-10-2026
+
+Pedido vigente: conservar zona/filtros con cada punto y foto para reabrir original/detalle, más bordes de color y fondo ajustable. Contrato previo R109–R110 en specs/022-vistas-fotograficas-por-punto.md.
+
+- [x] SDD previo R109–R110; rojo 7 fallos nuevos/8 aprobadas y verde focal 15/15. Dominio conserva recetas separadas y copias, fuentes/ROI/estilo válidos, vistas retenidas al editar y compatibilidad anterior.
+- [x] API/ambas entradas web compiladas y activas; suite test-db efímera 139/139. Recetas completas recuperadas por punto/foto, historial inmutable, rechazo antes de coerción, conflicto 409 y bloqueo 423. Sin migración ni escritura de informes existentes.
+- [x] UI real EV-2325/OT2321: región 200×209, colores/fondo/umbral al cerrar/reabrir, sesión nueva y después de editar punto. Segunda foto independiente; dos puntos independientes comprobados en dominio/BD. Consulta no conserva cambios temporales. PNG/JSON coincidentes (#ffcc00/#152238/0.25), muestras de un clic y selector personalizado. 391 px sin desbordamiento, override retirado, consola sin errores.
+- [x] Veintidós huellas SQL iguales y sin errores nuevos en la ventana operativa. Fotos originales y composición PDF/Word independientes; no se reabrió Word de escritorio. Evidencia privada point-views-* y detalle en docs/HITO-14-vistas-por-punto-bordes.md.
+- [ ] Publicar checkpoint y actualizar PR #2 en borrador, sin fusión.
+
+Siguiente paso: checkpoint y revisión de Bryan en localhost. Cerrar comparación conserva el borrador del punto; Guardar avance/informe persiste en PostgreSQL. QA visual sin guardar informes existentes; persistencia comprobada en test-db. Sin bloqueo local ni portal externo. Rama codex/flujo-informes-local. Fecha: 24-10-2026 10:25, America/Lima (UTC−05:00).
