@@ -474,3 +474,13 @@ Pedido vigente: omitir llegada sin foto y conclusiones vacías, volver a probar 
 - [x] Checkpoint funcional d0df321 publicado; PR #2 privado actualizado/adjuntado, en borrador y sin fusión. Head del PR y rama remota coincidentes al verificar.
 
 Siguiente acción: revisión de Bryan de los PDF y visor actualizados. Implementado/validado localmente, sin bloqueo ni despliegue externo. Clasificación manual disponible, sin diagnosticar por palabras. Rama codex/flujo-informes-local. Fecha: 24-10-2026 15:44, America/Lima (UTC−05:00).
+
+## Frente comprobación real de semáforo · 24-10-2026
+
+Pedido vigente: asignar colores a piezas/puntos de un informe real, guardar y reabrir desde el panel del cliente. Corrección: Sin clasificar sustituye el neutro confuso Sin evaluar; observaciones/recomendaciones conservadas.
+
+- [x] INF-000009/EV-2330/OT 2321: revisión de comprobación real identificada en el nombre, reapertura V3, guardado V4 y cierre V5. V1–V5 y entregas anteriores conservadas. Asignaciones visuales de prueba, sin aprobación técnica.
+- [x] Cuatro piezas clasificadas por UI; punto 1 amarillo + rojo, punto 2 amarillo y punto 3 rojo. Guardados reabiertos y nueva entrega V5 consultada/recargada desde el panel, con trabajador desconectado. Modelo/flechas/lista/evidencia con semáforo, franjas y selección reforzada; Mostrar todas las piezas visible. Neutro Sin clasificar.
+- [x] TDD rojo → 166/166 aisladas; compilación API/trabajador/prototipo/cliente y Docker local. PostgreSQL conserva contenido V2/V5 salvo nombre y clasificaciones: 15 fotos, 3 puntos y 4 recetas. Móvil 391 px con 5 flechas sin solaparse/desbordar; 0 errores en consola observada. PDF V5 descargado con SHA-256 idéntico al archivo. Respaldos previo/final restaurados, 37 tablas/6 secuencias iguales. [Hito 21](docs/HITO-21-semaforo-guardado-cliente.md).
+
+Siguiente acción: revisión de Bryan de la entrega V5 en el panel del cliente. Implementado y validado localmente; sin bloqueo ni despliegue externo. Rama codex/flujo-informes-local. Fecha: 24-10-2026 16:02, America/Lima (UTC−05:00).

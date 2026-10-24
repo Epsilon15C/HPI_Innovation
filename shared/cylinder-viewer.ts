@@ -49,10 +49,18 @@ export type AssemblyVector=[number,number,number];
 export type AssemblyPart={id:string;componentId?:string;family:BasicPiece;label:string;offset:AssemblyVector};
 export type WorkAssessment='good'|'minor'|'work';
 export type WorkAssessmentStatus=WorkAssessment|'pending';
-export const workAssessmentLabels:Record<WorkAssessmentStatus,string>={good:'Buen estado',minor:'Trabajo menor',work:'Requiere trabajo',pending:'Pendiente de evaluación'};
+export const workAssessmentLabels:Record<WorkAssessmentStatus,string>={good:'Buen estado',minor:'Trabajo menor',work:'Requiere trabajo',pending:'Sin clasificar'};
 export const workAssessmentColors:Record<WorkAssessmentStatus,string>={good:'#2f9461',minor:'#d6a61d',work:'#c94444',pending:'#82949b'};
 export function workAssessmentStatus(value:unknown):WorkAssessmentStatus{return value==='good'||value==='minor'||value==='work'?value:'pending';}
-export type AssemblyPoint={id:string;partId:string;position:AssemblyVector;photoIds:string[];observation:string;workAssessment?:WorkAssessment;photoViews?:{photoId:string;recipe:PhotoRecipe}[]};
+export function validateWorkAssessments(value:any){
+ if(value.workAssessments===undefined)return;
+ const levels=value.workAssessments;
+ if(!Array.isArray(levels)||!levels.length||levels.length>2||new Set(levels).size!==levels.length||levels.some((v:unknown)=>!['good','minor','work'].includes(v as string))||levels.includes('good')&&levels.length>1||value.workAssessment!==(levels.includes('work')?'work':levels[0]))throw new Error('Niveles del semáforo inválidos');
+}
+export function assessmentLevels(value?:{workAssessment?:WorkAssessment;workAssessments?:WorkAssessment[]}):WorkAssessmentStatus[]{return value?.workAssessments?.length?[...value.workAssessments]:[workAssessmentStatus(value?.workAssessment)];}
+export function assessmentFill(levels:WorkAssessmentStatus[]):string{return levels.length>1?`repeating-linear-gradient(135deg,${workAssessmentColors[levels[0]]} 0 6px,${workAssessmentColors[levels[1]]} 6px 12px)`:workAssessmentColors[levels[0]||'pending'];}
+export function assessmentLabel(levels:WorkAssessmentStatus[]):string{return levels.map(v=>workAssessmentLabels[v]).join(' + ');}
+export type AssemblyPoint={id:string;partId:string;position:AssemblyVector;photoIds:string[];observation:string;workAssessment?:WorkAssessment;workAssessments?:WorkAssessment[];photoViews?:{photoId:string;recipe:PhotoRecipe}[]};
 export type AssemblyView={schemaVersion:1;modelVersion:'basic-v1';parts:AssemblyPart[];points:AssemblyPoint[]};
 export type AssemblyComponent={id:string;tipo:string;posicion?:string;workAssessment?:WorkAssessment;fotos:{id:string;nombre:string;dataUrl:string;rotation?:0|90|180|270;orientationMode?:'auto'|'manual';naturalWidth?:number;naturalHeight?:number}[];comentario:string;recomendacion:string};
 export const basicPieceNames:Record<BasicPiece,string>={camisa:'Camisa',vastago:'Vástago',tapa:'Tapa principal',piston:'Pistón',intermedio:'Cuerpo intermedio'};
@@ -71,6 +79,7 @@ export function assemblyPlacement(part:AssemblyPart,index:number,separation:numb
  return part.offset.map((value,i)=>value+(base[i]+(i===1?index*.35:0))*Math.max(0,Math.min(100,separation))/100) as AssemblyVector;
 }
 export function makeAssemblyPoint(state:AssemblyView,components:AssemblyComponent[],input:AssemblyPoint):AssemblyPoint{
+ validateWorkAssessments(input);
  if(input.workAssessment!==undefined&&!['good','minor','work'].includes(input.workAssessment))throw new Error('Estado del semáforo inválido');
  const part=state.parts.find(part=>part.id===input.partId),component=components.find(component=>component.id===part?.componentId);
  if(!part||!component)throw new Error('Vincula la pieza con un componente del informe.');
@@ -101,21 +110,25 @@ export function assemblyPointDetails(state:AssemblyView,components:AssemblyCompo
 }
 
 export const assemblyDefaultSeparation=0;
-export type AssemblyReference={id:string;partId:string;pointId?:string;kind:'point'|'component';status:WorkAssessmentStatus;position:AssemblyVector;label:string;description:string};
+export type AssemblyReference={id:string;partId:string;pointId?:string;kind:'point'|'component';status:WorkAssessmentStatus;levels:WorkAssessmentStatus[];position:AssemblyVector;label:string;description:string};
+export function assemblyPartLevels(state:AssemblyView,components:AssemblyComponent[],partId:string):WorkAssessmentStatus[]{
+ const part=state.parts.find(p=>p.id===partId),component=components.find(c=>c.id===part?.componentId),levels=new Set<WorkAssessmentStatus>([...assessmentLevels(component),...state.points.filter(p=>p.partId===partId).flatMap(p=>assessmentLevels(p.workAssessment?p:component))]);
+ const jobs=(['minor','work'] as const).filter(v=>levels.has(v));return jobs.length?jobs:levels.has('good')?['good']:['pending'];
+}
 /** Display references only: they never create or alter saved diagnostic points. */
 export function assemblyReferences(state:AssemblyView,components:AssemblyComponent[]):AssemblyReference[]{
  const references:AssemblyReference[]=[];
  for(const [index,point] of state.points.entries()){
   const part=state.parts.find(part=>part.id===point.partId);if(!part)continue;
   const component=components.find(c=>c.id===part.componentId);
-  references.push({id:'point:'+point.id,pointId:point.id,partId:part.id,kind:'point',status:workAssessmentStatus(point.workAssessment??component?.workAssessment),position:[...point.position],label:point.id==='draft'?'Nuevo punto':`${index+1} · ${basicPieceNames[part.family]}`,description:'Abrir punto '+(index+1)+' de '+part.label});
+  references.push({id:'point:'+point.id,pointId:point.id,partId:part.id,kind:'point',status:workAssessmentStatus(point.workAssessment??component?.workAssessment),levels:assessmentLevels(point.workAssessment?point:component),position:[...point.position],label:point.id==='draft'?'Nuevo punto':`${index+1} · ${basicPieceNames[part.family]}`,description:'Abrir punto '+(index+1)+' de '+part.label});
  }
  for(const part of state.parts){
   if(state.points.some(point=>point.partId===part.id))continue;
   const component=components.find(component=>component.id===part.componentId);
   if(!component?.fotos.length||!(component.comentario.trim()||component.recomendacion.trim()))continue;
   const bounds=part.family==='intermedio'?{min:-1.7,max:1.7,outer:.78}:profileBounds(part.family);
-  references.push({id:'piece:'+part.id,partId:part.id,kind:'component',status:workAssessmentStatus(component.workAssessment),position:[bounds.outer,(bounds.min+bounds.max)/2,0],label:basicPieceNames[part.family],description:'Ver observaciones de '+part.label+' · referencia aproximada'});
+  references.push({id:'piece:'+part.id,partId:part.id,kind:'component',status:workAssessmentStatus(component.workAssessment),levels:assessmentLevels(component),position:[bounds.outer,(bounds.min+bounds.max)/2,0],label:basicPieceNames[part.family],description:'Ver observaciones de '+part.label+' · referencia aproximada'});
  }
  return references;
 }

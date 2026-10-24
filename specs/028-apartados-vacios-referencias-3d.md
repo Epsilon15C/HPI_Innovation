@@ -20,14 +20,14 @@ Cuando una pieza no tiene puntos manuales pero sí fotos y observación/recomend
 
 ## R122 · Uso de colores como semáforo
 
-Pedido explícito de Bryan en el mismo turno: documentar el uso de semáforo y mostrar verde en buen estado, amarillo si requiere trabajos pequeños y rojo si requiere trabajo. Contrato de etiquetas: **Buen estado** (verde), **Trabajo menor** (amarillo), **Requiere trabajo** (rojo) y **Pendiente de evaluación** (neutro cuando no se ha asignado).
+Pedido explícito de Bryan en el mismo turno: documentar el uso de semáforo y mostrar verde en buen estado, amarillo si requiere trabajos pequeños y rojo si requiere trabajo. Contrato de etiquetas: **Buen estado** (verde), **Trabajo menor** (amarillo), **Requiere trabajo** (rojo) y **Sin clasificar** (neutro cuando no se ha asignado).
 
 | Valor guardado | Color | Etiqueta |
 |---|---|---|
 | good | Verde #2f9461 | Buen estado |
 | minor | Amarillo #d6a61d | Trabajo menor |
 | work | Rojo #c94444 | Requiere trabajo |
-| Campo ausente | Neutro #82949b | Pendiente de evaluación |
+| Campo ausente | Neutro #82949b | Sin clasificar |
 
 El técnico asigna manualmente el estado visual por componente o punto. Un punto puede precisar su propio estado; si no tiene, usa el de la pieza. No clasificar automáticamente leyendo palabras ni convertir Conforme/No conforme, un importe o una tolerancia en carga de trabajo. Un texto de buen estado no es un diagnóstico automático. Ausencia de dato permanece neutra. No confundir el semáforo con urgencia, criticidad de seguridad, aprobación técnica o estado administrativo del informe.
 
@@ -40,3 +40,11 @@ Pruebas: estados permitidos, rechazo de valores inválidos, herencia pieza/punto
 Casos previos: llegada sin foto/URL vacía, comentario largo sin foto, con foto; conclusiones vacías con maquinado corto/largo y mezcla de entradas vacías/reales; no mutación. Visor: mínimo, puntos propios, referencias sólo con evidencia de esa pieza, piezas sin duplicar referencia al tener puntos, ocultas y etiquetas dentro del área con varios anclajes/selección.
 
 Validar composición/SVG y navegador trabajador/cliente. Abrir, separar, cerrar/reabrir y comprobar 0; clicar flecha real y referencia nueva, leer fotos/observaciones propias y girar. Generar nuevos PDF de OT 2321/2323/2328, comprobar portada sin llegada de 2323, eliminación de conclusión vacía y reducción 2328 de 10 a 9 páginas; descargar por panel y cotejar SHA-256 con archivo. Preservar entregas y fotos previas. Todo Docker, sin despliegue externo ni aprobación técnica.
+
+Precisión 24-10-2026: el estado neutro se llama Sin clasificar; tener observaciones/recomendaciones no significa que falte evaluación. Prueba de recorrido con una revisión identificada de OT 2321, estados de demostración manuales y puntos/fotos existentes conservados; guardar, entregar y reabrir desde panel. No convertir estos colores de prueba en diagnóstico técnico aprobado.
+
+## R123 · Franjas y selección
+
+Bryan confirma combinar niveles amarillo + rojo en cada punto. Selección manual múltiple de Trabajo menor/Requiere trabajo; Buen estado es exclusivo. Guardar workAssessments opcional junto al workAssessment de mayor trabajo, conservar datos antiguos de un solo nivel, validar valores/duplicados/contradicciones y proyectar la lista al cliente. Flecha y evidencia muestran franjas/etiquetas; pieza combina niveles de sus puntos y propio estado sin añadir verde cuando hay trabajos pendientes. No deducir niveles de palabras. Mostrar todas las piezas como acción visible; selección con fila, flecha y contorno de pieza destacados sin sustituir semáforo. Prueba roja/verde de herencia, proyección, validación y persistencia; prueba UI real guardada/reabierta en cliente.
+
+Al añadir esta entrega al panel, ofrecer sólo entregas de la versión guardada que se está mostrando. Una entrega anterior conserva sus datos/colores y no representa los cambios del borrador ni de una nueva versión. Generar la entrega actual antes de vincularla; nunca presentar la asociación de una entrega antigua como guardado de los colores nuevos.

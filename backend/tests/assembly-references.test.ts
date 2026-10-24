@@ -1,6 +1,14 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
 import * as assembly from '../../shared/cylinder-viewer.js';
 const api=assembly as any;
+test('R123: niveles combinados conservan herencia, franjas y rechazo de mezclas contradictorias',()=>{
+ const components:any[]=[{id:'c',tipo:'Camisa',fotos:[{id:'f',nombre:'Foto',dataUrl:'data:image/png;base64,AA=='}],comentario:'Observación literal',recomendacion:'Recomendación literal',workAssessment:'good'}];
+ const state=assembly.defaultAssembly(components);state.points=[{id:'p',partId:state.parts[0].id,position:[1,0,0],photoIds:['f'],observation:'Punto literal',workAssessment:'work',workAssessments:['minor','work']} as any];
+ const before=JSON.stringify({state,components}),ref=api.assemblyReferences(state,components)[0];assert.deepEqual(ref.levels,['minor','work']);assert.equal(ref.status,'work');assert.deepEqual(api.assemblyPartLevels?.(state,components,state.parts[0].id),['minor','work']);
+ const projected=clientProjection({componentesEvaluados:components,assemblyView:state,repuestos:[],trabajos:[],conclusiones:[]},{documentCode:'INF',revision:3});assert.deepEqual(projected.assemblyView.points[0].workAssessments,['minor','work']);
+ for(const levels of [['good','work'],['work','work'],['urgent'],[]])assert.throws(()=>assembly.makeAssemblyPoint({...state,points:[]},components,{...state.points[0],workAssessments:levels} as any),/semáforo|niveles/i);
+ assert.equal(JSON.stringify({state,components}),before);
+});
 import {clientProjection} from '../src/local/client-projection.js';
 test('R121: referencias por evidencia propia, puntos conservados y apertura en mínimo',()=>{
  const components=[{id:'c1',tipo:'Camisa',fotos:[{id:'p1',nombre:'Camisa',dataUrl:'/one.jpg'}],comentario:'Rayas descritas en la fuente.',recomendacion:''},{id:'c2',tipo:'Vástago',fotos:[{id:'p2',nombre:'Vástago',dataUrl:'/two.jpg'}],comentario:'Observación de vástago.',recomendacion:''},{id:'c3',tipo:'Pistón',fotos:[],comentario:'Sin foto.',recomendacion:''}];
