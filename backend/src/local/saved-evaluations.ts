@@ -17,6 +17,7 @@ function validate(content:any,key:string){
  for(const c of content.componentesEvaluados){if(!c||typeof c.id!=='string'||typeof c.tipo!=='string'||!Array.isArray(c.fotos)||typeof c.comentario!=='string'||typeof c.recomendacion!=='string')reject('Componente inválido');c.fotos.forEach(photo);}
  for(const p of [content.recepcionFoto,...content.componentesEvaluados.flatMap((component:any)=>component.fotos),...(Array.isArray(content.galeriaFotos)?content.galeriaFotos:[])].filter(Boolean)){if(p.rotation!==undefined&&![0,90,180,270].includes(p.rotation))reject('Giro de fotografía inválido');for(const field of ['naturalWidth','naturalHeight'])if(p[field]!==undefined&&(!Number.isFinite(p[field])||p[field]<=0||p[field]>100000))reject('Dimensiones de fotografía inválidas');}
  for(const p of [content.recepcionFoto,...content.componentesEvaluados.flatMap((component:any)=>component.fotos),...(Array.isArray(content.galeriaFotos)?content.galeriaFotos:[])].filter(Boolean))if(p.orientationMode!==undefined&&!['auto','manual'].includes(p.orientationMode))reject('Modo de orientación inválido');
+ for(const component of content.componentesEvaluados)if(component.workAssessment!==undefined&&!['good','minor','work'].includes(component.workAssessment))reject('Estado del semáforo inválido');
  validateAssemblyReferences(content);
  const clean={...content};delete clean.savedRevision;delete clean.savedAt;delete clean.savedEditingStatus;delete clean.documentCode;return clean;
 }

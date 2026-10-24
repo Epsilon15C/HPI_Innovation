@@ -1,0 +1,23 @@
+import {useId,useRef,useState} from 'react';
+import {useFrame,useThree} from '@react-three/fiber';
+import {Html} from '@react-three/drei';
+import * as THREE from 'three';
+import {assemblyCalloutLayout,assemblyPlacement,workAssessmentColors,workAssessmentLabels,type AssemblyPart,type AssemblyReference,type AssemblyCalloutAnchor} from '../../../shared/cylinder-viewer';
+
+type Props={references:AssemblyReference[];parts:AssemblyPart[];visible:string[];separation:number;selectedPart:string;selectedPoint:string;placing:boolean;onActivate:(reference:AssemblyReference)=>void};
+export function AssemblyAnnotations(props:Props){
+ const {camera,size}=useThree(),[anchors,setAnchors]=useState<AssemblyCalloutAnchor[]>([]),signature=useRef(''),markerId=useId().replace(/[^a-zA-Z0-9_-]/g,'');
+ useFrame(()=>{
+  const next:AssemblyCalloutAnchor[]=[];
+  for(const reference of props.references){const index=props.parts.findIndex(part=>part.id===reference.partId),part=props.parts[index];if(!part||!props.visible.includes(part.id))continue;
+   const world=new THREE.Vector3(...reference.position).applyEuler(new THREE.Euler(0,0,-Math.PI/2)).add(new THREE.Vector3(...assemblyPlacement(part,index,props.separation))),projected=world.project(camera);
+   if(projected.z<-1||projected.z>1)continue;next.push({id:reference.id,x:Math.round((projected.x+1)*size.width/2),y:Math.round((1-projected.y)*size.height/2)});
+  }
+  const key=JSON.stringify(next);if(key!==signature.current){signature.current=key;setAnchors(next);}
+ });
+ const selected=props.selectedPoint?'point:'+props.selectedPoint:'piece:'+props.selectedPart,labels=assemblyCalloutLayout(anchors,size.width,size.height,selected);
+ return <Html fullscreen calculatePosition={(_o,_c,s)=>[s.width/2,s.height/2]} zIndexRange={[8,0]} style={{pointerEvents:'none'}}><div className="assembly-callouts" style={{width:size.width,height:size.height}}>
+  <svg width={size.width} height={size.height} aria-hidden="true"><defs>{Object.entries(workAssessmentColors).map(([status,color])=><marker key={status} id={markerId+status} markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L8 4 L0 8 Z" fill={color}/></marker>)}</defs>{labels.map(label=>{const reference=props.references.find(r=>r.id===label.id)!;const x=label.side==='left'?label.x+label.width:label.x,y=label.y+label.height/2;return <path key={label.id} data-reference-line={reference.id} d={`M${x} ${y} L${x+(label.side==='left'?12:-12)} ${y} L${label.anchorX} ${label.anchorY}`} stroke={workAssessmentColors[reference.status]} strokeWidth={selected===reference.id?2.8:1.8} fill="none" markerEnd={`url(#${markerId+reference.status})`}/>;})}</svg>
+  {labels.map(label=>{const reference=props.references.find(r=>r.id===label.id)!;return <button key={reference.id} type="button" className={'assembly-callout'+(selected===reference.id?' selected':'')} data-reference-id={reference.id} data-assessment={reference.status} style={{left:label.x,top:label.y,width:label.width,height:label.height,borderColor:workAssessmentColors[reference.status]}} title={reference.description+' · '+workAssessmentLabels[reference.status]} aria-label={reference.description+' · '+workAssessmentLabels[reference.status]} aria-pressed={selected===reference.id} disabled={props.placing} onPointerDown={e=>e.stopPropagation()} onClick={e=>{e.stopPropagation();props.onActivate(reference);}}><span>{reference.label}</span><small><i style={{background:workAssessmentColors[reference.status]}}/>{reference.status==='pending'?'Sin evaluar':workAssessmentLabels[reference.status]}</small></button>;})}
+ </div></Html>;
+}

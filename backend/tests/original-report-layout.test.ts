@@ -6,6 +6,19 @@ import type {Evaluation} from '../../frontend/src/types/hpi.js';
 
 function fixture():Evaluation{return {id:'layout-fixture',ev:'PRUEBA',ot:'PRUEBA',cliente:'Cliente de prueba',fecha:'2026-10-19',atencion:'',referencia:'',guia:'',descripcion:'Cilindro',modelo:'Modelo de prueba',marca:'Marca de prueba',aplicacion:'Prueba',serie:'',parte:'',horas:'',tipoCilindro:'Cilindro hidráulico simple',numeroEtapas:1,maquinaDescripcion:'Máquina',maquinaModelo:'Modelo',maquinaMarca:'Marca',maquinaSerie:'',horometro:'',estado:'Borrador',revision:1,recepcionFoto:{id:'arrival',nombre:'Recepción',dataUrl:'/test/arrival.png'},componentesEvaluados:[{id:'camisa',tipo:'Cilindro / camisa',categoria:'Principales',fotos:Array.from({length:10},(_,i)=>({id:'photo-'+i,nombre:'Foto '+i,dataUrl:'/test/'+i+'.png'})),comentario:'No presenta corrosión. Revisar las medidas.',recomendacion:'Comprobar con el criterio informado.'},{id:'rod',tipo:'Vástago',categoria:'Principales',fotos:[],comentario:'',recomendacion:''}],dimensiones:{Camisa:{A1:'4.501',B1:'4.720'}},repuestos:[{item:1,descripcion:'Sello de prueba',np:'',cantidad:'1'}],trabajos:['Verificar dimensiones.'],conclusiones:['Pendiente de revisión humana.'],docx:'',pdf:'',motivo:'',emitidos:[]};}
 
+test('R120: sin foto no hay llegada ni continuación de su comentario; conservar datos',()=>{
+ const r=fixture();r.recepcionFoto=null;r.recepcionComentario='Texto de llegada. '.repeat(600);const before=JSON.stringify(r),pages=originalReportPages(r),cover=pages[0] as any;
+ assert.equal(cover.showArrival,false);assert.equal(cover.title,'Datos generales');assert.equal(pages.filter(p=>p.kind==='cover').length,1);assert.equal(JSON.stringify(r),before);
+ r.recepcionFoto={id:'empty',nombre:'Sin imagen',dataUrl:'  '};assert.equal((originalReportPages(r)[0] as any).showArrival,false);
+ r.recepcionFoto={id:'real',nombre:'Llegada',dataUrl:'/real.jpg'};r.recepcionComentario='Llegó el componente.';assert.equal((originalReportPages(r)[0] as any).showArrival,true);
+});
+test('R120: conclusiones vacías no producen encabezado ni hoja después de maquinado largo',()=>{
+ const r=fixture();r.conclusiones=['','  ','\n'];const before=JSON.stringify(r);
+ for(const work of [['Trabajo breve.'],Array.from({length:16},(_,i)=>'Trabajo real '+i)]){r.trabajos=work;const pages=originalReportPages(r);assert.ok(!pages.some(p=>p.kind==='conclusions'));assert.ok(!pages.some(p=>p.sections?.includes('conclusions')));assert.ok(!pages.some(p=>p.blocks.some(b=>b.key==='closing-heading'||b.key.startsWith('conclusions:'))));}
+ r.trabajos=['Verificar dimensiones.'];assert.equal(JSON.stringify(r),before);
+ r.conclusiones=['  ','Conclusión documentada.',''];const pages=originalReportPages(r);assert.equal(pages.flatMap(p=>p.blocks.filter(b=>b.key.startsWith('conclusions:'))).length,1);assert.ok(pages.some(p=>p.blocks.some(b=>b.lines.includes('Conclusión documentada.'))));
+});
+
 test('R82: dos cuerpos intermedios tienen tablas/hojas independientes, sin duplicar ni perder cero o unidad sola',()=>{
  const r=fixture(),baseline=originalReportPages(r);
  assert.ok(!baseline.some(p=>(p as any).dimensionTable));

@@ -11,7 +11,7 @@ export type ReportRow=Spare&{lines:string[][];y:number;height:number;continuatio
 export type DimensionTableRow={key:string;label:string;value:string;unit:string;lines:string[][];y:number;height:number};
 export type DimensionTable={name:string;image:boolean;rows:DimensionTableRow[]};
 export const dimensionTableWidths=[285,155,78];
-export type OriginalPage={header:ReturnType<typeof reportHeader>;sections?:('work'|'conclusions')[];dimensionTable?:DimensionTable;id:string;title:string;kind:'cover'|'component'|'dimensions'|'spares'|'work'|'conclusions';componentId?:string;continuation:number;photos:PhotoItem[];photoRowHeight:number;blocks:ReportBlock[];rows:ReportRow[];payload:unknown;usedHeight:number;contentHeight:number;frameHeight:number};
+export type OriginalPage={header:ReturnType<typeof reportHeader>;showArrival?:boolean;sections?:('work'|'conclusions')[];dimensionTable?:DimensionTable;id:string;title:string;kind:'cover'|'component'|'dimensions'|'spares'|'work'|'conclusions';componentId?:string;continuation:number;photos:PhotoItem[];photoRowHeight:number;blocks:ReportBlock[];rows:ReportRow[];payload:unknown;usedHeight:number;contentHeight:number;frameHeight:number};
 export const spareTable={x:93,widths:[54,163,137,54]};
 export const reportPhotoGrid={columns:2,maxPerPage:8,width:250,height:140,gapX:28,gapY:10,x:33.6,y:126,padding:3} as const;
 export function reportPhotoPosition(index:number){return {x:reportPhotoGrid.x+(index%reportPhotoGrid.columns)*(reportPhotoGrid.width+reportPhotoGrid.gapX),y:reportPhotoGrid.y+Math.floor(index/reportPhotoGrid.columns)*(reportPhotoGrid.height+reportPhotoGrid.gapY)};}
@@ -66,10 +66,11 @@ export function originalReportPages(input:LayoutInput):OriginalPage[]{
    }return current;
  };
  const general={formatCode:r.formatCode,formatDate:r.formatDate,cliente:r.cliente,ot:r.ot,fecha:r.fecha,atencion:r.atencion,referencia:r.referencia,guia:r.guia,descripcion:r.descripcion,modelo:r.modelo,marca:r.marca,aplicacion:r.aplicacion,serie:r.serie,parte:r.parte,horas:r.horas,maquinaDescripcion:r.maquinaDescripcion,maquinaModelo:r.maquinaModelo,maquinaMarca:r.maquinaMarca,maquinaSerie:r.maquinaSerie,horometro:r.horometro,recepcionFoto:r.recepcionFoto,recepcionComentario:r.recepcionComentario,tipoCilindro:r.tipoCilindro,numeroEtapas:r.numeroEtapas};
- add('cover','Datos generales y llegada',general).usedHeight=HEIGHT;
+ const showArrival=!!r.recepcionFoto?.dataUrl?.trim();
+ const cover=add('cover',showArrival?'Datos generales y llegada':'Datos generales',general);cover.usedHeight=HEIGHT;cover.showArrival=showArrival;
  // Long cover values continue on another sheet instead of covering another field.
  let coverContinuation:OriginalPage|undefined;
- for(const [key,value] of Object.entries(general))if(key!=='tipoCilindro'&&typeof value==='string'&&reportLines(value,170,10.56).length>1){coverContinuation??=add('cover','Datos generales · continuación',general);coverContinuation=text('cover','Datos generales · continuación',general,key,key,value,coverContinuation);}
+ for(const [key,value] of Object.entries(general))if(key!=='tipoCilindro'&&(key!=='recepcionComentario'||showArrival)&&typeof value==='string'&&reportLines(value,170,10.56).length>1){coverContinuation??=add('cover','Datos generales · continuación',general);coverContinuation=text('cover','Datos generales · continuación',general,key,key,value,coverContinuation);}
  for(const c of r.componentesEvaluados||[]){
    const title=[c.tipo,c.posicion].filter(Boolean).join(' · '),payload=c;
    let page=add('component',title,payload,c.id);
@@ -128,13 +129,16 @@ export function originalReportPages(input:LayoutInput):OriginalPage[]{
  }
  let work=add('work','Maquinado y recuperaciones',r.trabajos||[]);
  for(const [i,value] of (r.trabajos||[]).entries())work=text('work','Maquinado y recuperaciones',r.trabajos,String(i),'•',value,work);
+ const conclusionValues=(r.conclusiones||[]).filter(value=>value.trim());
+ if(conclusionValues.length){
  const share=pages.filter(page=>page.kind==='work').length===1&&work.usedHeight<=HEIGHT/2;
  let conclusions:OriginalPage;
  if(share){
    conclusions=work;work.sections=['work','conclusions'];work.title='Maquinado y recuperaciones · Conclusiones';work.payload={work:r.trabajos||[],conclusions:r.conclusiones||[]};
    work.blocks.push({key:'closing-heading',label:'9. CONCLUSIONES',lines:[],y:work.usedHeight+12,fontSize:10.56,lineHeight:LINE,heading:true});work.usedHeight+=40;
  }else conclusions=add('conclusions','Conclusiones',r.conclusiones||[]);
- for(const [i,value] of (r.conclusiones||[]).entries())conclusions=text('conclusions','Conclusiones',r.conclusiones,'conclusions:'+i,'•',value,conclusions,undefined,!share);
+ for(const [i,value] of conclusionValues.entries())conclusions=text('conclusions','Conclusiones',r.conclusiones,'conclusions:'+i,'•',value,conclusions,undefined,!share);
+ }
  for(const page of pages)if(page.kind==='spares')page.frameHeight=Math.min(641.4,Math.max(70,page.usedHeight+27.7));
  return pages;
 }

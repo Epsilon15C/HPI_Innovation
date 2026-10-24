@@ -1,5 +1,7 @@
 # HPI · Desarrollo local de informes
 
+R120–R122, 24-10-2026: llegada sin foto y conclusiones vacías fuera de preview/PDF nuevos; visor en separación 0 con flechas clicables y semáforo manual por pieza/punto, con etiquetas y neutro sin evaluación. PDF de las tres OT regenerados/archivados sin sobrescribir anteriores; OT 2328 pasa a 9 páginas. [SDD de apartados/flechas/colores](specs/028-apartados-vacios-referencias-3d.md), [hito 20 y comprobaciones](docs/HITO-20-apartados-vacios-flechas-semaforo.md).
+
 Prueba real 24-10-2026: el panel de San Martin contiene entregas de OT 2321, 2323 y 2328, con búsqueda, tres visores y tres PDF cotejados con su archivo. Las dos copias nuevas conservan fotos/textos reales y están identificadas internamente como verificación. [Hito 19: resultados, fuentes y límites](docs/HITO-19-prueba-real-panel-varias-ot.md). Incluye corrección de caché del HTML de acceso; regresión HTTP con `./harness/test-login-cache.ps1`.
 
 R117–R119, 24-10-2026: **Mis informes** reúne las entregas vinculadas a una ficha de cliente, con búsqueda por OT, versiones, paginación y acciones Ver informe / Vista 3D / PDF. Preparar desde Guardados → Compartir → Panel del cliente, seleccionar ficha, añadir entrega y crear enlace del panel. El acceso conserva aislamiento, vencimiento y revocación; no agrupa empresas por nombre. [Uso y evidencia del hito 18](docs/HITO-18-panel-cliente-entregas.md).

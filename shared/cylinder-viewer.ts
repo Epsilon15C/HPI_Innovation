@@ -47,9 +47,14 @@ import {clonePhotoRecipe,type PhotoRecipe} from './photo-inspection.js';
 export type BasicPiece=CylinderPiece|'intermedio';
 export type AssemblyVector=[number,number,number];
 export type AssemblyPart={id:string;componentId?:string;family:BasicPiece;label:string;offset:AssemblyVector};
-export type AssemblyPoint={id:string;partId:string;position:AssemblyVector;photoIds:string[];observation:string;photoViews?:{photoId:string;recipe:PhotoRecipe}[]};
+export type WorkAssessment='good'|'minor'|'work';
+export type WorkAssessmentStatus=WorkAssessment|'pending';
+export const workAssessmentLabels:Record<WorkAssessmentStatus,string>={good:'Buen estado',minor:'Trabajo menor',work:'Requiere trabajo',pending:'Pendiente de evaluación'};
+export const workAssessmentColors:Record<WorkAssessmentStatus,string>={good:'#2f9461',minor:'#d6a61d',work:'#c94444',pending:'#82949b'};
+export function workAssessmentStatus(value:unknown):WorkAssessmentStatus{return value==='good'||value==='minor'||value==='work'?value:'pending';}
+export type AssemblyPoint={id:string;partId:string;position:AssemblyVector;photoIds:string[];observation:string;workAssessment?:WorkAssessment;photoViews?:{photoId:string;recipe:PhotoRecipe}[]};
 export type AssemblyView={schemaVersion:1;modelVersion:'basic-v1';parts:AssemblyPart[];points:AssemblyPoint[]};
-export type AssemblyComponent={id:string;tipo:string;posicion?:string;fotos:{id:string;nombre:string;dataUrl:string;rotation?:0|90|180|270;orientationMode?:'auto'|'manual';naturalWidth?:number;naturalHeight?:number}[];comentario:string;recomendacion:string};
+export type AssemblyComponent={id:string;tipo:string;posicion?:string;workAssessment?:WorkAssessment;fotos:{id:string;nombre:string;dataUrl:string;rotation?:0|90|180|270;orientationMode?:'auto'|'manual';naturalWidth?:number;naturalHeight?:number}[];comentario:string;recomendacion:string};
 export const basicPieceNames:Record<BasicPiece,string>={camisa:'Camisa',vastago:'Vástago',tapa:'Tapa principal',piston:'Pistón',intermedio:'Cuerpo intermedio'};
 export const basicFamilies=Object.keys(basicPieceNames) as BasicPiece[];
 export function defaultAssembly(components:AssemblyComponent[]):AssemblyView{
@@ -66,6 +71,7 @@ export function assemblyPlacement(part:AssemblyPart,index:number,separation:numb
  return part.offset.map((value,i)=>value+(base[i]+(i===1?index*.35:0))*Math.max(0,Math.min(100,separation))/100) as AssemblyVector;
 }
 export function makeAssemblyPoint(state:AssemblyView,components:AssemblyComponent[],input:AssemblyPoint):AssemblyPoint{
+ if(input.workAssessment!==undefined&&!['good','minor','work'].includes(input.workAssessment))throw new Error('Estado del semáforo inválido');
  const part=state.parts.find(part=>part.id===input.partId),component=components.find(component=>component.id===part?.componentId);
  if(!part||!component)throw new Error('Vincula la pieza con un componente del informe.');
  if(state.points.some(point=>point.id===input.id))throw new Error('El punto ya existe.');
@@ -92,4 +98,40 @@ export function assemblyPointDetails(state:AssemblyView,components:AssemblyCompo
  const part=state.parts.find(part=>part.id===point.partId),component=components.find(component=>component.id===part?.componentId);
  const photos=(component?.fotos||[]).filter(photo=>point.photoIds.includes(photo.id));
  return {part,component,photos,observation:point.observation.trim()?point.observation:component?.comentario||'',recommendation:component?.recomendacion||'',missingPhotoIds:point.photoIds.filter(id=>!photos.some(photo=>photo.id===id))};
+}
+
+export const assemblyDefaultSeparation=0;
+export type AssemblyReference={id:string;partId:string;pointId?:string;kind:'point'|'component';status:WorkAssessmentStatus;position:AssemblyVector;label:string;description:string};
+/** Display references only: they never create or alter saved diagnostic points. */
+export function assemblyReferences(state:AssemblyView,components:AssemblyComponent[]):AssemblyReference[]{
+ const references:AssemblyReference[]=[];
+ for(const [index,point] of state.points.entries()){
+  const part=state.parts.find(part=>part.id===point.partId);if(!part)continue;
+  const component=components.find(c=>c.id===part.componentId);
+  references.push({id:'point:'+point.id,pointId:point.id,partId:part.id,kind:'point',status:workAssessmentStatus(point.workAssessment??component?.workAssessment),position:[...point.position],label:point.id==='draft'?'Nuevo punto':`${index+1} · ${basicPieceNames[part.family]}`,description:'Abrir punto '+(index+1)+' de '+part.label});
+ }
+ for(const part of state.parts){
+  if(state.points.some(point=>point.partId===part.id))continue;
+  const component=components.find(component=>component.id===part.componentId);
+  if(!component?.fotos.length||!(component.comentario.trim()||component.recomendacion.trim()))continue;
+  const bounds=part.family==='intermedio'?{min:-1.7,max:1.7,outer:.78}:profileBounds(part.family);
+  references.push({id:'piece:'+part.id,partId:part.id,kind:'component',status:workAssessmentStatus(component.workAssessment),position:[bounds.outer,(bounds.min+bounds.max)/2,0],label:basicPieceNames[part.family],description:'Ver observaciones de '+part.label+' · referencia aproximada'});
+ }
+ return references;
+}
+export type AssemblyCalloutAnchor={id:string;x:number;y:number};
+export type AssemblyCallout={id:string;x:number;y:number;width:number;height:number;anchorX:number;anchorY:number;side:'left'|'right'};
+export function assemblyCalloutLayout(anchors:AssemblyCalloutAnchor[],width:number,height:number,selectedId=''):AssemblyCallout[]{
+ if(width<160||height<80)return [];
+ const pad=10,gap=8,labelHeight=38,labelWidth=Math.min(140,Math.max(110,width*.27),(width-3*pad)/2),capacity=Math.max(1,Math.floor((height-2*pad+gap)/(labelHeight+gap)));
+ const valid=anchors.filter(a=>Number.isFinite(a.x)&&Number.isFinite(a.y)&&a.x>=0&&a.x<=width&&a.y>=0&&a.y<=height);
+ const shown=valid.slice(0,capacity*2),selected=valid.find(a=>a.id===selectedId);if(selected&&!shown.some(a=>a.id===selected.id))shown[shown.length-1]=selected;
+ const groups:{left:AssemblyCalloutAnchor[];right:AssemblyCalloutAnchor[]}={left:[],right:[]};
+ for(const anchor of [...shown].sort((a,b)=>a.y-b.y||a.id.localeCompare(b.id))){let side:'left'|'right'=anchor.x<width/2?'left':'right';if(groups[side].length>=capacity||groups[side].length>groups[side==='left'?'right':'left'].length)side=side==='left'?'right':'left';groups[side].push(anchor);}
+ const result:AssemblyCallout[]=[];
+ for(const side of ['left','right'] as const){const group=groups[side].sort((a,b)=>a.y-b.y);let nextY=pad;
+  const items=group.map(anchor=>{const y=Math.max(nextY,Math.min(height-pad-labelHeight,anchor.y-labelHeight/2));nextY=y+labelHeight+gap;return {id:anchor.id,x:side==='left'?pad:width-pad-labelWidth,y,width:labelWidth,height:labelHeight,anchorX:anchor.x,anchorY:anchor.y,side};});
+  for(let i=items.length-1;i>=0;i--){const max=i===items.length-1?height-pad-labelHeight:items[i+1].y-labelHeight-gap;items[i].y=Math.min(items[i].y,max);}result.push(...items);
+ }
+ return result;
 }

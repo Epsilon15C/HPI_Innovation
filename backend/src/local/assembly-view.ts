@@ -21,12 +21,12 @@ export function validateRawAssemblyVectors(content:any){
  const state=content?.assemblyView;if(!state||typeof state!=='object')return;
  const vectors=[...(Array.isArray(state.parts)?state.parts.map((part:any)=>part?.offset):[]),...(Array.isArray(state.points)?state.points.map((point:any)=>point?.position):[])];
  if(vectors.some(value=>!Array.isArray(value)||value.length!==3||value.some(coordinate=>typeof coordinate!=='number'||!Number.isFinite(coordinate)||Math.abs(coordinate)>100)))throw Object.assign(new Error('Coordenadas 3D inválidas'),{statusCode:400});
- if(Array.isArray(state.points))state.points.forEach(validateRawPhotoViews);
+ if(Array.isArray(state.points))state.points.forEach((point:any)=>{if(point.workAssessment!==undefined&&!['good','minor','work'].includes(point.workAssessment))throw Object.assign(new Error('Estado del semáforo inválido'),{statusCode:400});validateRawPhotoViews(point);});
 }
 export const assemblyViewSchema={type:'object',additionalProperties:false,required:['schemaVersion','modelVersion','parts','points'],properties:{
  schemaVersion:{const:1},modelVersion:{const:'basic-v1'},
  parts:{type:'array',maxItems:32,items:{type:'object',additionalProperties:false,required:['id','family','label','offset'],properties:{id,componentId:id,family:{enum:['camisa','vastago','tapa','piston','intermedio']},label:{type:'string',maxLength:200},offset:vector}}},
- points:{type:'array',maxItems:2000,items:{type:'object',additionalProperties:false,required:['id','partId','position','photoIds','observation'],properties:{id,partId:id,position:vector,photoIds:{type:'array',minItems:1,maxItems:200,uniqueItems:true,items:id},observation:{type:'string',maxLength:20000},photoViews:{type:'array',maxItems:200,items:{type:'object',additionalProperties:false,required:['photoId','recipe'],properties:{photoId:id,recipe:photoRecipeSchema}}}}}}
+ points:{type:'array',maxItems:2000,items:{type:'object',additionalProperties:false,required:['id','partId','position','photoIds','observation'],properties:{id,partId:id,position:vector,photoIds:{type:'array',minItems:1,maxItems:200,uniqueItems:true,items:id},observation:{type:'string',maxLength:20000},workAssessment:{enum:['good','minor','work']},photoViews:{type:'array',maxItems:200,items:{type:'object',additionalProperties:false,required:['photoId','recipe'],properties:{photoId:id,recipe:photoRecipeSchema}}}}}}
 }};
 export function validateAssemblyReferences(content:any){
  const state=content.assemblyView;if(!state)return;

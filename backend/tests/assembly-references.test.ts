@@ -1,0 +1,23 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';
+import * as assembly from '../../shared/cylinder-viewer.js';
+const api=assembly as any;
+import {clientProjection} from '../src/local/client-projection.js';
+test('R121: referencias por evidencia propia, puntos conservados y apertura en mínimo',()=>{
+ const components=[{id:'c1',tipo:'Camisa',fotos:[{id:'p1',nombre:'Camisa',dataUrl:'/one.jpg'}],comentario:'Rayas descritas en la fuente.',recomendacion:''},{id:'c2',tipo:'Vástago',fotos:[{id:'p2',nombre:'Vástago',dataUrl:'/two.jpg'}],comentario:'Observación de vástago.',recomendacion:''},{id:'c3',tipo:'Pistón',fotos:[],comentario:'Sin foto.',recomendacion:''}];
+ const state=assembly.defaultAssembly(components),point={id:'saved',partId:state.parts[0].id,position:[.8,.2,0] as assembly.AssemblyVector,photoIds:['p1'],observation:'Punto guardado'};state.points=[point];const before=JSON.stringify({state,components});
+ const refs=api.assemblyReferences?.(state,components)||[];assert.equal(refs.length,2);assert.equal(refs[0].pointId,'saved');assert.deepEqual(refs[0].position,point.position);assert.equal(refs[1].partId,state.parts[1].id);assert.equal(refs[1].kind,'component');assert.ok(!refs.some((r:any)=>r.partId===state.parts[2].id));assert.equal(JSON.stringify({state,components}),before);assert.equal(api.assemblyDefaultSeparation??35,0);
+});
+test('R121: etiquetas legibles dentro del visor, sin solaparse y selección conservada',()=>{
+ const anchors=Array.from({length:20},(_,i)=>({id:'ref-'+i,x:150+i,y:100+i})),layout=api.assemblyCalloutLayout?.(anchors,320,270,'ref-19')||[];
+ assert.ok(layout.length>=4);assert.ok(layout.some((r:any)=>r.id==='ref-19'));assert.ok(layout.length<anchors.length);
+ for(const r of layout){assert.ok(r.x>=0&&r.y>=0&&r.x+r.width<=320&&r.y+r.height<=270);for(const other of layout.filter((a:any)=>a.id!==r.id)){const intersects=r.x<other.x+other.width&&r.x+r.width>other.x&&r.y<other.y+other.height&&r.y+r.height>other.y;assert.equal(intersects,false);}}
+});
+test('R122: semáforo manual, herencia explícita y proyección sin inferir por palabras',()=>{
+ const components:any[]=[{id:'c1',tipo:'Camisa',fotos:[{id:'p1',nombre:'Foto',dataUrl:'data:image/png;base64,AA=='}],comentario:'No presenta corrosión.',recomendacion:'',workAssessment:'minor'},{id:'c2',tipo:'Pistón',fotos:[{id:'p2',nombre:'Foto',dataUrl:'data:image/png;base64,AA=='}],comentario:'Llegó en buen estado.',recomendacion:''}];
+ const state=assembly.defaultAssembly(components);state.points=[{id:'p',partId:state.parts[0].id,position:[1,0,0],photoIds:['p1'],observation:'Texto propio',workAssessment:'work'} as any];
+ const before=JSON.stringify({state,components}),refs=api.assemblyReferences(state,components);
+ assert.equal(refs[0].status,'work');assert.equal(refs[1].status,'pending');delete (state.points[0] as any).workAssessment;assert.equal(api.assemblyReferences(state,components)[0].status,'minor');
+ for(const value of ['good','minor','work','pending'])assert.ok(api.workAssessmentLabels?.[value]);
+ assert.throws(()=>assembly.makeAssemblyPoint({...state,points:[]},components,{...state.points[0],workAssessment:'approved'} as any),/estado|semáforo/i);
+ (state.points[0] as any).workAssessment='work';const projected=clientProjection({id:'r',cliente:'Cliente',componentesEvaluados:components,assemblyView:state,repuestos:[],trabajos:[],conclusiones:[]},{documentCode:'INF',revision:2});assert.equal(projected.componentesEvaluados[0].workAssessment,'minor');assert.equal(projected.assemblyView.points[0].workAssessment,'work');assert.equal(JSON.stringify({state,components}),before);
+});

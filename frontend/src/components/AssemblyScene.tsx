@@ -1,11 +1,12 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {Canvas,useThree,type ThreeEvent} from '@react-three/fiber';
-import {Html,OrbitControls} from '@react-three/drei';
+import {OrbitControls} from '@react-three/drei';
 import * as THREE from 'three';
-import {cylinderPieces,assemblyPlacement,type AssemblyPart,type AssemblyPoint,type AssemblyVector} from '../../../shared/cylinder-viewer';
+import {cylinderPieces,assemblyPlacement,workAssessmentColors,type WorkAssessmentStatus,type AssemblyReference,type AssemblyPart,type AssemblyPoint,type AssemblyVector} from '../../../shared/cylinder-viewer';
+import {AssemblyAnnotations} from './AssemblyAnnotations';
 import {GraphicsBoundary,WatchContext} from './CylinderScene';
 
-type Props={parts:AssemblyPart[];points:AssemblyPoint[];visible:string[];selected:string;selectedPoint:string;separation:number;interior:boolean;reset:number;placing:boolean;onSelect:(id:string)=>void;onPoint:(id:string)=>void;onSurface:(id:string,position:AssemblyVector)=>void;onError:(message:string)=>void};
+type Props={parts:AssemblyPart[];points:AssemblyPoint[];references:AssemblyReference[];assessments:Record<string,WorkAssessmentStatus>;visible:string[];selected:string;selectedPoint:string;separation:number;interior:boolean;reset:number;placing:boolean;onSelect:(id:string)=>void;onReference:(reference:AssemblyReference)=>void;onSurface:(id:string,position:AssemblyVector)=>void;onError:(message:string)=>void};
 function Controls({root,reset,signature}:{root:React.RefObject<THREE.Group|null>;reset:number;signature:string}){
  const controls=useRef<any>(null),{camera,size,invalidate}=useThree();
  useEffect(()=>{
@@ -25,8 +26,7 @@ function Part({part,index,settings}:{part:AssemblyPart;index:number;settings:Pro
  const theta=settings.interior&&(part.family==='camisa'||part.family==='intermedio')?Math.PI:Math.PI*2;
  const pick=(event:ThreeEvent<MouseEvent>)=>{event.stopPropagation();if(event.delta>4)return;settings.onSelect(part.id);if(group.current)settings.onSurface(part.id,group.current.worldToLocal(event.point.clone()).toArray() as AssemblyVector);};
  return <group ref={group} position={assemblyPlacement(part,index,settings.separation)} rotation={[0,0,-Math.PI/2]}>
-  <mesh onClick={pick}><latheGeometry args={[profile,64,0,theta]}/><meshStandardMaterial color={definition.color} metalness={part.family==='vastago'?.65:.35} roughness={.4} side={THREE.DoubleSide} emissive={selected?'#135e66':'#000000'} emissiveIntensity={.25}/></mesh>
-  {settings.points.filter(point=>point.partId===part.id).map((point)=><Html key={point.id} position={point.position} center zIndexRange={[8,0]}><button type="button" data-point-id={point.id} className={'assembly-pin'+(settings.selectedPoint===point.id?' selected':'')} aria-label={'Abrir punto '+(settings.points.indexOf(point)+1)+' de '+part.label} onPointerDown={event=>event.stopPropagation()} onClick={event=>{event.stopPropagation();settings.onPoint(point.id);}}>{point.id==='draft'?'+':settings.points.indexOf(point)+1}</button></Html>)}
+  <mesh onClick={pick}><latheGeometry args={[profile,64,0,theta]}/><meshStandardMaterial color={workAssessmentColors[settings.assessments[part.id]||'pending']} metalness={part.family==='vastago'?.65:.35} roughness={.4} side={THREE.DoubleSide} emissive={selected?'#135e66':'#000000'} emissiveIntensity={.25}/></mesh>
  </group>;
 }
 export default function AssemblyScene(props:Props){
@@ -35,6 +35,7 @@ export default function AssemblyScene(props:Props){
  return <GraphicsBoundary onError={props.onError}><Canvas frameloop="demand" dpr={[1,1.5]} camera={{position:[9,6,12],fov:40,near:.1,far:300}} onCreated={()=>setReady(true)} fallback={<div>Vista 3D no disponible. Las fotos siguen disponibles.</div>}>
   <color attach="background" args={['#edf4f5']}/><ambientLight intensity={1.8}/><directionalLight position={[5,8,10]} intensity={3}/><directionalLight position={[-8,1,-5]} intensity={1.6}/>
   <group ref={root}>{ready&&props.parts.map((part,index)=>props.visible.includes(part.id)?<Part key={part.id} part={part} index={index} settings={props}/>:null)}</group>
+  {ready&&<AssemblyAnnotations references={props.references} parts={props.parts} visible={props.visible} separation={props.separation} selectedPart={props.selected} selectedPoint={props.selectedPoint} placing={props.placing} onActivate={props.onReference}/>}
   {ready&&<Controls root={root} reset={props.reset} signature={signature}/>}<WatchContext onError={props.onError}/>
  </Canvas></GraphicsBoundary>;
 }
