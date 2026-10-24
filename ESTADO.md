@@ -471,6 +471,6 @@ Pedido vigente: omitir llegada sin foto y conclusiones vacías, volver a probar 
 - [x] Semáforo manual por pieza/punto, herencia y proyección permitida; colores/etiquetas en modelo/flechas/evidencia y leyenda. Cliente sólo lectura; histórico no clasificado permanece neutro. Uso explícito en SDD R122; no equivale a aprobación técnica.
 - [x] PDF nuevos archivados y descargados desde panel sin sesión del trabajador: OT 2321/8, 2323/8 y 2328/9 páginas (antes 10). SHA-256 iguales al archivo; portada 2323 sin llegada y última página 2328 sin conclusión vacía revisadas. Misma versión V2, anteriores intactos.
 - [x] Filas previas de 37 tablas conservadas; sólo +3 archivos, +3 entregas, +3 eventos y +3 asociaciones. Respaldo previo y final restaurados: 37 tablas/6 secuencias idénticas. Evidencia en docs/HITO-20-apartados-vacios-flechas-semaforo.md.
-- [ ] Publicar checkpoint y actualizar el PR privado existente, sin fusionar.
+- [x] Checkpoint funcional d0df321 publicado; PR #2 privado actualizado/adjuntado, en borrador y sin fusión. Head del PR y rama remota coincidentes al verificar.
 
-Siguiente acción: checkpoint/PR y revisión de Bryan de los PDF y visor actualizados. Implementado/validado localmente, sin bloqueo ni despliegue externo. Clasificación manual disponible, sin diagnosticar por palabras. Rama codex/flujo-informes-local. Fecha: 24-10-2026, America/Lima (UTC−05:00).
+Siguiente acción: revisión de Bryan de los PDF y visor actualizados. Implementado/validado localmente, sin bloqueo ni despliegue externo. Clasificación manual disponible, sin diagnosticar por palabras. Rama codex/flujo-informes-local. Fecha: 24-10-2026 15:44, America/Lima (UTC−05:00).
