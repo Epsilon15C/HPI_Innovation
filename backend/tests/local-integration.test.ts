@@ -11,11 +11,13 @@ import {processNextRagJob} from '../src/local/rag-jobs.js';
 import {applyRagResult} from '../../frontend/src/utils/ragSuggestions.js';
 import {supplierOfferChecks} from './supplier-offer-checks.js';
 import {purchaseOrderLinkChecks} from './purchase-order-link-checks.js';
+import {clientDeliveryChecks} from './client-delivery-checks.js';
 test('PostgreSQL real · flujo azul y corpus verde',async t=>{
  assert.ok(process.env.DATABASE_URL?.endsWith('/hpi_test'),'Usar únicamente la base aislada hpi_test');
  const app=buildApp();
  try{
  await migrate();await seed('/data/seed.json');
+ await clientDeliveryChecks(t,app);
  const call=async(method:string,url:string,payload?:any)=>app.inject({method:method as any,url:'/api/local'+url,payload});
  const purchaseFixture=async()=>{const id='purchase-source-'+randomUUID(),content={id,ev:'EV QA aislada',ot:'OT QA',cliente:'Cliente QA',componentesEvaluados:[],repuestos:[{item:1,np:'MISMO',descripcion:'Sello A',cantidad:'0'},{item:2,np:'MISMO',descripcion:'Sello B',cantidad:''},{item:3,np:'X',descripcion:'Retén',cantidad:'2,50 por confirmar'}],trabajos:[],conclusiones:[]};const receipt=await call('PUT','/saved-evaluations/'+id,{expectedRevision:0,content});assert.equal(receipt.statusCode,200);return {id,content,body:{draftKey:randomUUID(),reportId:id,reportRevision:1}};};
  await supplierOfferChecks(t,call,purchaseFixture);

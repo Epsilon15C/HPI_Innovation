@@ -411,3 +411,25 @@ Pedido vigente: trabajar más imágenes reales para reunir casos de inspección 
 - [x] Checkpoint funcional cb323fe publicado; PR #2 actualizado/adjuntado, abierto en borrador y sin fusión. Head del PR coincidente con la rama remota al verificar.
 
 Siguiente acción: revisión de Bryan en http://127.0.0.1:5183/api/local/inspection-cases/gallery; confirmar etiquetas técnicas antes de evaluar un detector. Datos en .local/data/inspection-cases/v1, fuera de Git; reproducción y límites en docs/HITO-16-pool-casos-fotograficos.md. Implementado/validado localmente, sin bloqueo ni despliegue externo. Rama codex/flujo-informes-local. Fecha: 24-10-2026 11:30, America/Lima (UTC−05:00).
+
+## Frente sugerencias de filtros desde el pool · 24-10-2026
+
+Pedido vigente: sugerir filtros para cada foto del informe usando el pool y probarlos con un clic, original al costado. Contrato previo R113 en specs/025-sugerencias-filtros-pool.md.
+
+- [x] Estado/rama/worktree y componentes actuales revisados. PhotoInspection ya procesa en worker y conserva recetas por punto; el pool contiene 30 fotos de 10 informes. Sin cambios ajenos en la rama.
+- [x] Índice de 30 casos, ranking matemático local y transferencia sólo de filtros con Deshacer. Conserva fuente, orientación y zona propias; sin diagnóstico automático. Pipeline completo en Docker.
+- [x] UI real en dos fotos de la copia EV-2330: sugerir/aplicar/deshacer/guardar/reabrir; recetas y PNG coincidentes. Comparación escritorio/391 px. TDD y suite compartida final 158/158, Python Docker 5/5.
+
+Siguiente acción: revisión de Bryan del incremento; confirmar técnicamente los casos antes de automatizar diagnóstico. Implementado/validado localmente, sin bloqueo. Evidencia en docs/HITO-17-filtros-pool-portal-cliente.md; corpus y originales conservados, sólo nueva copia QA. Rama codex/flujo-informes-local. Fecha: 24-10-2026 13:58, America/Lima (UTC−05:00).
+
+## Frente panel cliente y acceso protegido · 24-10-2026
+
+Pedido ampliado: trabajador crea informe y comparte enlace; cliente tiene otra entrada de sólo lectura con entrega completa. Todo Docker para instancia posterior; proteger datos/backend y explicar el límite real de ingeniería inversa. R114–R116 en specs/026-entrega-cliente-protegida.md; no confundir la pantalla actual de trabajadores con la del cliente.
+
+- [x] SDD R98–R104 ampliado por R114–R116 y fuentes OWASP. Modalidad de enlace temporal por informe; cuentas invitadas e historial por cliente permanecen posteriores.
+- [x] Login local scrypt y sesiones por hash; cliente con bundle propio, proyección permitida, PDF/revisión fijos, cookie por entrega, vencimiento/revocación y bloqueo de acceso interno. Source maps ausentes y cabeceras aplicadas. Límite de ingeniería inversa documentado.
+- [x] Todo el runtime y herramientas del pool en Docker. Cliente real probado sin sesión del trabajador: EV-2330/INF-000009 V2 Finalizado, 15 fotos, 3 puntos, 8 páginas; PDF descargado idéntico al archivado. Segundo enlace revocado, primero activo. Escritorio/391 px y giro/puntos 3D verificados; sin errores de aplicación, una advertencia Three.Clock obsoleto.
+- [x] 158 pruebas aisladas aprobadas; 22 tablas originales con huellas iguales excluyendo sólo nueva QA y derivados. Respaldo actual posterior a migración aditiva restaurado en tmpfs: 33 tablas/6 secuencias idénticas. Datos/credenciales fuera de Git; sin despliegue externo.
+- [ ] Publicar checkpoint de este hito en la rama y actualizar el PR #2 privado, sin fusionar.
+
+Siguiente acción: checkpoint/PR y revisión de Bryan del enlace activo privado en .local/validation/client-live-link.txt; vence el 31-10-2026 13:24, America/Lima. Detalle y recuperación en docs/HITO-17-filtros-pool-portal-cliente.md. Implementado/validado localmente, sin bloqueo; dominio/HTTPS y despliegue en instancia pendientes de otra intervención. Rama codex/flujo-informes-local. Fecha: 24-10-2026 13:58, America/Lima (UTC−05:00).

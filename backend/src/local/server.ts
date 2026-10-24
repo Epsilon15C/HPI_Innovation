@@ -1,10 +1,12 @@
 import { existsSync } from 'node:fs';
 import { buildApp } from './app.js';
 import { pool, migrate, seed } from './store.js';
+import {loadWorkerAuth} from './worker-auth.js';
+const auth=await loadWorkerAuth(process.env.WORKER_AUTH_FILE||'/run/hpi-auth/worker.json',process.env.PUBLIC_BASE_URL||'http://127.0.0.1:5183');
 await migrate();
 const path=process.env.SEED_PATH||'/data/seed.json';
 if(existsSync(path))await seed(path);
-const app=buildApp();
+const app=buildApp({auth});
 await app.listen({host:'0.0.0.0',port:3000});
 console.log('HPI local listo; IA y ERP externos desactivados.');
 for(const sig of ['SIGINT','SIGTERM'])process.on(sig,async()=>{await app.close();await pool.end();process.exit(0);});

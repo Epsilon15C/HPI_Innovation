@@ -13,6 +13,7 @@ test('R112: galería y originales privados de lectura, sin depender de PostgreSQ
   await mkdir(join(root,'CASO-001'));await writeFile(join(root,'manifest.json'),JSON.stringify({schemaVersion:1,cases:[{id:'CASO-001'}]}));
   await writeFile(join(root,'gallery.html'),'<title>Casos HPI</title>');await writeFile(join(root,'CASO-001','original.jpg'),Buffer.from([255,216,255,217]));
   await writeFile(join(root,'cases.csv'),'id,ot\nCASO-001,1\n');
+  await writeFile(join(root,'suggestions.json'),JSON.stringify({version:1,cases:[],selectionSha256:'a'.repeat(64)}));
   registerInspectionCases(app,{root});
   assert.equal((await app.inject('/api/local/inspection-cases')).json().cases[0].id,'CASO-001');
   const gallery=await app.inject('/api/local/inspection-cases/gallery');assert.equal(gallery.statusCode,200);assert.match(gallery.headers['content-type']!,/text\/html/);
@@ -21,6 +22,7 @@ test('R112: galería y originales privados de lectura, sin depender de PostgreSQ
   assert.equal((await app.inject({method:'POST',url:'/api/local/inspection-cases'})).statusCode,404);
   const csv=await app.inject('/api/local/inspection-cases/exports/cases.csv');assert.equal(csv.statusCode,200);assert.match(csv.headers['content-disposition']!,/attachment/);assert.match(csv.body,/CASO-001/);
   assert.equal((await app.inject('/api/local/inspection-cases/exports/seed.json')).statusCode,404);
+  const suggestions=await app.inject('/api/local/inspection-cases/suggestions');assert.equal(suggestions.statusCode,200);assert.deepEqual(suggestions.json().cases,[]);assert.match(suggestions.headers['cache-control']!,/no-store/);
  }finally{await app.close();await rm(root,{recursive:true,force:true});}
 });
 test('R112: ausencia legible y sólo archivos/casos permitidos, incluso ante enlace simbólico',async()=>{

@@ -1,5 +1,7 @@
 # R98–R104 · Portal de clientes e informes interactivos
 
+Actualización 24-10-2026: [R114–R116](026-entrega-cliente-protegida.md) implementa/valida localmente la modalidad de enlace temporal por informe, con cliente separado, PDF fijo, sesiones, vencimiento y revocación. [Hito 17](../docs/HITO-17-filtros-pool-portal-cliente.md). La propuesta original siguiente conserva el alcance posterior de cuentas invitadas e historial; ya no describe como pendiente toda consulta de cliente. Sin despliegue externo.
+
 Fecha: 24-10-2026, America/Lima. Estado: propuesta investigada y especificación de desarrollo; no implementada ni publicada. Fuente del alcance: pedidos de Bryan de reunir los 3D, separar panel de trabajadores/clientes, entregar enlaces web con historial/PDF y pulsar puntos de fallo para abrir fotografías. La búsqueda de casos visuales se delegó al subagente solicitado por Bryan.
 
 ## 1. Resultado que se busca

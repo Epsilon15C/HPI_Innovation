@@ -5,7 +5,8 @@ from build_inspection_pool import resolve_cases
 sha=lambda b:hashlib.sha256(b).hexdigest()
 class PoolTests(unittest.TestCase):
     def setUp(self):
-        self.tmp=tempfile.TemporaryDirectory(dir=Path(__file__).resolve().parents[1]/'.local/validation');self.root=Path(self.tmp.name)
+        validation=Path(__file__).resolve().parents[1]/'.local/validation';validation.mkdir(parents=True,exist_ok=True)
+        self.tmp=tempfile.TemporaryDirectory(dir=validation);self.root=Path(self.tmp.name)
         (self.root/'originals').mkdir();(self.root/'images').mkdir()
         pdf=b'fixture source';image=b'fixture image';digest=sha(pdf)
         (self.root/'originals'/f'{digest}.pdf').write_bytes(pdf);(self.root/'images/a.jpg').write_bytes(image)

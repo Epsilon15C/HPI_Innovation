@@ -17,6 +17,8 @@ import {registerPurchaseRequests} from './purchase-requests.js';
 import {registerSupplierOffers} from './supplier-offers.js';
 import {registerRag,type RagOptions} from './rag.js';
 import {registerInspectionCases} from './inspection-cases.js';
+import {registerWorkerAuth,type WorkerAuth} from './worker-auth.js';
+import {registerClientDeliveries} from './client-deliveries.js';
 const catalogColumns='id,kind,value,normalized,brand,brand_key AS "brandKey",occurrences,source_ots AS "sourceOts",origin,revision';
 const uuid='^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$';
 const params={type:'object',required:['id'],properties:{id:{type:'string',pattern:uuid}}} as const;
@@ -24,8 +26,10 @@ const validRevision={type:'integer',minimum:1} as const;
 function fail(message:string,statusCode=400):never{throw Object.assign(new Error(message),{statusCode});}
 const dataRoot=resolve(process.env.DATA_DIR||'.local/data');
 async function bytes(path:string){const full=resolve(dataRoot,path);if(!full.startsWith(dataRoot+sep))fail('Ruta inválida');return readFile(full);}
-export function buildApp(options:{rag?:RagOptions}={}){
- const app=Fastify({logger:false,bodyLimit:5*1024*1024});
+export function buildApp(options:{rag?:RagOptions;auth?:WorkerAuth}={}){
+ const app=Fastify({logger:false,bodyLimit:5*1024*1024,trustProxy:true});
+ if(options.auth)registerWorkerAuth(app,options.auth);
+ registerClientDeliveries(app,{publicBaseUrl:options.auth?.publicBaseUrl||'http://127.0.0.1:5183',dataRoot});
  registerSavedEvaluations(app);
  registerCustomers(app);
  registerQuotations(app);

@@ -104,9 +104,10 @@ def finish(data,selection,work,output):
             thumb=im.copy();thumb.thumbnail((380,325));comparison.paste(thumb,(ix*400+(400-thumb.width)//2,40+(325-thumb.height)//2));d.text((ix*400+12,12),label,fill='#145B68')
         d.text((12,373),f'{cid} | OT {item["source"]["ot"]} | p. {item["source"]["page"]} | revision tecnica pendiente',fill='#173C44')
         files['comparison.jpg']=image_bytes(comparison,'JPEG')
+        item['features']=job['features']
         item['output']={'width':w,'height':h,'pixelSha256':job['pixelSha256'],'files':{name:{'path':cid+'/'+name,'sha256':sha(payload),'bytes':len(payload)} for name,payload in files.items()}}
         for name,payload in files.items():atomic(folder/name,payload)
-    kernels={name:sha((ROOT/name).read_bytes()) for name in ['shared/photo-inspection.ts','shared/localized-photo.ts','harness/render-inspection-pool.ts','harness/build_inspection_pool.py','harness/inspection-pool-gallery.html']}
+    kernels={name:sha((ROOT/name).read_bytes()) for name in ['shared/photo-inspection.ts','shared/localized-photo.ts','shared/photo-suggestions.ts','harness/render-inspection-pool.ts','harness/build_inspection_pool.py','harness/inspection-pool-gallery.html']}
     manifest={'schemaVersion':1,'builder':'inspection-pool-v1','selectionSha256':sha(selection.read_bytes()),'kernelSha256':kernels,'counts':{'cases':len(cases),'distinctPhotos':len(set(x['photo']['sha256'] for x in cases)),'reports':len(set(x['sourceId'] for x in cases))},'limits':'Zonas manuales y rasgos visuales. Sin diagnostico automatico ni etiquetas tecnicas confirmadas.','cases':cases}
     atomic(output/'cases.jsonl',b''.join((json.dumps(c,ensure_ascii=False,sort_keys=True)+'\n').encode('utf-8') for c in cases))
     csvout=io.StringIO(newline='');writer=csv.writer(csvout);writer.writerow(['id','ot','page','source_sha256','image_sha256','group','title','tools','rotation','roi','review_status','diagnosis'])
@@ -116,6 +117,8 @@ def finish(data,selection,work,output):
     logo=(ROOT/'brand/hpi-logo.png').read_bytes()
     import base64
     atomic(output/'gallery.html',template.replace('__HPI_LOGO__','data:image/png;base64,'+base64.b64encode(logo).decode()).encode('utf-8'))
+    suggestions={'version':1,'selectionSha256':manifest['selectionSha256'],'cases':[{'id':c['id'],'ot':c['source']['ot'],'page':c['source']['page'],'group':c['group'],'utility':c['visualReview']['utility'],'whole':c['features']['whole'],'zone':c['features']['zone'],'recipe':{k:v for k,v in c['recipe'].items() if k not in ['source','roi']}} for c in cases]}
+    atomic(output/'suggestions.json',encode(suggestions))
     atomic(output/'manifest.json',encode(manifest)) # Commit marker: publish manifest last.
     print(json.dumps({**manifest['counts'],'folder':str(output),'manifestSha256':sha(encode(manifest))}))
 

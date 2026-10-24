@@ -25,12 +25,15 @@ services:
       DATABASE_URL: postgresql://hpi_local:${HPI_DB_PASSWORD}@db:5432/hpi_local
       DATA_DIR: /data
       SEED_PATH: /data/seed.json
+      WORKER_AUTH_FILE: /run/hpi-auth/worker.json
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://127.0.0.1:5183}
       TZ: America/Lima
       HPI_RAG_ADMIN_KEY: ${HPI_RAG_ADMIN_KEY:?Ejecutar harness/setup-rag.ps1}
       RAG_EMBEDDING_URL: http://vectorizer:3001
       RAG_IMPORTS_DIR: /rag-imports
     volumes:
       - ./.local/data:/data
+      - ./.local/auth:/run/hpi-auth:ro
       - ./.local/imports/darwin-2026-10-21/source-files/docs/grounding_gemini:/rag-imports:ro
     depends_on:
       db:
@@ -73,6 +76,52 @@ services:
       vectorizer:
         condition: service_healthy
     restart: unless-stopped
+  auth-setup:
+    profiles: [tools]
+    image: hpi-informes-local-api
+    command: [node, /harness/setup-worker-auth.mjs, /auth]
+    network_mode: none
+    environment:
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://127.0.0.1:5183}
+    volumes:
+      - ./harness:/harness:ro
+      - ./.local/auth:/auth
+  pool-python:
+    profiles: [tools]
+    build:
+      context: .
+      dockerfile: harness/Dockerfile.pool
+    network_mode: none
+    volumes:
+      - ./harness:/workspace/harness:ro
+      - ./shared:/workspace/shared:ro
+      - ./brand:/workspace/brand:ro
+      - ./.local/data:/workspace/.local/data:ro
+      - ./.local/data/inspection-cases:/workspace/.local/data/inspection-cases
+  pool-render:
+    profiles: [tools]
+    image: hpi-informes-local-api
+    command: [node, --import, tsx, /harness/render-inspection-pool.ts, /pool/job.json]
+    network_mode: none
+    volumes:
+      - ./harness:/harness:ro
+      - ./shared:/shared:ro
+      - ./.local/data/inspection-cases/build:/pool
+  restore-db:
+    profiles: [restore]
+    image: hpi-informes-local-db-vector
+    command: [postgres, -c, timezone=America/Lima]
+    environment:
+      POSTGRES_DB: hpi_restore_check
+      POSTGRES_USER: hpi_local
+      POSTGRES_PASSWORD: ${HPI_DB_PASSWORD:?Crear .env con clave local}
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U hpi_local -d hpi_restore_check']
+      interval: 2s
+      timeout: 3s
+      retries: 30
   test-db:
     profiles: [test]
     image: hpi-informes-local-db-vector

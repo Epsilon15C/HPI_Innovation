@@ -1,5 +1,5 @@
 import React from 'react';
-import { Menu, ChevronRight } from 'lucide-react';
+import { Menu, ChevronRight, LogOut } from 'lucide-react';
 import { PageId } from '../types/hpi';
 import { navigationItems } from './Sidebar';
 
@@ -35,6 +35,7 @@ export const Topbar: React.FC<TopbarProps> = ({ active, onToggleSidebar, sidebar
       </div>
 
       <div className="top-actions">
+        <button type="button" className="outline" aria-label="Cerrar sesión" title="Cerrar sesión" onClick={async()=>{const response=await fetch('/api/auth/logout',{method:'POST'});if(response.ok)location.assign('/ingreso/');}}><LogOut size={16}/><span className="session-label">Cerrar sesión</span></button>
         <span className="pill-demo">HPI</span>
         <span className="avatar" title="Usuario activo en sesión">H</span>
       </div>
