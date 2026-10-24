@@ -433,3 +433,17 @@ Pedido ampliado: trabajador crea informe y comparte enlace; cliente tiene otra e
 - [x] Checkpoint funcional 1a8d2c4 publicado en la rama; PR #2 privado actualizado/adjuntado, abierto en borrador y sin fusión. Head remoto y PR coincidentes al verificar.
 
 Siguiente acción: revisión de Bryan del enlace activo privado en .local/validation/client-live-link.txt; vence el 31-10-2026 13:24, America/Lima. Detalle y recuperación en docs/HITO-17-filtros-pool-portal-cliente.md. Implementado/validado localmente, sin bloqueo; dominio/HTTPS y despliegue en instancia pendientes de otra intervención. Rama codex/flujo-informes-local. Fecha: 24-10-2026 14:03, America/Lima (UTC−05:00).
+
+## Frente panel del cliente con sus entregas · 24-10-2026
+
+Pedido vigente: listado de todos los informes entregados al cliente, búsqueda por OT, lector 3D/fotos y PDF por entrega. Contrato previo R117–R119 en specs/027-panel-cliente-entregas.md.
+
+- [x] Raíz/rama/estado revisados; ficha customerId disponible y entregas inmutables. Definido vínculo explícito por UUID y acceso de panel separado del enlace individual.
+- [x] TDD rojo (asociación 404) → verde final 159/159 en PostgreSQL efímero. 14 entradas aisladas/dos páginas, varias OT/versiones, duplicados, nombres iguales, vínculo inmutable/conflicto, sesiones cruzadas/caducidad/revocación y PDF exacto. No se cargó esa prueba sintética en la BD de trabajo.
+- [x] Panel por ficha UUID y enlace revocable, búsqueda por OT, tarjetas/paginación, lector existente/3D/puntos/fotos/PDF y vuelta con búsqueda conservada. Worker en Compartir permite alta/vínculo y acceso del panel. API/web activados en Docker.
+- [x] UI real San Martin/OT 2321/INF-000009 V2, única entrega vinculada: búsqueda vacía/existente, 3D/punto 1/Image50 original/detalle, vuelta y PDF de 8 páginas idéntico. Sigue funcionando tras cerrar sesión del trabajador; 391 px sin desbordamiento.
+- [x] Respaldo previo a migración 160 restaurado 33 tablas/6 secuencias idénticas. Después de migrar/vincular, las 33 tablas anteriores y secuencias conservaron huellas; sólo 4 tablas nuevas. Logout posterior elimina su sesión de trabajador como corresponde. Hito docs/HITO-18-panel-cliente-entregas.md.
+- [x] Build final API/trabajador/prototipo/cliente y Nginx/Compose aprobados. UI final recargada, búsqueda repetible y controles redundantes retirados; 0 errores y 1 advertencia heredada Three.Clock en consola observada. Enlace de panel local abierto para Bryan.
+- [ ] Publicar checkpoint y actualizar el PR privado existente sin fusionar.
+
+Siguiente acción: checkpoint/PR y revisión de Bryan del panel cuyo enlace privado está en .local/validation/customer-panel-live-link.txt. Implementado/validado localmente; sin bloqueo ni despliegue externo. Cuentas con contraseña/invitaciones siguen fuera del incremento. Rama codex/flujo-informes-local. Fecha: 24-10-2026 14:45, America/Lima (UTC−05:00).

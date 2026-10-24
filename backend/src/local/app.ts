@@ -19,6 +19,7 @@ import {registerRag,type RagOptions} from './rag.js';
 import {registerInspectionCases} from './inspection-cases.js';
 import {registerWorkerAuth,type WorkerAuth} from './worker-auth.js';
 import {registerClientDeliveries} from './client-deliveries.js';
+import {registerClientPortals} from './client-portals.js';
 const catalogColumns='id,kind,value,normalized,brand,brand_key AS "brandKey",occurrences,source_ots AS "sourceOts",origin,revision';
 const uuid='^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$';
 const params={type:'object',required:['id'],properties:{id:{type:'string',pattern:uuid}}} as const;
@@ -30,6 +31,7 @@ export function buildApp(options:{rag?:RagOptions;auth?:WorkerAuth}={}){
  const app=Fastify({logger:false,bodyLimit:5*1024*1024,trustProxy:true});
  if(options.auth)registerWorkerAuth(app,options.auth);
  registerClientDeliveries(app,{publicBaseUrl:options.auth?.publicBaseUrl||'http://127.0.0.1:5183',dataRoot});
+ registerClientPortals(app,{publicBaseUrl:options.auth?.publicBaseUrl||'http://127.0.0.1:5183',dataRoot});
  registerSavedEvaluations(app);
  registerCustomers(app);
  registerQuotations(app);

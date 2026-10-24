@@ -3,6 +3,12 @@ import {pool,transaction} from './store.js';import {snapshotHash} from './domain
 const uuid='^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$',tokenPattern='^[A-Za-z0-9_-]{43}$';
 const meta='id,revision,client_name AS "clientName",created_at AS "createdAt",expires_at AS "expiresAt",revoked_at AS "revokedAt"';
 const unavailable=()=>rejectAccess('El enlace no está disponible o ha vencido',404);
+export function clientReportPackage(d:any,base:string){return {preview:false,report:d.projection,delivery:{id:d.id,revision:d.revision,clientName:d.client_name,createdAt:d.created_at,expiresAt:d.expires_at},pdfUrl:base+'/pdf',assetBase:base+'/assets/'};}
+export function clientPdf(d:any,reply:any){return reply.header('Cache-Control','no-store').header('X-Content-Type-Options','nosniff').header('Content-Disposition','attachment; filename="'+d.filename.replace(/["\r\n]/g,'_')+'"').type('application/pdf').send(d.bytes);}
+export async function clientAsset(dataRoot:string,name:string,reply:any){
+ if(! /^(header|footer|cover|dimensions|diagram-camisa|diagram-vastago|diagram-tapa|diagram-piston)\.png$/.test(name)&&name!=='diagram-intermedio.jpeg')unavailable();
+ try{return reply.header('Cache-Control','no-store').header('X-Content-Type-Options','nosniff').type(name.endsWith('.jpeg')?'image/jpeg':'image/png').send(await readFile(resolve(dataRoot,'original-preview',name)));}catch(error:any){if(error.code==='ENOENT')unavailable();throw error;}
+}
 export function registerClientDeliveries(app:FastifyInstance,options:{publicBaseUrl:string;dataRoot:string}){
  const secure=new URL(options.publicBaseUrl).protocol==='https:';
  async function delivery(req:FastifyRequest){const deliveryId=(req.params as any).deliveryId;if(!new RegExp(uuid).test(deliveryId||''))unavailable();const token=readToken(req,'hpi_client');if(!token)rejectAccess('Abre el enlace de tu informe');const row=(await pool.query(`SELECT d.*,f.bytes,f.filename,f.sha256 AS pdf_sha256 FROM local_hpi.access_sessions s JOIN local_hpi.client_deliveries d ON d.id=s.delivery_id JOIN local_hpi.report_files f ON f.id=d.pdf_id WHERE s.token_hash=$1 AND s.delivery_id=$2 AND s.role='client' AND s.expires_at>now() AND d.expires_at>now() AND d.revoked_at IS NULL`,[tokenHash(token),deliveryId])).rows[0];if(!row)unavailable();return row;}
@@ -27,12 +33,9 @@ export function registerClientDeliveries(app:FastifyInstance,options:{publicBase
   const d=(await pool.query('SELECT id,expires_at FROM local_hpi.client_deliveries WHERE token_hash=$1 AND expires_at>now() AND revoked_at IS NULL',[tokenHash((req.body as any).token)])).rows[0];if(!d)unavailable();
   const token=randomBytes(32).toString('base64url'),seconds=Math.max(1,Math.min(86400,(new Date(d.expires_at).getTime()-Date.now())/1000));await pool.query("INSERT INTO local_hpi.access_sessions(token_hash,role,delivery_id,expires_at) VALUES($1,'client',$2,now()+$3*interval '1 second')",[tokenHash(token),d.id,Math.floor(seconds)]);sessionCookie(reply,'hpi_client',token,seconds,secure,'/api/client/'+d.id+'/');return {available:true,deliveryId:d.id};
  });
- app.get('/api/client/:deliveryId/report',async(req,reply)=>{const d=await delivery(req);return reply.header('Cache-Control','no-store').header('Referrer-Policy','no-referrer').send({preview:false,report:d.projection,delivery:{id:d.id,revision:d.revision,clientName:d.client_name,createdAt:d.created_at,expiresAt:d.expires_at},pdfUrl:'/api/client/'+d.id+'/pdf',assetBase:'/api/client/'+d.id+'/assets/'});});
- app.get('/api/client/:deliveryId/pdf',async(req,reply)=>{const d=await delivery(req);return reply.header('Cache-Control','no-store').header('X-Content-Type-Options','nosniff').header('Content-Disposition','attachment; filename="'+d.filename.replace(/["\r\n]/g,'_')+'"').type('application/pdf').send(d.bytes);});
- async function asset(name:string,reply:any){
-  if(! /^(header|footer|cover|dimensions|diagram-camisa|diagram-vastago|diagram-tapa|diagram-piston)\.png$/.test(name)&&name!=='diagram-intermedio.jpeg')unavailable();
-  try{return reply.header('Cache-Control','no-store').header('X-Content-Type-Options','nosniff').type(name.endsWith('.jpeg')?'image/jpeg':'image/png').send(await readFile(resolve(options.dataRoot,'original-preview',name)));}catch(error:any){if(error.code==='ENOENT')unavailable();throw error;}
- }
+ app.get('/api/client/:deliveryId/report',async(req,reply)=>{const d=await delivery(req);return reply.header('Cache-Control','no-store').header('Referrer-Policy','no-referrer').send(clientReportPackage(d,'/api/client/'+d.id));});
+ app.get('/api/client/:deliveryId/pdf',async(req,reply)=>clientPdf(await delivery(req),reply));
+ const asset=(name:string,reply:any)=>clientAsset(options.dataRoot,name,reply);
  app.get('/api/client/:deliveryId/assets/:name',async(req,reply)=>{await delivery(req);return asset((req.params as any).name,reply);});
  app.get('/api/local/client-assets/:name',async(req,reply)=>asset((req.params as any).name,reply));
 }
