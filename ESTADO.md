@@ -399,3 +399,14 @@ Pedido: probar un informe real con varios puntos, guardar y reabrir desde Inform
 - [x] Checkpoint funcional 1d98af2 publicado; PR #2 actualizado y adjuntado, abierto en borrador, sin fusión. Head coincidente comprobado.
 
 Siguiente paso: revisión de Bryan en Guardados → EV-2329 (INF-000008/V0001), estado Borrador. Implementado y comprobado de extremo a extremo local; sin bloqueo ni despliegue externo. Rama codex/flujo-informes-local. Fecha: 24-10-2026 11:08, America/Lima (UTC−05:00).
+
+## Frente pool de casos fotográficos · 24-10-2026
+
+Pedido vigente: trabajar más imágenes reales para reunir casos de inspección localizada. Contrato previo R112 en specs/024-pool-casos-fotograficos.md.
+
+- [x] Raíz/rama y corpus comprobados: 43 informes, 1837 recursos de imagen; fuentes privadas conservadas. Skills locales SDD/TDD/marca revisadas.
+- [x] Revisadas 156 candidatas y seleccionadas 30 fotos distintas de 10 informes. Cinco grupos de rasgos, zonas/giro manuales, original intacto, zona y detalle del motor TypeScript compartido. Procedencia/SHA-256, contexto literal de página separado y revisión técnica pendiente.
+- [x] Galería local de lectura con filtros/comparación/descargas; JSON/CSV/JSONL privados. Dos ejecuciones independientes: 184/184 archivos idénticos, 180 huellas de recursos verificadas, 30 originales coincidentes; sin diagnóstico automático.
+- [x] TDD rojo/verde: rutas, hashes/duplicación/región y cabecera de descarga. Suite PostgreSQL aislada final 148/148 y Python 5/5. API compilada/activa, UI escritorio/391 px, filtros y descargas JSON/PNG/original/CSV coincidentes; override retirado y consola sin errores. 22 huellas SQL antes/después iguales; informes existentes conservados.
+
+Siguiente acción: revisión de Bryan en http://127.0.0.1:5183/api/local/inspection-cases/gallery; confirmar etiquetas técnicas antes de evaluar un detector. Datos en .local/data/inspection-cases/v1, fuera de Git; reproducción y límites en docs/HITO-16-pool-casos-fotograficos.md. Implementado/validado localmente, sin bloqueo ni despliegue externo. Rama codex/flujo-informes-local. Fecha: 24-10-2026 11:27, America/Lima (UTC−05:00).
