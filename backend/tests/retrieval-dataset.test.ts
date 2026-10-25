@@ -42,3 +42,17 @@ test('R151: integridad, alcance, etiquetas y límites bloquean snapshots inváli
  assert.throws(()=>buildRetrievalDataset(Array.from({length:1001},()=>row)));
  const large=structuredClone(row);large.packet.references[0].text='A'.repeat(9*1024*1024);large.packageSha256=snapshotHash(large.packet);assert.throws(()=>buildRetrievalDataset([large]),/8 MiB/);
 });
+
+
+test('R155: casos trabajo entran al conjunto v2 y comparten grupo de OT con otras secciones',()=>{
+ const rec=fixture('rec','2325','a'),work=fixture('work','2325','b');
+ work.packet.focus={...work.packet.focus,section:'trabajo',currentText:'',recommendation:'Bruñido del cilindro.',baseItemsSha256:snapshotHash(['Trabajo manual.'])};work.packet.references[0]={...work.packet.references[0],kind:'trabajo',text:'Revisar superficie.'};work.packet.policy='section-context-work-v1';work.packageSha256=snapshotHash(work.packet);work.qaReviews=1;
+ const result=buildRetrievalDataset([rec,work]);assert.equal(result.cases.length,2);assert.equal(result.policy.version,'retrieval-dataset-v2');assert.equal(result.groups.length,1);assert.equal(result.cases.find(c=>c.contextId==='work')!.references[0].kind,'trabajo');assert.equal(result.summary.unreviewedReferences,2);assert.equal(result.summary.qaReviewsExcluded,1);assert.equal(new Set(result.cases.map(c=>c.split)).size,1);assert.equal(canonicalDatasetJson(result),canonicalDatasetJson(buildRetrievalDataset([work,rec])));
+});
+
+test('R155: trabajo sin versión no entra y referencia de otra sección no se admite',()=>{
+ const work=fixture('work','2328','a');work.packet.focus={...work.packet.focus,section:'trabajo',recommendation:'Pulir.',baseItemsSha256:snapshotHash([])};work.packet.references[0].kind='trabajo';work.packageSha256=snapshotHash(work.packet);
+ assert.equal(buildRetrievalDataset([{...work,versionSha256:null}]).summary.cases,0);const noBase=structuredClone(work);delete noBase.packet.focus.baseItemsSha256;noBase.packageSha256=snapshotHash(noBase.packet);assert.equal(buildRetrievalDataset([noBase]).summary.excluded.unsupported_query,1);
+ const bad=structuredClone(work);bad.packet.references[0].kind='conclusion';bad.packageSha256=snapshotHash(bad.packet);assert.throws(()=>buildRetrievalDataset([bad]),/referencia/);
+ const empty=structuredClone(work);empty.packet.references=[];empty.packageSha256=snapshotHash(empty.packet);const result=buildRetrievalDataset([empty]);assert.equal(result.summary.cases,1);assert.equal(result.summary.noReferences,1);assert.equal(result.cases[0].status,'no_references');
+});

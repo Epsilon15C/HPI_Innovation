@@ -12,3 +12,6 @@ export type ReportListTarget='conclusiones'|'trabajos';
 export const listContextInput=(report:Evaluation,component:ComponenteEvaluado,target:ReportListTarget)=>({reportId:report.id,componentId:component.id,component:component.tipo,observation:component.comentario,currentText:'',section:target==='trabajos'?'trabajo' as const:'conclusion' as const,...(report.sourceId?{documentSourceId:report.sourceId}:{}),excludeComponents:otherReportComponents(report,component),...(target==='trabajos'?{workBase:{items:[...report.trabajos],recommendation:component.recomendacion}}:{conclusionBase:{items:[...report.conclusiones],recommendation:component.recomendacion}})});
 export const listContextSignature=(report:Evaluation,component:ComponenteEvaluado|undefined,target:ReportListTarget)=>JSON.stringify([target,report.id,component?.id,component?.tipo,component?.comentario,component?.recomendacion,report[target],report.sourceId,report.componentesEvaluados.map(c=>[c.id,c.tipo])]);
 export const workContextInput=(report:Evaluation,component:ComponenteEvaluado)=>listContextInput(report,component,'trabajos');
+
+const sectionNames:Record<string,string>={recomendacion:'Recomendaciones',conclusion:'Conclusiones',trabajo:'Trabajos'};
+export const sectionContextName=(section:string)=>sectionNames[section]||'Sección';

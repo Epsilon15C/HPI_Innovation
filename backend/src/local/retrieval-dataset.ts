@@ -2,7 +2,7 @@ import {snapshotHash} from './domain.js';
 import {assessTextSafety} from './text-safety.js';
 import type {RetrievalDataset,RetrievalCase,RetrievalGroup,RetrievalReference} from '../../../shared/retrieval-dataset.js';
 
-export const retrievalDatasetPolicy=Object.freeze({version:'retrieval-dataset-v1',seed:'hpi-retrieval-v1',holdoutGroupFraction:0.2,authority:'untrusted_historical_data',referencePool:'shared_frozen_top_results',independence:'query_document_ot_and_exact_query; no paraphrase or statistical independence claim',technicalReview:'pending',replayScope:'frozen_query_results_not_full_historical_index'});
+export const retrievalDatasetPolicy=Object.freeze({version:'retrieval-dataset-v2',seed:'hpi-retrieval-v1',holdoutGroupFraction:0.2,authority:'untrusted_historical_data',referencePool:'shared_frozen_top_results',independence:'query_document_ot_and_exact_query; no paraphrase or statistical independence claim',technicalReview:'pending',replayScope:'frozen_query_results_not_full_historical_index'});
 export type RetrievalContextRow={id:string;createdAt:string;reportId:string;componentId:string;packageSha256:string;packet:any;evaluation:any;origin:any;retrieval:any;versionSha256:string|null;versionOt:string|null;sourceSha256:string|null;review:any|null;qaReviews:number};
 const fail=(message:string,statusCode=409):never=>{throw Object.assign(Error(message),{statusCode});};
 const hash=/^[a-f0-9]{64}$/u;
@@ -23,10 +23,10 @@ export function buildRetrievalDataset(rows:RetrievalContextRow[],reportId:string
   if(!row.versionSha256||!e||e.reportId!==row.reportId||e.sha256!==row.versionSha256||!Number.isInteger(e.revision)||!text(e.ot)||!retrievalOt(e.ot)||retrievalOt(e.ot)!==retrievalOt(row.versionOt||'')||!text(e.documentCode)){exclude(row,'unverified_report_version');continue;}
   if(!row.sourceSha256||!o||o.policy!=='document-origin-v1'||o.reportId!==row.reportId||!Array.isArray(o.documents)||!o.documents.length||!o.documents.some((d:any)=>d.sha256===row.sourceSha256)||o.documents.some((d:any)=>!hash.test(d.sha256))||!Array.isArray(o.missingSourceIds)||o.missingSourceIds.length||o.unresolvedStoredSource!==false){exclude(row,'unverified_origin');continue;}
   if(!p||!text(p.policy)||snapshotHash(p)!==row.packageSha256||!Array.isArray(p.references)||p.references.length>3||!f||f.reportId!==row.reportId||f.componentId!==row.componentId||f.originSha256!==snapshotHash(o))fail('Una consulta no coincide con su snapshot. Revisa su procedencia antes de congelar.');
-  if(!['recomendacion','conclusion'].includes(f.section)||![f.component,f.observation,f.currentText].every(text)){exclude(row,'unsupported_query');continue;}
+  if(!['recomendacion','conclusion','trabajo'].includes(f.section)||![f.component,f.observation,f.currentText].every(text)||f.section==='trabajo'&&(!text(f.recommendation)||!hash.test(f.baseItemsSha256))){exclude(row,'unsupported_query');continue;}
   const profile=row.retrieval?.profile;
   if(!profile||!text(profile.key)||!text(profile.model)){exclude(row,'unknown_retrieval_profile');continue;}
-  const focus={component:f.component,section:f.section as 'recomendacion'|'conclusion',observation:f.observation,currentText:f.currentText,recommendation:f.recommendation||'',scopeSha256:f.scopeSha256||null,baseItemsSha256:f.baseItemsSha256||null};
+  const focus={component:f.component,section:f.section as 'recomendacion'|'conclusion'|'trabajo',observation:f.observation,currentText:f.currentText,recommendation:f.recommendation||'',scopeSha256:f.scopeSha256||null,baseItemsSha256:f.baseItemsSha256||null};
   if(assessTextSafety(focus.component,focus.observation,focus.currentText,focus.recommendation).status==='review'){exclude(row,'unsafe_query');continue;}
   const review=row.review,labels=new Map<string,any>();
   if(review){
