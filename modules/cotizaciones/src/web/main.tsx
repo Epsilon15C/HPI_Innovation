@@ -47,6 +47,7 @@ import { ReminderAgenda } from "./ReminderAgenda";
 import { AttentionCenter } from "./AttentionCenter";
 import { IntakeCenter } from "./IntakeCenter";
 import { ItemPicker } from "./ItemPicker";
+import { WorkOrderOverview } from "./WorkOrderOverview";
 import "./style.css";
 type Me = {
   id: string;
@@ -254,11 +255,6 @@ function App() {
         .catch((e) => setError(e.message));
   }, [view, modal]);
   const ot = state.ots.find((o) => o.id === selected) ?? state.ots[0];
-  const visible = state.ots.filter((o) =>
-    `${o.code} ${o.client} ${o.owner}`
-      .toLowerCase()
-      .includes(query.toLowerCase()),
-  );
   const requests = state.requests.filter(
       (r) => !selected || r.otId === selected,
     ),
@@ -707,7 +703,7 @@ function App() {
                   icon={<Inbox />}
                 />
                 <Metric
-                  label="Acciones vencidas"
+                  label="Recordatorios vencidos"
                   value={due.length}
                   detail="Requieren seguimiento de ventas"
                   icon={<Clock3 />}
@@ -732,70 +728,15 @@ function App() {
                 }}
               />
               <div className="overview-grid">
-                <section className="panel">
-                  <div className="section-title">
-                    <div>
-                      <h2>Órdenes de trabajo</h2>
-                      <p>Lo que falta, antes de decidir.</p>
-                    </div>
-                    <span className="count">{state.ots.length} OT</span>
-                  </div>
-                  <label className="search">
-                    <Search size={17} />
-                    <input
-                      aria-label="Buscar OT o cliente"
-                      placeholder="Buscar OT, cliente o responsable…"
-                      value={query}
-                      onChange={(e) => setQuery(e.target.value)}
-                    />
-                  </label>
-                  {visible.map((o) => {
-                    const c = coverage(state, o.id);
-                    return (
-                      <button
-                        className="ot-row"
-                        key={o.id}
-                        onClick={() => {
-                          setSelected(o.id);
-                          setView("Cotizaciones");
-                        }}
-                      >
-                        <div className="ot-code">
-                          {o.code}
-                          <span>{o.client}</span>
-                        </div>
-                        <div className="ot-progress">
-                          <div>
-                            <strong>
-                              {c.covered} de {c.total} ítems
-                            </strong>
-                            <span>{c.percent}%</span>
-                          </div>
-                          <progress value={c.percent} max={100} />
-                        </div>
-                        <span
-                          className={`badge ${c.percent === 100 && c.total ? "green" : "amber"}`}
-                        >
-                          {c.percent === 100 && c.total
-                            ? "Cotización completa"
-                            : "En seguimiento"}
-                        </span>
-                        <ChevronRight size={18} />
-                      </button>
-                    );
-                  })}
-                  {!visible.length && (
-                    <Empty
-                      title="Empieza con una orden de trabajo"
-                      text="Registra la OT, añade sus ítems y selecciona proveedores."
-                      action={act("Crear OT", "ot")}
-                    />
-                  )}
-                  <div className="panel-footer">
-                    La cobertura cuenta ítems completos. Las ofertas
-                    alternativas no se suman.
-                  </div>
-                </section>
+                <WorkOrderOverview
+                  state={state}
+                  canWrite={canWrite && !busy}
+                  onCreate={() => open("ot")}
+                  onSelect={(id) => {
+                    setSelected(id);
+                    setView("Cotizaciones");
+                  }}
+                />
                 <section className="panel next-actions">
                   <div className="section-title">
                     <div>

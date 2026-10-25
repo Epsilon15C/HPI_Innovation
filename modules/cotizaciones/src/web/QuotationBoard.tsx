@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { sortItems, matrixCsv, offerConditions } from "../shared/operations";
 import { AttentionCenter } from "./AttentionCenter";
+import { requestActivity } from "../shared/visibility";
 import {
   cell,
   coverage,
@@ -48,6 +49,12 @@ type Props = {
 };
 const money = (n: number, c: string) =>
   new Intl.NumberFormat("es-PE", { style: "currency", currency: c }).format(n);
+const localDateTime = (value: string) =>
+  new Intl.DateTimeFormat("es-PE", {
+    dateStyle: "short",
+    timeStyle: "short",
+    timeZone: "America/Lima",
+  }).format(new Date(value));
 const icons = {
   green: CheckCircle2,
   amber: AlertTriangle,
@@ -298,6 +305,51 @@ export function QuotationBoard({
           </p>
         </div>
       </section>
+      {requests.length > 0 && (
+        <section className="supplier-pulse" aria-label="Accesos por proveedor">
+          <div className="supplier-pulse-title">
+            <strong>¿Con qué proveedor seguimos?</strong>
+            <span>Filtra sus ítems y revisa su avance.</span>
+          </div>
+          <div className="supplier-pulse-grid">
+            <button
+              className="supplier-pulse-all"
+              aria-pressed={!supplierId}
+              onClick={() => {
+                setSupplierId("");
+                setFilter("all");
+                setQuery("");
+              }}
+            >
+              Todos los proveedores<strong>{providers.length}</strong>
+            </button>
+            {requests.map((r) => {
+              const p = providers.find((p) => p.id === r.supplierId)!,
+                summary = requestSummary(s, r.id);
+              return (
+                <button
+                  key={r.id}
+                  className={`supplier-pulse-card ${summary.tone}`}
+                  aria-pressed={supplierId === p.id}
+                  aria-label={`Ver ítems de ${p.name}`}
+                  onClick={() => {
+                    setSupplierId(p.id);
+                    setFilter("all");
+                    setQuery("");
+                  }}
+                >
+                  <strong>{p.name}</strong>
+                  <Status tone={summary.tone} label={summary.label} />
+                  <span>
+                    {summary.covered} de {summary.total} ítems cotizados ·{" "}
+                    {channelLabel(p.channel)}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
       <AttentionCenter
         state={s}
         otId={ot.id}
@@ -529,7 +581,9 @@ export function QuotationBoard({
                       <small>
                         Necesitas {i.quantity} {i.unit}
                       </small>
-                      <Status {...itemSummary(s, i.id)} />
+                      <Status
+                        {...itemSummary(s, i.id, undefined, supplierId)}
+                      />
                     </th>
                     {shownProviders.map((p) => (
                       <td key={p.id}>
@@ -556,7 +610,7 @@ export function QuotationBoard({
                       </strong>
                     </p>
                   </div>
-                  <Status {...itemSummary(s, i.id)} />
+                  <Status {...itemSummary(s, i.id, undefined, supplierId)} />
                 </div>
                 <div className="item-providers">
                   {shownProviders.map((p) => (
@@ -641,6 +695,10 @@ export function QuotationBoard({
             <AlertCircle size={14} />
             Rojo: falta oferta vigente
           </span>
+          <span className="legend-gray">
+            <AlertCircle size={14} />
+            Gris: no solicitado
+          </span>
         </div>
         <div className="panel-footer">
           Los precios son unitarios, en su moneda original. Recibir una
@@ -670,9 +728,7 @@ export function QuotationBoard({
             const p = s.suppliers.find((p) => p.id === r.supplierId)!,
               summary = requestSummary(s, r.id),
               deadline = deadlineLabel(r.dueAt),
-              reminders = s.reminders
-                .filter((x) => x.requestId === r.id && !x.done)
-                .sort((a, b) => a.dueAt.localeCompare(b.dueAt));
+              activity = requestActivity(s, r.id);
             return (
               <article className="panel supplier-followup" key={r.id}>
                 <div className="supplier-followup-heading">
@@ -680,7 +736,7 @@ export function QuotationBoard({
                   <div>
                     <h3>{p.name}</h3>
                     <span>
-                      {channelLabel(p.channel)} · {p.contact}
+                      Canal preferido: {channelLabel(p.channel)} · {p.contact}
                     </span>
                   </div>
                 </div>
@@ -697,15 +753,39 @@ export function QuotationBoard({
                     {summary.missing} sin oferta
                   </span>
                 </div>
+                <div className="supplier-activity">
+                  <span>
+                    <MessageSquare size={14} />
+                    {activity.messageCount}{" "}
+                    {activity.messageCount === 1
+                      ? "respuesta registrada"
+                      : "respuestas registradas"}
+                  </span>
+                  <small>
+                    {activity.lastReceivedAt
+                      ? `Última recepción: ${localDateTime(activity.lastReceivedAt)} · Lima`
+                      : "Todavía no hay una respuesta registrada."}
+                  </small>
+                </div>
                 <div className="next-step">
                   <span>PRÓXIMO PASO</span>
                   <p>{summary.nextAction}</p>
-                  {reminders[0] && (
+                  {activity.nextReminder ? (
                     <small>
                       <Clock3 size={13} />
-                      {reminders[0].owner} ·{" "}
-                      {deadlineLabel(reminders[0].dueAt).label.toLowerCase()}
+                      {activity.nextReminder.owner} ·{" "}
+                      {localDateTime(activity.nextReminder.dueAt)} · Lima
                     </small>
+                  ) : (
+                    <small>Sin recordatorio programado.</small>
+                  )}
+                  {activity.overdueReminders > 0 && (
+                    <span className="overdue-action-label">
+                      {activity.overdueReminders}{" "}
+                      {activity.overdueReminders === 1
+                        ? "recordatorio vencido"
+                        : "recordatorios vencidos"}
+                    </span>
                   )}
                 </div>
                 <div className="supplier-due">

@@ -1,0 +1,9 @@
+# 005 · Visibilidad operativa
+
+Pedido de Bryan: más mejoras prácticas de UI/UX, colores y etiquetas. Fecha: 25-10-2026, America/Lima. Amplía 004 y conserva el trabajo multimodal 003.
+
+- R39: Resumen permite buscar OT, cliente o responsable sin depender de acentos; filtrar todas, pendientes, completas y con acciones vencidas. Los conteos se calculan antes de la búsqueda. Una OT sin ítems nunca está completa. Cada tarjeta muestra responsable, fecha requerida, cobertura y acciones vencidas. Una búsqueda sin coincidencias ofrece limpiar filtros, sin sugerir que los registros desaparecieron. No modifica datos.
+- R40: Cotizaciones muestra accesos por proveedor con respuesta recibida, cobertura y canal preferido. Pulsar uno selecciona ese proveedor y limpia búsqueda/estado previos para mostrar sus ítems. «Todos los proveedores» restaura el alcance. El selector y los accesos mantienen el mismo valor; el estado de cada fila corresponde al proveedor filtrado y la cobertura de la OT sigue siendo global. Una respuesta sin oferta no se presenta como cotización completa.
+- R41: Seguimiento a proveedores muestra número de respuestas y última recepción, el próximo recordatorio abierto con fecha exacta de Lima y cuántos están vencidos. Ordenar por fecha, no por posición de inserción; excluir recordatorios completados. Conservar texto/icono para los estados y leyenda gris «No solicitado». Sin mensajes externos, migraciones ni cambios de permisos.
+
+Aceptación: rojo/verde para filtros, búsqueda acentuada, OT vacía, recordatorio completado/futuro y mensajes fuera de orden; build y regresión unitaria. Navegador: filtros vacíos/limpieza, cambio de proveedor sincronizado, fechas/estados y adaptación de controles. La validación de API/PG existente se conserva: este incremento sólo consulta el estado y usa acciones previas.
