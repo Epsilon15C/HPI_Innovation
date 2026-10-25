@@ -15,6 +15,7 @@ import {
   listIntakeRows,
   editIntakeRow,
   applyIntakeRows,
+  registerIntakeResponse,
   updateIntakeContext,
   rowQuerySchema,
   reviewIntakeRows,
@@ -100,7 +101,13 @@ export function registerIntakeRoutes(
       )
     ).rows[0];
     if (!result) throw intakeFail("Fuente inexistente en este espacio", 404);
-    return result;
+    const link = (
+      await pool.query(
+        "SELECT message_id FROM intake_links WHERE source_id=$1 LIMIT 1",
+        [result.id],
+      )
+    ).rows[0];
+    return { ...result, response_message_id: link?.message_id ?? null };
   }
   app.get("/api/:space/intakes", async (req) => {
     const q = z
@@ -292,6 +299,16 @@ export function registerIntakeRoutes(
   app.post("/api/:space/intakes/:id/apply", async (req) => {
     guards.write(req);
     return applyIntakeRows(
+      pool,
+      guards.space(req),
+      sourceId(req),
+      req.body,
+      guards.actor(req),
+    );
+  });
+  app.post("/api/:space/intakes/:id/response", async (req) => {
+    guards.write(req);
+    return registerIntakeResponse(
       pool,
       guards.space(req),
       sourceId(req),

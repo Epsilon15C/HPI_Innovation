@@ -17,6 +17,7 @@ test("R29 historial no abre snapshot de OT a partir de una revisión de fila o f
     null,
   );
   assert.equal(workspaceRevision("intakeApplied", { revision: 2 }), 2);
+  assert.equal(workspaceRevision("intakeResponseRegistered", { revision: 3 }), 3);
   assert.equal(workspaceRevision("offer", { revision: 0 }), 0);
   assert.equal(workspaceRevision("offer", { revision: "2" }), null);
 });

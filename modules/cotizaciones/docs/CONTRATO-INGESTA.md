@@ -47,12 +47,13 @@ Todas las rutas `/api/:space/intakes` requieren sesión. Ventas/administración 
 | POST `/intakes/file?title&context&key` | Un archivo multipart; context es JSON codificado |
 | GET `/intakes/:id` y `/file` | Metadatos y original autenticado |
 | POST `/intakes/:id/control` | `{action:cancel/retry}` |
-| PATCH `/intakes/:id/context` | `{revision,context}`; contexto bloqueado tras aplicar filas |
+| PATCH `/intakes/:id/context` | `{revision,context}`; contexto bloqueado tras registrar respuesta o aplicar filas |
 | GET `/intakes/:id/rows?limit&offset&query&status` | Hasta 100 filas por página |
 | PATCH `/intake-rows/:rowId` | `{revision,fields,kind?}` con antes/después auditados |
 | POST `/intakes/:id/review` | `{sourceRevision,readingReviewed,rows:[{id,revision}]}`; lectura por lote, hasta 100 filas; no aprueba equivalencia |
 | POST `/intake-rows/:rowId/status` | `{revision,status:proposed/rejected}`; descartar/restaurar con historial |
 | POST `/intakes/:id/apply` | `{key,revision,sourceRevision,purpose,rows:[{id,revision}]}`; hasta 100 filas por transacción |
+| POST `/intakes/:id/response` | `{key,revision,sourceRevision}`; confirma respuesta y original sin crear ofertas. Fuente terminada/con error y contexto respuesta/OT/solicitud explícito. Replay y aplicación posterior reutilizan mensaje/adjunto; fecha del registro HPI, sin atribuir fecha de recepción real. Sólo ventas/administración. GET de la fuente incluye `response_message_id` para abrir su conversación. |
 | GET `/intakes/:id/runs` y `/runs/:runId/segments` | Ejecuciones y lectura original por segmento |
 | GET `/intakes/:id/runs/:runId/trace?section=rows/chunks/calls&limit&offset` | Historial bruto de esa ejecución, hasta 20 registros por página; no altera filas |
 | GET `/intakes/:id/runs/:runId/segments/:ordinal/preview` | Página/foto PNG para revisar |

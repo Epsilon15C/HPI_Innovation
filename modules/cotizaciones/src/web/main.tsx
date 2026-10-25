@@ -157,9 +157,27 @@ function App() {
     [messageId, setMessageId] = useState(""),
     [modal, setModal] = useState<{ kind: string; data?: any } | null>(null);
   const loadSequence = useRef(0);
+  const conversationRef = useRef<HTMLElement | null>(null);
+  const responseListRef = useRef<HTMLElement | null>(null);
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "auto" });
   }, [view]);
+  useEffect(() => {
+    if (
+      view !== "Bandeja" ||
+      !messageId ||
+      !matchMedia("(max-width:760px)").matches
+    )
+      return;
+    const frame = requestAnimationFrame(() => {
+      conversationRef.current?.focus({ preventScroll: true });
+      conversationRef.current?.scrollIntoView({
+        block: "start",
+        behavior: "auto",
+      });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [view, messageId]);
   const exampleSnapshots = useRef(new Map<number, State>());
   if (exampleMode && !exampleSnapshots.current.size)
     exampleSnapshots.current.set(1, structuredClone(state));
@@ -914,7 +932,12 @@ function App() {
                 </div>
               </div>
               <div className="inbox-layout">
-                <section className="panel inbox-list">
+                <section
+                  className="panel inbox-list"
+                  ref={responseListRef}
+                  tabIndex={-1}
+                  aria-label="Lista de respuestas"
+                >
                   <div className="section-title">
                     <h2>
                       Respuestas{" "}
@@ -951,16 +974,35 @@ function App() {
                     />
                   )}
                 </section>
-                <section className="panel conversation">
+                <section
+                  className="panel conversation"
+                  ref={conversationRef}
+                  tabIndex={-1}
+                  aria-label="Conversación y documentos de la respuesta"
+                >
                   {source && sourceReq ? (
                     <>
+                      <button
+                        className="mobile-response-back"
+                        onClick={() => {
+                          responseListRef.current?.focus({
+                            preventScroll: true,
+                          });
+                          responseListRef.current?.scrollIntoView({
+                            block: "start",
+                            behavior: "auto",
+                          });
+                        }}
+                      >
+                        <ArrowLeft size={15} /> Ver lista de respuestas
+                      </button>
                       <div className="section-title">
                         <div>
                           <span className="eyebrow">
                             {channelLabel(source.channel)} · REGISTRO MANUAL
                           </span>
                           <h2>{requestLabel(source.requestId)}</h2>
-                          <p>Recibido {when(source.receivedAt)}</p>
+                          <p>Fecha indicada: {when(source.receivedAt)}</p>
                         </div>
                         <FileText size={22} />
                       </div>
@@ -1109,6 +1151,11 @@ function App() {
               exampleMode={exampleMode}
               api={api}
               onApplied={load}
+              onOpenResponse={(messageId, otId) => {
+                setSelected(otId);
+                setMessageId(messageId);
+                setView("Bandeja");
+              }}
             />
           )}
           {view === "Seguimiento" && (
@@ -1483,6 +1530,7 @@ function actionName(s: string) {
         intakeRowReviewed: "Lectura de fila revisada",
         intakeRowStatusChanged: "Estado de propuesta actualizado",
         intakeApplied: "Filas registradas en OT",
+        intakeResponseRegistered: "Respuesta de proveedor registrada",
         reminderDue: "Aviso de seguimiento generado",
         login: "Inicio de sesión",
         loginFailed: "Intento de acceso rechazado",

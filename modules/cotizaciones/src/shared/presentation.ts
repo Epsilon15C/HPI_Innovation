@@ -19,6 +19,7 @@ export function workspaceRevision(
     "demoSeed",
     "exampleSeed",
     "intakeApplied",
+    "intakeResponseRegistered",
   ];
   return actions.includes(action) &&
     Number.isInteger(result.revision) &&

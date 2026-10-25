@@ -8,7 +8,8 @@
     "api": "tsx src/server/index.ts",
     "build": "tsc --noEmit && vite build",
     "test": "tsx --test tests/*.test.ts",
-    "test:integration": "tsx --test tests/integration.ts && tsx --test tests/intake-integration.ts"
+    "test:integration": "tsx --test tests/integration.ts && tsx --test tests/intake-integration.ts && tsx --test tests/intake-response.ts",
+    "test:response": "tsx --test tests/intake-response.ts"
   },
   "dependencies": {
     "@fastify/cookie": "^11.0.2",

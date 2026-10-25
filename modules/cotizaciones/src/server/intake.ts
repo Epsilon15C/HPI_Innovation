@@ -9,7 +9,7 @@ import {
   normalizeExtractedRow,
   reviewedFieldsSchema,
 } from "../shared/intake-contract.js";
-export { applyIntakeRows } from "./intake-apply.js";
+export { applyIntakeRows, registerIntakeResponse } from "./intake-apply.js";
 export async function reviewIntakeRows(
   pool: Pool,
   space: string,
@@ -776,13 +776,13 @@ export async function updateIntakeContext(
     if (
       (
         await db.query(
-          "SELECT 1 FROM intake_rows WHERE source_id=$1 AND status='applied' LIMIT 1",
+          "SELECT 1 FROM intake_rows WHERE source_id=$1 AND status='applied' UNION ALL SELECT 1 FROM intake_links WHERE source_id=$1 LIMIT 1",
           [id],
         )
       ).rowCount
     )
       throw intakeFail(
-        "La fuente ya tiene filas aplicadas; su contexto se conserva",
+        "La fuente ya tiene una respuesta registrada o filas aplicadas; su contexto se conserva",
       );
     const { context } = await intakeContext(db, space, input);
     const updated = (

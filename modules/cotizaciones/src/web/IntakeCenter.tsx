@@ -44,6 +44,7 @@ type Source = {
   current_run: string | null;
   context: Context;
   created_at: string;
+  response_message_id?: string | null;
 };
 type Row = {
   id: string;
@@ -255,6 +256,7 @@ export function IntakeCenter({
   exampleMode,
   api,
   onApplied,
+  onOpenResponse,
 }: {
   space: "work" | "demo";
   state: State;
@@ -263,6 +265,7 @@ export function IntakeCenter({
   exampleMode: boolean;
   api: Api;
   onApplied: () => Promise<void>;
+  onOpenResponse: (messageId: string, otId: string) => void;
 }) {
   const [sources, setSources] = useState<Source[]>([]),
     [sourceTotal, setSourceTotal] = useState(0),
@@ -288,6 +291,7 @@ export function IntakeCenter({
     [wide, setWide] = useState(false);
   const base = "/" + space + "/intakes";
   const mounted = useRef(true);
+  const detailRef = useRef<HTMLElement | null>(null);
   useEffect(() => {
     mounted.current = true;
     return () => {
@@ -378,6 +382,14 @@ export function IntakeCenter({
     setOffset(0);
     setCreate(false);
   }, [space]);
+  useEffect(() => {
+    if (!id || !wide || !window.matchMedia("(max-width: 760px)").matches) return;
+    const frame = requestAnimationFrame(() => {
+      detailRef.current?.focus({ preventScroll: true });
+      detailRef.current?.scrollIntoView({ block: "start", behavior: "auto" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [id, wide]);
   const choose = (entry: Source) => {
     setNotice("");
     setError("");
@@ -391,6 +403,7 @@ export function IntakeCenter({
     setOffset(0);
     setQuery("");
     setStatus("all");
+    if (window.matchMedia("(max-width: 760px)").matches) setWide(true);
   };
   const picked = Object.values(selected),
     request = state.requests.find((r) => r.id === context.requestId);
@@ -589,7 +602,12 @@ export function IntakeCenter({
         <div className="intake-detail">
           {source ? (
             <>
-              <section className="panel intake-source-summary">
+              <section
+                className="panel intake-source-summary"
+                ref={detailRef}
+                tabIndex={-1}
+                aria-label="Revisión de fuente original"
+              >
                 <div className="section-title">
                   <div>
                     <span className="eyebrow">ORIGINAL CONSERVADO</span>
@@ -664,16 +682,115 @@ export function IntakeCenter({
                     </button>
                   )}
                 </div>
+                <div className="intake-response-status">
+                  <span
+                    className={`badge ${source.response_message_id ? "info" : "amber"}`}
+                  >
+                    {source.response_message_id ? (
+                      <CheckCircle2 size={15} />
+                    ) : (
+                      <FileText size={15} />
+                    )}
+                    {source.response_message_id
+                      ? "Respuesta registrada en la solicitud"
+                      : source.context.purpose === "quote"
+                        ? "Original guardado · respuesta sin registrar"
+                        : "Original disponible para revisar"}
+                  </span>
+                  {source.response_message_id ? (
+                    <>
+                      <p>
+                        La respuesta y su adjunto ya aparecen en la Bandeja. La
+                        cobertura depende de las ofertas y su revisión técnica.
+                      </p>
+                      <button
+                        disabled={busy}
+                        onClick={() =>
+                          action(async () => {
+                            await onApplied();
+                            if (mounted.current)
+                              onOpenResponse(
+                                source.response_message_id!,
+                                source.context.otId!,
+                              );
+                          })
+                        }
+                      >
+                        Ver respuesta en Bandeja <ArrowUpRight size={15} />
+                      </button>
+                    </>
+                  ) : source.context.purpose === "quote" &&
+                    source.context.requestId ? (
+                    <>
+                      <p>
+                        {
+                          state.suppliers.find(
+                            (p) =>
+                              p.id ===
+                              state.requests.find(
+                                (r) => r.id === source.context.requestId,
+                              )?.supplierId,
+                          )?.name
+                        }
+                        {" · "}Confirma el original para indicar que este
+                        proveedor respondió, incluso si dice «no disponible» o
+                        no tiene precios.
+                      </p>
+                      <button
+                        disabled={
+                          !canWrite ||
+                          busy ||
+                          !["succeeded", "failed"].includes(source.status)
+                        }
+                        onClick={() =>
+                          action(async () => {
+                            await api(`${base}/${id}/response`, {
+                              key: crypto.randomUUID(),
+                              revision,
+                              sourceRevision: source.revision,
+                            });
+                            if (mounted.current) await onApplied();
+                            setNotice(
+                              "Respuesta registrada con el original. No se crearon ofertas ni se aprobó cobertura.",
+                            );
+                          })
+                        }
+                      >
+                        <Check size={15} /> Registrar respuesta recibida
+                      </button>
+                      <small>
+                        La fecha corresponde al registro en HPI. Las ofertas se
+                        registran aparte, desde la tabla.
+                      </small>
+                    </>
+                  ) : (
+                    <p>
+                      Para registrar una respuesta del proveedor, guarda abajo
+                      el tipo «Respuesta / cotización», la OT y su solicitud.
+                      Los requerimientos se aplican como ítems desde la tabla.
+                    </p>
+                  )}
+                </div>
                 <details className="intake-context">
                   <summary>OT, proveedor y clasificación del documento</summary>
                   <ContextFields
                     value={context}
                     onChange={setContext}
                     state={state}
-                    disabled={!canWrite || busy || source.status === "running"}
+                    disabled={
+                      !canWrite ||
+                      busy ||
+                      source.status === "running" ||
+                      !!source.response_message_id
+                    }
                   />
                   <button
-                    disabled={!canWrite || busy || source.status === "running"}
+                    disabled={
+                      !canWrite ||
+                      busy ||
+                      source.status === "running" ||
+                      !!source.response_message_id
+                    }
                     onClick={() =>
                       action(async () => {
                         await api(

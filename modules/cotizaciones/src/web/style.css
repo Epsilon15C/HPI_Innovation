@@ -3801,6 +3801,45 @@ a:focus-visible {
   border-top: 1px solid #e0eaed;
   padding: 16px 23px;
 }
+.intake-response-status {
+  margin: 0 23px 20px;
+  padding: 15px;
+  border: 1px solid #cddfe5;
+  border-radius: 10px;
+  background: #f4f9fb;
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+.intake-response-status .badge {
+  white-space: normal;
+  line-height: 1.5;
+}
+.intake-response-status p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.7;
+  color: #365d6c;
+}
+.intake-response-status button {
+  max-width: 100%;
+  font-size: 12px;
+  text-align: left;
+}
+.intake-response-status small {
+  font-size: 11px;
+}
+.mobile-response-back {
+  display: none;
+}
+@media (max-width: 760px) {
+  .mobile-response-back {
+    display: inline-flex;
+    margin: 15px 17px 0;
+    font-size: 12px;
+  }
+}
 .intake-context summary,
 .intake-run-history > summary {
   cursor: pointer;
@@ -4256,6 +4295,10 @@ a:focus-visible {
   }
   .intake-context {
     padding-top: 15px;
+  }
+  .intake-response-status {
+    margin: 0 17px 17px;
+    padding: 13px;
   }
   .intake-original-actions > button {
     margin-left: 0;
