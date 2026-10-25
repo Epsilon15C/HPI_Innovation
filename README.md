@@ -1,5 +1,7 @@
 # HPI · Desarrollo local de informes
 
+R128, 24-10-2026: contraste con documentos no usados en ejemplos, OT 2325/2333/2349. Copias V6 guardadas y reabiertas en cada panel; seis puntos/fotos/colores conservados. Cuatro componentes permanecen pendientes por margen insuficiente; revisión funcional y discrepancia entre secciones guardadas sin alterar la fuente. [Resultados y límites](docs/HITO-25-documentos-nuevos-y-ambiguedades.md).
+
 R127, 24-10-2026: clasificación ampliada con 40 citas reales de 19 documentos, configuración 2 de PostgreSQL (50 ejemplos) e importador Docker con verificación de citas y versiones. OT 2323 V10 y 2328 V8 guardadas/reabiertas en el cliente con sus colores y puntos. 170 pruebas aprobadas; etiquetas propuestas pendientes de revisión técnica. [Detalle y reproducción](docs/HITO-24-ejemplos-reales-clasificacion.md).
 
 R126, 24-10-2026: pruebas reales OT 2323 V7 y 2328 V5, dos referencias propias por informe, guardado/reapertura/cliente/PDF conservados. Corregido anclaje obsoleto al crear puntos: 169 pruebas aprobadas. La configuración semántica inicial dejó los 8 componentes pendientes; no se alteraron criterios para forzar colores. [Resultado y límites](docs/HITO-23-prueba-semantica-otras-ot.md).

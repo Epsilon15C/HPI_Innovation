@@ -519,3 +519,17 @@ Pedido vigente: ampliar ejemplos documentales, repetir OT 2323/2328, conservar c
 - [ ] Revisión técnica de niveles propuestos y evaluación de precisión con etiquetas independientes antes de usarlo como criterio industrial.
 
 Siguiente acción: revisión de Bryan de ambas entregas y de los criterios propuestos; no hay bloqueo técnico. Implementado/validado localmente, sin API externa ni despliegue externo. Rama codex/flujo-informes-local, único worktree en esta raíz. Fecha: 24-10-2026 18:30, America/Lima (UTC−05:00).
+
+## Frente contraste con documentos nuevos y ambiguos · R128 · 24-10-2026
+
+Pedido vigente: probar otros informes no usados en los ejemplos, revisar ambigüedades, guardar y reabrir en el panel del cliente verificando colores/puntos.
+
+- [x] OT 2325/2333/2349 fijadas antes de inferir; sus documentos no aportaron citas a la configuración 2. Modelo/motor/50 ejemplos/umbrales idénticos antes/después; sin nuevas reglas ni textos añadidos a ejemplos durante esta prueba.
+- [x] Copias INF-000021/22/23 V6 con textos/fotos reales y fuente/hash. 10/14 componentes y 4/6 puntos clasificados; cuatro componentes y dos puntos pendientes conservados. 22 cláusulas: 18 aceptadas y cuatro con margen insuficiente; seis frases comunes a ejemplos. Cobertura/abstención, no exactitud industrial.
+- [x] Auditoría de márgenes por cláusula y revisión documental: planear, rehusar, pulido ya realizado y sellos usados/sin garantía pendientes. Discrepancia de OT 2349 entre pulido realizado y fabricar vástago registrada sin alterar fuente. Cinco notas privadas en PostgreSQL; no aprobación experta ni detección automática de contradicciones.
+- [x] Seis puntos aproximados creados por UI; fotos propias de acercamiento seleccionadas y posiciones conservadas. Entregas V6 en San Martin, Gestión Minera Integral y UNIMAQ por UUID correcto. Trabajador desconectado; búsqueda/apertura de ambos puntos/recarga con estado, foto y observación idénticos en los tres paneles. Capturas WebGL y consola sin errores observados; avisos heredados Three.Clock.
+- [x] Aserciones Docker: 40 fotos conservan bytes/hash, textos/listas iguales a la preparación documental y niveles iguales entre ejecución, vínculo, informe y proyección. Metadatos privados excluidos del cliente. Fuentes/páginas/evidencias/informes originales/corpus/configuraciones con huellas iguales.
+- [x] Respaldos previo 190220 y final 191332 restaurados: 40 tablas/7 secuencias idénticas a cada origen. [Hito 25](docs/HITO-25-documentos-nuevos-y-ambiguedades.md). Sin cambio de TypeScript/esquema; verificación focal de datos/UI, no repetición de suite general. Cotas no transcritas en estas copias de clasificación; originales íntegros, sin cotejo completo PDF/Word.
+- [ ] Revisión técnica del responsable de las cuatro cláusulas pendientes y de la discrepancia de 2349 antes de modificar ejemplos o criterios.
+
+Siguiente acción: revisar con Bryan los casos pendientes documentados; prueba solicitada de clasificación/conservación/cliente terminada, sin bloqueo técnico. Todo local/Docker, sin enviar enlaces ni documentos fuera del equipo y sin despliegue externo. Rama codex/flujo-informes-local, único worktree en esta raíz. Fecha: 24-10-2026 19:15, America/Lima (UTC−05:00).
