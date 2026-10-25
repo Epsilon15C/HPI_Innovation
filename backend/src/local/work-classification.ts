@@ -6,8 +6,8 @@ import {LocalEmbeddings,validateVector,type EmbeddingClient} from './rag-embeddi
 import {assessTextSafety,type TextSafety} from './text-safety.js';
 
 type Level='good'|'minor'|'work';
-type Input={reportId:string;components:{id:string;observation:string;recommendation:string}[];points:{id:string;componentId:string;observation:string}[]};
-type Config={engine:string;minScore:number;minMargin:number;examples:{id:string;level:Level;text:string;source?:unknown;reviewStatus?:string}[]};
+export type Input={reportId:string;components:{id:string;observation:string;recommendation:string}[];points:{id:string;componentId:string;observation:string}[]};
+export type Config={engine:string;minScore:number;minMargin:number;examples:{id:string;level:Level;text:string;source?:unknown;reviewStatus?:string}[]};
 type Candidate={exampleId:string;level:Level;score:number};
 type Diagnostic={text:string;accepted:boolean;reason:'accepted'|'low_score'|'low_margin';best:Candidate;alternative:Candidate;margin:number};
 type Result={kind:'component'|'point';id:string;levels:Level[];primary?:Level;status:'classified'|'pending';pendingReason?:'empty'|'input_limit'|'unsafe_text'|'unresolved_clauses';safety:TextSafety;diagnostics:Diagnostic[];evidence:{text:string;level:Level;score:number;margin:number;exampleId:string}[]};
@@ -21,7 +21,7 @@ export function classificationInput(content:any):Input{
 export function validateConfig(config:Config){
  if(config.engine!=='semantic-local-v1'||!Number.isFinite(config.minScore)||config.minScore<0||config.minScore>1||!Number.isFinite(config.minMargin)||config.minMargin<0||config.minMargin>1||!Array.isArray(config.examples)||!config.examples.length||config.examples.length>200||new Set(config.examples.map(e=>e.id)).size!==config.examples.length||config.examples.some(e=>!['good','minor','work'].includes(e.level)||!e.id||!e.text?.trim()||e.text.length>1500||assessTextSafety(e.text).status==='review')||!['good','minor','work'].every(level=>config.examples.some(e=>e.level===level)))reject('La configuración del clasificador requiere revisión',503);
 }
-function targets(input:Input){
+export function classificationTargets(input:Input){
  const build=(kind:'component'|'point',id:string,observation:string,recommendation:string,safety:TextSafety)=>{
   const phrases=(recommendation.trim()||observation).split(/\n+|[.;]\s+/).map(s=>s.trim()).filter(Boolean);
   const limited=phrases.length>24||phrases.some(s=>s.length>1500);
@@ -42,7 +42,7 @@ async function exampleVectors(config:Config,client:EmbeddingClient,status:Awaite
  try{return await pending;}catch(error){if(cache.get(key)===pending)cache.delete(key);throw error;}
 }
 export async function calculateWorkClassification(input:Input,config:Config,client:EmbeddingClient,knownStatus?:Awaited<ReturnType<EmbeddingClient['status']>>){
- validateConfig(config);const all=targets(input),texts=[...new Set(all.flatMap(t=>t.phrases))];
+ validateConfig(config);const all=classificationTargets(input),texts=[...new Set(all.flatMap(t=>t.phrases))];
  const results:Result[]=all.map(t=>({kind:t.kind,id:t.id,levels:[],status:'pending',safety:t.safety,pendingReason:t.safety.status==='review'?'unsafe_text':t.limited?'input_limit':t.phrases.length?'unresolved_clauses':'empty',diagnostics:[],evidence:[]}));
  if(!texts.length)return {profile:{key:'no-text',model:'none',revision:'none'},results};
  const status=knownStatus||await client.status();if(!status.ready)reject('El clasificador local aún no está disponible. Reintenta.',503);
@@ -106,7 +106,7 @@ export function registerWorkClassification(app:FastifyInstance,client:EmbeddingC
   const config=(await pool.query('SELECT version,data FROM local_hpi.work_classification_configs WHERE active')).rows[0];if(!config)reject('Falta la configuración del clasificador',503);validateConfig(config.data);
   const hash=snapshotHash(input);let output;
   try{
-   const needsModel=targets(input).some(t=>t.phrases.length),status=needsModel?await client.status():undefined;if(status&&!status.ready)reject('Modelo no disponible',503);
+   const needsModel=classificationTargets(input).some(t=>t.phrases.length),status=needsModel?await client.status():undefined;if(status&&!status.ready)reject('Modelo no disponible',503);
    const cached=(await pool.query("SELECT * FROM local_hpi.work_classification_runs WHERE input_hash=$1 AND config_version=$2 AND engine=$3 AND model_key=$4 AND status='ready'",[hash,config.version,engine,status?.profile.key||'no-text'])).rows[0];
    if(cached)return replyRun(cached,true);
    output=await calculateWorkClassification(input,config.data,client,status);

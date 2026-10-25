@@ -1,5 +1,7 @@
 # HPI · Desarrollo local de informes
 
+R136, 25-10-2026: **Administración → Clasificadores** compara una pieza/versión guardada y conserva su evaluación sin cambiar el informe. Modelo local probado con dos casos reales; adaptadores Jev/OpenAI probados con transporte simulado y deshabilitados sin configuración. Política/uso/modelo en PostgreSQL inmutable, 204 pruebas aprobadas y respaldo 43 tablas/7 secuencias restaurado. [Hito 31, uso y configuración](docs/HITO-31-evaluacion-clasificadores.md).
+
 R134–R135, 25-10-2026: captura que pliega paneles al reducir la ventana, foco recuperable e identidad INF consistente entre lista, ficha y lector. EV histórico conservado; estado Finalizado confirmado para fila/filtros/Resumen. 197 pruebas aprobadas y recorrido real de varias OT; las 42 tablas/7 secuencias permanecen iguales. [Hito 30 y límites](docs/HITO-30-captura-adaptable-identidad.md).
 
 R133, 25-10-2026: borradores con fotos en IndexedDB, estado visible, descarga ante fallo y protección contra sobrescritura entre pestañas. Recuperación real tras recarga sin guardar en servidor; 13 fotos cotejadas, V8 y 42 tablas/7 secuencias conservadas. 194 pruebas aprobadas. [Hito 29 y límites](docs/HITO-29-borradores-con-fotos.md). Sustituye el pendiente de localStorage del incremento anterior; Guardar avance sigue guardando en PostgreSQL.
