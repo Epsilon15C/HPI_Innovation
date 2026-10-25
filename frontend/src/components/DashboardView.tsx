@@ -2,9 +2,11 @@ import React from 'react';
 import { Plus, ChevronRight } from 'lucide-react';
 import { Evaluation } from '../types/hpi';
 import { EvaluationsTable } from './EvaluationsTable';
+import {reportListStatus,type ReportIdentity} from '../services/reportIdentity';
 
 interface DashboardViewProps {
   records: Evaluation[];
+  identities?:Map<string,ReportIdentity>;
   onCreate: () => void;
   onOpen: (id: string) => void;
   onViewAll: () => void;
@@ -12,14 +14,14 @@ interface DashboardViewProps {
 
 export const DashboardView: React.FC<DashboardViewProps> = ({
   records,
+  identities,
   onCreate,
   onOpen,
   onViewAll
 }) => {
   const totalCount = records.length;
-  const draftCount = records.filter(r => r.estado === 'Borrador').length;
-  const reviewCount = records.filter(r => r.estado === 'En revisión').length;
-  const issuedCount = records.filter(r => r.estado === 'Emitida').length;
+  const finalizedCount=records.filter(r=>reportListStatus(r,identities?.get(r.id))==='Finalizado').length;
+  const unsavedCount=records.filter(r=>!r.savedRevision&&!identities?.get(r.id)?.persisted).length;
 
   return (
     <>
@@ -36,24 +38,21 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
       <div className="stats">
         <div className="stat">
-          <span>Total Evaluaciones</span>
+          <span>Informes</span>
           <b>{totalCount}</b>
-          <small>Registros en memoria local</small>
+          <small>En este navegador</small>
         </div>
         <div className="stat">
-          <span>Borradores</span>
-          <b>{draftCount}</b>
-          <small>En preparación técnica</small>
+          <span>En edición</span>
+          <b>{totalCount-finalizedCount}</b>
         </div>
         <div className="stat">
-          <span>En revisión</span>
-          <b>{reviewCount}</b>
-          <small>Listos para inspección final</small>
+          <span>Finalizados</span>
+          <b>{finalizedCount}</b>
         </div>
         <div className="stat">
-          <span>Emitidos</span>
-          <b>{issuedCount}</b>
-          <small>Informes oficiales históricos</small>
+          <span>Sin guardar</span>
+          <b>{unsavedCount}</b>
         </div>
       </div>
 
@@ -64,7 +63,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             Ver todas <ChevronRight size={16} />
           </button>
         </div>
-        <EvaluationsTable rows={records.slice(0, 5)} onOpen={onOpen} />
+        <EvaluationsTable rows={records.slice(0, 5)} identities={identities} onOpen={onOpen} />
       </div>
 
     </>

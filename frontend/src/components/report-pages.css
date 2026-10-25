@@ -16,7 +16,7 @@
 
 /* The editing panel shows only the page. Review/tools stay collapsed in Ampliar. */
 .form-layout.without-report-preview{grid-template-columns:minmax(0,1fr)}
-.form-layout:has(.report-pages-panel){grid-template-columns:minmax(300px,1fr) minmax(300px,1fr);gap:18px}
+.form-layout:has(.report-pages-panel){grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
 .report-pages-panel{height:calc(100vh - 32px);max-height:calc(100vh - 32px);display:flex;flex-direction:column;overflow:hidden!important;padding:12px!important;gap:10px}
 .report-pages-panel .preview-heading{flex-shrink:0}
 .report-pages-panel .preview-heading>div{display:flex;gap:5px}

@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
-export type SavedStateItem={id:string;ev:string;ot:string;revision:number};
+export type SavedStateItem={id:string;ev:string;ot:string;revision:number;documentCode?:string};
 export function SavedReportStateDialog({item,target,saveDraft,onClose,onConfirm}:{item:SavedStateItem;target:'borrador'|'finalizado';saveDraft:boolean;onClose:()=>void;onConfirm:()=>Promise<void>}){
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),cancel=useRef<HTMLButtonElement>(null),active=useRef(false);
  useEffect(()=>{const old=document.activeElement as HTMLElement|null;cancel.current?.focus();return()=>old?.focus();},[]);

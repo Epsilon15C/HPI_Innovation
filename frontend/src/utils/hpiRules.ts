@@ -276,14 +276,14 @@ export function createEmptyComponents(): Record<string, ComponentInfo> {
 }
 
 /**
- * Crea una evaluación vacía en estado 'Borrador' con su código único general EV-XXXX.
+ * Crea un borrador con UUID y una referencia EV correlativa dentro de esta copia local.
  */
 export function createEmptyEvaluation(existingRecords: Evaluation[] = []): Evaluation {
   const tipoCilindro: TipoCilindro = 'Cilindro hidráulico simple';
   const numeroEtapas = 1;
   const componentesEvaluados = generarPresetComponentes(tipoCilindro, numeroEtapas);
 
-  // Generar identificador único universal EV-XXXX correlativo
+  // EV no garantiza unicidad entre navegadores; el servidor asigna un INF al guardar.
   let nextNum = 1;
   if (existingRecords && existingRecords.length > 0) {
     for (const r of existingRecords) {
@@ -440,14 +440,14 @@ export function getMissingRequirements(r: Evaluation): string[] {
 }
 
 /**
- * Con la arquitectura de ID Universal (EV-XXXX), cada evaluación es una entidad soberana.
+ * La identidad de cada evaluación es su UUID; EV es una referencia histórica/local.
  * Múltiples evaluaciones pueden compartir legítimamente la misma OT si el cliente trajo más de un cilindro.
  */
 export function findDuplicateEvaluation(
   _records: Evaluation[],
   _current: Evaluation
 ): Evaluation | undefined {
-  // Retorna undefined: la unicidad está garantizada por el EV-XXXX único de la evaluación
+  // Una OT compartida no demuestra duplicidad: puede contener varios cilindros/informes.
   return undefined;
 }
 

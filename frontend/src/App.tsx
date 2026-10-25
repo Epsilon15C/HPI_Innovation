@@ -34,6 +34,8 @@ import {UnsavedChangesModal} from './components/UnsavedChangesModal';
 import {SavedHistoryModal} from './components/SavedHistoryModal';
 import './styles.css';
 import {materializeClassification,reconcileAssessmentEdit,copyWithoutClassification} from './services/classificationState';
+import {useReportIdentities} from './components/useReportIdentities';
+import './components/report-identity.css';
 
 export const App:React.FC=()=>{
  const [initial,setInitial]=useState<{records:Evaluation[];error:string}|null>(null);
@@ -56,8 +58,17 @@ const WorkspaceApp:React.FC<{initialRecords:Evaluation[];initialError:string}>=(
   const [savedRefresh,setSavedRefresh]=useState(0),[savedTransition,setSavedTransition]=useState<{item:SavedStateItem;target:'borrador'|'finalizado';draft?:Evaluation}|null>(null);
 
   const localDraft=useDraftStorage(records,initialError),localDraftRef=useRef(localDraft);localDraftRef.current=localDraft;
+  const identities=useReportIdentities(records,savedRefresh);
+  useEffect(()=>{
+    const compact=window.matchMedia('(max-width:900px)'),mobile=window.matchMedia('(max-width:780px)');
+    const closePreview=(event:MediaQueryListEvent)=>{if(event.matches){const focused=document.getElementById('report-preview-panel')?.contains(document.activeElement);setShowPreview(false);if(focused)document.querySelector<HTMLButtonElement>('.preview-toggle')?.focus();}};
+    const closeSidebar=(event:MediaQueryListEvent)=>{if(event.matches){const focused=document.getElementById('workspace-sidebar')?.contains(document.activeElement);setSidebarOpen(false);if(focused)document.getElementById('show-workspace-sidebar')?.focus();}};
+    compact.addEventListener('change',closePreview);mobile.addEventListener('change',closeSidebar);
+    return()=>{compact.removeEventListener('change',closePreview);mobile.removeEventListener('change',closeSidebar);};
+  },[]);
 
   const current = records.find(r => r.id === selectedId) || records[0];
+  const currentTitle=current?(identities.values.get(current.id)?.primary||current.ev):'';
 
   const showToast = (message: string) => {
     setNotice(message);
@@ -82,7 +93,7 @@ const WorkspaceApp:React.FC<{initialRecords:Evaluation[];initialError:string}>=(
     const original=records.find(row=>row.id===id);
     if(original){
       let record=original;
-      if(record.savedRevision){try{
+      if(record.savedRevision||identities.values.get(id)?.persisted){try{
         const saved=await readSavedReport(id);
         record={...record,documentCode:saved.documentCode};
         if(saved.savedEditingStatus==='finalizado'){setViewerReport(saved);setRecords(previous=>previous.map(row=>row.id===id?{...row,savedEditingStatus:'finalizado'}:row));return;}
@@ -215,11 +226,13 @@ const WorkspaceApp:React.FC<{initialRecords:Evaluation[];initialError:string}>=(
 
         <main className="content">
           <DraftStorageStatus status={localDraft.status} error={localDraft.error} records={records} onRetry={()=>void localDraft.flush().catch(()=>{})} showSuccess={activePage==='formulario'}/>
+          {identities.error&&activePage!=='documentos'&&<p className="identity-index-error" role="status">No se pudieron consultar los códigos de informes guardados. <button type="button" className="text-link" onClick={identities.reload}>Reintentar</button></p>}
           {activePage==='maestros'&&<MasterDataView/>}
           {activePage==='rag'&&<RagAdminView/>}
           {activePage === 'inicio' && (
             <DashboardView
               records={records}
+              identities={identities.values}
               onCreate={handleCreateNew}
               onOpen={handleOpenEvaluation}
               onViewAll={() => handleNavigate('evaluaciones')}
@@ -229,15 +242,17 @@ const WorkspaceApp:React.FC<{initialRecords:Evaluation[];initialError:string}>=(
           {activePage === 'evaluaciones' && (
             <EvaluationsListView
               records={records}
+              identities={identities.values}
               onCreate={handleCreateNew}
               onOpen={handleOpenEvaluation}
               onClone={setCloneSource}
             />
           )}
 
-          {activePage === 'formulario' && current?.savedEditingStatus==='finalizado'&&<div className="section"><h1>{current.ev} · Finalizado</h1><p>Este informe tiene la edición bloqueada.</p><div className="button-row"><button className="primary" onClick={()=>handleOpenEvaluation(current.id)}>Ver reporte completo</button><button className="outline" onClick={()=>requestSavedState({id:current.id,ev:current.ev,ot:current.ot,revision:current.savedRevision||1},'borrador')}>Volver a editar</button></div></div>}
+          {activePage === 'formulario' && current?.savedEditingStatus==='finalizado'&&<div className="section"><h1>{currentTitle} · Finalizado</h1><p>Este informe tiene la edición bloqueada.</p><div className="button-row"><button className="primary" onClick={()=>handleOpenEvaluation(current.id)}>Ver reporte completo</button><button className="outline" onClick={()=>requestSavedState({id:current.id,ev:current.ev,ot:current.ot,revision:current.savedRevision||1},'borrador')}>Volver a editar</button></div></div>}
           {activePage === 'formulario' && current && current.savedEditingStatus!=='finalizado' && (
             <EvaluationFormView
+              identity={identities.values.get(current.id)?.primary}
               current={current}
               showPreview={showPreview}
               onTogglePreview={() => setShowPreview(value => !value)}
@@ -288,12 +303,12 @@ const WorkspaceApp:React.FC<{initialRecords:Evaluation[];initialError:string}>=(
       )}
 
       {historyOpen&&current&&<SavedHistoryModal evaluation={current} onClose={()=>setHistoryOpen(false)}/>}
-      {pendingNavigation&&current&&<UnsavedChangesModal isOpen busy={navigationBusy} error={navigationError} evaluationEv={current.ev} evaluationOt={current.ot} onCancel={()=>{if(!savingNavigation.current)setPendingNavigation(null);}} onDiscardAndContinue={async()=>{if(savingNavigation.current)return;savingNavigation.current=true;setNavigationBusy(true);setNavigationError('');try{await localDraft.flush();const action=pendingNavigation;setPendingNavigation(null);action();}catch(e){setNavigationError((e as Error).message);}finally{savingNavigation.current=false;setNavigationBusy(false);}}} onSaveAndContinue={async()=>{if(savingNavigation.current)return;savingNavigation.current=true;setNavigationBusy(true);setNavigationError('');const snapshot=current;try{await persistReport(snapshot);if(dirty.current.has(snapshot.id))throw new Error('Hay cambios nuevos pendientes. Guarda de nuevo antes de continuar.');setPendingNavigation(null);pendingNavigation();}catch(e){setNavigationError('No se guardó el informe: '+(e as Error).message);}finally{savingNavigation.current=false;setNavigationBusy(false);}}}/>}
-      {viewerReport&&<FullReportViewer report={viewerReport} onClose={()=>setViewerReport(null)} onSave={persistReport} onEdit={()=>viewerReport.savedEditingStatus==='finalizado'?requestSavedState({id:viewerReport.id,ev:viewerReport.ev,ot:viewerReport.ot,revision:viewerReport.savedRevision||1},'borrador'):openSavedForEdit(viewerReport)} onSavedReports={()=>{setViewerReport(null);handleNavigate('documentos');}}/>}
-      {savedTransition&&<SavedReportStateDialog item={savedTransition.item} target={savedTransition.target} saveDraft={!!savedTransition.draft} onClose={()=>setSavedTransition(null)} onConfirm={confirmSavedState}/>}
+      {pendingNavigation&&current&&<UnsavedChangesModal isOpen busy={navigationBusy} error={navigationError} evaluationEv={currentTitle} evaluationOt={current.ot} onCancel={()=>{if(!savingNavigation.current)setPendingNavigation(null);}} onDiscardAndContinue={async()=>{if(savingNavigation.current)return;savingNavigation.current=true;setNavigationBusy(true);setNavigationError('');try{await localDraft.flush();const action=pendingNavigation;setPendingNavigation(null);action();}catch(e){setNavigationError((e as Error).message);}finally{savingNavigation.current=false;setNavigationBusy(false);}}} onSaveAndContinue={async()=>{if(savingNavigation.current)return;savingNavigation.current=true;setNavigationBusy(true);setNavigationError('');const snapshot=current;try{await persistReport(snapshot);if(dirty.current.has(snapshot.id))throw new Error('Hay cambios nuevos pendientes. Guarda de nuevo antes de continuar.');setPendingNavigation(null);pendingNavigation();}catch(e){setNavigationError('No se guardó el informe: '+(e as Error).message);}finally{savingNavigation.current=false;setNavigationBusy(false);}}}/>}
+      {viewerReport&&<FullReportViewer report={viewerReport} identity={identities.values.get(viewerReport.id)?.primary} onClose={()=>setViewerReport(null)} onSave={persistReport} onEdit={()=>viewerReport.savedEditingStatus==='finalizado'?requestSavedState({id:viewerReport.id,ev:viewerReport.ev,ot:viewerReport.ot,revision:viewerReport.savedRevision||1},'borrador'):openSavedForEdit(viewerReport)} onSavedReports={()=>{setViewerReport(null);handleNavigate('documentos');}}/>}
+      {savedTransition&&<SavedReportStateDialog item={{...savedTransition.item,ev:identities.values.get(savedTransition.item.id)?.primary||savedTransition.item.documentCode||savedTransition.item.ev}} target={savedTransition.target} saveDraft={!!savedTransition.draft} onClose={()=>setSavedTransition(null)} onConfirm={confirmSavedState}/>}
 
       <NewEvaluationModal isOpen={newEvaluationOpen} onClose={()=>setNewEvaluationOpen(false)} onConfirm={confirmCreateNew} nextEv={createEmptyEvaluation(records).ev}/>
-      <CloneEvaluationModal isOpen={!!cloneSource} sourceEvaluation={cloneSource} onClose={()=>setCloneSource(null)} onConfirm={(source,ot)=>{const twin=cloneEvaluationAsTwin(source,records,ot||undefined);setRecords(previous=>[twin,...previous]);setSelectedId(twin.id);setCloneSource(null);handleNavigate('formulario');showToast('Nueva evaluación creada sin fotografías ni observaciones anteriores.');}}/>
+      <CloneEvaluationModal isOpen={!!cloneSource} sourceEvaluation={cloneSource} sourceTitle={cloneSource?identities.values.get(cloneSource.id)?.primary:undefined} onClose={()=>setCloneSource(null)} onConfirm={(source,ot)=>{const twin=cloneEvaluationAsTwin(source,records,ot||undefined);setRecords(previous=>[twin,...previous]);setSelectedId(twin.id);setCloneSource(null);handleNavigate('formulario');showToast('Nueva evaluación creada sin fotografías ni observaciones anteriores.');}}/>
       <ReopenModal
         isOpen={isReopenModalOpen}
         onClose={() => setIsReopenModalOpen(false)}

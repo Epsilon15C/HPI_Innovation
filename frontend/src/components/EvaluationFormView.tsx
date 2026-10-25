@@ -64,6 +64,7 @@ import {workOrderName} from '../../../shared/work-order-name';
 import { consolidarInformeDesdeRecomendaciones } from '../utils/automationEngine';
 
 interface EvaluationFormViewProps {
+  identity?:string;
   current: Evaluation;
   showPreview: boolean;
   onTogglePreview: () => void;
@@ -82,6 +83,7 @@ const TIPOS_CILINDRO: { value: TipoCilindro; label: string }[] = [
 ];
 
 export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
+  identity,
   current,
   showPreview,
   onTogglePreview,
@@ -295,7 +297,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
           <button className="back" onClick={() => onNavigate('evaluaciones')}>
             ← Volver a evaluaciones
           </button>
-          <h1>{current.ev}</h1>
+          <h1>{identity||current.documentCode||current.ev}</h1>
           <p>
             {current.ot ? `OT ${normalizeOt(current.ot)}` : 'Sin OT asignada'} · Revisión R
             {String(current.revision).padStart(2, '0')} · {current.tipoCilindro || 'Clasificación pendiente'}
@@ -347,7 +349,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                 <div className="section-head">
                   <h2>1. Datos generales</h2>
                   <span className="counter" style={{ background: '#f0fdf4', color: '#166534', border: '1px solid #bbf7d0', fontWeight: 600 }}>
-                    Identificador de evaluación: {current.ev}
+                    Referencia de evaluación: {current.ev}
                   </span>
                 </div>
 
