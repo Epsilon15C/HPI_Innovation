@@ -51,18 +51,30 @@ Contrato propuesto del registro:
 
 Las preguntas independientes pueden compartir entrada para evitar repetir contexto. Las decisiones dependientes deben respetar el resultado previo. Mantener presupuestos/uso por solicitud y evaluar caché sólo cuando la política y el prefijo coincidan; no asumir ahorros ni latencia sin medirlos con HPI.
 
-## Diferencia entre diseño y código actual
+## Situación anterior a R160
 
-`DecisionGateway` ya dispone de local/TypeSafe/OpenAI y usa `/v1/decisions` para OpenAI. `ProposalGateway` usa Responses con la misma forma de configuración OpenAI. Hoy los permisos se cargan de **dos archivos privados separados**, `decision-providers.json` y `generation-providers.json` bajo `/run/hpi-auth/`; no existe todavía un registro único de secretos por referencia.
+`DecisionGateway` ya dispone de local/TypeSafe/OpenAI y usa `/v1/decisions` para OpenAI. `ProposalGateway` usa Responses con la misma forma de configuración OpenAI. Al comenzar R159, los permisos se cargaban de **dos archivos privados separados**, `decision-providers.json` y `generation-providers.json` bajo `/run/hpi-auth/`; todavía no existía un registro único de secretos por referencia. R160 implementa ahora el registro2 compartido y conserva v1 cuando no existe registro2.
 
 La migración propuesta debe evitar duplicar físicamente la clave entre archivos y mantener los permisos independientes. Debe ser compatible con la configuración v1 existente, rechazar combinaciones ambiguas y no habilitar redacción al habilitar sólo clasificación. No se crean archivos reales con claves o permisos activos como parte de este diseño. Las credenciales siguen fuera de Git, imágenes Docker, logs, base de informes y bundle web.
 
 ## Validación necesaria antes de uso real
 
-- Probar carga ausente/inválida, una sola referencia OpenAI compartida, roles deshabilitados por defecto, compatibilidad v1 y rechazo de contradicciones. TDD antes de implementar el registro/migración.
+- Carga compartida/roles/compatibilidad implementados y cubiertos por TDD R160 (336 pruebas finales). Repetir sus regresiones al modificar la configuración; la evaluación real de cuenta/calidad sigue pendiente.
 - Comprobar acceso de la cuenta a Decisions con una entrada sintética no sensible y consentimiento/configuración explícitos. La documentación general no sustituye esa prueba.
 - Evaluar ejemplos independientes en español, casos ambiguos y ataques/controles benignos; medir clasificación, omisiones/falsas alarmas de seguridad, abstención, uso y latencia. No ajustar con Reserva ya inspeccionada ni equiparar probabilidad con precisión.
 - Mantener guardas locales, contenido no confiable separado de instrucciones, herramientas no habilitadas para clasificar, salida estricta y revisión humana. La guarda del mismo proveedor no constituye una defensa independiente ni garantiza ausencia de prompt injection.
 - Sólo después comparar el modo OpenAI con Jev, si se desea y existe la segunda credencial. Mantener proveedor y política identificables y reabribles en PostgreSQL.
 
 Resultado de esta revisión: **la API alternativa de OpenAI sí está publicada y en GA; la configuración base puede diseñarse para una sola clave OpenAI**. El acceso de la cuenta y el rendimiento real en HPI siguen sin comprobar. Jev permanece preparado como alternativa, sin activación automática.
+
+## R160 · Registro compartido y carga coherente
+
+Incremento 25-10-2026: implementar el registro privado `provider-registry.json` en el montaje existente `/run/hpi-auth/`, esquema 2. Una credencial por proveedor, identificada por referencia y sólo en servidor; los roles `classification` y `generation` resuelven la misma referencia OpenAI sin duplicarla en archivos. TypeSafe sólo puede usarse para clasificación. La guarda remota actual forma parte de la evaluación de clasificación; no se añade una guarda de generación ni se afirma independencia.
+
+Contrato: `credentials` es un mapa de referencias con `{provider,apiKey}`; `roles` contiene clasificación/redacción opcionales con `{externalTextAllowed?,providers?}`. Cada proveedor tiene `{credentialRef,model,enabled?}`. Transferencia y enabled ausentes significan false; tener una clave no habilita una función. OpenAI fija gpt-6-luna y Jev versión explícita. No permitir URLs arbitrarias, funciones desconocidas, referencias cruzadas, dos claves del mismo proveedor, claves vacías/con controles, campos extra ni archivos mayores de 16.000 bytes. Error de configuración deshabilita ambas funciones externas; local sigue disponible. Los errores/status no contienen rutas, claves ni valores recibidos.
+
+Carga una sola vez al arrancar API: obtener ambos roles del mismo snapshot; no realizar lecturas independientes para clasificación/redacción. Registro ausente permite archivos v1 anteriores. Registro presente junto a cualquier archivo v1 es ambiguo y se rechaza, aunque el registro esté corrupto: nunca hacer fallback silencioso. Archivos v1 con claves contradictorias para el mismo proveedor se rechazan; la configuración v1 válida sin registro conserva sus permisos separados. Carga por ruta explícita de las funciones antiguas sigue disponible para compatibilidad/pruebas. No migrar ni escribir claves automáticamente.
+
+Aceptación/TDD: prueba roja que demuestra que las cargas actuales no comparten el esquema2; luego ausencia, transferencia/enabled por defecto, clasificación sola, redacción sola y ambos roles con una referencia, TypeSafe opcional, errores/campos extra/tamaño/duplicados/referencias/modelo/mezcla v1-v2 y compatibilidad v1. Transporte simulado debe comprobar una misma autorización OpenAI en ambos endpoints, cero red para rol apagado/entrada rechazada y ninguna clave en resultados/disponibilidad/errores. Validar arranque real sin archivos externos, endpoints administrativos deshabilitados, BD exacta, restauración aislada y corpus/fotos/archivos conservados. No llamar APIs reales ni crear configuración privada activa. Ejemplos públicos sólo con placeholders deshabilitados y guía de migración reversible.
+
+Resultado R160: registro compartido implementado, carga única en servidor y wrappers compatibles; 336/336 pruebas aisladas, transporte simulado, verificador sin secretos/red y guía reversible. Sin configuración privada externa creada: arranque real conserva local disponible/OpenAI-Jev apagados. Las 52 tablas/nueve secuencias de trabajo permanecen idénticas. [Hito54](../docs/HITO-54-registro-proveedores.md). No se comprobó acceso/calidad real de los proveedores ni se añadieron guardas de generación; continúa el objetivo completo.

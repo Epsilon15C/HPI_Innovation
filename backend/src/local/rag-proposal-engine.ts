@@ -1,7 +1,7 @@
 import {performance} from 'node:perf_hooks';
 import {snapshotHash} from './domain.js';
 import {assessTextSafety} from './text-safety.js';
-import {loadDecisionSettings,type DecisionSettings} from './decision-providers.js';
+import {loadProviderRole,loadProviderSettings,type DecisionSettings} from './provider-registry.js';
 import {contextScopeHash} from './rag-piece-scope.js';
 import {reportListBase,buildRagContext,type ContextInput,type ContextCandidate} from './rag-context.js';
 export type ProposalProvider='references'|'openai';
@@ -28,7 +28,7 @@ export function validateProposal(value:unknown,packet:ProposalPacket):ProposalVa
  }
  return {status:data.status,paragraphs:data.paragraphs.map((p:ProposalParagraph)=>({...p,text:p.text.trim()}))};
 }
-export const loadGenerationSettings=(path='/run/hpi-auth/generation-providers.json')=>loadDecisionSettings(path);
+export const loadGenerationSettings=async(path?:string):Promise<DecisionSettings>=>path===undefined?(await loadProviderSettings()).generation:loadProviderRole(path,'generation');
 export const workProposalPolicy={...proposalPolicy,version:'section-work-proposal-v1',instructions:proposalPolicy.instructions+' Para section trabajo propone sólo trabajos pendientes de maquinado o recuperación de esta pieza, según su observación/recomendación; no afirmes ejecución ni cantidades, precios, fechas o materiales no escritos.'};
 export const proposalPolicyFor=(section:string)=>section==='trabajo'?workProposalPolicy:proposalPolicy;
 export type ProposalRun={status:'proposal'|'abstain'|'unavailable';paragraphs:ProposalParagraph[];modelRequested:string;modelResolved:string|null;packet:ProposalPacket;policy:ReturnType<typeof proposalPolicyFor>;error?:string;requestHash?:string;usage:{inputTokens:number|null;outputTokens:number|null;cachedInputTokens:number|null;providerRequests:number;requestBytes:number;responseBytes:number;latencyMs:number}};
