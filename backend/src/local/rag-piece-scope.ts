@@ -1,9 +1,10 @@
+import {validateWorkIntentProfile,type WorkIntentProfile} from './rag-work-intent.js';
 import {stageScopeMatcher} from './rag-stage-scope.js';
 import {snapshotHash} from './domain.js';
 import {assessTextSafety} from './text-safety.js';
 export type PieceScopeConfig={schemaVersion:1;families:{id:string;role:'structural'|'accessory';aliases:string[]}[]};
 export type PieceScopeProfile={policy:'piece-scope-v2'|'piece-scope-v3';version:string;sha256:string;config:PieceScopeConfig};
-type ScopeInput={component:string;excludeComponents?:string[];pieceScope?:PieceScopeProfile};
+type ScopeInput={component:string;excludeComponents?:string[];pieceScope?:PieceScopeProfile;workIntent?:WorkIntentProfile};
 const fail=(text:string):never=>{throw Object.assign(Error(text),{statusCode:422});};
 const only=(value:any,keys:string[])=>value&&typeof value==='object'&&!Array.isArray(value)&&Object.keys(value).length===keys.length&&keys.every(k=>Object.hasOwn(value,k));
 // Frozen v1 normalization and matching: historic contexts have no profile.
@@ -30,7 +31,7 @@ export function validatePieceScopeProfile(value:unknown):asserts value is PieceS
  if(!only(p,['policy','version','sha256','config'])||!['piece-scope-v2','piece-scope-v3'].includes(p.policy)||typeof p.version!=='string'||!/^[1-9][0-9]{0,18}$/.test(p.version))fail('La política de piezas no es compatible.');
  validatePieceScopeConfig(p.config);if(p.sha256!==snapshotHash(p.config))fail('El vocabulario no coincide con su huella.');
 }
-export function contextScopeHash(input:ScopeInput){if(input.pieceScope){validatePieceScopeProfile(input.pieceScope);return snapshotHash({excludeComponents:input.excludeComponents||[],pieceScope:input.pieceScope});}return input.excludeComponents?snapshotHash(input.excludeComponents):undefined;}
+export function contextScopeHash(input:ScopeInput){if(input.workIntent){validateWorkIntentProfile(input.workIntent);if(input.pieceScope)validatePieceScopeProfile(input.pieceScope);return snapshotHash({excludeComponents:input.excludeComponents||[],...(input.pieceScope?{pieceScope:input.pieceScope}:{}),workIntent:input.workIntent});}if(input.pieceScope){validatePieceScopeProfile(input.pieceScope);return snapshotHash({excludeComponents:input.excludeComponents||[],pieceScope:input.pieceScope});}return input.excludeComponents?snapshotHash(input.excludeComponents):undefined;}
 // Prepare aliases once per packet; do not cache mutable caller inputs across requests.
 export function pieceScopeMatcher(input:ScopeInput){
  if(!input.pieceScope)return (text:string,_component='')=>legacyPieceScope(input,text);
