@@ -1,5 +1,7 @@
 # HPI · Desarrollo local de informes
 
+R131, 24-10-2026: **Textos similares** junto a recomendaciones busca desde la observación, permite añadir/Deshacer y consultar sus fuentes. Contexto por sección de hasta tres referencias/6.000 bytes UTF-8, sin duplicados ni frases ya escritas; traza inmutable en PostgreSQL. 181 pruebas aprobadas, seis búsquedas reales y copia guardada/reabierta con procedencia. Sin generación externa activada. [Hito 27](docs/HITO-27-contexto-por-seccion.md).
+
 R129–R130, 24-10-2026: Revisar propuesta muestra cláusulas y referencias desde el componente o visor; reutilización de ejecuciones y primera capa local contra instrucciones en datos. Fuentes contaminadas en cuarentena y recuperación revalidada. 175 pruebas aprobadas, UI real y móvil. Investigación Jev/OpenAI documentada, sin API externa activada. [Hito 26](docs/HITO-26-asistencia-explicable-y-control-texto.md), [objetivo completo de madurez](specs/030-madurez-asistencia-segura.md).
 
 R128, 24-10-2026: contraste con documentos no usados en ejemplos, OT 2325/2333/2349. Copias V6 guardadas y reabiertas en cada panel; seis puntos/fotos/colores conservados. Cuatro componentes permanecen pendientes por margen insuficiente; revisión funcional y discrepancia entre secciones guardadas sin alterar la fuente. [Resultados y límites](docs/HITO-25-documentos-nuevos-y-ambiguedades.md).

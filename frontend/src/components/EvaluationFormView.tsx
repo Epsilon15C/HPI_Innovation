@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {ClassificationReview} from './ClassificationReview';
+import {SectionReferences} from './SectionReferences';
 import {
   Save,
   Plus,
@@ -895,7 +896,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                             rows={3}
                           />
                         </label>
-                        <QuickTextPicker beside kind="recomendacion" label="recomendaciones" value={c.recomendacion} library={frequentTexts} onChange={value=>updateComponenteEvaluado(c.id,{recomendacion:value})}/></div>
+                        <div><QuickTextPicker beside kind="recomendacion" label="recomendaciones" value={c.recomendacion} library={frequentTexts} onChange={value=>updateComponenteEvaluado(c.id,{recomendacion:value})}/><SectionReferences reportId={current.id} component={c} onChange={patch=>updateComponenteEvaluado(c.id,patch)}/></div></div>
                         <ClassificationReview report={current} kind="component" id={c.id}/>
 
                       </div>

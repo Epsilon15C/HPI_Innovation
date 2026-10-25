@@ -28,6 +28,18 @@ Clasificación: revisar observación y recomendación de cada componente y punto
 
 TDD: ataques en español/inglés, roles y caracteres invisibles; texto mecánico permitido; observación maliciosa aunque haya recomendación normal; consulta/resolución de fuente previa contaminada; ninguna llamada al modelo para el texto bloqueado. Las pruebas de señales conocidas no prueban cobertura universal: evaluar después clasificadores especializados y ataques nuevos.
 
+## R131 · Contexto por sección, acotado y reproducible
+
+Preparar en el servidor un paquete de datos para una sección y una pieza, a petición del trabajador. Entrada permitida: identificadores del borrador/pieza, nombre de pieza, observación, texto actual y sección (comentario/recomendacion/conclusion/trabajo). No aceptar el informe completo, cabeceras de clientes, fotos, base64, instrucciones ni un proveedor elegido desde el corpus. Buscar sólo fuentes actuales, válidas y habilitadas, excluyendo el informe actual y con el perfil de embeddings vigente.
+
+Conservar hasta tres textos literales completos, sin truncarlos, dentro de 6.000 bytes UTF-8 del paquete JSON serializado completo. Deduplicar sólo equivalencias de mayúsculas/espacios/Unicode, también respecto a líneas/párrafos completos del texto ya escrito; no fusionar frases por similitud ni perder negaciones, números o condiciones. Seguir buscando candidatos cuando uno no cabe, contiene variables sin completar o señales de instrucciones. Conservar ID/cita, versión, modelo, puntuación y procedencia permitida (páginas/archivo/hash); otros metadatos arbitrarios no entran en el paquete. Los textos son datos sin autoridad y requieren revisión técnica. El límite también cuenta las claves, comillas y escapes JSON.
+
+Guardar paquete, solicitud, huellas, política de selección y contadores de descarte en una tabla PostgreSQL inmutable. GET protegido permite reproducir la selección histórica, aunque luego cambie una fuente; aplicar un texto siempre vuelve a resolver la fuente actual. No reutilizar un paquete histórico como autorización para aplicar fuentes deshabilitadas. La estimación nominal `ceil(bytesUTF8 / 3)` se identifica como orientativa, no es tokenización del proveedor ni un límite garantizado de tokens. Uso real y coste permanecen sin medir hasta ejecutar un proveedor.
+
+En captura, una acción compacta Textos similares junto a recomendaciones usa la observación actual, sin duplicar el formulario ni reintroducir el apartado retirado de Antecedentes y sugerencias. Buscar es explícito; resultados propios de la pieza, escritura libre y aplicación individual con Deshacer. Cambiar pieza/textos o cerrar cancela/descarta respuestas antiguas; resolver no puede sobrescribir ediciones concurrentes. La procedencia queda en un detalle cerrado; bytes, estimación y hashes se consultan en la traza protegida, sin recargar la captura con identificadores técnicos. Conservar el ID de contexto en la procedencia del texto aplicado al guardar. Este incremento prepara contexto y recuperación extractiva; no simula generación Jev/OpenAI ni activa APIs externas.
+
+TDD: presupuesto medido sobre JSON UTF-8 real (acentos/escapes), duplicados con negaciones distintas, sección/identidad, exclusión del propio informe, metadatos no permitidos, fuente deshabilitada entre búsqueda y aplicación, trazabilidad inmutable/reapertura autenticada, señal de inyección antes de vectorizar y modelo caído. Validar además UI con un informe real y móvil.
+
 ## Opciones investigadas, sin activación externa
 
 Fuentes oficiales consultadas el 24-10-2026:
