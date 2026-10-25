@@ -8,6 +8,7 @@ import {
   deadlineLabel,
   channelLabel,
   workspaceRevision,
+  tableOriginLabel,
 } from "../src/shared/presentation.js";
 const now = "2026-10-25T15:00:00.000Z";
 test("R29 historial no abre snapshot de OT a partir de una revisión de fila o fuente", () => {
@@ -17,7 +18,10 @@ test("R29 historial no abre snapshot de OT a partir de una revisión de fila o f
     null,
   );
   assert.equal(workspaceRevision("intakeApplied", { revision: 2 }), 2);
-  assert.equal(workspaceRevision("intakeResponseRegistered", { revision: 3 }), 3);
+  assert.equal(
+    workspaceRevision("intakeResponseRegistered", { revision: 3 }),
+    3,
+  );
   assert.equal(workspaceRevision("offer", { revision: 0 }), 0);
   assert.equal(workspaceRevision("offer", { revision: "2" }), null);
 });
@@ -155,6 +159,25 @@ test("R17 etiquetas legibles de los canales", () => {
   assert.equal(channelLabel("whatsapp"), "WhatsApp");
   assert.equal(channelLabel("email"), "Correo");
   assert.equal(channelLabel("telefono"), "Teléfono");
+});
+test("R26/R29 la revisión identifica hoja/fila sólo con procedencia versionada válida", () => {
+  assert.equal(
+    tableOriginLabel({
+      positionVersion: "sheet-row/1.0",
+      sheet: "Repuestos",
+      sourceRow: 4,
+    }),
+    "Hoja «Repuestos» · fila 4",
+  );
+  for (const metadata of [
+    null,
+    {},
+    { sheet: "Repuestos", sourceRow: 4 },
+    { positionVersion: "sheet-row/1.0", sheet: "", sourceRow: 2 },
+    { positionVersion: "sheet-row/1.0", sheet: "Repuestos", sourceRow: 0 },
+    { positionVersion: "sheet-row/1.0", sheet: "Repuestos", sourceRow: "4" },
+  ])
+    assert.equal(tableOriginLabel(metadata), null);
 });
 test("R16 no exagerar el vencimiento al pasar de una hora o día", () => {
   assert.equal(

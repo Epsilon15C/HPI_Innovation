@@ -120,24 +120,24 @@ def table_segments(path,mime,purpose):
         from openpyxl import load_workbook
         workbook=load_workbook(path,read_only=True,data_only=False,keep_links=False);all_rows=[]
         for sheet in workbook:
-            for row in sheet.iter_rows(values_only=True):
+            for source_row,row in enumerate(sheet.iter_rows(values_only=True),start=1):
                 if len(row)>100:raise ValueError('Tabla mayor de 100 columnas')
-                all_rows.append((sheet.title,list(row)))
+                all_rows.append((sheet.title,source_row,list(row)))
                 if len(all_rows)>10001:raise ValueError('Tabla mayor de 10000 filas')
         workbook.close()
     else:
-        text=path.read_text(encoding='utf-8-sig');dialect=csv.Sniffer().sniff(text[:8000],delimiters=',;\t');all_rows=[('CSV',row) for row in csv.reader(io.StringIO(text),dialect)]
-        if len(all_rows)>10001 or any(len(row)>100 for _,row in all_rows):raise ValueError('Tabla mayor de 10000 filas o 100 columnas')
+        text=path.read_text(encoding='utf-8-sig');dialect=csv.Sniffer().sniff(text[:8000],delimiters=',;\t');all_rows=[('CSV',source_row,row) for source_row,row in enumerate(csv.reader(io.StringIO(text),dialect),start=1)]
+        if len(all_rows)>10001 or any(len(row)>100 for _,_,row in all_rows):raise ValueError('Tabla mayor de 10000 filas o 100 columnas')
     if not all_rows:return [],None
     names={};results=[];direct=[]
     aliases={'codigo':'referencia','reference':'referencia','description':'descripcion','quantity':'cantidad','unit':'unidad','unitprice':'precio_unitario','precio':'precio_unitario','currency':'moneda','tax':'impuestos','lead_days':'plazo_dias','valid_until':'vigencia','category':'categoria'}
-    for sheet,values in all_rows:
+    for sheet,source_row,values in all_rows:
         if sheet not in names:names[sheet]=[aliases.get(header(v),header(v)) for v in values];continue
         if not any(v is not None and str(v).strip() for v in values):continue
         data={key:(v.isoformat()[:10] if hasattr(v,'isoformat') else str(v) if v is not None else None) for key,v in zip(names[sheet],values) if key}
-        text=json.dumps(data,ensure_ascii=False);current=segment(text,'table',metadata={'engine':'openpyxl' if path.suffix.lower()=='.xlsx' else 'csv','sheet':sheet,'sourceRow':len(results)+2});current['ordinal']=len(results);results.append(current)
+        text=json.dumps(data,ensure_ascii=False);current=segment(text,'table',metadata={'engine':'openpyxl' if path.suffix.lower()=='.xlsx' else 'csv','sheet':sheet,'sourceRow':source_row,'positionVersion':'sheet-row/1.0'});current['ordinal']=len(results);results.append(current)
         if {'descripcion','cantidad','unidad'}.issubset(data):
-            if not data.get('descripcion'):raise ValueError(f'Fila {current["ordinal"]+2} sin descripción; revisa la tabla original')
+            if not data.get('descripcion'):raise ValueError(f'Hoja {sheet}, fila {source_row} sin descripción; revisa la tabla original')
             tax=(data.get('impuestos') or '').lower();kind=purpose if purpose in ['request','quote'] else ('quote' if data.get('precio_unitario') is not None else 'request')
             lead=data.get('plazo_dias');category=data.get('categoria')
             raw={'reference':data.get('referencia'),'description':data['descripcion'],'quantity_raw':data.get('cantidad'),'unit_raw':data.get('unidad'),'unit_price_raw':data.get('precio_unitario'),'currency':data.get('moneda') if data.get('moneda') in ['PEN','USD','EUR'] else None,'tax':'incluido' if tax in ['incluido','incluidos'] else 'excluido' if tax in ['excluido','excluidos'] else 'no_indicado','lead_days':int(lead) if lead and lead.isdigit() else None,'valid_until':data.get('vigencia'),'category':category if category in ['repuesto','consumible','servicio','equipo','otro'] else 'otro','segment':current['ordinal'],'quote':text,'confidence':1}
@@ -258,7 +258,7 @@ def process(value):
             group=direct[begin:begin+50]
             for kind in ['request','quote','other']:
                 rows=[row for row_kind,row in group if row_kind==kind]
-                if rows:chunks.append({'ordinal':len(chunks),'inputHash':hashlib.sha256(json.dumps(rows,ensure_ascii=False).encode()).hexdigest(),'profile':{'contract':SCHEMA['title'],'engine':'standard-table/1.0','model':None},'output':{'document_kind':kind,'rows':rows,'warnings':[]}})
+                if rows:chunks.append({'ordinal':len(chunks),'inputHash':hashlib.sha256(json.dumps(rows,ensure_ascii=False).encode()).hexdigest(),'profile':{'contract':SCHEMA['title'],'engine':'standard-table/1.1','model':None},'output':{'document_kind':kind,'rows':rows,'warnings':[]}})
     else:
         pending=list(batches(segments));global_context={'purposeHint':context['purpose'],'documentBeginning':'\n'.join(s['text'] for s in segments)[:1500]}
         for index,batch in enumerate(pending):

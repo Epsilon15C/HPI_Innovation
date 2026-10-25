@@ -86,6 +86,41 @@ class EvidenceContract(unittest.TestCase):
         self.assertEqual(groups[0]['metadata']['utterances'][1]['startMs'],1600)
         later=segment('Otra oferta.','asr',start=35000,end=37000,confidence=.8)
         self.assertEqual(len(group_audio_segments([a,b,later])),2)
+    def test_spreadsheet_rows_keep_physical_positions_across_blanks_and_sheets(self):
+        import tempfile
+        from pathlib import Path
+        from openpyxl import Workbook
+        from process import table_segments,process as process_document
+        from unittest.mock import patch
+        workbook=Workbook();first=workbook.active;first.title='Repuestos'
+        headings=['referencia','descripcion','cantidad','unidad']
+        first.append(headings);first.append(['SEL-1','Sello',2,'und'])
+        first.append([None,None,None,None]);first.append(['BUJ-2','Buje',3,'und'])
+        second=workbook.create_sheet('Servicios');second.append(headings)
+        second.append(['SRV-3','Inspección',1,'h'])
+        with tempfile.TemporaryDirectory() as directory:
+            path=Path(directory)/'dos-hojas.xlsx';workbook.save(path);workbook.close()
+            segments,direct=table_segments(path,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','request')
+            with patch('process.emit') as output:
+                process_document(dict(filename=path.name,mime='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',bytesBase64=base64.b64encode(path.read_bytes()).decode(),context={'purpose':'request'}))
+            bundle=[call.args[0]['bundle'] for call in output.call_args_list if call.args[0].get('event')=='result'][0]
+        self.assertEqual([(s['metadata']['sheet'],s['metadata']['sourceRow']) for s in segments],[('Repuestos',2),('Repuestos',4),('Servicios',2)])
+        self.assertTrue(all(s['metadata']['positionVersion']=='sheet-row/1.0' for s in segments))
+        self.assertEqual([row['reference'] for _,row in direct],['SEL-1','BUJ-2','SRV-3'])
+        self.assertEqual([s['ordinal'] for s in segments],[0,1,2])
+        self.assertEqual(bundle['metrics']['engine'],'standard-table')
+        self.assertEqual(len(bundle['chunks'][0]['output']['rows']),3)
+        self.assertEqual(bundle['chunks'][0]['profile']['engine'],'standard-table/1.1')
+    def test_csv_rows_keep_physical_positions_across_empty_lines(self):
+        import tempfile
+        from pathlib import Path
+        from process import table_segments
+        with tempfile.TemporaryDirectory() as directory:
+            path=Path(directory)/'filas.csv'
+            path.write_text('referencia,descripcion,cantidad,unidad\nSEL-1,Sello,2,und\n\nBUJ-2,Buje,3,und\n',encoding='utf8')
+            segments,direct=table_segments(path,'text/csv','request')
+        self.assertEqual([s['metadata']['sourceRow'] for s in segments],[2,4])
+        self.assertTrue(all(s['metadata']['positionVersion']=='sheet-row/1.0' for s in segments))
     def test_photographic_preview_fits_contract_without_changing_original(self):
         original=Image.frombytes('RGB',(1600,1600),random.Random(42).randbytes(1600*1600*3))
         before=original.getpixel((0,0));encoded=png_preview(original)

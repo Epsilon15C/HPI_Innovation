@@ -202,3 +202,18 @@ export function channelLabel(v: string) {
     )[v] ?? v
   );
 }
+export function tableOriginLabel(metadata: unknown): string | null {
+  if (!metadata || typeof metadata !== "object" || Array.isArray(metadata))
+    return null;
+  const value = metadata as Record<string, unknown>;
+  if (
+    value.positionVersion !== "sheet-row/1.0" ||
+    typeof value.sheet !== "string" ||
+    !value.sheet.trim() ||
+    typeof value.sourceRow !== "number" ||
+    !Number.isSafeInteger(value.sourceRow) ||
+    value.sourceRow < 1
+  )
+    return null;
+  return `Hoja «${value.sheet}» · fila ${value.sourceRow}`;
+}

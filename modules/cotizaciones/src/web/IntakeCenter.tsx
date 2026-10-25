@@ -16,6 +16,7 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import type { State } from "../shared/domain";
+import { tableOriginLabel } from "../shared/presentation";
 import {
   blockers,
   normalizeDecimal,
@@ -383,7 +384,8 @@ export function IntakeCenter({
     setCreate(false);
   }, [space]);
   useEffect(() => {
-    if (!id || !wide || !window.matchMedia("(max-width: 760px)").matches) return;
+    if (!id || !wide || !window.matchMedia("(max-width: 760px)").matches)
+      return;
     const frame = requestAnimationFrame(() => {
       detailRef.current?.focus({ preventScroll: true });
       detailRef.current?.scrollIntoView({ block: "start", behavior: "auto" });
@@ -1473,6 +1475,13 @@ function RowEditor({
     segments.find((segment) => segment.ordinal === row.evidence.segment)
       ?.confidence ??
     null;
+  const tableOrigin =
+    row.evidence.method === "table"
+      ? tableOriginLabel(
+          segments.find((segment) => segment.ordinal === row.evidence.segment)
+            ?.metadata,
+        )
+      : null;
   return (
     <section
       className="panel intake-row-editor"
@@ -1507,6 +1516,7 @@ function RowEditor({
             {labels[row.evidence.method]}{" "}
             {row.evidence.page ? `· Página ${row.evidence.page}` : ""}
           </span>
+          {tableOrigin && <p>{tableOrigin}</p>}
           <blockquote>{row.evidence.quote}</blockquote>
           {readingConfidence !== null && (
             <p>
