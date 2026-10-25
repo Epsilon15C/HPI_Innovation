@@ -53,7 +53,7 @@ export async function getEvaluationsApi(): Promise<{ data: Evaluation[]; isRemot
   } catch (err) {
     console.warn('[HPI-Client] No se pudo contactar el backend, usando almacenamiento local.', err);
   }
-  return { data: loadEvaluations(), isRemote: false };
+  return { data: await loadEvaluations(), isRemote: false };
 }
 
 /**
@@ -77,12 +77,12 @@ export async function saveDraftApi(
   }
 
   // Guardar en localStorage
-  const currentList = loadEvaluations();
+  const currentList = await loadEvaluations();
   const exists = currentList.some(r => r.id === evaluation.id);
   const updatedList = exists
     ? currentList.map(r => (r.id === evaluation.id ? evaluation : r))
     : [evaluation, ...currentList];
-  saveEvaluations(updatedList);
+  await saveEvaluations(updatedList);
 
   return { success: true, isRemote: false };
 }

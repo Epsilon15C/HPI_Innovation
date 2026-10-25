@@ -5,7 +5,9 @@ import {
   createEmptyEvaluation,
   getMissingRequirements
 } from './utils/hpiRules';
-import { loadEvaluations, saveEvaluations } from './utils/storage';
+import { loadEvaluations,readLegacyDrafts } from './utils/storage';
+import {useDraftStorage} from './components/useDraftStorage';
+import {DraftStorageStatus} from './components/DraftStorageStatus';
 import {
   reopenEvaluationApi
 } from './services/api';
@@ -33,14 +35,19 @@ import {SavedHistoryModal} from './components/SavedHistoryModal';
 import './styles.css';
 import {materializeClassification,reconcileAssessmentEdit,copyWithoutClassification} from './services/classificationState';
 
-export const App: React.FC = () => {
-  const [records, setRecords] = useState<Evaluation[]>(() => loadEvaluations());
+export const App:React.FC=()=>{
+ const [initial,setInitial]=useState<{records:Evaluation[];error:string}|null>(null);
+ useEffect(()=>{let active=true;loadEvaluations().then(records=>{if(active)setInitial({records,error:''});}).catch(e=>{let records:Evaluation[]=[];try{records=readLegacyDrafts(globalThis.localStorage);}catch{/* Keep unreadable legacy data untouched and allow access to PostgreSQL. */}if(active)setInitial({records,error:(e as Error).message});});return()=>{active=false;};},[]);
+ return initial?<WorkspaceApp initialRecords={initial.records} initialError={initial.error}/>:<p className="draft-loading" role="status">Abriendo borradores…</p>;
+};
+const WorkspaceApp:React.FC<{initialRecords:Evaluation[];initialError:string}>=({initialRecords,initialError})=>{
+  const [records, setRecords] = useState<Evaluation[]>(initialRecords);
   const [activePage, setActivePage] = useState<PageId>('inicio');
-  const dirty=useRef(new Set<string>()),editEpoch=useRef(new Map<string,number>()),savingNavigation=useRef(false);
+  const dirty=useRef(new Set<string>(initialRecords.filter(r=>!r.savedAt).map(r=>r.id))),editEpoch=useRef(new Map<string,number>()),savingNavigation=useRef(false);
   const [navigationBusy,setNavigationBusy]=useState(false);
-  const [pendingNavigation,setPendingNavigation]=useState<(()=>void)|null>(null),[historyOpen,setHistoryOpen]=useState(false);
+  const [pendingNavigation,setPendingNavigation]=useState<(()=>void)|null>(null),[historyOpen,setHistoryOpen]=useState(false),[navigationError,setNavigationError]=useState('');
   const [newEvaluationOpen,setNewEvaluationOpen]=useState(false),[cloneSource,setCloneSource]=useState<Evaluation|null>(null);
-  const [selectedId, setSelectedId] = useState<string>(() => records[0]?.id || 'demo-eval-001');
+  const [selectedId, setSelectedId] = useState<string>(() => records[0]?.id || '');
   const [notice, setNotice] = useState<string>('');
   const [sidebarOpen, setSidebarOpen] = useState(() => window.innerWidth > 780);
   const [showPreview, setShowPreview] = useState(() => window.innerWidth > 900);
@@ -48,10 +55,7 @@ export const App: React.FC = () => {
   const [isReopenModalOpen, setIsReopenModalOpen] = useState<boolean>(false);
   const [savedRefresh,setSavedRefresh]=useState(0),[savedTransition,setSavedTransition]=useState<{item:SavedStateItem;target:'borrador'|'finalizado';draft?:Evaluation}|null>(null);
 
-  // Sincronizar persistencia local en cada cambio de records
-  useEffect(() => {
-    saveEvaluations(records);
-  }, [records]);
+  const localDraft=useDraftStorage(records,initialError),localDraftRef=useRef(localDraft);localDraftRef.current=localDraft;
 
   const current = records.find(r => r.id === selectedId) || records[0];
 
@@ -71,8 +75,8 @@ export const App: React.FC = () => {
     setActivePage(page);
     if(window.matchMedia('(max-width:780px)').matches)setSidebarOpen(false);
   };
-  const attemptNavigate=(page:PageId)=>{if(activePage==='formulario'&&current&&dirty.current.has(current.id)&&page!==activePage){setPendingNavigation(()=>()=>handleNavigate(page));return;}handleNavigate(page);};
-  useEffect(()=>{const unload=(event:BeforeUnloadEvent)=>{if(dirty.current.size){event.preventDefault();event.returnValue='';}};window.addEventListener('beforeunload',unload);return()=>window.removeEventListener('beforeunload',unload);},[]);
+  const attemptNavigate=(page:PageId)=>{if(activePage==='formulario'&&current&&dirty.current.has(current.id)&&page!==activePage){setNavigationError('');setPendingNavigation(()=>()=>handleNavigate(page));return;}handleNavigate(page);};
+  useEffect(()=>{const unload=(event:BeforeUnloadEvent)=>{if(dirty.current.size&&!localDraftRef.current.isDurable()){event.preventDefault();event.returnValue='';}};window.addEventListener('beforeunload',unload);return()=>window.removeEventListener('beforeunload',unload);},[]);
 
   const handleOpenEvaluation = async (id: string) => {
     const original=records.find(row=>row.id===id);
@@ -210,6 +214,7 @@ export const App: React.FC = () => {
         />
 
         <main className="content">
+          <DraftStorageStatus status={localDraft.status} error={localDraft.error} records={records} onRetry={()=>void localDraft.flush().catch(()=>{})} showSuccess={activePage==='formulario'}/>
           {activePage==='maestros'&&<MasterDataView/>}
           {activePage==='rag'&&<RagAdminView/>}
           {activePage === 'inicio' && (
@@ -249,7 +254,7 @@ export const App: React.FC = () => {
             />
           )}
 
-          {activePage === 'documentos' && current && (
+          {activePage === 'documentos' && (
             <SavedReportsView onView={setViewerReport} onEdit={openSavedForEdit} onCopy={copyReport} onStateChange={requestSavedState} refreshKey={savedRefresh}/>
           )}
 
@@ -283,7 +288,7 @@ export const App: React.FC = () => {
       )}
 
       {historyOpen&&current&&<SavedHistoryModal evaluation={current} onClose={()=>setHistoryOpen(false)}/>}
-      {pendingNavigation&&current&&<UnsavedChangesModal isOpen busy={navigationBusy} evaluationEv={current.ev} evaluationOt={current.ot} onCancel={()=>{if(!savingNavigation.current)setPendingNavigation(null);}} onDiscardAndContinue={()=>{if(savingNavigation.current)return;const action=pendingNavigation;setPendingNavigation(null);action();}} onSaveAndContinue={async()=>{if(savingNavigation.current)return;savingNavigation.current=true;setNavigationBusy(true);const snapshot=current;try{await persistReport(snapshot);if(dirty.current.has(snapshot.id))throw new Error('Hay cambios nuevos pendientes. Guarda de nuevo antes de continuar.');setPendingNavigation(null);pendingNavigation();}catch(e){showToast('No se guardó el informe: '+(e as Error).message);}finally{savingNavigation.current=false;setNavigationBusy(false);}}}/>}
+      {pendingNavigation&&current&&<UnsavedChangesModal isOpen busy={navigationBusy} error={navigationError} evaluationEv={current.ev} evaluationOt={current.ot} onCancel={()=>{if(!savingNavigation.current)setPendingNavigation(null);}} onDiscardAndContinue={async()=>{if(savingNavigation.current)return;savingNavigation.current=true;setNavigationBusy(true);setNavigationError('');try{await localDraft.flush();const action=pendingNavigation;setPendingNavigation(null);action();}catch(e){setNavigationError((e as Error).message);}finally{savingNavigation.current=false;setNavigationBusy(false);}}} onSaveAndContinue={async()=>{if(savingNavigation.current)return;savingNavigation.current=true;setNavigationBusy(true);setNavigationError('');const snapshot=current;try{await persistReport(snapshot);if(dirty.current.has(snapshot.id))throw new Error('Hay cambios nuevos pendientes. Guarda de nuevo antes de continuar.');setPendingNavigation(null);pendingNavigation();}catch(e){setNavigationError('No se guardó el informe: '+(e as Error).message);}finally{savingNavigation.current=false;setNavigationBusy(false);}}}/>}
       {viewerReport&&<FullReportViewer report={viewerReport} onClose={()=>setViewerReport(null)} onSave={persistReport} onEdit={()=>viewerReport.savedEditingStatus==='finalizado'?requestSavedState({id:viewerReport.id,ev:viewerReport.ev,ot:viewerReport.ot,revision:viewerReport.savedRevision||1},'borrador'):openSavedForEdit(viewerReport)} onSavedReports={()=>{setViewerReport(null);handleNavigate('documentos');}}/>}
       {savedTransition&&<SavedReportStateDialog item={savedTransition.item} target={savedTransition.target} saveDraft={!!savedTransition.draft} onClose={()=>setSavedTransition(null)} onConfirm={confirmSavedState}/>}
 

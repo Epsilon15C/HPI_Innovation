@@ -5,6 +5,7 @@ import { AlertTriangle, Save, LogOut, X } from 'lucide-react';
 interface UnsavedChangesModalProps {
   isOpen: boolean;
   busy?: boolean;
+  error?:string;
   evaluationEv: string;
   evaluationOt?: string;
   onSaveAndContinue: () => void;
@@ -13,7 +14,7 @@ interface UnsavedChangesModalProps {
 }
 
 export const UnsavedChangesModal: React.FC<UnsavedChangesModalProps> = ({
-  isOpen, busy=false,
+  isOpen, busy=false,error='',
   evaluationEv,
   evaluationOt,
   onSaveAndContinue,
@@ -54,9 +55,10 @@ export const UnsavedChangesModal: React.FC<UnsavedChangesModalProps> = ({
         </p>
 
         <p style={{ fontSize: '12px', color: '#64748b', margin: '0 0 20px 0', background: '#f8fafc', padding: '8px 12px', borderRadius: '6px', border: '1px solid #e2e8f0' }}>
-          Continuar sin guardar no elimina el avance del navegador.
+          La copia del navegador y el informe guardado se conservan por separado.
         </p>
 
+        {error&&<p role="alert" className="saved-report-error">{error}</p>}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
           <button
             type="button" disabled={busy}

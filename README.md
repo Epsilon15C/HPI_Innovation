@@ -1,5 +1,7 @@
 # HPI · Desarrollo local de informes
 
+R133, 25-10-2026: borradores con fotos en IndexedDB, estado visible, descarga ante fallo y protección contra sobrescritura entre pestañas. Recuperación real tras recarga sin guardar en servidor; 13 fotos cotejadas, V8 y 42 tablas/7 secuencias conservadas. 194 pruebas aprobadas. [Hito 29 y límites](docs/HITO-29-borradores-con-fotos.md). Sustituye el pendiente de localStorage del incremento anterior; Guardar avance sigue guardando en PostgreSQL.
+
 R132, 25-10-2026: **Actualizar semáforo** desde captura, propuestas por pieza/punto y guardado pendiente al editar; decisiones manuales conservadas, retorno explícito a automático y protección ante respuestas atrasadas. 186 pruebas aprobadas e informe real guardado/reabierto. Se detectó un límite de localStorage pendiente de corregir: confirmar Guardar avance en PostgreSQL para conservar el informe, sin asumir recuperación de cambios sólo del navegador. [Hito 28 y límites](docs/HITO-28-clasificacion-al-editar.md).
 
 R131, 24-10-2026: **Textos similares** junto a recomendaciones busca desde la observación, permite añadir/Deshacer y consultar sus fuentes. Contexto por sección de hasta tres referencias/6.000 bytes UTF-8, sin duplicados ni frases ya escritas; traza inmutable en PostgreSQL. 181 pruebas aprobadas, seis búsquedas reales y copia guardada/reabierta con procedencia. Sin generación externa activada. [Hito 27](docs/HITO-27-contexto-por-seccion.md).
