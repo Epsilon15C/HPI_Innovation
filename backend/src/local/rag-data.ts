@@ -5,6 +5,7 @@ import type {PoolClient} from 'pg';
 import {snapshotHash} from './domain.js';
 import {normalizeCatalog} from './catalog.js';
 import {buildTextLibrary} from './text-library.js';
+import {assessTextSafety} from './text-safety.js';
 
 export type RagKind='comentario'|'recomendacion'|'conclusion'|'trabajo'|'hallazgo'|'referencia';
 export type ChunkInput={key:string;kind:RagKind;text:string;component?:string;reportId?:string;reference:Record<string,unknown>};
@@ -17,6 +18,7 @@ export function splitText(text:string,max=1000){
  }return result;
 }
 export async function storeSource(c:PoolClient,input:SourceInput){
+ if(assessTextSafety(input.title).status==='review'||input.chunks.some(chunk=>assessTextSafety(chunk.text,chunk.component||'').status==='review'))input={...input,valid:false,enabled:false,issue:'text-guard-v1: posibles instrucciones dentro de los datos; revisar la fuente original.'};
  const manifest={pipelineVersion:1,title:input.title,kind:input.kind,valid:input.valid,issue:input.issue||'',originalSha256:input.sha256,chunks:input.chunks},hash=snapshotHash(manifest),old=(await c.query('SELECT id,content_sha256 FROM local_hpi.rag_sources WHERE origin_key=$1 FOR UPDATE',[input.originKey])).rows[0];
  if(old?.content_sha256===hash)return {id:old.id,changed:false,chunks:input.chunks.length};
  const source=(await c.query(`INSERT INTO local_hpi.rag_sources(origin_key,title,kind,original_sha256,content_sha256,validation_status,issue,enabled) VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT(origin_key) DO UPDATE SET title=EXCLUDED.title,original_sha256=EXCLUDED.original_sha256,content_sha256=EXCLUDED.content_sha256,validation_status=EXCLUDED.validation_status,issue=EXCLUDED.issue,enabled=false,review_note='',revision=rag_sources.revision+1,updated_at=now() RETURNING id`,[input.originKey,input.title,input.kind,input.sha256,hash,input.valid?'valid':'quarantine',input.issue||'',!old&&input.valid&&!!input.enabled])).rows[0];

@@ -1,0 +1,10 @@
+.classification-review{margin:0 0 16px;border:1px solid #c6dce1;border-radius:9px;background:#f5fafb;color:#224e5b;max-width:100%;overflow-wrap:anywhere}
+.classification-review>summary{cursor:pointer;font-size:13px;font-weight:700;padding:11px 13px;min-height:20px}
+.classification-review>p{padding:0 13px;font-size:13px;line-height:1.5}
+.classification-review article{margin:0 10px 10px;padding:10px 12px;border-left:3px solid #438d83;background:#fff;border-radius:5px;min-width:0}
+.classification-review article.needs-review{border-left-color:#c4941c;background:#fffaf0}
+.classification-review article>p{margin:0 0 7px;font-size:13px;line-height:1.5;white-space:pre-wrap}
+.classification-review article>span{font-size:12px;line-height:1.5;display:block}
+.classification-review article details{font-size:12px;margin-top:8px}.classification-review article details summary{cursor:pointer;color:#126b7e;min-height:24px}
+.classification-review small{display:block;margin-top:7px;font-size:11px;line-height:1.5;color:#4b6570}.classification-review-warning{border-left:3px solid #d69f20;margin-left:12px}
+@media(max-width:600px){.classification-review article{margin:0 7px 8px;padding:9px}.classification-review>summary{min-height:26px}}

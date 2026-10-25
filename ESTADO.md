@@ -533,3 +533,18 @@ Pedido vigente: probar otros informes no usados en los ejemplos, revisar ambigü
 - [ ] Revisión técnica del responsable de las cuatro cláusulas pendientes y de la discrepancia de 2349 antes de modificar ejemplos o criterios.
 
 Siguiente acción: revisar con Bryan los casos pendientes documentados; prueba solicitada de clasificación/conservación/cliente terminada, sin bloqueo técnico. Todo local/Docker, sin enviar enlaces ni documentos fuera del equipo y sin despliegue externo. Rama codex/flujo-informes-local, único worktree en esta raíz. Fecha: 24-10-2026 19:15, America/Lima (UTC−05:00).
+
+## Objetivo activo · Madurez de producto · 24-10-2026
+
+Pedido vigente: UX/UI más sencilla, automatización, RAG y generación eficientes, seguridad y análisis modernos/3D en todo el sistema. Precisión recibida: Jev de TypeSafe (clasificación por puntuaciones), evaluación de la alternativa OpenAI y filtro contra prompt injection. [Objetivo completo, frentes y aceptación](specs/030-madurez-asistencia-segura.md).
+
+- [x] Estado real confirmado: único worktree, rama codex/flujo-informes-local, HEAD 1a759e5 limpio al iniciar. Modelos actuales locales y corpus privado.
+- [x] Investigación oficial: Jev 1.14 anunciado y OpenAI Decisions beta con gpt-6-luna; distinguir probabilidad, similitud y aprobación técnica. Sin llamadas externas ni consumo de API activados.
+- [x] R129: diagnóstico por cláusula y GET protegido, Revisar propuesta en componente/visor, cita del ejemplo/configuración exacta y error accionable al editar texto. Caché de ejecución antes de inferir y vectores de ejemplos acotados; modelo caído/perfil distinto no se reutiliza. Corrección manual no puede atribuir niveles cambiados a la ejecución anterior.
+- [x] R130: primera capa versionada de señales conocidas, Unicode y límites; observación/recomendación/puntos contaminados quedan pendientes sin vectorizar su texto. RAG pone fuente nueva en cuarentena y revalida búsqueda/resolución heredadas. No es protección universal ni se evaluó aún un clasificador externo de inyección.
+- [x] TDD rojo de tres comportamientos → 175/175 aisladas, API/tres entradas web Docker. Copia real INF-000030 V1 (OT 2325): propuesta/cita guardadas y reabiertas; cambio temporal de texto invalida la antigua, restaurar recupera. 391 px sin desbordar; cliente sin controles/datos internos, con sesión trabajador cerrada. API y rag-worker usan la misma imagen nueva. [Hito 26](docs/HITO-26-asistencia-explicable-y-control-texto.md).
+- [x] Control de ejecución real: reutilización por mismo ID, entrada adversaria `unsafe_text` con perfil `no-text`, ejemplo QA de inyección en cuarentena/deshabilitado. 1.892 fragmentos revisados por señales: sólo el control QA marcado; no equivale a tasa de detección/calidad industrial. Respaldos previo 230707 y final 231600 restaurados: 40 tablas/7 secuencias iguales a cada origen.
+- [ ] Continuar los cinco frentes del objetivo: evaluación comparativa etiquetada, generación/RAG con contexto y tokens acotados, controles operativos y análisis/3D. Este incremento no demuestra madurez completa.
+- [ ] Investigar identificación visible al unificar borradores/guardados: Crear copia mostró EV-2332 ya presente en otra OT; UUID/INF distintos y sin sobrescritura. No renumerar históricos silenciosamente.
+
+Siguiente acción: preparar contexto mínimo/deduplicado y presupuesto por sección, contratos comparables local/Jev/OpenAI y evaluación de calidad/guardas; continuar análisis/UX y control de identidades. Claves de Jev/OpenAI ausentes: no hubo pruebas de esas APIs ni envío de corpus; hay trabajo local independiente para continuar. Objetivo activo, sin bloqueo técnico; no marcar completo por terminar este incremento. Fecha: 24-10-2026 23:19, America/Lima (UTC−05:00).

@@ -1,4 +1,5 @@
 import {workClassificationChecks} from './work-classification-checks.js';
+import {decisionSafetyChecks} from './decision-safety-checks.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID,createHash} from 'node:crypto';
@@ -328,5 +329,6 @@ test('PostgreSQL real · flujo azul y corpus verde',async t=>{
  await t.test('R10: corpus trazable con offset, texto y revisión pendiente',async()=>{const d=(await call('GET','/corpus')).json();assert.ok(d.chunks.length>0);for(const ch of d.chunks){assert.equal(ch.payload.reviewStatus,'pendiente_revision');const p=(await pool.query('SELECT text FROM local_hpi.source_pages WHERE source_id=$1 AND page=$2',[ch.source_id,ch.page])).rows[0].text;assert.equal(p.slice(ch.payload.startOffset,ch.payload.endOffset),ch.payload.text);}});
  await t.test('R11: fallo a mitad de carga revierte toda la transacción',async()=>{const sid=randomUUID();await writeFile('/tmp/bad-seed.json',JSON.stringify({schemaVersion:1,sources:[{id:sid,sha256:'a'.repeat(64),filename:'fallo.pdf',metadata:{},pages:[{page:1,text:'Prueba'},{page:1,text:'Duplicada'}],evidence:[],report:{id:randomUUID(),ot:'X',content}}],corpus:[]}));await assert.rejects(seed('/tmp/bad-seed.json'));assert.equal((await pool.query('SELECT id FROM local_hpi.sources WHERE id=$1',[sid])).rowCount,0);});
  await purchaseOrderLinkChecks(t,call,purchaseFixture);
+ await decisionSafetyChecks(t);
  }finally{await app.close();await pool.end();}
 });

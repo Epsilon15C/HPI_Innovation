@@ -1,5 +1,9 @@
 # Plan de implementación local
 
+Objetivo activo de madurez: mejorar UX/UI, automatización, RAG/generación eficiente, evaluación local/Jev/OpenAI, protección ante inyección y análisis/3D en todo el producto. [Contrato y frentes de aceptación](specs/030-madurez-asistencia-segura.md). Primer incremento R129–R130: revisión de propuestas en la pieza, ejecución explicable/reutilizable y primera capa local de señales de inyección. El objetivo completo permanece abierto hasta validar los cinco frentes; no se reduce a este incremento.
+
+R129–R130 implementados/validados localmente: explicación en componente/visor, abstención por señales, cuarentena y revalidación RAG, caché de ejecución/vectores y control de atribución. 175 pruebas aisladas, copia real guardada/reabierta y 391 px; APIs externas sin activar. [Hito 26](docs/HITO-26-asistencia-explicable-y-control-texto.md). Siguiente: contexto/tokens por sección, adaptadores comparables y evaluación, con el resto del objetivo vigente.
+
 R128, 24-10-2026: documentos no usados en ejemplos OT 2325/2333/2349, copias V6 en sus paneles respectivos. Configuración 2 sin cambios; 10/14 componentes y 4/6 puntos clasificados, abstenciones conservadas. Cuatro márgenes insuficientes y una discrepancia documental revisados/guardados como metadatos privados. 40 fotos y seis puntos cotejados; reapertura UI igual. [Hito 25 y límites](docs/HITO-25-documentos-nuevos-y-ambiguedades.md).
 
 R127, 24-10-2026: ampliación en PostgreSQL a 50 ejemplos (40 citas nuevas de 19 documentos), importación Docker con cotejo de fuente/página/hash y activación atómica. Mismo motor/umbrales; OT 2323 V10 y 2328 V8 con 8 piezas/4 puntos clasificados, guardados/reabiertos en cliente. 170 pruebas aisladas; datos técnicos y PDF conservados. Etiquetas propuestas pendientes de revisión técnica; cobertura sin afirmar exactitud. [Hito 24](docs/HITO-24-ejemplos-reales-clasificacion.md).
