@@ -4,7 +4,7 @@ import {useCallback,useRef,useState,type ReactNode} from 'react';
 import {pointAssessmentTarget,type AssessmentState,assemblyDefaultSeparation,assemblyReferences,assemblyPartLevels,assessmentLevels,assessmentLabel,assessmentFill,workAssessmentColors,workAssessmentLabels,workAssessmentStatus,type WorkAssessment,type AssemblyReference} from '../../../shared/cylinder-viewer';
 import {X,Plus,RotateCcw,Undo2} from 'lucide-react';
 import type {Evaluation,EvaluationUpdate} from '../types/hpi';
-import {defaultAssembly,basicFamilies,basicPieceNames,makeAssemblyPoint,assemblyPointDetails,pointPhotoRecipe,rememberPointPhotoView,pointWithPhotos,type AssemblyView,type AssemblyPart,type AssemblyPoint,type AssemblyVector,type BasicPiece,type CylinderPiece} from '../../../shared/cylinder-viewer';
+import {assemblyInitialSelection,defaultAssembly,basicFamilies,basicPieceNames,makeAssemblyPoint,assemblyPointDetails,pointPhotoRecipe,rememberPointPhotoView,pointWithPhotos,type AssemblyView,type AssemblyPart,type AssemblyPoint,type AssemblyVector,type BasicPiece,type CylinderPiece} from '../../../shared/cylinder-viewer';
 import {DialogFrame} from './DialogFrame';
 import {ClassificationReview} from './ClassificationReview';
 import {DimensionDiagram} from './DimensionDiagram';
@@ -13,13 +13,13 @@ import AssemblyScene from './AssemblyScene';
 import './assembly-viewer.css';
 
 export type PhotoDetailProps={detailKey:string;photo:Evaluation['componentesEvaluados'][number]['fotos'][number];initialRecipe?:import('../../../shared/photo-inspection').PhotoRecipe;onRemember?:(recipe:import('../../../shared/photo-inspection').PhotoRecipe)=>void;onClose:()=>void};
-export type AssemblyViewerProps={current:Evaluation;onClose:()=>void;onUpdate?:(patch:EvaluationUpdate)=>void;initialComponentId?:string;initialPiece?:CylinderPiece};
+export type AssemblyViewerProps={current:Evaluation;onClose:()=>void;onUpdate?:(patch:EvaluationUpdate)=>void;initialComponentId?:string;initialPointId?:string;initialPiece?:CylinderPiece};
 function partDisplayLabel(part:AssemblyPart){const norm=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();const chunks=part.label.split(' · ').map(s=>s.trim()).filter(Boolean);return chunks.filter((value,index)=>!chunks.slice(0,index).some(previous=>previous.split('/').some(alias=>norm(alias)===norm(value)))).join(' · ')||basicPieceNames[part.family];}
-export default function AssemblyViewerCore({current,onClose,onUpdate,initialComponentId,initialPiece,renderDetail,assetBase}:{renderDetail:(props:PhotoDetailProps)=>ReactNode;assetBase?:string}&AssemblyViewerProps){
+export default function AssemblyViewerCore({current,onClose,onUpdate,initialComponentId,initialPointId,initialPiece,renderDetail,assetBase}:{renderDetail:(props:PhotoDetailProps)=>ReactNode;assetBase?:string}&AssemblyViewerProps){
  const working=materializeClassification(current),state=working.assemblyView||defaultAssembly(working.componentesEvaluados),writable=!!onUpdate&&current.savedEditingStatus!=='finalizado';
- const first=(initialComponentId?state.parts.find(part=>part.componentId===initialComponentId):undefined)||state.parts.find(part=>part.family===initialPiece)||state.parts[0];
- const [selected,setSelected]=useState(first?.id||''),[visible,setVisible]=useState<string[]>(initialComponentId&&first?[first.id]:state.parts.map(part=>part.id));
- const [pointId,setPointId]=useState(''),[separation,setSeparation]=useState(assemblyDefaultSeparation),[interior,setInterior]=useState(true),[reset,setReset]=useState(0),[mode,setMode]=useState<'3d'|'2d'>('3d'),[graphicsError,setGraphicsError]=useState(''),[retry,setRetry]=useState(0);
+ const focus=assemblyInitialSelection(state,{componentId:initialComponentId,pointId:initialPointId,piece:initialPiece});
+ const [selected,setSelected]=useState(focus.selected),[visible,setVisible]=useState<string[]>(focus.visible);
+ const [pointId,setPointId]=useState(focus.pointId),[separation,setSeparation]=useState(assemblyDefaultSeparation),[interior,setInterior]=useState(true),[reset,setReset]=useState(0),[mode,setMode]=useState<'3d'|'2d'>('3d'),[graphicsError,setGraphicsError]=useState(''),[retry,setRetry]=useState(0);
  const evidenceRef=useRef<HTMLElement>(null);
  const [draft,setDraft]=useState<{id?:string;position?:AssemblyVector;photoIds:string[];observation:string}|null>(null),[adding,setAdding]=useState(false),[newFamily,setNewFamily]=useState<BasicPiece>('intermedio'),[newComponent,setNewComponent]=useState(''),[error,setError]=useState(''),[photoIndex,setPhotoIndex]=useState(0),[zoom,setZoom]=useState(false),[undo,setUndo]=useState<{before:AssemblyView;after:string}|null>(null);
  const part=state.parts.find(part=>part.id===selected)||state.parts[0],component=current.componentesEvaluados.find(component=>component.id===part?.componentId),point=state.points.find(point=>point.id===pointId);

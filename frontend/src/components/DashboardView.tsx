@@ -1,71 +1,33 @@
-import React from 'react';
-import { Plus, ChevronRight } from 'lucide-react';
-import { Evaluation } from '../types/hpi';
-import { EvaluationsTable } from './EvaluationsTable';
-import {reportListStatus,type ReportIdentity} from '../services/reportIdentity';
+import {useEffect,useRef,useState} from 'react';
+import {Plus,RefreshCw,ChevronRight,Image as ImageIcon,Box} from 'lucide-react';
+import type {Evaluation} from '../types/hpi';
+import {readSavedReport} from '../services/savedReports';
+import {fetchReportOverview} from '../services/reportOverview';
+import {overviewReasonLabels,type OverviewReason,type ReportOverview} from '../../../backend/src/local/report-overview';
+import {peruDateTime} from '../../../shared/calendar-date';
+import {OverviewEvidence} from './OverviewEvidence';
+import './report-overview.css';
 
-interface DashboardViewProps {
-  records: Evaluation[];
-  identities?:Map<string,ReportIdentity>;
-  onCreate: () => void;
-  onOpen: (id: string) => void;
-  onViewAll: () => void;
+export function DashboardView({onCreate,onView,onEdit,onViewAll,onViewLocal,refreshKey}:{onCreate:()=>void;onView:(r:Evaluation)=>void;onEdit:(r:Evaluation)=>void;onViewAll:()=>void;onViewLocal:()=>void;refreshKey:number}){
+ const [data,setData]=useState<ReportOverview|null>(null),[query,setQuery]=useState(''),[reason,setReason]=useState<OverviewReason|''>(''),[reload,setReload]=useState(0),[page,setPage]=useState(1),[loading,setLoading]=useState(true),[error,setError]=useState(''),[loginRequired,setLoginRequired]=useState(false),[openError,setOpenError]=useState(''),[busy,setBusy]=useState(''),[detail,setDetail]=useState<{report:Evaluation;componentId:string}|null>(null);
+ const openEpoch=useRef(0),mounted=useRef(true),pageFocus=useRef(''),pager=useRef<HTMLDivElement>(null);
+ useEffect(()=>{if(data&&pageFocus.current){const button=pager.current?.querySelector<HTMLButtonElement>('button[data-page='+pageFocus.current+']:not(:disabled)')||pager.current?.querySelector<HTMLButtonElement>('button:not(:disabled)');button?.focus();pageFocus.current='';}},[data]);
+ useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;openEpoch.current++;};},[]);
+ useEffect(()=>{
+  const abort=new AbortController();setLoading(true);setError('');setLoginRequired(false);setData(null);
+  const timer=setTimeout(async()=>{try{
+   const result=await fetchReportOverview({query,reason,page,signal:AbortSignal.any([abort.signal,AbortSignal.timeout(10000)])});if(!abort.signal.aborted)setData(result);
+  }catch(e){if(!abort.signal.aborted){setError((e as Error).message);setLoginRequired((e as Error&{status?:number}).status===401);}}finally{if(!abort.signal.aborted)setLoading(false);}},query?250:0);
+  return()=>{clearTimeout(timer);abort.abort();};
+ },[query,reason,page,reload,refreshKey]);
+ const open=async(id:string,componentId?:string|null)=>{const epoch=++openEpoch.current;setBusy(id);setOpenError('');try{const report=await readSavedReport(id);if(mounted.current&&openEpoch.current===epoch){if(componentId)setDetail({report,componentId});else onView(report);}}catch(e){if(mounted.current&&openEpoch.current===epoch)setOpenError((e as Error).message);}finally{if(mounted.current&&openEpoch.current===epoch)setBusy('');}};
+ const stats=[['reports','Informes'],['drafts','Borradores'],['finalized','Finalizados'],['pendingComponents','Piezas por completar']] as const;
+ return <div className="overview"><div className="page-head"><div><h1>Resumen</h1>{data&&<p>Informes guardados · {peruDateTime(new Date(data.asOf))}</p>}</div><div className="overview-actions"><button className="outline" disabled={loading} onClick={()=>setReload(n=>n+1)} aria-label="Actualizar resumen"><RefreshCw size={16}/></button><button className="primary" onClick={onCreate}><Plus size={17}/>Nueva evaluación</button></div></div>
+ <div className="overview-stats" aria-busy={loading}>{stats.map(([key,label])=><div key={key} className="overview-stat"><span>{label}</span><strong>{data?data.counts[key]:'—'}</strong></div>)}</div>
+ <div className="overview-toolbar"><label className="overview-search"><span className="sr-only">Buscar en informes guardados</span><input type="search" maxLength={160} placeholder="Buscar informe, OT, cliente o pieza…" value={query} onChange={e=>{setQuery(e.target.value);setPage(1);}}/></label><button className="text-link" onClick={onViewLocal}>Borradores de este navegador <ChevronRight size={15}/></button></div>
+ {error&&<p className="saved-report-error" role="alert">{error} {loginRequired?<a href="/ingreso/">Ingresar</a>:<button onClick={()=>setReload(n=>n+1)}>Reintentar</button>}</p>}{openError&&<p className="saved-report-error" role="alert">{openError}</p>}{loading&&<p role="status">Consultando informes…</p>}
+ {data&&<><div className="overview-evidence-counts"><span><Box size={15}/>{data.counts.components} piezas</span><span><ImageIcon size={15}/>{data.counts.photos} fotos</span><span>{data.counts.points} puntos guardados</span></div><div className="overview-columns"><section className="section"><div className="section-head"><h2>Por completar</h2><select aria-label="Filtrar pendientes" value={reason} onChange={e=>{setReason(e.target.value as OverviewReason|'');setPage(1);}}><option value="">Todos</option>{Object.entries(overviewReasonLabels).map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></div>
+ <p className="overview-list-count">{data.pending.length} de {data.pendingMatching}{data.pendingMatching!==data.pendingTotal?' · '+data.pendingTotal+' en total':''}</p><div className="overview-pending">{data.pending.map(row=><button key={row.id+':'+row.componentId} className="overview-task" disabled={!!busy} onClick={()=>void open(row.id,row.componentId)}><span className="overview-task-heading"><b>{row.label}</b><ChevronRight size={16}/></span><span>{row.documentCode} · OT {row.ot||'pendiente'} · V{row.revision}</span><small>{row.cliente||'Sin cliente'}{row.editingStatus==='finalizado'?' · Finalizado':''}</small><span className="overview-reasons">{row.reasons.map(value=><span key={value}>{overviewReasonLabels[value]}</span>)}</span></button>)}</div>{!data.pending.length&&<p className="overview-empty">{query||reason?'No hay pendientes con este filtro.':data.counts.reports?'Sin datos de captura por completar.':'Aún no hay informes guardados.'}</p>}<div className="overview-pagination" ref={pager} aria-label="Página de pendientes"><button className="outline" data-page="prev" disabled={data.pendingPage<=1} onClick={()=>{pageFocus.current='prev';setPage(data.pendingPage-1);}}>Anterior</button><span role="status">{data.pendingPage} / {data.pendingPages}</span><button className="outline" data-page="next" disabled={data.pendingPage>=data.pendingPages} onClick={()=>{pageFocus.current='next';setPage(data.pendingPage+1);}}>Siguiente</button></div></section>
+ <section className="section"><div className="section-head"><h2>Recientes</h2><button className="text-link" onClick={onViewAll}>Ver todos <ChevronRight size={15}/></button></div><div className="overview-recent">{data.recent.map(row=><button className="overview-report" key={row.id} disabled={!!busy} onClick={()=>void open(row.id)}><span className="overview-task-heading"><b>{row.documentCode} · OT {row.ot||'pendiente'}</b><ChevronRight size={16}/></span><span>{row.cliente||'Sin cliente'}</span>{row.title&&<small>{row.title}</small>}<small>V{row.revision} · {row.editingStatus==='finalizado'?'Finalizado':'Borrador'} · {peruDateTime(new Date(row.savedAt))}</small></button>)}</div>{!data.recent.length&&<p className="overview-empty">{query?'No hay informes con esta búsqueda.':'Aún no hay informes guardados.'}</p>}</section></div></>}
+ {busy&&<p role="status">Abriendo la versión guardada…</p>}{detail&&<OverviewEvidence report={detail.report} componentId={detail.componentId} onClose={()=>setDetail(null)} onView={()=>{setDetail(null);onView(detail.report);}} onEdit={()=>{setDetail(null);onEdit(detail.report);}}/>}</div>;
 }
-
-export const DashboardView: React.FC<DashboardViewProps> = ({
-  records,
-  identities,
-  onCreate,
-  onOpen,
-  onViewAll
-}) => {
-  const totalCount = records.length;
-  const finalizedCount=records.filter(r=>reportListStatus(r,identities?.get(r.id))==='Finalizado').length;
-  const unsavedCount=records.filter(r=>!r.savedRevision&&!identities?.get(r.id)?.persisted).length;
-
-  return (
-    <>
-      <div className="page-head">
-        <div>
-          <div className="eyebrow">PANEL GENERAL</div>
-          <h1>Gestión de evaluaciones</h1>
-          <p>Seguimiento de informes de evaluación técnica de cilindros hidráulicos.</p>
-        </div>
-        <button className="primary" onClick={onCreate}>
-          <Plus size={17} /> Nueva evaluación
-        </button>
-      </div>
-
-      <div className="stats">
-        <div className="stat">
-          <span>Informes</span>
-          <b>{totalCount}</b>
-          <small>En este navegador</small>
-        </div>
-        <div className="stat">
-          <span>En edición</span>
-          <b>{totalCount-finalizedCount}</b>
-        </div>
-        <div className="stat">
-          <span>Finalizados</span>
-          <b>{finalizedCount}</b>
-        </div>
-        <div className="stat">
-          <span>Sin guardar</span>
-          <b>{unsavedCount}</b>
-        </div>
-      </div>
-
-      <div className="section">
-        <div className="section-head">
-          <h2>Evaluaciones recientes</h2>
-          <button className="text-link" onClick={onViewAll}>
-            Ver todas <ChevronRight size={16} />
-          </button>
-        </div>
-        <EvaluationsTable rows={records.slice(0, 5)} identities={identities} onOpen={onOpen} />
-      </div>
-
-    </>
-  );
-};

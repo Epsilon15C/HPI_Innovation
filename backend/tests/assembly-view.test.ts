@@ -3,6 +3,13 @@ import assert from 'node:assert/strict';
 import * as assembly from '../../shared/cylinder-viewer.js';
 
 const api=()=>assembly as any;
+test('R144: foco directo de punto propio, sin saltar a otra pieza ni mutar datos',()=>{
+ const state=api().defaultAssembly(components);state.points=[{id:'q2',partId:state.parts[1].id,photoIds:['p3'],position:[0,0,0],observation:''}];const before=JSON.stringify(state);
+ assert.deepEqual(api().assemblyInitialSelection(state,{componentId:'c2',pointId:'q2'}),{selected:state.parts[1].id,visible:[state.parts[1].id],pointId:'q2'});
+ assert.equal(api().assemblyInitialSelection(state,{componentId:'c1',pointId:'q2'}).pointId,'');
+ assert.equal(api().assemblyInitialSelection(state,{componentId:'c2',pointId:'absent'}).selected,state.parts[1].id);
+ assert.equal(api().assemblyInitialSelection(state,{}).visible.length,2);assert.equal(JSON.stringify(state),before);
+});
 const components=[{id:'c1',tipo:'Camisa',fotos:[{id:'p1',dataUrl:'/1',nombre:'1'},{id:'p2',dataUrl:'/2',nombre:'2'}],comentario:'No presenta corrosión.',recomendacion:'Revisar.'},{id:'c2',tipo:'Camisa',fotos:[{id:'p3',dataUrl:'/3',nombre:'3'}],comentario:'Texto de otra pieza.',recomendacion:''}];
 
 test('R105: dos piezas de una familia conservan identidades y posiciones al ocultar otras',()=>{

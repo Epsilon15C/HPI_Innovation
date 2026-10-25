@@ -6,6 +6,7 @@ COPY frontend/ ./
 COPY brand ./public/brand
 COPY shared /shared
 COPY backend/src/local/text-safety.ts /backend/src/local/text-safety.ts
+COPY backend/src/local/report-overview.ts /backend/src/local/report-overview.ts
 ENV VITE_API_URL=/api/original-disabled
 RUN npm run build && npm run build:local && npx vite build --config vite.client.config.ts
 FROM nginx:1.27-alpine

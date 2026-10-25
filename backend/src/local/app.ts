@@ -8,6 +8,7 @@ import { pool, transaction } from './store.js';
 import { validateContent, renderReport, snapshotHash } from './domain.js';
 import {catalogKinds,cleanCatalog,normalizeCatalog,usableCatalog} from './catalog.js';
 import {registerSavedEvaluations} from './saved-evaluations.js';
+import {registerOverview} from './overview.js';
 import {buildTextLibrary} from './text-library.js';
 import {registerCustomers} from './customers.js';
 import {registerQuotations} from './quotations.js';
@@ -34,6 +35,7 @@ export function buildApp(options:{rag?:RagOptions;auth?:WorkerAuth}={}){
  registerClientDeliveries(app,{publicBaseUrl:options.auth?.publicBaseUrl||'http://127.0.0.1:5183',dataRoot});
  registerClientPortals(app,{publicBaseUrl:options.auth?.publicBaseUrl||'http://127.0.0.1:5183',dataRoot});
  registerSavedEvaluations(app);
+ registerOverview(app);
  registerWorkClassification(app,options.rag?.embeddingClient);
  registerCustomers(app);
  registerQuotations(app);

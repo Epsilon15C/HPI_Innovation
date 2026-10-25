@@ -248,11 +248,12 @@ const WorkspaceApp:React.FC<{initialRecords:Evaluation[];initialError:string}>=(
           {activePage==='rag'&&<RagAdminView/>}
           {activePage === 'inicio' && (
             <DashboardView
-              records={records}
-              identities={identities.values}
               onCreate={handleCreateNew}
-              onOpen={handleOpenEvaluation}
-              onViewAll={() => handleNavigate('evaluaciones')}
+              onView={setViewerReport}
+              onEdit={openSavedForEdit}
+              onViewAll={() => handleNavigate('documentos')}
+              onViewLocal={() => handleNavigate('evaluaciones')}
+              refreshKey={savedRefresh}
             />
           )}
 

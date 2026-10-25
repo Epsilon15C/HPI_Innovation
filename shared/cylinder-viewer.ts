@@ -65,6 +65,12 @@ export type AssessmentState={workAssessment?:WorkAssessment;workAssessments?:Wor
 export function pointAssessmentTarget<T extends AssessmentState>(point:T|undefined,component:T|undefined):T|undefined{return point?.workAssessment||point?.workAssessmentIndependent?point:component;}
 export type AssemblyPoint=AssessmentState&{id:string;partId:string;position:AssemblyVector;photoIds:string[];observation:string;photoViews?:{photoId:string;recipe:PhotoRecipe}[]};
 export type AssemblyView={schemaVersion:1;modelVersion:'basic-v1';parts:AssemblyPart[];points:AssemblyPoint[]};
+export function assemblyInitialSelection(state:AssemblyView,input:{componentId?:string;pointId?:string;piece?:CylinderPiece}){
+ const own=input.componentId?state.parts.find(p=>p.componentId===input.componentId):undefined;
+ const point=state.points.find(p=>p.id===input.pointId&&(!input.componentId||p.partId===own?.id));
+ const first=own||(point?state.parts.find(p=>p.id===point.partId):undefined)||state.parts.find(p=>p.family===input.piece)||state.parts[0];
+ return {selected:first?.id||'',visible:(input.componentId||point)&&first?[first.id]:state.parts.map(p=>p.id),pointId:point&&point.partId===first?.id?point.id:''};
+}
 export type AssemblyComponent=AssessmentState&{id:string;tipo:string;posicion?:string;fotos:{id:string;nombre:string;dataUrl:string;rotation?:0|90|180|270;orientationMode?:'auto'|'manual';naturalWidth?:number;naturalHeight?:number}[];comentario:string;recomendacion:string};
 export const basicPieceNames:Record<BasicPiece,string>={camisa:'Camisa',vastago:'Vástago',tapa:'Tapa principal',piston:'Pistón',intermedio:'Cuerpo intermedio'};
 export const basicFamilies=Object.keys(basicPieceNames) as BasicPiece[];
