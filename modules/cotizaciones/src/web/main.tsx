@@ -25,6 +25,7 @@ import {
   RefreshCw,
   UserRound,
   ArrowLeft,
+  ScanLine,
 } from "lucide-react";
 import {
   cell,
@@ -36,10 +37,16 @@ import {
 } from "../shared/domain";
 import { demoState } from "../shared/demo";
 import { applyCommand, validateExtraction } from "../shared/domain";
-import { channelLabel, deadlineLabel } from "../shared/presentation";
+import {
+  channelLabel,
+  deadlineLabel,
+  workspaceRevision,
+} from "../shared/presentation";
 import { QuotationBoard } from "./QuotationBoard";
 import { ReminderAgenda } from "./ReminderAgenda";
 import { AttentionCenter } from "./AttentionCenter";
+import { IntakeCenter } from "./IntakeCenter";
+import { ItemPicker } from "./ItemPicker";
 import "./style.css";
 type Me = {
   id: string;
@@ -53,6 +60,7 @@ type View =
   | "Resumen"
   | "Cotizaciones"
   | "Bandeja"
+  | "Entradas"
   | "Seguimiento"
   | "Proveedores"
   | "Historial"
@@ -62,6 +70,7 @@ const nav = [
   ["Resumen", LayoutDashboard],
   ["Cotizaciones", Grid2X2],
   ["Bandeja", Inbox],
+  ["Entradas", ScanLine],
   ["Seguimiento", Clock3],
   ["Proveedores", Users],
   ["Historial", History],
@@ -148,6 +157,9 @@ function App() {
     [messageId, setMessageId] = useState(""),
     [modal, setModal] = useState<{ kind: string; data?: any } | null>(null);
   const loadSequence = useRef(0);
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "auto" });
+  }, [view]);
   const exampleSnapshots = useRef(new Map<number, State>());
   if (exampleMode && !exampleSnapshots.current.size)
     exampleSnapshots.current.set(1, structuredClone(state));
@@ -560,6 +572,8 @@ function App() {
                     Integraciones:
                       "Una entrada común para cada canal. Evidencia antes de decisiones.",
                     Usuarios: "Cuentas individuales y permisos para el equipo.",
+                    Entradas:
+                      "Procesa textos, documentos, fotos y audio con revisión junto al original.",
                   }[view]
                 }
               </p>
@@ -836,7 +850,7 @@ function App() {
                         </p>
                       </div>
                       <span className="badge gray">
-                        {h.result.revision
+                        {workspaceRevision(h.action, h.result) !== null
                           ? `Versión ${h.result.revision}`
                           : "Registrado"}
                       </span>
@@ -1085,6 +1099,18 @@ function App() {
               </div>
             </>
           )}
+          {view === "Entradas" && (
+            <IntakeCenter
+              key={space}
+              space={space}
+              state={state}
+              revision={revision}
+              canWrite={canWrite}
+              exampleMode={exampleMode}
+              api={api}
+              onApplied={load}
+            />
+          )}
           {view === "Seguimiento" && (
             <ReminderAgenda
               state={state}
@@ -1235,7 +1261,7 @@ function App() {
                           </details>
                         </td>
                         <td>
-                          {h.result.revision ? (
+                          {workspaceRevision(h.action, h.result) !== null ? (
                             <button
                               onClick={() =>
                                 run(async () => {
@@ -1443,10 +1469,20 @@ function actionName(s: string) {
         reminderDone: "Acción completada",
         reminderReschedule: "Recordatorio reprogramado",
         requestSent: "Envío registrado manualmente",
+        requestItemsAdded: "Ítems añadidos a solicitud",
         attachmentAdded: "Documento adjuntado",
         extractionValidated: "Propuesta de extracción validada",
         demoSeed: "Demostración cargada",
         exampleSeed: "Ejemplo interactivo cargado",
+        intakeCreated: "Entrada recibida",
+        intakeProcessed: "Entrada procesada",
+        intakeFailed: "Procesamiento fallido",
+        intakeCancelled: "Procesamiento cancelado",
+        intakeRetried: "Nuevo intento de procesamiento",
+        intakeContextChanged: "Contexto de entrada actualizado",
+        intakeRowReviewed: "Lectura de fila revisada",
+        intakeRowStatusChanged: "Estado de propuesta actualizado",
+        intakeApplied: "Filas registradas en OT",
         reminderDue: "Aviso de seguimiento generado",
         login: "Inicio de sesión",
         loginFailed: "Intento de acceso rechazado",
@@ -1511,6 +1547,7 @@ function modalTitle(kind: string) {
         item: "Añadir ítem requerido",
         supplier: "Nuevo proveedor",
         request: "Solicitud de cotización",
+        requestItems: "Añadir faltantes a solicitud",
         message: "Registrar respuesta",
         offer: "Registrar oferta por ítem",
         reminder: "Programar recordatorio",
@@ -1779,6 +1816,7 @@ function ModalContent(p: any) {
         onChange={(e) => {
           setRequestId(e.target.value);
           setSourceId("");
+          setItemIds([]);
         }}
       >
         <option value="">Seleccionar…</option>
@@ -2002,6 +2040,33 @@ function ModalContent(p: any) {
         }
       />
     );
+  if (kind === "requestItems")
+    return (
+      <>
+        {selectRequest}
+        <ItemPicker
+          key={requestId}
+          items={s.items.filter(
+            (i: any) => i.otId === r?.otId && !r.itemIds.includes(i.id),
+          )}
+          selected={itemIds}
+          onChange={setItemIds}
+        />
+        <button
+          className="primary"
+          disabled={busy || !canWrite || !itemIds.length || !r}
+          onClick={() =>
+            doCommand({ type: "requestItemsAdded", id: requestId, itemIds })
+          }
+        >
+          Añadir {itemIds.length} ítems a solicitud
+        </button>
+        <p className="muted">
+          Se conservan las ofertas y respuestas anteriores. Comunica la
+          ampliación por el canal habitual.
+        </p>
+      </>
+    );
   if (kind === "request")
     return (
       <>
@@ -2023,27 +2088,12 @@ function ModalContent(p: any) {
             ))}
           </select>
         </label>
-        <fieldset>
-          <legend>Ítems a solicitar</legend>
-          {s.items
-            .filter((i: any) => i.otId === otId)
-            .map((i: any) => (
-              <label className="checkline" key={i.id}>
-                <input
-                  type="checkbox"
-                  checked={itemIds.includes(i.id)}
-                  onChange={(e) =>
-                    setItemIds(
-                      e.target.checked
-                        ? [...itemIds, i.id]
-                        : itemIds.filter((id) => id !== i.id),
-                    )
-                  }
-                />
-                {i.code} · {i.description} · {i.quantity} {i.unit}
-              </label>
-            ))}
-        </fieldset>
+        <ItemPicker
+          key={otId}
+          items={s.items.filter((i: any) => i.otId === otId)}
+          selected={itemIds}
+          onChange={setItemIds}
+        />
         <Form
           fields={[
             {

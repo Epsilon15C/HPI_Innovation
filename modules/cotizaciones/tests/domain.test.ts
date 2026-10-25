@@ -9,6 +9,56 @@ import {
   validateExtraction,
 } from "../src/shared/domain.js";
 const now = "2026-10-24T12:00:00Z";
+test("R27/R30 añadir faltantes conserva solicitud y rechaza lote inválido", () => {
+  let s = withOffer();
+  s = applyCommand(
+    s,
+    {
+      type: "item",
+      otId: s.ots[0].id,
+      code: "B",
+      description: "Buje",
+      quantity: 3,
+      unit: "und",
+    },
+    now,
+  );
+  const request = s.requests[0],
+    original = structuredClone(s);
+  for (const itemIds of [
+    [s.items[0].id],
+    ["ajeno"],
+    [s.items[1].id, s.items[1].id],
+    [],
+  ]) {
+    assert.throws(() =>
+      applyCommand(
+        s,
+        { type: "requestItemsAdded", id: request.id, itemIds },
+        now,
+      ),
+    );
+    assert.deepEqual(s, original);
+  }
+  const next = applyCommand(
+    s,
+    { type: "requestItemsAdded", id: request.id, itemIds: [s.items[1].id] },
+    now,
+  );
+  assert.deepEqual(next.requests[0], {
+    ...request,
+    itemIds: s.items.map((i) => i.id),
+  });
+  assert.deepEqual(next.offers, s.offers);
+  assert.deepEqual(next.messages, s.messages);
+  assert.throws(() =>
+    applyCommand(
+      s,
+      { type: "requestItemsAdded", id: "missing", itemIds: [s.items[1].id] },
+      now,
+    ),
+  );
+});
 const base = () => {
   let s = emptyState();
   for (const c of [

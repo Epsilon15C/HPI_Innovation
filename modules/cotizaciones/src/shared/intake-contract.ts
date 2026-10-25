@@ -31,6 +31,9 @@ export const intakeContextSchema = z
     otId: z.string().uuid().nullable(),
     requestId: z.string().uuid().nullable(),
     language: z.enum(["auto", "es", "en", "pt"]).default("auto"),
+    originChannel: z
+      .enum(["whatsapp", "email", "telefono", "portal", "manual"])
+      .default("manual"),
   })
   .strict();
 export const intakeTextSchema = z
@@ -65,11 +68,43 @@ export function normalizeDecimal(raw: string | null): {
   issue: string | null;
 } {
   if (raw === null || !raw.trim()) return { value: null, issue: null };
+  const spoken: Record<string, string> = {
+    cero: "0",
+    un: "1",
+    una: "1",
+    uno: "1",
+    dos: "2",
+    tres: "3",
+    cuatro: "4",
+    cinco: "5",
+    seis: "6",
+    siete: "7",
+    ocho: "8",
+    nueve: "9",
+    diez: "10",
+    once: "11",
+    doce: "12",
+    trece: "13",
+    catorce: "14",
+    quince: "15",
+    dieciseis: "16",
+    dieciséis: "16",
+    diecisiete: "17",
+    dieciocho: "18",
+    diecinueve: "19",
+    veinte: "20",
+  };
+  const exactWord = spoken[raw.trim().toLowerCase()];
+  if (exactWord !== undefined) return { value: exactWord, issue: null };
   let s = raw
     .trim()
-    .replace(/^(S\/?\.?|PEN|USD|EUR|US\$|\$|€)\s*/i, "")
+    .replace(/^(S\/\.?|S\.|PEN\b|USD\b|EUR\b|US\$|\$|€)\s*/i, "")
     .replace(/\s*(PEN|USD|EUR)$/i, "")
-    .replace(/[\s\u00a0]/g, "");
+    .replace(/\s+(soles?|d[oó]lares?|euros?)$/i, "")
+    .trim();
+  if (spoken[s.toLowerCase()] !== undefined)
+    return { value: spoken[s.toLowerCase()], issue: null };
+  s = s.replace(/[\s\u00a0]/g, "");
   if (!/^\d[\d.,]*$/.test(s))
     return { value: null, issue: "numeric_not_literal" };
   const comma = s.includes(","),
@@ -108,7 +143,7 @@ export function normalizeDecimal(raw: string | null): {
 }
 export function normalizeUnit(raw: string | null) {
   if (!raw) return null;
-  const s = raw.trim().toLowerCase();
+  const s = raw.trim().toLowerCase().replace(/\.$/, "");
   return (
     (
       {
@@ -145,6 +180,7 @@ export function normalizeExtractedRow(
     startMs: number | null;
     endMs: number | null;
     method: string;
+    confidence?: number | null;
   }[],
 ) {
   const r = rawRowSchema.parse(raw),
@@ -156,6 +192,10 @@ export function normalizeExtractedRow(
   const q = normalizeDecimal(r.quantity_raw),
     p = normalizeDecimal(r.unit_price_raw),
     flags: string[] = [];
+  if (q.value !== null && !quantityHasContext(r)) {
+    q.value = null;
+    flags.push("quantity_context_ambiguous");
+  }
   if (q.issue) flags.push("quantity_" + q.issue);
   if (p.issue) flags.push("price_" + p.issue);
   for (const [field, value] of [
@@ -174,6 +214,12 @@ export function normalizeExtractedRow(
   if (r.confidence < 0.85) flags.push("low_confidence");
   if (source.method === "ocr") flags.push("ocr_reading");
   if (source.method === "asr") flags.push("asr_reading");
+  if (
+    source.confidence !== undefined &&
+    source.confidence !== null &&
+    source.confidence < 0.85
+  )
+    flags.push(source.method + "_low_confidence");
   const fields: ReviewedFields = {
     reference: r.reference,
     description: r.description,
@@ -199,9 +245,40 @@ export function normalizeExtractedRow(
       startMs: source.startMs,
       endMs: source.endMs,
       method: source.method,
+      sourceConfidence: source.confidence ?? null,
+      normalizerVersion: "hpi-normalizer/1.2",
     },
     raw: r,
   };
+}
+function quantityHasContext(row: RawIntakeRow): boolean {
+  if (!row.quantity_raw) return false;
+  const escape = (value: string) =>
+      value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+    value = escape(row.quantity_raw.trim()),
+    prefix = new RegExp(
+      `(?:cantidad|cant\\.?|qty|quantity)(?:\\s+(?:requerida|solicitada|ofrecida))?["'\\s:=]*${value}(?![\\p{L}\\p{N}]|[.,]\\d)`,
+      "iu",
+    );
+  if (prefix.test(row.quote)) return true;
+  if (!row.unit_raw) return false;
+  const normalized = normalizeUnit(row.unit_raw),
+    unit =
+      normalized === "und"
+        ? "(?:unidad(?:es)?|und\\.?|unid\\.?|pzas?\\.?|piezas?|u\\.?)"
+        : normalized === "m"
+          ? "(?:m|metros?)"
+          : normalized === "L"
+            ? "(?:l|litros?)"
+            : normalized === "h"
+              ? "(?:h|horas?)"
+              : normalized === "kit"
+                ? "kits?"
+                : escape(row.unit_raw.trim());
+  return new RegExp(
+    `(?<![\\p{L}\\p{N}])${value}["']?\\s*${unit}(?![\\p{L}\\p{N}])`,
+    "iu",
+  ).test(row.quote);
 }
 export function blockers(
   fields: ReviewedFields,

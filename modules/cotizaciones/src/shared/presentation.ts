@@ -1,5 +1,31 @@
 import { cell, type State } from "./domain.js";
 export type Tone = "green" | "amber" | "red" | "gray" | "info";
+export function workspaceRevision(
+  action: string,
+  result: Record<string, unknown>,
+): number | null {
+  const actions = [
+    "ot",
+    "supplier",
+    "item",
+    "request",
+    "message",
+    "offer",
+    "reminder",
+    "reminderDone",
+    "reminderReschedule",
+    "requestSent",
+    "requestItemsAdded",
+    "demoSeed",
+    "exampleSeed",
+    "intakeApplied",
+  ];
+  return actions.includes(action) &&
+    Number.isInteger(result.revision) &&
+    (result.revision as number) >= 0
+    ? (result.revision as number)
+    : null;
+}
 export function requestSummary(
   s: State,
   id: string,

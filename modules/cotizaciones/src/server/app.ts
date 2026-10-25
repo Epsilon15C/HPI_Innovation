@@ -10,6 +10,8 @@ import { hashPassword, verifyPassword, canWrite, canManage } from "./auth.js";
 import { migrate, readState, execute, digest, tick } from "./db.js";
 import { validateExtraction } from "../shared/domain.js";
 import { demoState } from "../shared/demo.js";
+import { migrateIntake } from "./intake.js";
+import { registerIntakeRoutes } from "./intake-routes.js";
 export type User = {
   id: string;
   username: string;
@@ -31,6 +33,7 @@ export async function buildApp(
   options: { bootstrapPassword?: string; staticDir?: string } = {},
 ) {
   await migrate(pool);
+  await migrateIntake(pool);
   if (options.bootstrapPassword)
     await pool.query(
       "INSERT INTO users(id,username,name,role,password_hash) SELECT $1,'bryan','Bryan','admin',$2 WHERE NOT EXISTS(SELECT 1 FROM users)",
@@ -105,6 +108,11 @@ export async function buildApp(
       throw fail("Se requiere administrador", 403);
   };
   const space = (req: any) => z.enum(["work", "demo"]).parse(req.params.space);
+  registerIntakeRoutes(app, pool, {
+    space,
+    write,
+    actor: (req) => user(req).username,
+  });
   app.get("/api/health", async () => {
     await pool.query("SELECT 1");
     return { ok: true, module: "cotizaciones" };

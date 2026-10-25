@@ -7,8 +7,19 @@ import {
   filterItems,
   deadlineLabel,
   channelLabel,
+  workspaceRevision,
 } from "../src/shared/presentation.js";
 const now = "2026-10-25T15:00:00.000Z";
+test("R29 historial no abre snapshot de OT a partir de una revisión de fila o fuente", () => {
+  assert.equal(workspaceRevision("intakeRowReviewed", { revision: 2 }), null);
+  assert.equal(
+    workspaceRevision("intakeContextChanged", { revision: 2 }),
+    null,
+  );
+  assert.equal(workspaceRevision("intakeApplied", { revision: 2 }), 2);
+  assert.equal(workspaceRevision("offer", { revision: 0 }), 0);
+  assert.equal(workspaceRevision("offer", { revision: "2" }), null);
+});
 function fixture() {
   let s = emptyState();
   const add = (c: unknown) => (s = applyCommand(s, c, now));

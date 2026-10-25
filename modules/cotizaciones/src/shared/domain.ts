@@ -94,6 +94,11 @@ export const commandSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("reminderDone"), id }),
   z.object({ type: z.literal("reminderReschedule"), id, dueAt: instant }),
   z.object({ type: z.literal("requestSent"), id }),
+  z.object({
+    type: z.literal("requestItemsAdded"),
+    id,
+    itemIds: z.array(id).min(1).max(10000),
+  }),
 ]);
 export type Command = z.infer<typeof commandSchema>;
 export function emptyState(): State {
@@ -148,6 +153,21 @@ export function applyCommand(
     )
       throw new Error("Ya existe una solicitud para esta OT y proveedor");
     s.requests.push({ id: newId, ...c, sentAt: null });
+  } else if (c.type === "requestItemsAdded") {
+    const r = req(
+      s.requests.find((x) => x.id === c.id),
+      "Solicitud inexistente",
+    );
+    if (
+      new Set(c.itemIds).size !== c.itemIds.length ||
+      c.itemIds.some(
+        (id) =>
+          r.itemIds.includes(id) ||
+          !s.items.some((i) => i.id === id && i.otId === r.otId),
+      )
+    )
+      throw new Error("Ítems ajenos, repetidos o ya incluidos");
+    r.itemIds.push(...c.itemIds);
   } else if (c.type === "message") {
     req(s.requests.find((x) => x.id === c.requestId));
     s.messages.push({ id: newId, ...c });

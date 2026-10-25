@@ -7,13 +7,29 @@ import {
   blockers,
   rawRowSchema,
   reviewedFieldsSchema,
+  intakeContextSchema,
+  type RawIntakeRow,
 } from "../src/shared/intake-contract.js";
+test("R21/R27 canal declarado se conserva y no se inventa para fuentes antiguas", () => {
+  const base = { purpose: "auto", otId: null, requestId: null, language: "es" };
+  assert.equal(
+    intakeContextSchema.parse({ ...base, originChannel: "whatsapp" })
+      .originChannel,
+    "whatsapp",
+  );
+  assert.equal(intakeContextSchema.parse(base).originChannel, "manual");
+  assert.throws(() =>
+    intakeContextSchema.parse({ ...base, originChannel: "autoconectado" }),
+  );
+});
 test("R26 cantidad/precio literal conserva cero, coma decimal y ausentes", () => {
   assert.equal(normalizeDecimal(null).value, null);
   assert.equal(normalizeDecimal("0,00").value, "0.00");
   assert.equal(normalizeDecimal("S/ 1.250,50").value, "1250.50");
   assert.equal(normalizeDecimal("USD 1,250.50").value, "1250.50");
   assert.equal(normalizeDecimal("2,5").value, "2.5");
+  assert.equal(normalizeDecimal("cero").value, "0");
+  assert.equal(normalizeDecimal("dos").value, "2");
 });
 test("R26 números ambiguos o científicos no se inventan", () => {
   for (const v of ["1.234", "1,234", "1e3", "ciento veinte", "-1", "10,000,00"])
@@ -21,6 +37,8 @@ test("R26 números ambiguos o científicos no se inventan", () => {
 });
 test("R26 unidad normalizada conserva una unidad técnica no reconocida", () => {
   assert.equal(normalizeUnit("unidades"), "und");
+  assert.equal(normalizeUnit("und."), "und");
+  assert.equal(normalizeUnit("juego."), "juego.");
   assert.equal(normalizeUnit("kit"), "kit");
   assert.equal(normalizeUnit("juego"), "juego");
   assert.equal(normalizeUnit(null), null);
@@ -39,7 +57,22 @@ const raw = {
   segment: 0,
   quote: "A-1: 2 unidades a 0 PEN",
   confidence: 0.95,
-};
+} satisfies RawIntakeRow;
+test("R26 confianza baja de ASR permanece visible aunque el modelo declare confianza alta", () => {
+  const result = normalizeExtractedRow(raw as any, [
+    {
+      ordinal: 0,
+      text: raw.quote,
+      page: null,
+      startMs: 0,
+      endMs: 1000,
+      method: "asr",
+      confidence: 0.5,
+    },
+  ]);
+  assert.ok(result.flags.includes("asr_low_confidence"));
+  assert.equal(result.evidence.sourceConfidence, 0.5);
+});
 test("R26 evidencia literal obligatoria y revisión inicial siempre pendiente", () => {
   const n = normalizeExtractedRow(raw as any, [
     {
@@ -100,4 +133,62 @@ test("R26 contrato estricto rechaza campos de órdenes y tipos no esperados", ()
     false,
   );
   assert.equal(reviewedFieldsSchema.safeParse({ quantity: 0 }).success, false);
+});
+test("R26 un número de fecha no constituye cantidad y cero soles es literal", () => {
+  const quote =
+    "Sello de pistón. Cantinazos uninales. Precio unitario cero soles. Vigente hasta el 1 de diciembre de 2026.";
+  const result = normalizeExtractedRow(
+    {
+      ...raw,
+      reference: null,
+      quantity_raw: "1",
+      unit_raw: "uninales",
+      unit_price_raw: "cero soles",
+      quote,
+    },
+    [
+      {
+        ordinal: 0,
+        text: quote,
+        method: "asr",
+        page: null,
+        startMs: 0,
+        endMs: 16000,
+      },
+    ],
+  );
+  assert.equal(result.fields.quantity, null);
+  assert.ok(result.flags.includes("quantity_context_ambiguous"));
+  assert.equal(result.fields.unitPrice, "0");
+  for (const text of [
+    "Cantidad 1 und. Vigente hasta el 1 de diciembre.",
+    "1 unidad a 0 PEN.",
+    '{"referencia":"A-1","cantidad":"1","unidad":"und","precio_unitario":"0"}',
+  ]) {
+    const valid = normalizeExtractedRow(
+      {
+        ...raw,
+        reference: null,
+        quantity_raw: "1",
+        unit_raw: "und",
+        quote: text,
+      },
+      [
+        {
+          ordinal: 0,
+          text,
+          method: "text",
+          page: null,
+          startMs: null,
+          endMs: null,
+        },
+      ],
+    );
+    assert.equal(valid.fields.quantity, "1");
+  }
+});
+test("R26 palabras numéricas con moneda explícita no cambian a un número inferido", () => {
+  assert.equal(normalizeDecimal("cero soles").value, "0");
+  assert.equal(normalizeDecimal("siete soles").value, "7");
+  assert.equal(normalizeDecimal("ciento veinte soles").value, null);
 });

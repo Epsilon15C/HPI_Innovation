@@ -19,6 +19,26 @@ Pedido vigente de Bryan, 25-10-2026 America/Lima: terminar el flujo para procesa
 - R33 SDD antes del código y TDD rojo/verde. Verificar texto, PDF nativo, PDF escaneado, foto y voz con motores reales; negativos de citas/identidades/números/duplicados/concurrencia; flujo hasta tabla/aplicación; evaluación representativa y lote de 500. Distinguir pruebas sintéticas reproducibles de validación de documentos/proveedores reales.
 - R34 Recursos acotados: PostgreSQL existente con base/rol de cotizaciones; worker/modelo propios, sin reiniciar ni descargar modelos de otros servicios. Registrar consumo observado y capacidad comprobada; modelo descargado no prueba inferencia.
 
+## Casos de operación con cientos de ítems
+
+R21/R27: el usuario puede declarar el canal de origen importado (WhatsApp, correo, teléfono, portal o manual). El contrato conserva ese dato; no se infiere a partir del nombre ni establece una conexión. Las ofertas aplicadas conservan ese canal en su mensaje de origen. Fuentes antiguas sin campo usan manual.
+
+R22/R29: el historial permite consultar por páginas las filas, bloques y llamadas brutas de cada ejecución, incluidas las anteriores a un reintento. Las rutas requieren la misma fuente/espacio y no modifican propuestas históricas; perfil y métricas permanecen visibles. Una ejecución ajena devuelve 404.
+
+R34: conservar el GGUF de origen privado en E y preparar una caché de ese archivo en un volumen Docker exclusivo, verificado por SHA-256 y montado sólo para lectura en el servidor LLM. La caché no contiene documentos de usuarios y añade unos 2,5 GB de disco. Comparar arranque en frío antes/después; conservar límites de memoria/GPU y reposo del modelo.
+
+R22/R28: al recuperar una ejecución fallida/interrumpida de una fuente extensa, reutilizar sólo bloques anteriores de esa misma fuente con respuesta completa, perfil y petición equivalentes y contrato/citas todavía válidos. No reutilizar ejecuciones canceladas, exitosas ni bloques con error de validación; conservar enlace a llamada original. Cambiar modelo/prompt/entrada invalida la reutilización. Nunca trasladar revisiones humanas a una ejecución nueva.
+
+R24/R26: agrupar frases ASR contiguas en un segmento de hasta 30 s/1200 caracteres para conservar juntas descripción, cantidad, precio y condiciones. Guardar cada frase original y sus marcas/confianza en `metadata.utterances`, sin corregir lo reconocido. Una pausa larga o el límite abre otro grupo. La revisión muestra el intervalo del grupo y conserva la transcripción desglosada; no extraer fechas/condiciones como ítems por perder ese contexto.
+
+R26: una cifra dentro de una fecha no demuestra cantidad. La normalización exige contexto de cantidad o unidad adyacente en la cita para aceptar una cantidad propuesta. En ausencia de ese respaldo, mantiene null y un indicador de ambigüedad. Palabras exactas de cero a veinte con una moneda explícita se normalizan sin adivinar expresiones no cubiertas; se conserva el bruto.
+
+R28/R31: la matriz muestra como máximo 50 ítems por página; búsqueda, orden y filtros se aplican al conjunto antes de paginar. La selección de una solicitud se conserva entre páginas, permite seleccionar todos los resultados y muestra su cantidad. La exportación contiene el conjunto filtrado completo.
+
+R27/R30: si aparecen ítems faltantes después de crear una solicitud, ventas puede añadirlos a la solicitud existente mediante `requestItemsAdded`. La entrada contiene solicitud e identificadores únicos de ítems de la misma OT, todavía no incluidos. Una solicitud inexistente, un ítem ajeno, repetido o ya incluido rechaza todo el comando. Conservar ofertas, mensajes, fecha de envío, historial, CAS e idempotencia existentes. No se envía un mensaje al proveedor.
+
+Aceptación: requerimiento estándar de 500 filas → revisión y creación por lotes → solicitud de 500 ítems → cotización estándar de 500 filas → coincidencias exactas, revisión y ofertas por lotes. Comprobar 500 ofertas y procedencia, cero preservado y revisión técnica pendiente; la cobertura sigue pendiente hasta la revisión técnica explícita. Añadir un ítem faltante sin perder las 500 ofertas.
+
 ## Cierre exigido
 
 La evidencia debe probar cada requisito contra el runtime actual: archivos, contratos, perfil de modelo realmente cargado, resultados, tabla/paginación, revisión/aplicación, API/DB, navegador y conservación de datos. Si falta una modalidad o escala, el objetivo permanece activo. Accesos de proveedores y juicio técnico real no se simulan como aceptados.

@@ -81,6 +81,7 @@ export function QuotationBoard({
     [supplierId, setSupplierId] = useState(""),
     [order, setOrder] = useState("priority"),
     [dense, setDense] = useState(false),
+    [page, setPage] = useState({ key: "", number: 0 }),
     [layout, setLayout] = useState<"matrix" | "cards">(() =>
       innerWidth < 900 ? "cards" : "matrix",
     );
@@ -133,6 +134,12 @@ export function QuotationBoard({
         ),
       ).length,
     };
+  const pageKey = JSON.stringify([ot.id, query, filter, supplierId, order]),
+    pageNumber =
+      page.key === pageKey
+        ? Math.min(page.number, Math.max(0, Math.ceil(items.length / 50) - 1))
+        : 0,
+    pageItems = items.slice(pageNumber * 50, pageNumber * 50 + 50);
   const openCell = (
     i: State["items"][number],
     p: State["suppliers"][number],
@@ -514,7 +521,7 @@ export function QuotationBoard({
                 </tr>
               </thead>
               <tbody>
-                {items.map((i) => (
+                {pageItems.map((i) => (
                   <tr key={i.id}>
                     <th scope="row">
                       <span className="item-code">{i.code}</span>
@@ -536,7 +543,7 @@ export function QuotationBoard({
           </div>
         ) : (
           <div className="item-offer-cards">
-            {items.map((i) => (
+            {pageItems.map((i) => (
               <article className="item-offer-card" key={i.id}>
                 <div className="item-card-heading">
                   <div>
@@ -564,6 +571,27 @@ export function QuotationBoard({
                 </div>
               </article>
             ))}
+          </div>
+        )}
+        {items.length > 50 && (
+          <div className="table-pagination">
+            <button
+              disabled={!pageNumber}
+              onClick={() => setPage({ key: pageKey, number: pageNumber - 1 })}
+            >
+              Ítems anteriores
+            </button>
+            <span>
+              {pageNumber * 50 + 1}–
+              {Math.min(items.length, (pageNumber + 1) * 50)} de {items.length}{" "}
+              ítems
+            </span>
+            <button
+              disabled={(pageNumber + 1) * 50 >= items.length}
+              onClick={() => setPage({ key: pageKey, number: pageNumber + 1 })}
+            >
+              Ítems siguientes
+            </button>
           </div>
         )}
         {!items.length && (
@@ -689,6 +717,17 @@ export function QuotationBoard({
                   <span className={deadline.tone}>{deadline.label}</span>
                 </div>
                 <div className="actions wrap">
+                  <button
+                    disabled={
+                      !canWrite ||
+                      busy ||
+                      !all.some((i) => !r.itemIds.includes(i.id))
+                    }
+                    onClick={() => open("requestItems", { requestId: r.id })}
+                  >
+                    <Plus size={15} />
+                    Añadir faltantes a solicitud
+                  </button>
                   <button
                     disabled={!canWrite || busy}
                     onClick={() => open("message", { requestId: r.id })}
