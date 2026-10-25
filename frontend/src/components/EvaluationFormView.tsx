@@ -276,7 +276,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
       conclusiones: resultado.conclusiones
     });
     setConsolidadoMsg(
-      `¡Consolidación exitosa! Se consolidaron ${resultado.trabajos.length} trabajos de taller (Sección 8) y ${resultado.conclusiones.length} conclusiones técnicas (Sección 9). La lista de repuestos requeridos (Sección 7) se mantiene según tu ingreso manual.`
+      `${resultado.trabajos.length} trabajos y ${resultado.conclusiones.length} conclusiones preparados con reglas locales. Revisa los textos antes de guardar.`
     );
     setTimeout(() => setConsolidadoMsg(null), 6000);
   };
@@ -977,10 +977,10 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
                   <div>
                     <h3 style={{ margin: 0, color: '#0369a1', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <Sparkles size={18} /> Automatización de Maquinados y Conclusiones
+                      <Sparkles size={18} /> Trabajos y conclusiones
                     </h3>
                     <p style={{ margin: '4px 0 0 0', fontSize: '13px', color: '#475569' }}>
-                      Genera automáticamente los trabajos mecánicos en taller (Sección 8) y las conclusiones técnicas (Sección 9) según las recomendaciones aprobadas en los {comps.length} componentes evaluados. (El listado de repuestos de la Sección 7 se ingresa manualmente).
+                      Revisa los textos propuestos antes de guardar.
                     </p>
                   </div>
                   <button
@@ -1001,7 +1001,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                       boxShadow: '0 2px 6px rgba(0,0,0,0.1)'
                     }}
                   >
-                    <Sparkles size={16} /> Auto-completar Maquinados y Conclusiones
+                    <Sparkles size={16} /> Preparar desde recomendaciones
                   </button>
                 </div>
                 {consolidadoMsg && (

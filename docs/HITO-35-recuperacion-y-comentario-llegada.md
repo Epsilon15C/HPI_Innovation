@@ -1,0 +1,36 @@
+# Hito 35 · Recuperación de borradores y comentario de llegada
+
+Implementado y validado localmente el 25-10-2026, America/Lima (UTC−05:00), en `codex/flujo-informes-local`. [SDD R140/R141](../specs/030-madurez-asistencia-segura.md). El objetivo completo de madurez permanece activo.
+
+## Recuperar sin perder cambios
+
+Al abrir para edición un informe que tiene cambios locales, la app ofrece **Continuar cambios** o **Recuperar guardado Vn**. Cancelar conserva la ficha. Una ficha limpia entra directamente; volver a editar desde el lector de cambios sin guardar también vuelve directamente. El informe finalizado continúa en lectura.
+
+Recuperar consulta de nuevo la versión y el estado del servidor. Si cambió la versión, muestra la nueva y pide elegir de nuevo. Conserva la copia anterior y reemplaza el borrador en una sola transacción IndexedDB, con control de revisión y contenido. Error de cuota, copia corrupta o conflicto entre pestañas no reemplazan los datos. El guardado automático y la recuperación usan una cola común para que un estado anterior de React no vuelva a aplicar los datos descartados.
+
+**Copias del navegador** muestra fechas de Perú, motivo y versión base; permite descargar o recuperar cada copia. La lista lee metadatos sin cargar las fotografías. Cada copia conserva su snapshot y hash SHA-256; se comprueba antes de descargar o recuperar. Restaurar una copia conserva también la ficha abierta y mantiene la versión de servidor original de la copia: no la actualiza silenciosamente para eludir un conflicto posterior. No crea otros IDs de informe ni escribe en PostgreSQL.
+
+Las copias dependen del almacenamiento de ese navegador. Borrar sus datos elimina esa recuperación; la capacidad disponible no se garantiza y no hay borrado automático de copias. El JSON conserva el contenido almacenado: las fotos embebidas siguen embebidas y las referencias URL siguen siendo referencias. No se promete una copia portable de recursos externos. Guardar avance en PostgreSQL mantiene su función separada.
+
+## Paginación de llegada
+
+El comentario bajo la fotografía usa el ancho disponible de 450 puntos; ya no se calcula con el límite de 170 puntos de los campos cortos. Un comentario que cabe conserva la página de portada. Uno extenso pasa completo a una continuación titulada **Comentario de llegada**, con **Ver continuación** en portada. Preview, PDF y Word comparten la decisión. Sin foto se omiten el comentario y el encabezado de llegada en la salida, conservando el dato en la ficha.
+
+La etiqueta de continuación no se duplica en la navegación ni en la descripción accesible. El verificador offline mantiene la comprobación literal en el XML editable; en el PDF renderizado admite los saltos de línea y espacios introducidos por el motor, sin omitir palabras. La comprobación de una sola aparición y las fotografías se verificaron aparte.
+
+## Pruebas y conservación
+
+- TDD: operación de recuperación ausente y paginación corta incorrecta fallaron antes de los cambios. Verde final **223/223** sobre `hpi_test` recreada en tmpfs y retirada por el harness; compilación API y las tres entradas web en Docker.
+- Casos de almacenamiento: copia/recuperación y recarga, cuota con rollback, conflicto entre pestañas, deduplicación, corrupción, identidad/estado, revisión antigua y cola de guardado. El fallo de una escritura previa impide recuperar y no cambia la vista.
+- Navegador real, INF-000030 / OT 2325 / V10: cancelar, continuar, recuperar V10, descargar y recuperar copia, recargar y abrir desde Evaluaciones. Tres copias conservadas; recuperación final a V10 y entrada limpia sin diálogo adicional. El JSON de la copia de V10 coincide en sus **53 campos**, componentes/clasificaciones, llegada y `assemblyView`. El caso local de prueba queda en otra copia, sin guardarlo en el servidor.
+- Escritorio y 391 px: elección e historial sin desborde; Escape devuelve el foco. Un informe real finalizado abre en lectura sin Guardar. Tras renovar el contenedor web se produjo una lectura transitoria fallida; Reintentar recuperó el listado. El recorrido final después de recargar no registró errores ni advertencias de consola. Sesión y pestaña temporal cerradas.
+- Seis descargas reales sin guardar: Word y PDF con comentario corto **8 páginas**, extenso **9**, sin llegada **8**. Word con 201/204/199 nodos de texto editables y 18/18/17 medios. Las **13/13/12 fotos** coinciden por hash con las del Word V10 anterior; los cuatro esquemas permanecen. Textos extensos completos una sola vez, negaciones conservadas y sin clave interna visible. Renderer de Documents y verificador Docker offline con LibreOffice 7.4.7.2; todas las hojas revisadas. No se ejecutó Microsoft Word ni se afirma igualdad visual completa entre Word y PDF.
+- **46 tablas y 7 secuencias PostgreSQL idénticas** antes/después, además de la fila completa V10. Sin archivos/eventos de exportación, versiones, entregas o evaluaciones nuevos. Las huellas coinciden también con el respaldo ya restaurado `delivery-20261025-023753`, SHA-256 `7589d9b3fb43848989bca074a6443d6fbf8fa4a51850d602e6839de40cacb330`; no fue necesario crear otro respaldo de la misma BD. Las copias IndexedDB y sus JSON privados son independientes del respaldo PostgreSQL.
+
+Evidencias privadas: `.local/validation/recovery-*`, documentos y comprobación en `recovery-documents/proof.json`, capturas de escritorio/móvil y JSON de conservación. Fuentes, fotos, credenciales y respaldos excluidos de Git. Sin migración nueva, subida de corpus ni despliegue externo.
+
+## Clasificadores y siguiente incremento
+
+Se reconsultaron las fuentes oficiales a petición de Bryan: **Jev de TypeSafe**, no JEPA. El [catálogo actual](https://docs.typesafe.ai/models) identifica `jev-1.14.0`; [OpenAI Decisions](https://developers.openai.com/api/docs/guides/decisions) documenta `gpt-6-luna` y decisiones predicate/choice/score. [Probabilidad y confianza](https://docs.typesafe.ai/confidence) son métricas distintas. Los adaptadores R136 ya existentes conservan preguntas independientes por nivel y por instrucciones maliciosas, guardas locales previas a red y trazas PostgreSQL. Su transporte simulado está cubierto en las 223 pruebas; ninguna cuenta externa está configurada ni se midió su exactitud, calibración, latencia o coste real. [Seguridad oficial de OpenAI](https://developers.openai.com/api/docs/guides/agent-builder-safety) recomienda separar datos/control y combinar defensas; el filtro no es infalible.
+
+Se simplificó el texto visible de la consolidación heredada: **Trabajos y conclusiones → Preparar desde recomendaciones**, con revisión del texto propuesto. Eso no corrige su algoritmo: la revisión de código encontró inferencia por palabras que puede perder negaciones, sustituir conclusiones manuales e introducir frases genéricas sobre tolerancias, presión y procedimiento oficial sin fuente. **Siguiente incremento propuesto: R142**, consolidación literal revisable con selección/Deshacer, conservación de conclusiones manuales y sin garantías inventadas. No se ejecutó ese algoritmo durante esta QA ni se modificaron informes mediante él. También continúan etiquetas técnicas independientes/calibración de proveedores, otras secciones de generación, cotejo de campos auxiliares, operación y análisis/3D.

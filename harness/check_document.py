@@ -53,10 +53,10 @@ if args.expect_dimensional_sheet:
     if len(dimensional_pages)!=1:
         raise ValueError('The four dimensional blocks must share exactly one rendered page')
     dimensional_page=dimensional_pages[0]
-if args.expect_text_file and expected not in ' '.join(page.extract_text() or '' for page in pages):
+if args.expect_text_file and ' '.join(expected.split()) not in ' '.join(' '.join(page.extract_text() or '' for page in pages).split()):
     raise ValueError('Expected text missing from rendered Word PDF')
 subprocess.run(['pdftoppm','-png','-scale-to','1600',str(pdf),str(destination/'page')],check=True,timeout=60,capture_output=True)
 version=subprocess.run(['libreoffice','--version'],check=True,timeout=10,capture_output=True,text=True).stdout.strip()
-proof={'sourceSha256':hashlib.sha256(source.read_bytes()).hexdigest(),'pages':len(pages),'editableTextNodes':len(nodes),'embeddedMedia':media,'externalHyperlinks':len(external),'renderer':version,'expectedTextChecked':bool(args.expect_text_file),'expectedPages':args.expect_pages,'dimensionalSheet':dimensional_page}
+proof={'sourceSha256':hashlib.sha256(source.read_bytes()).hexdigest(),'pages':len(pages),'editableTextNodes':len(nodes),'embeddedMedia':media,'externalHyperlinks':len(external),'renderer':version,'expectedTextChecked':bool(args.expect_text_file),'renderedTextWhitespaceNormalized':bool(args.expect_text_file),'expectedPages':args.expect_pages,'dimensionalSheet':dimensional_page}
 (destination/'checks.json').write_text(json.dumps(proof,indent=2),encoding='utf-8')
 print(json.dumps(proof))

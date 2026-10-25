@@ -36,7 +36,7 @@ export async function generateHpiDocxClient(report:Evaluation,templateUrl='/HPI-
   for(const r of [4,5,6])for(const c of [1,3])set(0,r,c,'');
   [[1,1,report.descripcion],[1,3,report.marca],[2,1,report.modelo],[2,3,report.serie],[3,1,report.parte],[3,3,report.horas],[4,1,report.aplicacion]].forEach(([r,c,v])=>set(1,Number(r),Number(c),v));
   [[1,1,report.maquinaDescripcion],[1,3,report.maquinaMarca],[2,1,report.maquinaModelo],[2,3,report.maquinaSerie],[3,1,report.referencia],[3,3,report.horometro]].forEach(([r,c,v])=>set(2,Number(r),Number(c),v));
-  return tables.map(el=>serialize.serializeToString(el)).join('')+p('4. RECEPCIÓN O LLEGADA DEL COMPONENTE',true,20);
+  return tables.map(el=>serialize.serializeToString(el)).join('')+(report.recepcionFoto?.dataUrl?.trim()?p('4. RECEPCIÓN O LLEGADA DEL COMPONENTE',true,20):'');
  };
  const margins=section.getElementsByTagNameNS(W,'pgMar')[0];if(margins)for(const [key,value] of Object.entries({top:'1300',bottom:'1300',left:'500',right:'500'}))margins.setAttributeNS(W,'w:'+key,value);
  const rels=parser.parseFromString(zip.file('word/_rels/document.xml.rels')?.asText()||'','application/xml'),types=parser.parseFromString(zip.file('[Content_Types].xml')?.asText()||'','application/xml');
@@ -53,11 +53,11 @@ export async function generateHpiDocxClient(report:Evaluation,templateUrl='/HPI-
  };
  const parts:string[]=[];
  for(const [index,page] of wordReportPlan(report).entries()){
-  if(index)parts.push('<w:p><w:r><w:br w:type="page"/></w:r></w:p>');parts.push(p(page.title+(page.continuation?' · CONTINUACIÓN':''),true));
+  if(index)parts.push('<w:p><w:r><w:br w:type="page"/></w:r></w:p>');parts.push(p(page.title+(page.continuation&&!/continuación/i.test(page.title)?' · CONTINUACIÓN':''),true));
   if(page.kind==='component'&&!page.continuation){const component=report.componentesEvaluados.find(c=>c.id===page.componentId);if(component?.numeroParte)parts.push(p('N° parte: '+component.numeroParte,false,20));}
   if(page.kind==='cover'&&!page.continuation)parts.push(cover());
   if(page.photos.length){const rows:string[]=[];for(let i=0;i<page.photos.length;i+=2)rows.push(row(await Promise.all(page.photos.slice(i,i+2).map(async item=>cell(await photo(item,page.kind==='cover'?450:244,page.kind==='cover'?230:134))))));parts.push(table(rows,false));}
-  if(page.kind==='cover'&&!page.continuation&&report.recepcionComentario)parts.push(p(report.recepcionComentario));
+  if(page.arrivalCaption)parts.push(p(page.arrivalCaption));
   if(page.wordDimensions)parts.push(await wordDimensionsXml(page.wordDimensions,(block,width,height)=>photo({id:'diagram-'+block.family,nombre:'Esquema original de '+block.name,dataUrl:'/api/local/report-template/ot2321/assets/'+block.image,orientationMode:'manual',rotation:0},width,height)));
   if(page.dimensionTable){
    if(page.dimensionTable.image)parts.push(await photo({id:'diagram-intermedio',nombre:'Esquema de cuerpo intermedio',dataUrl:'/api/local/report-template/ot2321/assets/diagram-intermedio.jpeg',orientationMode:'manual',rotation:0},480,174));

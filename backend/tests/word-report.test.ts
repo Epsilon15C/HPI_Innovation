@@ -5,6 +5,13 @@ import {createEmptyEvaluation,cloneEvaluationAsTwin} from '../../frontend/src/ut
 import {localDateISO} from '../../shared/calendar-date.js';
 import {wordDimensionBlocks,wordDimensionsXml} from '../../shared/word-dimensions.js';
 
+test('R141: el comentario de llegada usa su ancho real y Word remite a continuación sólo cuando hace falta',()=>{
+ const report=createEmptyEvaluation([]);report.recepcionFoto={id:'arrival',nombre:'foto',dataUrl:'data:image/png;base64,AA=='};report.recepcionComentario='QA de recuperación local. Llegada de componente a HPI.';
+ const before=JSON.stringify(report),pages=wordReportPlan(report);assert.equal(pages.filter(p=>p.kind==='cover').length,1,'El comentario cabe bajo la foto, no necesita otra hoja');assert.equal((pages[0] as any).arrivalCaption,report.recepcionComentario);
+ report.recepcionComentario='No se confirma el daño. Requiere revisión del técnico. '.repeat(20);const long=wordReportPlan(report);assert.equal((long[0] as any).arrivalCaption,'Ver continuación');const blocks=long.filter(p=>p.kind==='cover'&&p.continuation).flatMap(p=>p.blocks).filter(b=>b.key==='recepcionComentario');assert.ok(blocks.every(b=>b.label.startsWith('Comentario de llegada')));assert.equal(blocks.flatMap(b=>b.lines).join(''),report.recepcionComentario);
+ report.recepcionFoto=null;assert.equal((wordReportPlan(report)[0] as any).arrivalCaption,undefined);assert.ok(!wordReportPlan(report).flatMap(p=>p.blocks).some(b=>b.key==='recepcionComentario'));report.recepcionFoto={id:'arrival',nombre:'foto',dataUrl:'data:image/png;base64,AA=='};report.recepcionComentario='QA de recuperación local. Llegada de componente a HPI.';assert.equal(JSON.stringify(report),before);
+});
+
 test('R139: Word conserva cuatro esquemas y celdas dimensionales aun sin lecturas',()=>{
  const report=createEmptyEvaluation([]),before=JSON.stringify(report),pages=wordReportPlan(report),base=pages.find(p=>p.kind==='dimensions'&&!p.continuation&&!p.dimensionTable) as any;
  assert.ok(base);assert.equal(Array.isArray(base.wordDimensions),true,'La hoja Word requiere bloques dimensionales, no una tabla plana vacía');assert.equal(base.wordDimensions.length,4);

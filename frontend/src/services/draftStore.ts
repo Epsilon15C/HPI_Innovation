@@ -2,6 +2,11 @@ import type {Evaluation} from '../types/hpi';
 import {migrateDraft,readLegacyDrafts,validateDraftList} from './draftMigration';
 type Row={id:string;revision:number;createdAt:number;data:Omit<Evaluation,'componentes'>};
 type Options={factory?:IDBFactory;legacy?:Pick<Storage,'getItem'>;name?:string};
+export type DraftRecoveryInfo={id:string;reportId:string;capturedAt:string;basedOnRevision:number|null;reason:'saved'|'copy';targetRevision:number|null;snapshotHash:string};
+const recoveryIndex=(value:unknown,reportId:string):DraftRecoveryInfo[]=>{
+ const copies=value??[];if(!Array.isArray(copies)||copies.some(c=>!c||typeof c.id!=='string'||c.reportId!==reportId||!Number.isFinite(Date.parse(c.capturedAt))||!['saved','copy'].includes(c.reason)||!/^[0-9a-f]{64}$/.test(c.snapshotHash)))throw Error('No se pudo leer el índice de copias del navegador.');return copies;
+};
+const digestSnapshot=async(value:unknown)=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(value)))),b=>b.toString(16).padStart(2,'0')).join('');
 export class DraftConflictError extends Error{constructor(){super('Este borrador cambió en otra pestaña. Guarda el avance o descarga una copia antes de recargar.');}}
 const record=(value:Evaluation)=>{const {componentes,...data}=value;return data;};
 // Compare strings directly: photos need no repeated JSON serialization when a view rebuilds objects.
@@ -68,6 +73,55 @@ export class DraftStore{
    });
    for(const value of changed){this.baseline.set(value.id,value);this.rows.set(value.id,written.get(value.id)!);}
   });this.queue=operation;return operation;
+ }
+ async listRecoveries(reportId:string):Promise<DraftRecoveryInfo[]>{
+  await this.initialize();await this.queue.catch(()=>{});const db=await this.db();
+  return new Promise((resolve,reject)=>{const tx=db.transaction('meta','readonly'),request=tx.objectStore('meta').get('draftRecoveryIndex:'+reportId);request.onsuccess=()=>{try{resolve(recoveryIndex(request.result?.copies,reportId).map(c=>({id:c.id,reportId:c.reportId,capturedAt:c.capturedAt,basedOnRevision:c.basedOnRevision,reason:c.reason,targetRevision:c.targetRevision,snapshotHash:c.snapshotHash})));}catch(e){reject(e);}};request.onerror=()=>reject(storageError(request.error));});
+ }
+ async readRecovery(reportId:string,copyId:string):Promise<Evaluation>{
+  await this.initialize();await this.queue.catch(()=>{});const db=await this.db();
+  const row:any=await new Promise((resolve,reject)=>{const tx=db.transaction('meta','readonly'),request=tx.objectStore('meta').get('draftRecovery:'+reportId+':'+copyId);request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(storageError(request.error));});
+  if(!row||row.info?.id!==copyId||row.info.reportId!==reportId||row.data?.id!==reportId)throw Error('La copia del navegador no está disponible para este informe.');
+  if(await digestSnapshot(row.data)!==row.info.snapshotHash)throw Error('La copia del navegador no coincide con su huella. No se reemplazó el borrador.');
+  return migrateDraft(row.data);
+ }
+ async recoverSaved(saved:Evaluation,expected:Evaluation):Promise<Evaluation>{
+  if(saved.id!==expected.id||!saved.savedAt||!Number.isInteger(saved.savedRevision)||(saved.savedRevision||0)<1||saved.savedEditingStatus!=='borrador')throw Error('La versión guardada no está disponible para recuperar en edición.');
+  return this.replaceWithRecovery(saved,expected,'saved',saved.savedRevision!);
+ }
+ async recoverCopy(reportId:string,copyId:string,expected:Evaluation,server:Evaluation):Promise<Evaluation>{
+  if(expected.id!==reportId||server.id!==reportId||server.savedEditingStatus!=='borrador'||!server.savedAt)throw Error('El informe está finalizado o no está disponible para recuperar una copia.');
+  const copy=await this.readRecovery(reportId,copyId);
+  return this.replaceWithRecovery({...copy,savedAt:undefined,savedEditingStatus:'borrador'},expected,'copy',copy.savedRevision||null);
+ }
+ private replaceWithRecovery(value:Evaluation,expected:Evaluation,reason:DraftRecoveryInfo['reason'],targetRevision:number|null):Promise<Evaluation>{
+  const operation=this.queue.catch(()=>{}).then(async()=>{
+   await this.initialize();validateDraftList([value]);const data=structuredClone(record(value)),previousData=structuredClone(record(expected)),stored=this.rows.get(value.id);
+   if(!stored)throw new DraftConflictError();const previousStored=structuredClone(stored.data),snapshotHash=await digestSnapshot(previousStored);
+   const info:DraftRecoveryInfo={id:crypto.randomUUID(),reportId:value.id,capturedAt:new Date().toISOString(),basedOnRevision:expected.savedRevision||null,reason,targetRevision,snapshotHash},db=await this.db();let written:Row|undefined;
+   await new Promise<void>((resolve,reject)=>{
+    const tx=db.transaction(['drafts','meta'],'readwrite'),drafts=tx.objectStore('drafts'),meta=tx.objectStore('meta'),request=drafts.get(value.id);let failure:unknown;
+    tx.oncomplete=()=>resolve();tx.onabort=()=>reject(storageError(failure||tx.error));tx.onerror=()=>{};
+    const abort=(e:unknown)=>{failure=e;try{tx.abort();}catch{/* Already aborted. */}};
+    request.onsuccess=()=>{try{
+     const previous=request.result as Row|undefined,revision=this.rows.get(value.id)?.revision||0;
+     if(!previous||previous.revision!==revision||!sameValue(previous.data,previousStored)||!sameValue(record(migrateDraft(previous.data)),record(migrateDraft(previousData)))||expected.id!==value.id)throw new DraftConflictError();
+     const index=meta.get('draftRecoveryIndex:'+value.id);
+     index.onsuccess=()=>{try{
+      const copies=recoveryIndex(index.result?.copies,value.id),duplicate=copies.find(copy=>copy.snapshotHash===snapshotHash);
+      const write=()=>{written={id:value.id,revision:revision+1,createdAt:previous.createdAt,data};drafts.put(written);};
+      if(!duplicate){
+       meta.add({key:'draftRecovery:'+value.id+':'+info.id,info,data:previous.data});
+       meta.put({key:'draftRecoveryIndex:'+value.id,copies:[info,...copies]});
+       write();
+      }else{
+       const old=meta.get('draftRecovery:'+value.id+':'+duplicate.id);old.onsuccess=()=>{try{if(old.result?.info?.snapshotHash!==snapshotHash||!sameValue(old.result?.data,previous.data))throw Error('La copia anterior del navegador no se puede verificar. No se reemplazó.');write();}catch(e){abort(e);}};
+      }
+     }catch(e){abort(e);}};
+    }catch(e){abort(e);}};
+   });
+   const result=migrateDraft(data);this.rows.set(value.id,written!);this.baseline.set(value.id,result);return result;
+  });this.queue=operation.then(()=>{},()=>{});return operation;
  }
  close(){this.connection?.then(db=>db.close()).catch(()=>{});this.connection=undefined;}
 }
