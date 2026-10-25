@@ -1,0 +1,19 @@
+import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
+import {buildApp} from '../src/local/app.js';
+import {pool} from '../src/local/store.js';
+export async function assessmentOverviewChecks(t:any,app:any){await t.test('R145: cobertura de piezas/puntos desde PostgreSQL, proyección privada y lectura sin mutación',async()=>{
+ const base='/api/local/overview/assessments',initial=await app.inject(base);assert.equal(initial.statusCode,200,initial.body);
+ const id=randomUUID(),ot='ASSESS-'+id,photo={id:'foto',nombre:'imagen privada',dataUrl:'data:image/png;base64,aW1hZ2Vu'},c={id:'c',tipo:'Vástago',posicion:'Vástago',fotos:[photo],comentario:'Observación privada',recomendacion:'Recomendación privada',workAssessment:'work',workAssessments:['minor','work'],workAssessmentSource:{type:'manual'}},other={...c,id:'legacy',tipo:'Camisa',workAssessment:'good',workAssessments:undefined,workAssessmentSource:undefined};
+ const content={id,ev:'EV QA',ot,cliente:'Cliente QA',componentesEvaluados:[c,other,...Array.from({length:9},(_,i)=>({...other,id:'empty-'+i,workAssessment:undefined}))],repuestos:[],trabajos:[],conclusiones:[],assemblyView:{schemaVersion:1,modelVersion:'basic-v1',parts:[{id:'part',componentId:'c',family:'vastago',label:'Vástago',offset:[0,0,0]}],points:[{id:'p1',partId:'part',position:[0,0,0],photoIds:['foto'],observation:'Detalle privado'},{id:'p2',partId:'part',position:[0,0,0],photoIds:['foto'],observation:'',workAssessment:'good',workAssessmentSource:{type:'manual'}},{id:'p3',partId:'part',position:[0,0,0],photoIds:['foto'],observation:'',workAssessmentIndependent:true}]}};
+ const put=await app.inject({method:'PUT',url:'/api/local/saved-evaluations/'+id,payload:{expectedRevision:0,content}});assert.equal(put.statusCode,200,put.body);
+ const snapshot=async()=>(await pool.query('SELECT jsonb_agg(to_jsonb(r) ORDER BY id) data FROM local_hpi.saved_evaluations r')).rows[0].data,before=await snapshot();
+ const pieces=await app.inject(base+'?q='+encodeURIComponent(ot));assert.equal(pieces.statusCode,200,pieces.body);const p=pieces.json();assert.equal(p.summary.total,11);assert.equal(p.summary.current,2);assert.equal(p.summary.unclassified,9);assert.equal(p.rows.length,8);assert.equal(p.pages,2);assert.equal(p.rows[0].label,'Vástago');assert.equal(p.rows[0].origin,'manual');
+ for(const privateValue of [photo.dataUrl,'Observación privada','Recomendación privada','Detalle privado','photoViews'])assert.ok(!pieces.body.includes(privateValue));
+ const points=(await app.inject(base+'?kind=point&q='+encodeURIComponent(ot))).json();assert.equal(points.summary.total,3);assert.equal(points.summary.current,2);assert.equal(points.rows[0].inherited,true);assert.equal(points.rows[0].bucket,'mixed');assert.equal(points.rows[1].bucket,'good');assert.equal(points.rows[2].state,'unclassified');
+ const filtered=(await app.inject(base+'?kind=point&origin=manual&bucket=good&q='+encodeURIComponent(ot))).json();assert.equal(filtered.matching,1);assert.equal(filtered.rows[0].pointId,'p2');assert.equal(filtered.summary.total,3);
+ const second=(await app.inject(base+'?page=2&q='+encodeURIComponent(ot))).json();assert.equal(second.rows.length,3);assert.equal(second.page,2);assert.deepEqual(await snapshot(),before);assert.equal(pieces.headers['cache-control'],'no-store');
+ const old=await app.inject('/api/local/overview?q='+encodeURIComponent(ot));assert.ok(!old.body.includes('pointDetails')&&!old.body.includes('legacyRunId'));
+ for(const query of ['kind=invalid','state=invalid','origin=invalid','bucket=invalid','page=0','q='+('x'.repeat(161))])assert.equal((await app.inject(base+'?'+query)).statusCode,400);
+ const protectedApp=buildApp({auth:{username:'fixture',salt:'a'.repeat(64),hash:'b'.repeat(128),publicBaseUrl:'http://127.0.0.1:5183'}});try{assert.equal((await protectedApp.inject(base)).statusCode,401);}finally{await protectedApp.close();}
+});}

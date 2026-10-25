@@ -6,9 +6,12 @@ import {fetchReportOverview} from '../services/reportOverview';
 import {overviewReasonLabels,type OverviewReason,type ReportOverview} from '../../../backend/src/local/report-overview';
 import {peruDateTime} from '../../../shared/calendar-date';
 import {OverviewEvidence} from './OverviewEvidence';
+import {AssessmentOverviewView} from './AssessmentOverviewView';
 import './report-overview.css';
 
-export function DashboardView({onCreate,onView,onEdit,onViewAll,onViewLocal,refreshKey}:{onCreate:()=>void;onView:(r:Evaluation)=>void;onEdit:(r:Evaluation)=>void;onViewAll:()=>void;onViewLocal:()=>void;refreshKey:number}){
+type DashboardProps={onCreate:()=>void;onView:(r:Evaluation)=>void;onEdit:(r:Evaluation)=>void;onViewAll:()=>void;onViewLocal:()=>void;refreshKey:number};
+export function DashboardView(props:DashboardProps){const [view,setView]=useState<'summary'|'assessment'>('summary');return <><nav className="overview-mode" aria-label="Vista de Resumen"><button aria-pressed={view==='summary'} onClick={()=>setView('summary')}>Actividad</button><button aria-pressed={view==='assessment'} onClick={()=>setView('assessment')}>Semáforo</button></nav>{view==='summary'?<ActivityOverview {...props}/>:<AssessmentOverviewView onView={props.onView} onEdit={props.onEdit} refreshKey={props.refreshKey}/>}</>;}
+function ActivityOverview({onCreate,onView,onEdit,onViewAll,onViewLocal,refreshKey}:DashboardProps){
  const [data,setData]=useState<ReportOverview|null>(null),[query,setQuery]=useState(''),[reason,setReason]=useState<OverviewReason|''>(''),[reload,setReload]=useState(0),[page,setPage]=useState(1),[loading,setLoading]=useState(true),[error,setError]=useState(''),[loginRequired,setLoginRequired]=useState(false),[openError,setOpenError]=useState(''),[busy,setBusy]=useState(''),[detail,setDetail]=useState<{report:Evaluation;componentId:string}|null>(null);
  const openEpoch=useRef(0),mounted=useRef(true),pageFocus=useRef(''),pager=useRef<HTMLDivElement>(null);
  useEffect(()=>{if(data&&pageFocus.current){const button=pager.current?.querySelector<HTMLButtonElement>('button[data-page='+pageFocus.current+']:not(:disabled)')||pager.current?.querySelector<HTMLButtonElement>('button:not(:disabled)');button?.focus();pageFocus.current='';}},[data]);

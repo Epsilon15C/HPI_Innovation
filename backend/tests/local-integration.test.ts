@@ -7,6 +7,7 @@ import {decisionDatasetChecks} from './decision-dataset-checks.js';
 import {ragProposalChecks} from './rag-proposal-checks.js';
 import {textGuardApiChecks} from './text-guard-api-checks.js';
 import {overviewChecks} from './overview-checks.js';
+import {assessmentOverviewChecks} from './assessment-overview-checks.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID,createHash} from 'node:crypto';
@@ -29,6 +30,7 @@ test('PostgreSQL real · flujo azul y corpus verde',async t=>{
  try{
  await migrate();await seed('/data/seed.json');
  await overviewChecks(t,app);
+ await assessmentOverviewChecks(t,app);
  await clientDeliveryChecks(t,app);
  await clientPortalChecks(t);
  await clientWorkAssessmentChecks(t,app);

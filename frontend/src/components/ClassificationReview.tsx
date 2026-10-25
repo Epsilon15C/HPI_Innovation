@@ -25,13 +25,14 @@ export function ClassificationReview({report,kind,id,onUpdate}:{report:Evaluatio
  const verifiedRecord=!stale&&record&&targetClassificationSignature(record.input,kind,id)===signature?record:null;
  const result=verifiedRecord?.results.find(r=>r.kind===kind&&r.id===id),diagnostics=result?.diagnostics;
  return <details className="classification-review" onToggle={e=>setOpen(e.currentTarget.open)}>
-  <summary>{stale?'Pendiente de actualizar':'Revisar propuesta'}</summary>
-  {stale&&<p role="status">El texto cambió. Puedes guardar el informe con este semáforo pendiente.</p>}
+  <summary>{stale?'Pendiente de actualizar':onUpdate?'Revisar propuesta':'Ver procedencia'}</summary>
+  {stale&&<p role="status">{onUpdate?'El texto cambió. Puedes guardar el informe con este semáforo pendiente.':'El texto cambió. La decisión está pendiente de actualizar.'}</p>}
   {onUpdate&&<ClassificationActions report={report} onUpdate={onUpdate}/>}
   {busy&&<p role="status">Consultando referencias…</p>}
   {error&&<p role="alert">{error}</p>}
-  {verifiedRecord&&!result&&<p role="status">Esta pieza no formó parte de la ejecución. Vuelve a clasificar.</p>}
-  {result&&!diagnostics&&<p>Vuelve a clasificar para disponer del detalle de esta ejecución anterior.</p>}
+  {verifiedRecord&&<div className="classification-origin-meta"><span>Configuración {verifiedRecord.configVersion}</span><details><summary>Identificar ejecución</summary><dl><dt>Identificador</dt><dd>{verifiedRecord.id}</dd><dt>Motor</dt><dd>{verifiedRecord.engine}</dd></dl></details></div>}
+  {verifiedRecord&&!result&&<p role="status">{onUpdate?'Esta pieza no formó parte de la ejecución. Vuelve a clasificar.':'Este objetivo no consta en la ejecución guardada.'}</p>}
+  {result&&!diagnostics&&<p>{onUpdate?'Vuelve a clasificar para disponer del detalle de esta ejecución anterior.':'Esta ejecución anterior no conserva el detalle por cláusula.'}</p>}
   {result?.pendingReason==='unsafe_text'&&<p role="status" className="classification-review-warning">El texto contiene posibles instrucciones. Revisa su origen antes de usarlo.</p>}
   {result?.pendingReason==='empty'&&<p>No hay texto suficiente para proponer un estado.</p>}
   {result?.pendingReason==='input_limit'&&<p>El texto supera el límite de revisión. Divídelo en observaciones más breves.</p>}

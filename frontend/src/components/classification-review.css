@@ -9,3 +9,4 @@
 .classification-review small{display:block;margin-top:7px;font-size:11px;line-height:1.5;color:#4b6570}.classification-review-warning{border-left:3px solid #d69f20;margin-left:12px}
 @media(max-width:600px){.classification-review article{margin:0 7px 8px;padding:9px}.classification-review>summary{min-height:26px}}
 .classification-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;min-width:0}.classification-actions button{white-space:normal}.classification-actions span,.classification-actions p{font-size:12px;color:#69551d;line-height:1.4}.classification-actions p{flex-basis:100%;margin:4px 0}
+.classification-origin-meta{display:grid;gap:8px;margin:10px 0;font-size:12px;color:#42656d}.classification-origin-meta dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 10px;margin:9px 0}.classification-origin-meta dt{font-weight:bold}.classification-origin-meta dd{margin:0;overflow-wrap:anywhere}

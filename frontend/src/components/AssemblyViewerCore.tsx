@@ -1,4 +1,5 @@
 import {ClassificationActions} from './ClassificationActions';
+import {compactPieceLabel} from '../../../backend/src/local/report-overview';
 import {materializeClassification} from '../services/classificationState';
 import {useCallback,useRef,useState,type ReactNode} from 'react';
 import {pointAssessmentTarget,type AssessmentState,assemblyDefaultSeparation,assemblyReferences,assemblyPartLevels,assessmentLevels,assessmentLabel,assessmentFill,workAssessmentColors,workAssessmentLabels,workAssessmentStatus,type WorkAssessment,type AssemblyReference} from '../../../shared/cylinder-viewer';
@@ -14,7 +15,7 @@ import './assembly-viewer.css';
 
 export type PhotoDetailProps={detailKey:string;photo:Evaluation['componentesEvaluados'][number]['fotos'][number];initialRecipe?:import('../../../shared/photo-inspection').PhotoRecipe;onRemember?:(recipe:import('../../../shared/photo-inspection').PhotoRecipe)=>void;onClose:()=>void};
 export type AssemblyViewerProps={current:Evaluation;onClose:()=>void;onUpdate?:(patch:EvaluationUpdate)=>void;initialComponentId?:string;initialPointId?:string;initialPiece?:CylinderPiece};
-function partDisplayLabel(part:AssemblyPart){const norm=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();const chunks=part.label.split(' · ').map(s=>s.trim()).filter(Boolean);return chunks.filter((value,index)=>!chunks.slice(0,index).some(previous=>previous.split('/').some(alias=>norm(alias)===norm(value)))).join(' · ')||basicPieceNames[part.family];}
+function partDisplayLabel(part:AssemblyPart){return compactPieceLabel(part.label)||basicPieceNames[part.family];}
 export default function AssemblyViewerCore({current,onClose,onUpdate,initialComponentId,initialPointId,initialPiece,renderDetail,assetBase}:{renderDetail:(props:PhotoDetailProps)=>ReactNode;assetBase?:string}&AssemblyViewerProps){
  const working=materializeClassification(current),state=working.assemblyView||defaultAssembly(working.componentesEvaluados),writable=!!onUpdate&&current.savedEditingStatus!=='finalizado';
  const focus=assemblyInitialSelection(state,{componentId:initialComponentId,pointId:initialPointId,piece:initialPiece});
