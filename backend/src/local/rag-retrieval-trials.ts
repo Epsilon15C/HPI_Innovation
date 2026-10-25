@@ -6,7 +6,7 @@ const base='/api/local/rag/admin/retrieval-reports',key={type:'string',minLength
 const fail=(message:string,statusCode=400):never=>{throw Object.assign(Error(message),{statusCode});};
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/u;
 async function selectedReport(id:string){
- const row=(await pool.query(`SELECT s.id,s.document_code AS "documentCode",s.revision,s.sha256,coalesce(s.content->>'ot','') AS ot,s.content->>'sourceId' AS "sourceId",s.content->'conclusiones' AS conclusions,s.content->'trabajos' AS works,
+ const row=(await pool.query(`SELECT s.id,s.document_code AS "documentCode",s.revision,s.sha256,s.editing_status AS "editingStatus",coalesce(s.content->>'ot','') AS ot,s.content->>'sourceId' AS "sourceId",(SELECT filename FROM local_hpi.sources original WHERE original.id::text=s.content->>'sourceId') AS "sourceFilename",s.content->'conclusiones' AS conclusions,s.content->'trabajos' AS works,
   (SELECT coalesce(jsonb_agg(jsonb_build_object('id',piece->>'id','component',piece->>'tipo','observation',piece->>'comentario','recommendation',piece->>'recomendacion') ORDER BY ordinal),'[]'::jsonb) FROM jsonb_array_elements(s.content->'componentesEvaluados') WITH ORDINALITY AS p(piece,ordinal)) AS components
   FROM local_hpi.saved_evaluations s WHERE s.id=$1`,[id])).rows[0];
  if(!row)fail('Informe no encontrado',404);

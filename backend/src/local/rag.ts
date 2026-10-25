@@ -13,7 +13,7 @@ import {snapshotHash} from './domain.js';
 import {reportListBase,buildRagContext,contextScopeAllows,type ContextInput} from './rag-context.js';
 import {registerDecisionEvaluations} from './decision-evaluations.js';
 import type {DecisionSettings} from './decision-providers.js';
-import {resolveRagOrigin,ragOriginFilter} from './rag-origin.js';
+import {resolveRagOrigin,ragOriginFilter,requireCurrentRagOrigin} from './rag-origin.js';
 import {registerRagRetrievalTrials,type RetrievalSnapshot} from './rag-retrieval-trials.js';
 import {registerRagProposals} from './rag-proposals.js';
 import {registerRagContextReviews} from './rag-context-reviews.js';
@@ -22,6 +22,7 @@ import {captureSearchIndex,searchReplayRequest,rankSearchIndex,bindSearchReplay,
 import {activePieceScope,requireActivePieceScope,registerPieceScopeConfig} from './rag-piece-scope-config.js';
 import {registerRagReplay} from './rag-replay.js';
 import {registerCorpusCoverage} from './rag-corpus-coverage.js';
+import {registerOriginLinks} from './report-origin-link.js';
 import {sectionQueryText,validateQueryEncoding} from './rag-query.js';
 export type RagOptions={adminKey?:string;embeddingClient?:EmbeddingClient;decisionSettings?:DecisionSettings;decisionTransport?:typeof fetch;generationSettings?:DecisionSettings;generationTransport?:typeof fetch};
 const kinds=['comentario','recomendacion','conclusion','trabajo','hallazgo','referencia'];
@@ -43,7 +44,7 @@ export function registerRag(app:FastifyInstance,options:RagOptions={}){
  registerRagProposals(app,{client,settings:options.generationSettings,fetcher:options.generationTransport});
  registerRagContextReviews(app,admin);
  registerRetrievalDatasets(app,admin);
- registerRagReplay(app,admin);registerSourceRebuild(app,admin);registerCorpusCoverage(app,admin);registerPieceScopeConfig(app,admin);registerWorkIntentConfig(app,admin);
+ registerRagReplay(app,admin);registerSourceRebuild(app,admin);registerCorpusCoverage(app,admin);registerOriginLinks(app,admin);registerPieceScopeConfig(app,admin);registerWorkIntentConfig(app,admin);
  const summary=async()=>{
   let model:unknown;try{model=await client.status();}catch{model={ready:false,error:'No se pudo conectar con el modelo local'};}
   const counts=(await pool.query(`SELECT (SELECT count(*)::integer FROM local_hpi.rag_sources) AS sources,(SELECT count(*)::integer FROM local_hpi.rag_sources WHERE enabled) AS enabled,(SELECT count(*)::integer FROM local_hpi.rag_sources WHERE validation_status='quarantine') AS quarantine,(SELECT count(*)::integer FROM local_hpi.rag_chunks c JOIN local_hpi.rag_sources s ON s.id=c.source_id AND s.content_sha256=c.source_version) AS chunks,(SELECT count(*)::integer FROM local_hpi.rag_embeddings e JOIN local_hpi.rag_chunks c ON c.id=e.chunk_id AND c.embedding_sha256=e.text_sha256 JOIN local_hpi.rag_sources s ON s.id=c.source_id AND s.content_sha256=c.source_version) AS vectors`)).rows[0];return {counts,model};
@@ -111,7 +112,7 @@ export function registerRag(app:FastifyInstance,options:RagOptions={}){
   if(b.contextId&&!context)reject('Contexto no encontrado',404);
   const reference=context?.data.package.references.find((r:any)=>r.id===b.id&&r.sourceVersion===b.sourceVersion&&r.modelKey===b.modelKey);
   if(context&&(!reference||snapshotHash(context.data.package)!==context.package_sha256))reject('La referencia no pertenece a esta consulta. Busca de nuevo.',409);
-  if(context){await requireActivePieceScope(context.data.input);await requireActiveWorkIntent(context.data.input);}
+  if(context){await requireActivePieceScope(context.data.input);await requireActiveWorkIntent(context.data.input);await requireCurrentRagOrigin(context.data.input);}
   const status=await client.status();if(!status.ready||status.profile.key!==b.modelKey)reject('El modelo cambió. Repite la búsqueda.',409);
   const hashes=(context?.data.input.originExclusion?.documents||[]).map((d:any)=>d.sha256);
   const row=(await pool.query(`SELECT c.id,c.kind,c.component,c.text,c.reference,s.title AS "sourceTitle",s.id AS "sourceId",c.source_version AS "sourceVersion",e.model_key AS "modelKey" FROM local_hpi.rag_chunks c JOIN local_hpi.rag_sources s ON s.id=c.source_id AND s.content_sha256=c.source_version JOIN local_hpi.rag_embeddings e ON e.chunk_id=c.id AND e.text_sha256=c.embedding_sha256 WHERE c.id=$1 AND c.source_version=$2 AND e.model_key=$3 AND s.enabled AND s.validation_status='valid' AND ${ragOriginFilter('$4')} AND ($5::text IS NULL OR c.report_id IS DISTINCT FROM $5::text)`,[b.id,b.sourceVersion,b.modelKey,hashes,context?.data.input.reportId||null])).rows[0];

@@ -105,6 +105,7 @@ export interface ComponentInfo {
 
 export interface Evaluation {
   sourceId?:string;
+  originLink?:{policy:'exact-photo-origin-v1';baseRevision:number;baseSha256:string;previewSha256:string;sourceId:string;sourceSha256:string;linkedAt:string;receipts:{photoId:string;photoSha256:string;page:number|null;type:'evidence'|'local_asset_manifest';evidenceId?:string;manifestSha256?:string;assetName?:string}[]};
   appliedReportSuggestions?:{id:string;target:'conclusiones'|'trabajos';componentId:string;texts:string[];model:string;sourceRefs:string[];citation:{proposalId:string;contextId:string;indices:number[];referenceIds:string[]};beforeHash:string;afterHash:string;appliedAt:string}[];
   workClassificationRunId?:string;
   assemblyView?:import('../../../shared/cylinder-viewer').AssemblyView;

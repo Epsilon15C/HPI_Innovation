@@ -1,6 +1,7 @@
 import {linkWorkClassification} from './work-classification.js';
 import {linkRagProposals,reportSuggestionsSchema,validateRawReportSuggestions} from './rag-proposals.js';
 import type {FastifyInstance} from 'fastify';
+import type {PoolClient} from 'pg';
 import {pool,transaction} from './store.js';
 import {assemblyViewSchema,validateWorkAssessments,validateAssemblyReferences,validateRawAssemblyVectors} from './assembly-view.js';
 import {snapshotHash} from './domain.js';
@@ -32,20 +33,25 @@ export function registerSavedEvaluations(app:FastifyInstance){
    const row=(await pool.query(`SELECT ${metadata},content FROM local_hpi.saved_evaluations WHERE id=$1`,[(req.params as any).key])).rows[0];if(!row)reject('Informe guardado no encontrado',404);return row;
  });
  app.put('/api/local/saved-evaluations/:key',{bodyLimit:40*1024*1024,preValidation:async req=>{validateRawAssemblyVectors((req.body as any)?.content);validateRawReportSuggestions((req.body as any)?.content);},schema:{params:keySchema,body:{type:'object',additionalProperties:false,required:['expectedRevision','content'],properties:{expectedRevision:{type:'integer',minimum:0},content:{type:'object',properties:{assemblyView:assemblyViewSchema,appliedReportSuggestions:reportSuggestionsSchema}}}}}},async req=>{
-   const key=(req.params as any).key,b=req.body as {expectedRevision:number;content:any},content=validate(b.content,key),sha256=snapshotHash(content);
-   return transaction(async c=>{
-     await c.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',['saved-evaluation:'+key]);
-     const current=(await c.query(`SELECT ${metadata} FROM local_hpi.saved_evaluations WHERE id=$1 FOR UPDATE`,[key])).rows[0];
-     if(current?.editingStatus==='finalizado')reject('El informe está finalizado. Usa Volver a editar antes de modificarlo.',423);
-     if(current?.sha256===sha256)return current;
-     if((current?.revision||0)!==b.expectedRevision)reject('Existe una versión más reciente. Abre el informe guardado antes de reemplazarlo.',409);
-     const revision=(current?.revision||0)+1;
-     const row=(await c.query(`INSERT INTO local_hpi.saved_evaluations(id,revision,content,sha256) VALUES($1,$2,$3,$4) ON CONFLICT(id) DO UPDATE SET revision=EXCLUDED.revision,content=EXCLUDED.content,sha256=EXCLUDED.sha256,saved_at=now() RETURNING ${metadata}`,[key,revision,content,sha256])).rows[0];
-     await c.query('INSERT INTO local_hpi.saved_evaluation_versions(id,revision,content,sha256,saved_at) VALUES($1,$2,$3,$4,$5)',[key,revision,content,sha256,row.savedAt]);await linkWorkClassification(c,content,revision);await linkRagProposals(c,content);return row;
-   });
+   const key=(req.params as any).key,b=req.body as {expectedRevision:number;content:any};
+   return transaction(c=>persistSavedEvaluation(c,key,b.expectedRevision,b.content));
  });
  for(const [action,status] of [['finalize','finalizado'],['reopen','borrador']] as const)app.post('/api/local/saved-evaluations/:key/'+action,{schema:{params:keySchema,body:{type:'object',additionalProperties:false,required:['expectedRevision'],properties:{expectedRevision:{type:'integer',minimum:1}}}}},async req=>{
    const key=(req.params as any).key,{expectedRevision}=req.body as {expectedRevision:number};
    return transaction(async c=>{await c.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',['saved-evaluation:'+key]);const current=(await c.query(`SELECT ${metadata},content FROM local_hpi.saved_evaluations WHERE id=$1 FOR UPDATE`,[key])).rows[0];if(!current)reject('Informe guardado no encontrado',404);if(current.editingStatus===status){const {content,...receipt}=current;return receipt;}if(current.revision!==expectedRevision)reject('Existe otra versión. Actualiza el listado antes de continuar.',409);const row=(await c.query(`UPDATE local_hpi.saved_evaluations SET editing_status=$2,revision=revision+1,saved_at=now() WHERE id=$1 RETURNING ${metadata}`,[key,status])).rows[0];await c.query('INSERT INTO local_hpi.saved_evaluation_versions(id,revision,content,sha256,saved_at,editing_status) VALUES($1,$2,$3,$4,$5,$6)',[key,row.revision,current.content,current.sha256,row.savedAt,status]);await linkWorkClassification(c,current.content,row.revision);return row;});
  });
+}
+
+// Shared persistence contract; only the protected origin operation may introduce its receipt.
+export async function persistSavedEvaluation(c:PoolClient,key:string,expectedRevision:number,raw:any,allowOriginLink=false){
+ const content=validate(raw,key),sha256=snapshotHash(content);
+ await c.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',['saved-evaluation:'+key]);
+ const current=(await c.query(`SELECT ${metadata},content->'originLink' AS origin_link,content->>'sourceId' AS source_id,content->'sourceDocument' AS source_document FROM local_hpi.saved_evaluations WHERE id=$1 FOR UPDATE`,[key])).rows[0];
+ if(current?.editingStatus==='finalizado')reject('El informe está finalizado. Usa Volver a editar antes de modificarlo.',423);
+ if(!allowOriginLink&&(snapshotHash(content.originLink??null)!==snapshotHash(current?.origin_link??null)||current?.origin_link&&(content.sourceId!==current.source_id||snapshotHash(content.sourceDocument??null)!==snapshotHash(current.source_document??null))))reject('El vínculo de origen sólo se modifica desde su revisión.',409);
+ if(current?.sha256===sha256){const {origin_link,source_id,source_document,...receipt}=current;return receipt;}
+ if((current?.revision||0)!==expectedRevision)reject('Existe una versión más reciente. Abre el informe guardado antes de reemplazarlo.',409);
+ const revision=(current?.revision||0)+1;
+ const row=current?(await c.query(`UPDATE local_hpi.saved_evaluations SET revision=$2,content=$3,sha256=$4,saved_at=now() WHERE id=$1 RETURNING ${metadata}`,[key,revision,content,sha256])).rows[0]:(await c.query(`INSERT INTO local_hpi.saved_evaluations(id,revision,content,sha256) VALUES($1,$2,$3,$4) RETURNING ${metadata}`,[key,revision,content,sha256])).rows[0];
+ await c.query('INSERT INTO local_hpi.saved_evaluation_versions(id,revision,content,sha256,saved_at) VALUES($1,$2,$3,$4,$5)',[key,revision,content,sha256,row.savedAt]);await linkWorkClassification(c,content,revision);await linkRagProposals(c,content);return row;
 }

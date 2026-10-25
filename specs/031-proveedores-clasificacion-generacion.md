@@ -78,3 +78,22 @@ Carga una sola vez al arrancar API: obtener ambos roles del mismo snapshot; no r
 Aceptación/TDD: prueba roja que demuestra que las cargas actuales no comparten el esquema2; luego ausencia, transferencia/enabled por defecto, clasificación sola, redacción sola y ambos roles con una referencia, TypeSafe opcional, errores/campos extra/tamaño/duplicados/referencias/modelo/mezcla v1-v2 y compatibilidad v1. Transporte simulado debe comprobar una misma autorización OpenAI en ambos endpoints, cero red para rol apagado/entrada rechazada y ninguna clave en resultados/disponibilidad/errores. Validar arranque real sin archivos externos, endpoints administrativos deshabilitados, BD exacta, restauración aislada y corpus/fotos/archivos conservados. No llamar APIs reales ni crear configuración privada activa. Ejemplos públicos sólo con placeholders deshabilitados y guía de migración reversible.
 
 Resultado R160: registro compartido implementado, carga única en servidor y wrappers compatibles; 336/336 pruebas aisladas, transporte simulado, verificador sin secretos/red y guía reversible. Sin configuración privada externa creada: arranque real conserva local disponible/OpenAI-Jev apagados. Las 52 tablas/nueve secuencias de trabajo permanecen idénticas. [Hito54](../docs/HITO-54-registro-proveedores.md). No se comprobó acceso/calidad real de los proveedores ni se añadieron guardas de generación; continúa el objetivo completo.
+
+## Decisión confirmada con Bryan · 25-10-2026
+
+Pedido vigente: preparar ambos proveedores y comprobar si la alternativa OpenAI ya permite usar una sola clave. Reconsulta oficial de la guía y referencia de Decisions confirma su disponibilidad general y `gpt-6-luna`. La base será **OpenAI con una credencial compartida**; Jev queda opcional para comparar resultados. No exigir una segunda clave para usar el producto con OpenAI. Esto confirma el diseño y el registro R160 existentes; no activa solicitudes externas.
+
+| Responsabilidad | Contrato del adaptador | Estado comprobado en código |
+|---|---|---|
+| Clasificación OpenAI | `/v1/decisions`, preguntas `predicate`, respuesta `probability` | Implementado en `DecisionGateway` |
+| Clasificación Jev | `/v1/systemone`, preguntas `noul`, respuesta `noul` | Implementado en `DecisionGateway`; modelo versionado configurable |
+| Credencial compartida | `credentialRef` resuelta en servidor para clasificación y redacción | Implementado en `ProviderRegistry`; ejemplo público deshabilitado |
+| Redacción con fuentes | `/v1/responses`, salida estructurada y citas verificadas | Adaptador existente; permisos separados de clasificación |
+| Señales de inyección | Guarda local y pregunta remota `unsafe` sobre los textos de clasificación | Implementado para evaluación de clasificación; no implica una guarda remota de todo el flujo de generación |
+| Comparación y trazabilidad | Entrada, política, modelo, probabilidades, abstención y uso asociados a la evaluación | Persistencia existente en PostgreSQL; calidad real de proveedores pendiente |
+
+Para combinar amarillo y rojo, conservar preguntas independientes por cláusula; no reducir la pieza a una elección excluyente. Probabilidad de una condición, confianza de Choice/Score, similitud local y precisión medida siguen siendo métricas distintas. Los umbrales actuales son una política provisional de ensayo, no calibración demostrada sobre informes HPI.
+
+La siguiente validación de proveedores será: comprobar acceso con texto sintético no sensible; evaluar el conjunto independiente revisado en español; medir errores, abstenciones, falsas alarmas/omisiones de la guarda, uso y latencia; y sólo entonces decidir activación por función. Un error, rechazo o respuesta incompleta no habilita automáticamente otro proveedor. Antes de ampliar automatización de redacción, especificar y probar su propia cobertura de guardas. No considerar las probabilidades ni la separación de instrucciones como garantía de inmunidad a prompt injection.
+
+Revisión de este pedido: documentación oficial y código inspeccionados; sin llamadas de inferencia, claves creadas, configuración activada ni cambios de base de datos. Las cifras de TDD R160 anteriores son evidencia histórica de ese incremento, no una nueva ejecución en esta revisión. [Configuración práctica y ejemplo](../docs/CONFIGURACION-PROVEEDORES.md).

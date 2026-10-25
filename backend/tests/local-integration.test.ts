@@ -1,5 +1,6 @@
 import {corpusScopeChecks} from './corpus-scope-checks.js';
 import {corpusCoverageChecks} from './corpus-coverage-checks.js';
+import {originLinkChecks} from './origin-link-checks.js';
 import {vocabularyAdminChecks} from './vocabulary-admin-checks.js';
 import {workIntentChecks} from './work-intent-checks.js';
 import {pieceScopeChecks} from './piece-scope-checks.js';
@@ -358,6 +359,6 @@ test('PostgreSQL real · flujo azul y corpus verde',async t=>{
  await decisionDatasetChecks(t);
  await ragProposalChecks(t);
  await textGuardApiChecks(t);
- await conclusionAssistanceChecks(t);await workAssistanceChecks(t);await ragOriginChecks(t);await ragRelevanceChecks(t);await retrievalDatasetChecks(t);await ragReplayChecks(t);await ragLongQueryChecks(t);await pieceScopeChecks(t);await workIntentChecks(t);await vocabularyAdminChecks(t);await corpusScopeChecks(t);await corpusCoverageChecks(t);
+ await conclusionAssistanceChecks(t);await workAssistanceChecks(t);await ragOriginChecks(t);await ragRelevanceChecks(t);await retrievalDatasetChecks(t);await ragReplayChecks(t);await ragLongQueryChecks(t);await pieceScopeChecks(t);await workIntentChecks(t);await vocabularyAdminChecks(t);await corpusScopeChecks(t);await corpusCoverageChecks(t);await originLinkChecks(t);
  }finally{await app.close();await pool.end();}
 });

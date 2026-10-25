@@ -20,6 +20,13 @@ try{
  docker compose cp ('db:/tmp/'+$dumpName) (Join-Path $destination 'database.dump')
  if($LASTEXITCODE){throw 'No se pudo conservar el dump'}
  if(Test-Path .local/auth/worker.json){Copy-Item -LiteralPath .local/auth/worker.json -Destination (Join-Path $destination 'worker-auth.json')}
+ $photoProofFile=Join-Path $projectRoot '.local/data/source-photo-proofs.json'
+ $photoProofSha=$null
+ if(Test-Path -LiteralPath $photoProofFile){
+  $photoProofSha=(Get-FileHash -LiteralPath $photoProofFile -Algorithm SHA256).Hash.ToLower()
+  Copy-Item -LiteralPath $photoProofFile -Destination (Join-Path $destination 'source-photo-proofs.json')
+  if((Get-FileHash -LiteralPath (Join-Path $destination 'source-photo-proofs.json') -Algorithm SHA256).Hash.ToLower() -ne $photoProofSha){throw 'El índice fotográfico no coincide con su copia'}
+ }
  $ownedRestore=$true
  docker compose --profile restore up -d --wait restore-db
  if($LASTEXITCODE){throw 'No se pudo iniciar restore-db aislado'}
@@ -33,7 +40,8 @@ try{
  $after=(Get-Content (Join-Path $destination 'restored.json') -Raw).Trim()
  if($before -ne $after){throw 'Las tablas o secuencias no coinciden; se conserva el respaldo para revisar'}
  $fingerprints=$before | ConvertFrom-Json -AsHashtable
- [ordered]@{validatedAt=(Get-Date -Format o);timezone='America/Lima';tables=$fingerprints.tables.Count;sequences=$fingerprints.sequences.Count;identical=$true;dumpSha256=(Get-FileHash (Join-Path $destination 'database.dump') -Algorithm SHA256).Hash.ToLower();restoreTarget='restore-db/hpi_restore_check; tmpfs; sin puerto ni volumen de trabajo'} | ConvertTo-Json | Set-Content (Join-Path $destination 'verification.json')
+ if($photoProofSha){if(!(Test-Path -LiteralPath $photoProofFile) -or (Get-FileHash -LiteralPath $photoProofFile -Algorithm SHA256).Hash.ToLower() -ne $photoProofSha){throw 'El índice fotográfico cambió durante el respaldo'}}elseif(Test-Path -LiteralPath $photoProofFile){throw 'Apareció un índice fotográfico durante el respaldo; repetir'}
+ [ordered]@{validatedAt=(Get-Date -Format o);timezone='America/Lima';tables=$fingerprints.tables.Count;sequences=$fingerprints.sequences.Count;identical=$true;dumpSha256=(Get-FileHash (Join-Path $destination 'database.dump') -Algorithm SHA256).Hash.ToLower();photoProofIndexSha256=$photoProofSha;restoreTarget='restore-db/hpi_restore_check; tmpfs; sin puerto ni volumen de trabajo'} | ConvertTo-Json | Set-Content (Join-Path $destination 'verification.json')
  Write-Output ('Respaldo y restauración comprobados: '+$destination)
 }finally{
  if($ownedRestore){docker compose --profile restore rm -s -f restore-db;if($LASTEXITCODE){Write-Error 'No se pudo retirar restore-db'}}
