@@ -87,3 +87,15 @@ Pedido vigente: más mejoras prácticas de UI/UX, colores, etiquetas y funcional
 - [x] Guardar y publicar en la rama existente: UI/UX `5088e0e20547fb8776243793fa01f801649b33a9` y preparación multimodal `8713c50`, verificados en GitHub. Sin fusión ni despliegue externo.
 
 Resultado: UI/UX implementada, validada localmente y publicada en la rama de desarrollo. Aplicativo en http://localhost:5180/?ejemplo=1. El centro muestra dos prioridades de DEMO-2401 y cinco entre dos OT; programar un recordatorio contextual en el ejemplo reduce cinco → cuatro y registra versión 2. CSV preserva fuente, cantidades, moneda/impuestos y cero real; contenido probado, guardado por gestor de descargas del sistema sin certificación. Servidor temporal móvil 5189 cerrado; prueba 5182 detenida, puerto ajeno 5183 conservado. Siguiente acción: continuar el flujo multimodal de SDD 003, que permanece activo. Fecha: 25-10-2026 00:59, America/Lima (UTC-05:00).
+
+## Frente Visibilidad operativa UI/UX · incremento 005
+
+Pedido vigente: más mejoras prácticas de UI/UX, colores y etiquetas. Rama codex/cotizaciones-inteligentes; mismo checkout principal. Conserva el frente multimodal 003 y sus cambios locales.
+
+- [x] Especificar R39–R41 antes del código: filtros de OT, accesos por proveedor y actividad con fechas de Lima.
+- [x] Comprobar rojo → verde de filtros/búsqueda, OT vacía, última recepción y recordatorios abiertos; cinco pruebas nuevas, 55 unitarias verdes en el árbol actual.
+- [x] Validar build y navegador: filtros/limpieza, proveedor sincronizado y semáforo local; marco391×850 y ancho607 sin desbordamiento global. Captura de píxeles no disponible por timeout.
+- [x] Actualizar sólo la interfaz sobre backend publicado1.1; imagen4f70a3ae saludable, 51 unitarias de release verdes. Work/demo revisión0 y hashes idénticos; respaldo SHA-2566D15D290B8853BB631AEB2927E256DE502AF42CF1C858348F1D104693BE9B95B.
+- [x] Publicar y verificar el incremento005: f8bc4a060b7bed8446cee91cc7105674cf85a710 idéntico en local/GitHub, rama codex/cotizaciones-inteligentes.
+
+Resultado comprobado: [UIUX-005](modules/cotizaciones/docs/UIUX-005.md) y [SDD005](modules/cotizaciones/specs/005-visibilidad-operativa/spec.md). Aplicativo principal5180 actualizado; ejemplo abierto. Sólo filtros/etiquetas/actividad y estado local del proveedor, sin migraciones, usuarios nuevos ni comunicaciones. El candidato multimodal sigue aparte. Siguiente paso: continuar la validación de003. Fecha: 25-10-2026 17:49, America/Lima (UTC-05:00).
