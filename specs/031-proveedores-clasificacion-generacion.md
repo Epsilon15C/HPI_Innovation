@@ -1,0 +1,68 @@
+# Proveedores de clasificación, guardas y redacción
+
+Diseño solicitado por Bryan, 25-10-2026, America/Lima. Preferir una sola clave OpenAI si su alternativa a Jev está disponible; conservar adaptador TypeSafe para una comparación opcional. Este documento no activa proveedores ni autoriza enviar informes.
+
+## Disponibilidad verificada
+
+OpenAI anuncia disponibilidad general de Decisions desde el **22-10-2026**. La API usa `POST /v1/decisions` con `gpt-6-luna`, admite texto/imágenes/JSON y preguntas Predicate/Choice/Score con probabilidades. Fuentes oficiales consultadas y abiertas el 25-10-2026: [changelog](https://developers.openai.com/api/docs/changelog), [guía Decisions](https://developers.openai.com/api/docs/guides/decisions), [referencia del endpoint](https://developers.openai.com/api/reference/resources/decisions/methods/create).
+
+La autenticación usa una clave estándar de aplicación en el servidor. Esa clave puede servir para las solicitudes de aplicación habilitadas en el proyecto; permisos y acceso al modelo se deben comprobar en la cuenta. La existencia de la API no demuestra ese acceso. Para administrar uso organizacional se necesita otro tipo de clave; el producto puede conservar el uso devuelto por cada solicitud sin incorporar esa función administrativa. [Autenticación oficial](https://developers.openai.com/api/reference/overview#authentication).
+
+Decisions clasifica; para generar texto libre estructurado se usa Responses. Esta separación permite un mismo proveedor/credencial con funciones distintas. No equivale a que una sola llamada resuelva todo ni a precisión mecánica demostrada. [Guía Decisions](https://developers.openai.com/api/docs/guides/decisions).
+
+## Estructura propuesta
+
+| Función | Opción principal | Alternativa | Estado actual |
+|---|---|---|---|
+| Embeddings/recuperación | E5 local + PostgreSQL | Evaluación futura | Implementado y probado localmente |
+| Clasificar texto y probabilidades | OpenAI Decisions | Jev de TypeSafe | Adaptadores existentes; llamadas reales deshabilitadas sin configuración |
+| Evaluar posibles instrucciones | Guarda local + decisión remota opcional | Jev opcional | Ensayos locales/simulados; no detector infalible |
+| Redactar borrador con citas | OpenAI Responses | Selección literal local | Gateway existente; redacción externa deshabilitada sin configuración |
+| Exportar Word/PDF y mostrar 3D | Código local | Ninguna clave externa requerida | Flujo local existente |
+
+La elección de OpenAI es por simplificación operativa de la credencial, no por una calidad/coste medidos frente a Jev. TypeSafe no será requisito de la configuración base. Una comparación explícita con Jev sí requiere su propia clave. No se recurrirá silenciosamente a otro proveedor ante errores.
+
+```mermaid
+flowchart LR
+    W[Trabajador] --> P[Política de entrada y contexto mínimo]
+    P --> L[Guarda local]
+    L --> R[Registro de proveedores]
+    S[Una credencial OpenAI privada] --> R
+    J[Credencial TypeSafe opcional] -. comparación explícita .-> R
+    R --> D[Decisions: clasificación y preguntas de seguridad]
+    D --> C[Validación, abstención y revisión]
+    C --> G[Responses: redacción con citas cuando se solicite]
+    C --> B[(PostgreSQL: resultados y versiones)]
+    G --> B
+```
+
+## Una credencial y permisos separados por función
+
+El registro debe resolver la credencial sólo en el servidor y separar tres decisiones: proveedor/modelo fijado, permiso de transferencia y función habilitada. Añadir una clave no activa clasificación, guardas remotas o redacción. Cada función conserva activación explícita y límites independientes.
+
+Contrato propuesto del registro:
+
+- `CredentialStore`: una referencia privada por proveedor. OpenAI comparte su referencia entre Decisions y Responses; TypeSafe sólo existe si se configura.
+- `ProviderRegistry`: capacidades, modelo solicitado/resuelto, disponibilidad verificada y selección explícita por función. Ningún secreto en la respuesta de estado o navegador.
+- `ClassificationProvider`: entrada acotada y decisiones tipadas; probabilidades separadas de similitud local y de acierto medido.
+- `InputGuard`: señales locales y, cuando se habilite, evaluación remota antes de usar una decisión para ejecutar acciones o redactar. Rechazo/ambigüedad conduce a abstención.
+- `ReportWriter`: sólo contexto seleccionado con citas, límite actual de 6.000 bytes/tres referencias, salida validada y aplicación manual. No recibe todo el corpus por defecto.
+- `DecisionRecorder`: PostgreSQL con huellas de entrada/política, proveedor/modelo, salida validada, motivos, uso y latencia; sin guardar claves. Perfiles y evaluaciones anteriores no se reescriben.
+
+Las preguntas independientes pueden compartir entrada para evitar repetir contexto. Las decisiones dependientes deben respetar el resultado previo. Mantener presupuestos/uso por solicitud y evaluar caché sólo cuando la política y el prefijo coincidan; no asumir ahorros ni latencia sin medirlos con HPI.
+
+## Diferencia entre diseño y código actual
+
+`DecisionGateway` ya dispone de local/TypeSafe/OpenAI y usa `/v1/decisions` para OpenAI. `ProposalGateway` usa Responses con la misma forma de configuración OpenAI. Hoy los permisos se cargan de **dos archivos privados separados**, `decision-providers.json` y `generation-providers.json` bajo `/run/hpi-auth/`; no existe todavía un registro único de secretos por referencia.
+
+La migración propuesta debe evitar duplicar físicamente la clave entre archivos y mantener los permisos independientes. Debe ser compatible con la configuración v1 existente, rechazar combinaciones ambiguas y no habilitar redacción al habilitar sólo clasificación. No se crean archivos reales con claves o permisos activos como parte de este diseño. Las credenciales siguen fuera de Git, imágenes Docker, logs, base de informes y bundle web.
+
+## Validación necesaria antes de uso real
+
+- Probar carga ausente/inválida, una sola referencia OpenAI compartida, roles deshabilitados por defecto, compatibilidad v1 y rechazo de contradicciones. TDD antes de implementar el registro/migración.
+- Comprobar acceso de la cuenta a Decisions con una entrada sintética no sensible y consentimiento/configuración explícitos. La documentación general no sustituye esa prueba.
+- Evaluar ejemplos independientes en español, casos ambiguos y ataques/controles benignos; medir clasificación, omisiones/falsas alarmas de seguridad, abstención, uso y latencia. No ajustar con Reserva ya inspeccionada ni equiparar probabilidad con precisión.
+- Mantener guardas locales, contenido no confiable separado de instrucciones, herramientas no habilitadas para clasificar, salida estricta y revisión humana. La guarda del mismo proveedor no constituye una defensa independiente ni garantiza ausencia de prompt injection.
+- Sólo después comparar el modo OpenAI con Jev, si se desea y existe la segunda credencial. Mantener proveedor y política identificables y reabribles en PostgreSQL.
+
+Resultado de esta revisión: **la API alternativa de OpenAI sí está publicada y en GA; la configuración base puede diseñarse para una sola clave OpenAI**. El acceso de la cuenta y el rendimiento real en HPI siguen sin comprobar. Jev permanece preparado como alternativa, sin activación automática.

@@ -2,11 +2,11 @@ import {useRef,useState,type ReactNode} from 'react';
 import type {CustomField} from '../../../shared/customer';
 import {DialogFrame} from './DialogFrame';
 
-export function ManagementEditor({title,onClose,onSave,children}:{title:string;onClose:()=>void;onSave:()=>Promise<void>;children:ReactNode}){
+export function ManagementEditor({title,onClose,onSave,children,saveLabel='Guardar cambios'}:{title:string;onClose:()=>void;onSave:()=>Promise<void>;children:ReactNode;saveLabel?:string}){
  const pending=useRef(false),[busy,setBusy]=useState(false),[error,setError]=useState('');
  const close=()=>{if(!pending.current)onClose();};
  return <DialogFrame label={title} onClose={close}><form className="modal-content management-editor" onSubmit={async e=>{e.preventDefault();e.stopPropagation();if(pending.current)return;pending.current=true;setBusy(true);setError('');try{await onSave();onClose();}catch(error){setError((error as Error).message);}finally{pending.current=false;setBusy(false);}}}>
-  <h2>{title}</h2><fieldset disabled={busy}>{children}{error&&<p role="alert" className="saved-report-error">{error}</p>}<div className="button-row editor-actions"><button type="button" className="outline" onClick={close}>Cancelar</button><button type="submit" className="primary">{busy?'Guardando…':'Guardar cambios'}</button></div></fieldset>
+  <h2>{title}</h2><fieldset disabled={busy}>{children}{error&&<p role="alert" className="saved-report-error">{error}</p>}<div className="button-row editor-actions"><button type="button" className="outline" onClick={close}>Cancelar</button><button type="submit" className="primary">{busy?'Guardando…':saveLabel}</button></div></fieldset>
  </form></DialogFrame>;
 }
 export function ManagementField({label,value,onChange,required=false,type='text',maxLength=300,readOnly=false}:{label:string;value:string;onChange:(value:string)=>void;required?:boolean;type?:string;maxLength?:number;readOnly?:boolean}){

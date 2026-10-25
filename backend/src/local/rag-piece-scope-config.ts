@@ -1,3 +1,5 @@
+import {registerVocabularyReview} from './rag-vocabulary-admin.js';
+import {pieceScopeAllows} from './rag-piece-scope.js';
 import type {FastifyInstance,FastifyReply,FastifyRequest} from 'fastify';
 import {pool,transaction} from './store.js';
 import {snapshotHash} from './domain.js';
@@ -15,6 +17,7 @@ export async function requireActivePieceScope(input:{pieceScope?:PieceScopeProfi
 }
 export function registerPieceScopeConfig(app:FastifyInstance,admin:(req:FastifyRequest,reply:FastifyReply)=>Promise<unknown>){
  const url='/api/local/rag/admin/piece-scope';
+ registerVocabularyReview(app,{url,table:'rag_piece_scope_configs',field:'families',admin,read:()=>activePieceScope(),validate:validatePieceScopeConfig,probe:(config,current,p)=>({allowed:pieceScopeAllows({component:p.component,pieceScope:{...current,config,sha256:snapshotHash(config)}},p.text,p.referenceComponent||''),status:'matched'})});
  app.get(url,{preHandler:admin},()=>activePieceScope());
  app.post(url,{preHandler:admin,preValidation:async req=>{const b=req.body as any;if(!b||Object.keys(b).length!==2||!Object.hasOwn(b,'expectedVersion')||!Object.hasOwn(b,'config')||typeof b.expectedVersion!=='string'||!/^[1-9][0-9]{0,18}$/.test(b.expectedVersion))fail('Envía versión esperada y vocabulario.',400);validatePieceScopeConfig(b.config);}},async req=>transaction(async c=>{
   const b=req.body as any;await c.query('LOCK TABLE local_hpi.rag_piece_scope_configs IN EXCLUSIVE MODE');const current=await activePieceScope(c);if(current.version!==b.expectedVersion)fail('El vocabulario cambió. Recarga antes de activar.');

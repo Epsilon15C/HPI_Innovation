@@ -1,6 +1,7 @@
+import type {WorkIntentConfig} from '../../../shared/rag-vocabulary.js';
+export type {WorkIntentConfig} from '../../../shared/rag-vocabulary.js';
 import {snapshotHash} from './domain.js';
 import {assessTextSafety} from './text-safety.js';
-export type WorkIntentConfig={schemaVersion:1;actions:{id:string;role:'main'|'auxiliary';aliases:string[]}[];reviewTerms:string[]};
 export type WorkIntentProfile={policy:'work-intent-v1';version:string;sha256:string;config:WorkIntentConfig};
 const fail=(text:string):never=>{throw Object.assign(Error(text),{statusCode:422});};
 const only=(v:any,keys:string[])=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k));

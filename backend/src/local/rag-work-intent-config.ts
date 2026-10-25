@@ -1,3 +1,5 @@
+import {registerVocabularyReview} from './rag-vocabulary-admin.js';
+import {workIntentMatcher} from './rag-work-intent.js';
 import type {FastifyInstance,FastifyReply,FastifyRequest} from 'fastify';
 import {pool,transaction} from './store.js';
 import {snapshotHash} from './domain.js';
@@ -16,6 +18,7 @@ export async function requireActiveWorkIntent(input:{section?:string;workBase?:u
 }
 export function registerWorkIntentConfig(app:FastifyInstance,admin:(req:FastifyRequest,reply:FastifyReply)=>Promise<unknown>){
  const url='/api/local/rag/admin/work-intent';
+ registerVocabularyReview(app,{url,table:'rag_work_intent_configs',field:'actions',admin,read:()=>activeWorkIntent(),validate:validateWorkIntentConfig,probe:(config,current,p)=>{const result=workIntentMatcher(p.recommendation,{...current,config,sha256:snapshotHash(config)});return {allowed:result.allows(p.text),status:result.status,actions:result.actions};}});
  app.get(url,{preHandler:admin},()=>activeWorkIntent());
  app.post(url,{preHandler:admin,preValidation:async req=>{const b=req.body as any;if(!b||Object.keys(b).length!==2||!Object.hasOwn(b,'expectedVersion')||!Object.hasOwn(b,'config')||typeof b.expectedVersion!=='string'||!/^[1-9][0-9]{0,18}$/.test(b.expectedVersion))fail('Envía versión esperada y vocabulario.',400);validateWorkIntentConfig(b.config);}},async req=>transaction(async c=>{
   const b=req.body as any;await c.query('LOCK TABLE local_hpi.rag_work_intent_configs IN EXCLUSIVE MODE');const current=await activeWorkIntent(c);if(current.version!==b.expectedVersion)fail('El vocabulario cambió. Recarga antes de activar.');

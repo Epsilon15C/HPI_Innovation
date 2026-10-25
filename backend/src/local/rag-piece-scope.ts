@@ -1,8 +1,9 @@
+import type {PieceScopeConfig} from '../../../shared/rag-vocabulary.js';
+export type {PieceScopeConfig} from '../../../shared/rag-vocabulary.js';
 import {validateWorkIntentProfile,type WorkIntentProfile} from './rag-work-intent.js';
 import {stageScopeMatcher} from './rag-stage-scope.js';
 import {snapshotHash} from './domain.js';
 import {assessTextSafety} from './text-safety.js';
-export type PieceScopeConfig={schemaVersion:1;families:{id:string;role:'structural'|'accessory';aliases:string[]}[]};
 export type PieceScopeProfile={policy:'piece-scope-v2'|'piece-scope-v3';version:string;sha256:string;config:PieceScopeConfig};
 type ScopeInput={component:string;excludeComponents?:string[];pieceScope?:PieceScopeProfile;workIntent?:WorkIntentProfile};
 const fail=(text:string):never=>{throw Object.assign(Error(text),{statusCode:422});};

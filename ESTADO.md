@@ -869,3 +869,28 @@ Pedido vigente: madurez del RAG/generación/UX. Turno R157 clasificado como prog
 - [ ] Facilitar editor administrativo de vocabularios y revisión de cobertura/ambigüedades. Vocabulario parcial (rellenado/barrenado no incluidos), objeto/zona, tiempo verbal y condiciones requieren revisión; misma acción no demuestra aplicabilidad mecánica. Conservar políticas históricas y QA separado de etiquetas técnicas. Comparación real Jev/OpenAI, revisión/reserva independientes y demás frentes del objetivo siguen abiertos.
 
 Siguiente acción: editor administrativo de vocabularios/cobertura para no depender del código, conservando CAS, perfiles históricos y revisión técnica explícita. R158 implementado/validado localmente y checkpoint funcional publicado; objetivo completo activo, sin bloqueo técnico. Rama codex/flujo-informes-local. Fecha: 25-10-2026 11:08, America/Lima (UTC−05:00).
+
+## Frente editor de vocabularios · R159 · 25-10-2026
+
+Pedido vigente: madurez del RAG/UX/pipeline y catálogos sin código. Estado/plan/API/editor/diálogos inspeccionados; SDD R159 previo al código.
+
+- [x] Editor Piezas/Trabajos por tarjetas, IDs estables, borradores conservados, roles/señales, prueba sin modelos, revisión/diferencias/CAS e historial protegido. Conflictos conservan borrador y exigen comparar contra activa; copiar historia sólo a borrador. Procesos distingue índice de trabajos del informe.
+- [x] Rojo API/UI y verde final 330/330 en hpi_test tmpfs nuevo/retirado; API/tres entradas web compiladas. Cero clientes de modelo en preview/historial/probe. Contratos compartidos sin runtime de seguridad en navegador. Ajustes visuales finales web recompilados y comprobados.
+- [x] Nativa: Escape/cancelación/reapertura, borradores entre pestañas, dos sesiones con 409/comparación/descartar, historia a borrador/descartar y recarga. Activación única Trabajos v2 con 12 acciones, Rellenado/Barrenado de OT 2328; Piezas v1 intacta, sin v3. Escritorio/modal391 px sin desborde, consola sin advertencias/errores observados. Sesiones/pestañas temporales cerradas y viewport restablecido.
+- [x] Nueva OT 2328/V8/Camisa: tres referencias/3.490 bytes; repetible con JSON/vectores congelados. Descarga anterior OT 2349 exacta. Auditorías 20 búsquedas/5 índices/1.369 miembros, 3 conjuntos/86 casos y 5 contextos/2 perfiles/1 abstención/12 referencias sin fallos. Ninguna etiqueta técnica creada; Reserva no usada para ajustar.
+- [x] 50/52 tablas y ocho/nueve secuencias idénticas; sólo consulta79→80 y vocabulario1→2. Las 79 consultas anteriores exactas; v1 de vocabulario conserva datos/fecha/versión y sólo cambia activa=false. Informes/fotos/documentos/propuestas/clasificaciones/corpus/entregas intactos. Respaldo delivery-20261025-115321 restaurado52/9, SHA 7fc260bae8478474e90bf4284b00374bafe77ae80bd1e758c1de183787ad3091, BD final igual. Temporales retirados, sin ERROR/FATAL/Unhandled/Traceback observados en20min de logs. API/worker0296a642b601, web8b6b0b83e967 locales; vectorizador conservado.
+- [x] SDD/PLAN/README y [Hito53](docs/HITO-53-vocabularios-administrables.md) documentados. Sin llamadas externas ni compositor/Word/PDF nuevos; datos/secretos/evidencia/respaldos privados excluidos.
+- [ ] Checkpoint/publicación en la rama y actualización del PR existente, sin fusionar.
+- [ ] Revisión técnica independiente de cobertura/ambigüedad/objeto/zona, evaluación real Jev/OpenAI y demás frentes del objetivo. El filtro léxico no certifica pertinencia mecánica ni ausencia de instrucciones.
+
+Siguiente acción: checkpoint/PR y registro compartido de credenciales por función conforme al diseño031, sin activar llamadas externas. R159 implementado/validado localmente; objetivo completo activo, sin bloqueo técnico. Rama codex/flujo-informes-local. Fecha: 25-10-2026 11:56, America/Lima (UTC−05:00).
+
+## Frente estructura de proveedores · 25-10-2026
+
+Pedido vigente de Bryan durante R159: diseñar ambos adaptadores y comprobar si OpenAI permite evitar una segunda clave. Este frente acompaña el editor; no lo sustituye.
+
+- [x] Documentación oficial abierta/reconsultada: Decisions GA desde 22-10-2026, endpoint /v1/decisions con gpt-6-luna, probabilidades y autenticación de aplicación. Acceso de cuenta no comprobado.
+- [x] [Diseño 031](specs/031-proveedores-clasificacion-generacion.md): OpenAI principal por una credencial, Jev opcional; registro de credenciales por referencia y roles independientes de clasificación/guarda/redacción, sin fallback silencioso. Código existente inspeccionado: dos archivos privados separados; registro único todavía no implementado. Sin claves creadas ni llamadas externas/envío de informes.
+- [ ] Implementar el registro/migración con TDD, conservando configuración v1 y permisos apagados por defecto. Evaluación real de acceso/calidad/guardas y comparación requieren configuración explícita y ejemplos independientes.
+
+Siguiente acción de este frente: estructura de configuración compartida sin activar roles; R159 completó su activación local y conservación; continúa la estructura compartida pendiente. Objetivo completo activo. Fecha: 25-10-2026 11:41, America/Lima (UTC−05:00).
