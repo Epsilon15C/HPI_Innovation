@@ -174,6 +174,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
   const handleDuplicateComponente = (c: ComponenteEvaluado) => {
     const copia: ComponenteEvaluado = {
       ...clearCopiedAssessment(c,current.workClassificationRunId),
+      appliedAiSuggestions:c.appliedAiSuggestions?.filter(item=>!item.citation?.proposalId),
       id: 'comp-' + Date.now() + '-' + Math.random().toString(36).substring(2, 6),
       posicion: c.posicion ? `${c.posicion} (Copia)` : 'Duplicado',
       fotos: [] // Las fotos se toman nuevas para el duplicado
@@ -901,7 +902,8 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                             rows={3}
                           />
                         </label>
-                        <div><QuickTextPicker beside kind="recomendacion" label="recomendaciones" value={c.recomendacion} library={frequentTexts} onChange={value=>updateComponenteEvaluado(c.id,{recomendacion:value})}/><SectionReferences reportId={current.id} component={c} onChange={patch=>updateComponenteEvaluado(c.id,patch)}/></div></div>
+                        <div><QuickTextPicker beside kind="recomendacion" label="recomendaciones" value={c.recomendacion} library={frequentTexts} onChange={value=>updateComponenteEvaluado(c.id,{recomendacion:value})}/></div></div>
+                        <SectionReferences reportId={current.id} component={c} onChange={patch=>updateComponenteEvaluado(c.id,patch)}/>
                         <ClassificationReview report={current} kind="component" id={c.id} onUpdate={onUpdate}/>
 
                       </div>

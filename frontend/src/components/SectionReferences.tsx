@@ -2,22 +2,36 @@ import {useEffect,useRef,useState} from 'react';
 import type {ComponenteEvaluado} from '../types/hpi';
 import {ragRequest,type RagResult} from '../services/rag';
 import {prepareSectionContext,sectionContextSignature,type SectionContext} from '../services/sectionContext';
-import {applyRagResult,undoRagResult} from '../utils/ragSuggestions';
+import {applyRagResult,applySectionProposal,undoRagResult} from '../utils/ragSuggestions';
+import {proposalRequest,type SectionProposal,type ResolvedProposal} from '../services/sectionProposals';
 import './section-references.css';
 
 export function SectionReferences({reportId,component,onChange}:{reportId:string;component:ComponenteEvaluado;onChange:(patch:(latest:ComponenteEvaluado)=>Partial<ComponenteEvaluado>)=>void}){
  const [open,setOpen]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('');
  const [answer,setAnswer]=useState<{signature:string;value:SectionContext}|null>(null);
+ const [proposal,setProposal]=useState<{signature:string;value:SectionProposal}|null>(null),[selected,setSelected]=useState<number[]>([]),[remote,setRemote]=useState(false);
  const signature=sectionContextSignature(reportId,component),currentSignature=useRef(signature),controller=useRef<AbortController|null>(null);
  currentSignature.current=signature;
  useEffect(()=>{controller.current?.abort();setBusy(false);setError('');return()=>controller.current?.abort();},[signature,open]);
+ useEffect(()=>{if(!open)return;const abort=new AbortController();proposalRequest<{openai:{enabled:boolean}}>('/status',undefined,abort.signal).then(value=>{if(!abort.signal.aborted)setRemote(value.openai.enabled);}).catch(()=>{if(!abort.signal.aborted)setRemote(false);});return()=>abort.abort();},[open]);
  const active=open&&answer?.signature===signature?answer.value:null;
+ const currentProposal=open&&proposal?.signature===signature?proposal.value:null;
  const applied=component.appliedAiSuggestions||[],last=applied[applied.length-1];
  async function search(){
-  controller.current?.abort();const abort=new AbortController();controller.current=abort;setBusy(true);setError('');setAnswer(null);
+  controller.current?.abort();const abort=new AbortController();controller.current=abort;setBusy(true);setError('');setAnswer(null);setProposal(null);
   try{const value=await prepareSectionContext(reportId,component,abort.signal);if(!abort.signal.aborted&&currentSignature.current===signature)setAnswer({signature,value});}
   catch(e){if(!abort.signal.aborted)setError((e as Error).message);}
   finally{if(!abort.signal.aborted)setBusy(false);}
+ }
+ async function prepare(provider:'references'|'openai'){
+  if(!active||busy)return;controller.current?.abort();const abort=new AbortController();controller.current=abort;setBusy(true);setError('');setProposal(null);
+  try{const value=await proposalRequest<SectionProposal>('',{contextId:active.id,provider},abort.signal);if(!abort.signal.aborted&&currentSignature.current===signature){setProposal({signature,value});setSelected([]);}}
+  catch(e){if(!abort.signal.aborted)setError((e as Error).message);}finally{if(!abort.signal.aborted)setBusy(false);}
+ }
+ async function applyProposal(){
+  if(!currentProposal||!selected.length||busy)return;controller.current?.abort();const abort=new AbortController();controller.current=abort;setBusy(true);setError('');
+  try{const resolved=await proposalRequest<ResolvedProposal>('/'+currentProposal.id+'/resolve',{indices:selected},abort.signal);if(abort.signal.aborted||currentSignature.current!==signature)return;onChange(latest=>sectionContextSignature(reportId,latest)===signature?applySectionProposal(latest,reportId,resolved):{});setProposal(null);setAnswer(null);}
+  catch(e){if(!abort.signal.aborted)setError((e as Error).message);}finally{if(!abort.signal.aborted)setBusy(false);}
  }
  async function apply(item:Omit<RagResult,'enabled'|'reviewNote'>){
   if(!active)return;controller.current?.abort();const abort=new AbortController();controller.current=abort;setBusy(true);setError('');
@@ -30,17 +44,19 @@ export function SectionReferences({reportId,component,onChange}:{reportId:string
  }
  return <div className="section-references">
   <button type="button" className="section-reference-toggle" aria-expanded={open} onClick={()=>setOpen(v=>!v)}>Textos similares</button>
-  {last?.afterText!==undefined&&last.afterText===component[last.target]&&<button type="button" className="section-reference-toggle" onClick={()=>onChange(latest=>undoRagResult(latest,last.id))}>Deshacer texto similar</button>}
+  {last?.afterText!==undefined&&last.afterText===component[last.target]&&<button type="button" className="section-reference-toggle" onClick={()=>onChange(latest=>undoRagResult(latest,last.id))}>Deshacer texto</button>}
   {open&&<div className="section-reference-content">
-   <button type="button" disabled={busy||component.comentario.trim().length<2} onClick={()=>void search()}>{busy?'Buscando…':active?'Volver a buscar':'Buscar según observación'}</button>
+   <button type="button" disabled={busy||component.comentario.trim().length<2} onClick={()=>void search()}>{busy?'Procesando…':active?'Volver a buscar':'Buscar según observación'}</button>
    {component.comentario.trim().length<2&&<p>Escribe una observación para buscar.</p>}
    {error&&<p role="alert">{error}</p>}
    {answer&&!active&&!busy&&<p role="status">El texto cambió. Busca de nuevo.</p>}
    {active&&!active.package.references.length&&<p role="status">Sin textos suficientes para esta pieza. Puedes escribir la recomendación.</p>}
-   {active&&active.package.references.length>0&&<><div className="section-reference-options" role="group" aria-label="Textos similares a la observación">{active.package.references.map(item=><article key={item.id}>
+   {active&&active.package.references.length>0&&<><div className="section-proposal-actions">{currentProposal?<button type="button" className="outline" disabled={busy} onClick={()=>setProposal(null)}>Volver a textos</button>:<><button type="button" className="outline" disabled={busy} onClick={()=>void prepare('references')}>Unir referencias</button>{remote&&<button type="button" className="outline" disabled={busy} onClick={()=>void prepare('openai')}>Redactar con IA</button>}</>}</div>
+   {currentProposal&&<section className="section-proposal" aria-label="Propuesta de recomendaciones"><strong>{currentProposal.provider==='references'?'Propuesta literal':'Redacción sugerida'}</strong>{currentProposal.status==='proposal'?<><p>Selecciona los párrafos que correspondan a esta pieza.</p>{currentProposal.paragraphs.map((paragraph,i)=><div key={i}><label><input type="checkbox" checked={selected.includes(i)} disabled={busy} onChange={e=>setSelected(old=>e.target.checked?[...old,i]:old.filter(n=>n!==i))}/><span>{paragraph.text}</span></label><details><summary>Ver citas</summary>{paragraph.citations.map((citation,j)=>{const source=active.package.references[Number(citation.reference.slice(1))-1];return <p key={j}>«{citation.quote}»<br/>{source?.sourceTitle}{Array.isArray(source?.reference.pages)?' · p. '+source.reference.pages.join(', '):''}</p>;})}</details></div>)}<button type="button" className="primary" disabled={busy||!selected.length} onClick={()=>void applyProposal()}>Aplicar selección</button></>:<p role="status">{currentProposal.status==='abstain'?'Sin una propuesta válida con estas referencias. Puedes escribir la recomendación.':'No se pudo validar la propuesta. Conserva tu texto y revisa las fuentes antes de repetir.'}</p>}<details><summary>Uso de la propuesta</summary><p>{currentProposal.provider==='references'?'Selección literal local, sin llamada a un LLM.':`${currentProposal.modelResolved||currentProposal.modelRequested} · Entrada ${currentProposal.usage.inputTokens??'—'} / salida ${currentProposal.usage.outputTokens??'—'} tokens · caché ${currentProposal.usage.cachedInputTokens??'—'}.`}{currentProposal.reused?' Resultado conservado, sin nueva ejecución.':''}</p></details></section>}
+   {!currentProposal&&<div className="section-reference-options" role="group" aria-label="Textos similares a la observación">{active.package.references.map(item=><article key={item.id}>
     <button type="button" disabled={busy||component.recomendacion.includes(item.text.trim())} onClick={()=>void apply(item)}>{item.text}</button>
     <small>{item.component||'General'}{Array.isArray(item.reference.pages)?' · p. '+item.reference.pages.join(', '):''}</small>
-   </article>)}</div><details><summary>Fuentes</summary><p>Textos históricos pendientes de revisión.</p>{active.package.references.map(item=><p key={item.id}>{item.sourceTitle}{Array.isArray(item.reference.pages)?' · p. '+item.reference.pages.join(', '):''}</p>)}</details></>}
+   </article>)}</div>}<details><summary>Fuentes</summary><p>Textos históricos pendientes de revisión.</p>{active.package.references.map(item=><p key={item.id}>{item.sourceTitle}{Array.isArray(item.reference.pages)?' · p. '+item.reference.pages.join(', '):''}</p>)}</details></>}
   </div>}
  </div>;
 }

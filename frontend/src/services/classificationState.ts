@@ -39,5 +39,5 @@ export function clearCopiedAssessment<T extends AssessmentState>(target:T,legacy
  return {...target,workAssessment:undefined,workAssessments:undefined,workAssessmentSource:undefined,workAssessmentIndependent:true};
 }
 export function copyWithoutClassification(report:Evaluation):Evaluation{
- return {...report,workClassificationRunId:undefined,componentesEvaluados:report.componentesEvaluados.map(c=>clearCopiedAssessment(c,report.workClassificationRunId)),...(report.assemblyView?{assemblyView:{...report.assemblyView,points:report.assemblyView.points.map(p=>clearCopiedAssessment(p,report.workClassificationRunId))}}:{})};
+ return {...report,workClassificationRunId:undefined,componentesEvaluados:report.componentesEvaluados.map(c=>({...clearCopiedAssessment(c,report.workClassificationRunId),appliedAiSuggestions:c.appliedAiSuggestions?.filter(item=>!item.citation?.proposalId)})),...(report.assemblyView?{assemblyView:{...report.assemblyView,points:report.assemblyView.points.map(p=>clearCopiedAssessment(p,report.workClassificationRunId))}}:{})};
 }

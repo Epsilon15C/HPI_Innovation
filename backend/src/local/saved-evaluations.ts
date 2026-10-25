@@ -1,4 +1,5 @@
 import {linkWorkClassification} from './work-classification.js';
+import {linkRagProposals} from './rag-proposals.js';
 import type {FastifyInstance} from 'fastify';
 import {pool,transaction} from './store.js';
 import {assemblyViewSchema,validateWorkAssessments,validateAssemblyReferences,validateRawAssemblyVectors} from './assembly-view.js';
@@ -40,7 +41,7 @@ export function registerSavedEvaluations(app:FastifyInstance){
      if((current?.revision||0)!==b.expectedRevision)reject('Existe una versión más reciente. Abre el informe guardado antes de reemplazarlo.',409);
      const revision=(current?.revision||0)+1;
      const row=(await c.query(`INSERT INTO local_hpi.saved_evaluations(id,revision,content,sha256) VALUES($1,$2,$3,$4) ON CONFLICT(id) DO UPDATE SET revision=EXCLUDED.revision,content=EXCLUDED.content,sha256=EXCLUDED.sha256,saved_at=now() RETURNING ${metadata}`,[key,revision,content,sha256])).rows[0];
-     await c.query('INSERT INTO local_hpi.saved_evaluation_versions(id,revision,content,sha256,saved_at) VALUES($1,$2,$3,$4,$5)',[key,revision,content,sha256,row.savedAt]);await linkWorkClassification(c,content,revision);return row;
+     await c.query('INSERT INTO local_hpi.saved_evaluation_versions(id,revision,content,sha256,saved_at) VALUES($1,$2,$3,$4,$5)',[key,revision,content,sha256,row.savedAt]);await linkWorkClassification(c,content,revision);await linkRagProposals(c,content);return row;
    });
  });
  for(const [action,status] of [['finalize','finalizado'],['reopen','borrador']] as const)app.post('/api/local/saved-evaluations/:key/'+action,{schema:{params:keySchema,body:{type:'object',additionalProperties:false,required:['expectedRevision'],properties:{expectedRevision:{type:'integer',minimum:1}}}}},async req=>{
