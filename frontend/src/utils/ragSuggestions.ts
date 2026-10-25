@@ -12,6 +12,7 @@ const conclusionKey=(text:string)=>text.normalize('NFKC').toLocaleLowerCase('es'
 export function applyConclusionProposal(latest:Evaluation,result:ResolvedProposal,appliedAt=new Date().toISOString()):Partial<Evaluation>{
  const component=latest.componentesEvaluados.find(c=>c.id===result.componentId),texts=result.texts;
  if(result.section!=='conclusion'||latest.id!==result.reportId||!component||component.tipo!==result.component||component.comentario!==result.observation||component.recomendacion!==result.recommendation||!Array.isArray(result.beforeItems)||JSON.stringify(latest.conclusiones)!==JSON.stringify(result.beforeItems)||!Array.isArray(texts)||!texts.length||texts.length>3||texts.some(t=>typeof t!=='string'||!t.trim())||result.text!==texts.join('\n\n')||!/^[a-f0-9]{64}$/.test(result.beforeHash||'')||!/^[a-f0-9]{64}$/.test(result.afterHash||''))return {};
+ if(result.documentSourceId&&latest.sourceId!==result.documentSourceId)return {};
  if(result.excludeComponents&&JSON.stringify(otherReportComponents(latest,component))!==JSON.stringify(result.excludeComponents))return {};
  const id='conclusion:'+result.proposalId+':'+result.indices.join('-');if(latest.appliedReportSuggestions?.some(r=>r.id===id))return {};
  const seen=new Set(latest.conclusiones.map(conclusionKey));for(const text of texts){const key=conclusionKey(text);if(seen.has(key))return {};seen.add(key);}

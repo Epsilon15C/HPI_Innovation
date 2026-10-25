@@ -6,9 +6,12 @@ import {enqueueRagJob,registerRagModel} from './rag-jobs.js';
 import {normalizeCatalog} from './catalog.js';
 import {storeSource,textHash,type SourceInput} from './rag-data.js';
 import {assessTextSafety,textGuardPolicy} from './text-safety.js';
-import {buildRagContext,type ContextInput} from './rag-context.js';
+import {snapshotHash} from './domain.js';
+import {buildRagContext,contextScopeAllows,type ContextInput} from './rag-context.js';
 import {registerDecisionEvaluations} from './decision-evaluations.js';
 import type {DecisionSettings} from './decision-providers.js';
+import {resolveRagOrigin,ragOriginFilter} from './rag-origin.js';
+import {registerRagRetrievalTrials,type RetrievalSnapshot} from './rag-retrieval-trials.js';
 import {registerRagProposals} from './rag-proposals.js';
 export type RagOptions={adminKey?:string;embeddingClient?:EmbeddingClient;decisionSettings?:DecisionSettings;decisionTransport?:typeof fetch;generationSettings?:DecisionSettings;generationTransport?:typeof fetch};
 const kinds=['comentario','recomendacion','conclusion','trabajo','hallazgo','referencia'];
@@ -53,33 +56,50 @@ export function registerRag(app:FastifyInstance,options:RagOptions={}){
  const search=async(b:any,isAdmin:boolean,candidateLimit?:number)=>{
   if(assessTextSafety(b.query,b.component||'').status==='review')reject('El texto contiene posibles instrucciones y requiere revisión antes de buscar.',422);
   if(b.includeDisabled&&!isAdmin)reject('Las fuentes excluidas sólo se consultan en administración',403);if(!b.query.trim())reject('Escribe qué necesitas buscar');
+  if(!b.originExclusion&&b.excludeReportId)b={...b,originExclusion:await resolveRagOrigin(pool,b.excludeReportId)};
   const status=await client.status().catch(()=>null);if(!status?.ready)return reject('El modelo local aún no está disponible',503);await registerRagModel(status.profile);
   const output=await client.embed([b.query],'query');if(output.profile.key!==status.profile.key)reject('El modelo cambió. Repite la búsqueda.',409);validateVector(output.vectors[0],status.profile.dimensions);
   const lexicalQuery=(b.query.match(/[\p{L}\p{N}]+/gu)||[]).filter((word:string)=>word.length>2).slice(0,80).join(' OR ');
-  const results=(await pool.query(`SELECT c.id,c.kind,c.component,c.text,c.reference,c.source_id AS "sourceId",c.source_version AS "sourceVersion",s.title AS "sourceTitle",s.kind AS "sourceType",s.original_sha256 AS "sourceSha256",s.review_note AS "reviewNote",s.enabled,(1-(e.embedding <=> $1::vector)) AS score,e.model_key AS "modelKey" FROM local_hpi.rag_chunks c JOIN local_hpi.rag_sources s ON s.id=c.source_id AND s.content_sha256=c.source_version JOIN local_hpi.rag_embeddings e ON e.chunk_id=c.id AND e.text_sha256=c.embedding_sha256 AND e.model_key=$2 WHERE s.validation_status='valid' AND ($3::boolean OR s.enabled) AND ($4::text IS NULL OR c.kind=$4) AND ($5::text IS NULL OR c.component_key='' OR c.component_key=$5) AND ($6::text IS NULL OR c.report_id IS DISTINCT FROM $6) AND ($7::uuid IS NULL OR s.id=$7) AND (1-(e.embedding <=> $1::vector))>=$8 ORDER BY ((1-(e.embedding <=> $1::vector))+0.15*ts_rank_cd(to_tsvector('spanish',c.text),websearch_to_tsquery('spanish',$10),32)) DESC,e.embedding <=> $1::vector,c.id LIMIT $9`,[JSON.stringify(output.vectors[0]),status.profile.key,isAdmin&&b.includeDisabled,b.kind||null,b.component?normalizeCatalog(b.component):null,b.excludeReportId||null,b.sourceId||null,b.minScore,Math.min(32,b.limit*4),lexicalQuery])).rows;
+  const results=(await pool.query(`SELECT c.id,c.kind,c.component,c.text,c.reference,c.source_id AS "sourceId",c.source_version AS "sourceVersion",s.title AS "sourceTitle",s.kind AS "sourceType",s.original_sha256 AS "sourceSha256",s.review_note AS "reviewNote",s.enabled,(1-(e.embedding <=> $1::vector)) AS score,e.model_key AS "modelKey" FROM local_hpi.rag_chunks c JOIN local_hpi.rag_sources s ON s.id=c.source_id AND s.content_sha256=c.source_version JOIN local_hpi.rag_embeddings e ON e.chunk_id=c.id AND e.text_sha256=c.embedding_sha256 AND e.model_key=$2 WHERE s.validation_status='valid' AND ($3::boolean OR s.enabled) AND ($4::text IS NULL OR c.kind=$4) AND ($5::text IS NULL OR c.component_key='' OR c.component_key=$5) AND ($6::text IS NULL OR c.report_id IS DISTINCT FROM $6) AND ($7::uuid IS NULL OR s.id=$7) AND ${ragOriginFilter('$11')} AND (1-(e.embedding <=> $1::vector))>=$8 ORDER BY ((1-(e.embedding <=> $1::vector))+0.15*ts_rank_cd(to_tsvector('spanish',c.text),websearch_to_tsquery('spanish',$10),32)) DESC,e.embedding <=> $1::vector,c.id LIMIT $9`,[JSON.stringify(output.vectors[0]),status.profile.key,isAdmin&&b.includeDisabled,b.kind||null,b.component?normalizeCatalog(b.component):null,b.excludeReportId||null,b.sourceId||null,b.minScore,Math.min(32,b.limit*4),lexicalQuery,(b.originExclusion?.documents||[]).map((d:any)=>d.sha256)])).rows;
   return {mode:'extractivo_local',retrieval:'cosine_lexical',profile:status.profile,safety:{policy:textGuardPolicy,blockedCandidates:results.filter(row=>assessTextSafety(row.text,row.component||'',row.sourceTitle).status==='review').length},results:results.filter(row=>assessTextSafety(row.text,row.component||'',row.sourceTitle).status==='clear').slice(0,candidateLimit||b.limit).map(row=>({...row,citation:`rag:${row.sourceId}:${row.sourceVersion}:${row.id}`,reviewStatus:'pendiente_revision'}))};
  };
+ const prepareContext=async(request:ContextInput,evaluation?:RetrievalSnapshot)=>{
+  buildRagContext(request,[]);
+  if(request.observation.trim().length<2&&!(request.section==='conclusion'&&request.conclusionBase&&request.conclusionBase.recommendation.trim().length>=2))reject('Escribe una observación o recomendación para buscar.');
+  const input={...request,originExclusion:await resolveRagOrigin(pool,request.reportId,request.documentSourceId)};
+  buildRagContext(input,[]);
+  const found=await search({query:[input.component,input.observation,...(input.conclusionBase?[input.conclusionBase.recommendation]:[])].join('\n').slice(0,1000),component:input.component,kind:input.section,excludeReportId:input.reportId,originExclusion:input.originExclusion,limit:8,minScore:0.75},false,32);
+  const data={...buildRagContext(input,found.results),retrieval:{mode:found.mode,method:found.retrieval,profile:found.profile,blockedCandidates:found.safety.blockedCandidates},...(evaluation?{evaluation}:{})};
+  const row=(await pool.query('INSERT INTO local_hpi.rag_contexts(report_id,component_id,policy,package_sha256,data) VALUES($1,$2,$3,$4,$5) RETURNING id,created_at',[input.reportId,input.componentId,data.package.policy,data.packageSha256,data])).rows[0];
+  return {id:row.id,createdAt:row.created_at.toISOString(),...data};
+ };
+ registerRagRetrievalTrials(app,{admin,prepare:prepareContext});
  app.post('/api/local/rag/search',{schema:searchSchema},req=>search(req.body,false));
  const shortId={type:'string',minLength:1,maxLength:100,pattern:'^[a-zA-Z0-9_-]+$'};
  app.post('/api/local/rag/context',{preValidation:async req=>{
   // Fastify otherwise strips additional properties before the handler.
-  const body=req.body;if(body&&typeof body==='object'&&Object.keys(body).some(key=>!['reportId','componentId','component','observation','currentText','section','conclusionBase','excludeComponents'].includes(key)))reject('Envía sólo los datos de la sección seleccionada');
+  const body=req.body;if(body&&typeof body==='object'&&Object.keys(body).some(key=>!['reportId','componentId','component','observation','currentText','section','conclusionBase','excludeComponents','documentSourceId'].includes(key)))reject('Envía sólo los datos de la sección seleccionada');
   const scope=(body as any)?.excludeComponents;if(scope!==undefined&&(!Array.isArray(scope)||scope.some((v:unknown)=>typeof v!=='string')))reject('Envía sólo nombres de piezas en el alcance');
   const base=(body as any)?.conclusionBase;if(base&&(!Array.isArray(base.items)||base.items.some((v:unknown)=>typeof v!=='string')||typeof base.recommendation!=='string'||Object.keys(base).some(k=>!['items','recommendation'].includes(k))))reject('Envía sólo la lista y recomendación de la base de conclusiones');
- },schema:{body:{type:'object',additionalProperties:false,required:['reportId','componentId','component','observation','currentText','section'],properties:{excludeComponents:{type:'array',maxItems:100,items:{type:'string',minLength:1,maxLength:200}},reportId:shortId,componentId:shortId,component:{type:'string',minLength:1,maxLength:200},observation:{type:'string',maxLength:2000},conclusionBase:{type:'object',additionalProperties:false,required:['items','recommendation'],properties:{items:{type:'array',maxItems:100,items:{type:'string',maxLength:4000}},recommendation:{type:'string',maxLength:2000}}},currentText:{type:'string',maxLength:2000},section:{enum:['comentario','recomendacion','conclusion','trabajo']}}}}},async req=>{
-  const input=req.body as ContextInput;
-  if(input.observation.trim().length<2&&!(input.section==='conclusion'&&input.conclusionBase&&input.conclusionBase.recommendation.trim().length>=2))reject('Escribe una observación o recomendación para buscar.');
-  // Check the entire input before any embedding request, including its UTF-8 budget.
-  buildRagContext(input,[]);
-  const found=await search({query:[input.component,input.observation,...(input.conclusionBase?[input.conclusionBase.recommendation]:[])].join('\n').slice(0,1000),component:input.component,kind:input.section,excludeReportId:input.reportId,limit:8,minScore:0.75},false,32);
-  const data={...buildRagContext(input,found.results),retrieval:{mode:found.mode,method:found.retrieval,profile:found.profile,blockedCandidates:found.safety.blockedCandidates}};
-  const row=(await pool.query('INSERT INTO local_hpi.rag_contexts(report_id,component_id,policy,package_sha256,data) VALUES($1,$2,$3,$4,$5) RETURNING id,created_at',[input.reportId,input.componentId,data.package.policy,data.packageSha256,data])).rows[0];
-  return {id:row.id,createdAt:row.created_at.toISOString(),...data};
+ },schema:{body:{type:'object',additionalProperties:false,required:['reportId','componentId','component','observation','currentText','section'],properties:{documentSourceId:uuid,excludeComponents:{type:'array',maxItems:100,items:{type:'string',minLength:1,maxLength:200}},reportId:shortId,componentId:shortId,component:{type:'string',minLength:1,maxLength:200},observation:{type:'string',maxLength:2000},conclusionBase:{type:'object',additionalProperties:false,required:['items','recommendation'],properties:{items:{type:'array',maxItems:100,items:{type:'string',maxLength:4000}},recommendation:{type:'string',maxLength:2000}}},currentText:{type:'string',maxLength:2000},section:{enum:['comentario','recomendacion','conclusion','trabajo']}}}}},async req=>{
+  return prepareContext(req.body as ContextInput);
  });
  app.get('/api/local/rag/context/:id',{schema:{params:idParams}},async req=>{
   const row=(await pool.query('SELECT id,created_at,data FROM local_hpi.rag_contexts WHERE id=$1',[(req.params as any).id])).rows[0];
   if(!row)reject('Contexto no encontrado',404);return {id:row.id,createdAt:row.created_at.toISOString(),...row.data};
  });
- app.post('/api/local/rag/resolve',{schema:{body:{type:'object',additionalProperties:false,required:['id','sourceVersion','modelKey'],properties:{id:uuid,sourceVersion:{type:'string',pattern:'^[a-f0-9]{64}$'},modelKey:{type:'string',maxLength:100}}}}},async req=>{const b=req.body as any;const status=await client.status();if(!status.ready||status.profile.key!==b.modelKey)reject('El modelo cambió. Repite la búsqueda.',409);const row=(await pool.query(`SELECT c.id,c.kind,c.component,c.text,c.reference,s.title AS "sourceTitle",s.id AS "sourceId",c.source_version AS "sourceVersion",e.model_key AS "modelKey" FROM local_hpi.rag_chunks c JOIN local_hpi.rag_sources s ON s.id=c.source_id AND s.content_sha256=c.source_version JOIN local_hpi.rag_embeddings e ON e.chunk_id=c.id AND e.text_sha256=c.embedding_sha256 WHERE c.id=$1 AND c.source_version=$2 AND e.model_key=$3 AND s.enabled AND s.validation_status='valid'`,[b.id,b.sourceVersion,b.modelKey])).rows[0];if(!row)reject('La fuente cambió o fue deshabilitada. Repite la búsqueda.',409);if(assessTextSafety(row.text,row.component||'',row.sourceTitle).status==='review')reject('La fuente contiene posibles instrucciones; revisa el original antes de usarla.',409);return row;});
+ app.post('/api/local/rag/resolve',{schema:{body:{type:'object',additionalProperties:false,required:['id','sourceVersion','modelKey'],properties:{id:uuid,sourceVersion:{type:'string',pattern:'^[a-f0-9]{64}$'},modelKey:{type:'string',maxLength:100},contextId:uuid}}}},async req=>{
+  const b=req.body as any,context=b.contextId?(await pool.query('SELECT data,package_sha256 FROM local_hpi.rag_contexts WHERE id=$1',[b.contextId])).rows[0]:null;
+  if(b.contextId&&!context)reject('Contexto no encontrado',404);
+  const reference=context?.data.package.references.find((r:any)=>r.id===b.id&&r.sourceVersion===b.sourceVersion&&r.modelKey===b.modelKey);
+  if(context&&(!reference||snapshotHash(context.data.package)!==context.package_sha256))reject('La referencia no pertenece a esta consulta. Busca de nuevo.',409);
+  const status=await client.status();if(!status.ready||status.profile.key!==b.modelKey)reject('El modelo cambió. Repite la búsqueda.',409);
+  const hashes=(context?.data.input.originExclusion?.documents||[]).map((d:any)=>d.sha256);
+  const row=(await pool.query(`SELECT c.id,c.kind,c.component,c.text,c.reference,s.title AS "sourceTitle",s.id AS "sourceId",c.source_version AS "sourceVersion",e.model_key AS "modelKey" FROM local_hpi.rag_chunks c JOIN local_hpi.rag_sources s ON s.id=c.source_id AND s.content_sha256=c.source_version JOIN local_hpi.rag_embeddings e ON e.chunk_id=c.id AND e.text_sha256=c.embedding_sha256 WHERE c.id=$1 AND c.source_version=$2 AND e.model_key=$3 AND s.enabled AND s.validation_status='valid' AND ${ragOriginFilter('$4')} AND ($5::text IS NULL OR c.report_id IS DISTINCT FROM $5::text)`,[b.id,b.sourceVersion,b.modelKey,hashes,context?.data.input.reportId||null])).rows[0];
+  if(!row)reject('La fuente cambió o fue deshabilitada. Repite la búsqueda.',409);
+  if(context&&(row.kind!==reference.kind||row.text!==reference.text||row.component!==reference.component||!contextScopeAllows(context.data.input,row.text)))reject('La referencia ya no corresponde a esta pieza. Busca de nuevo.',409);
+  if(assessTextSafety(row.text,row.component||'',row.sourceTitle).status==='review')reject('La fuente contiene posibles instrucciones; revisa el original antes de usarla.',409);
+  return row;
+ });
  app.post('/api/local/rag/admin/search',{preHandler:admin,schema:searchSchema},req=>search(req.body,true));
 }

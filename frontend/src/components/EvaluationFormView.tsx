@@ -892,7 +892,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                           />
                         </label>
                         <div><QuickTextPicker beside kind="recomendacion" label="recomendaciones" value={c.recomendacion} library={frequentTexts} onChange={value=>updateComponenteEvaluado(c.id,{recomendacion:value})}/></div></div>
-                        <SectionReferences reportId={current.id} component={c} excludeComponents={otherReportComponents(current,c)} onChange={patch=>updateComponenteEvaluado(c.id,patch)}/>
+                        <SectionReferences documentSourceId={current.sourceId} reportId={current.id} component={c} excludeComponents={otherReportComponents(current,c)} onChange={patch=>updateComponenteEvaluado(c.id,patch)}/>
                         <ClassificationReview report={current} kind="component" id={c.id} onUpdate={onUpdate}/>
 
                       </div>

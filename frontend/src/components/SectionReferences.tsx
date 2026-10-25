@@ -6,11 +6,11 @@ import {applyRagResult,applySectionProposal,undoRagResult} from '../utils/ragSug
 import {proposalRequest,type SectionProposal,type ResolvedProposal} from '../services/sectionProposals';
 import './section-references.css';
 
-export function SectionReferences({reportId,component,excludeComponents,onChange}:{reportId:string;component:ComponenteEvaluado;excludeComponents?:string[];onChange:(patch:(latest:ComponenteEvaluado)=>Partial<ComponenteEvaluado>)=>void}){
+export function SectionReferences({reportId,component,excludeComponents,documentSourceId,onChange}:{reportId:string;component:ComponenteEvaluado;excludeComponents?:string[];documentSourceId?:string;onChange:(patch:(latest:ComponenteEvaluado)=>Partial<ComponenteEvaluado>)=>void}){
  const [open,setOpen]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('');
  const [answer,setAnswer]=useState<{signature:string;value:SectionContext}|null>(null);
  const [proposal,setProposal]=useState<{signature:string;value:SectionProposal}|null>(null),[selected,setSelected]=useState<number[]>([]),[remote,setRemote]=useState(false);
- const signature=sectionContextSignature(reportId,component,excludeComponents),currentSignature=useRef(signature),controller=useRef<AbortController|null>(null);
+ const signature=sectionContextSignature(reportId,component,excludeComponents,documentSourceId),currentSignature=useRef(signature),controller=useRef<AbortController|null>(null);
  currentSignature.current=signature;
  useEffect(()=>{controller.current?.abort();setBusy(false);setError('');return()=>controller.current?.abort();},[signature,open]);
  useEffect(()=>{if(!open)return;const abort=new AbortController();proposalRequest<{openai:{enabled:boolean}}>('/status',undefined,abort.signal).then(value=>{if(!abort.signal.aborted)setRemote(value.openai.enabled);}).catch(()=>{if(!abort.signal.aborted)setRemote(false);});return()=>abort.abort();},[open]);
@@ -19,7 +19,7 @@ export function SectionReferences({reportId,component,excludeComponents,onChange
  const applied=component.appliedAiSuggestions||[],last=applied[applied.length-1];
  async function search(){
   controller.current?.abort();const abort=new AbortController();controller.current=abort;setBusy(true);setError('');setAnswer(null);setProposal(null);
-  try{const value=await prepareSectionContext(reportId,component,abort.signal,excludeComponents);if(!abort.signal.aborted&&currentSignature.current===signature)setAnswer({signature,value});}
+  try{const value=await prepareSectionContext(reportId,component,abort.signal,excludeComponents,documentSourceId);if(!abort.signal.aborted&&currentSignature.current===signature)setAnswer({signature,value});}
   catch(e){if(!abort.signal.aborted)setError((e as Error).message);}
   finally{if(!abort.signal.aborted)setBusy(false);}
  }
@@ -30,15 +30,15 @@ export function SectionReferences({reportId,component,excludeComponents,onChange
  }
  async function applyProposal(){
   if(!currentProposal||!selected.length||busy)return;controller.current?.abort();const abort=new AbortController();controller.current=abort;setBusy(true);setError('');
-  try{const resolved=await proposalRequest<ResolvedProposal>('/'+currentProposal.id+'/resolve',{indices:selected},abort.signal);if(abort.signal.aborted||currentSignature.current!==signature)return;onChange(latest=>sectionContextSignature(reportId,latest,excludeComponents)===signature?applySectionProposal(latest,reportId,resolved):{});setProposal(null);setAnswer(null);}
+  try{const resolved=await proposalRequest<ResolvedProposal>('/'+currentProposal.id+'/resolve',{indices:selected},abort.signal);if(abort.signal.aborted||currentSignature.current!==signature)return;onChange(latest=>sectionContextSignature(reportId,latest,excludeComponents,documentSourceId)===signature?applySectionProposal(latest,reportId,resolved):{});setProposal(null);setAnswer(null);}
   catch(e){if(!abort.signal.aborted)setError((e as Error).message);}finally{if(!abort.signal.aborted)setBusy(false);}
  }
  async function apply(item:Omit<RagResult,'enabled'|'reviewNote'>){
   if(!active)return;controller.current?.abort();const abort=new AbortController();controller.current=abort;setBusy(true);setError('');
   try{
-   const resolved=await ragRequest<RagResult>('resolve','',{id:item.id,sourceVersion:item.sourceVersion,modelKey:item.modelKey},undefined,abort.signal);
+   const resolved=await ragRequest<RagResult>('resolve','',{id:item.id,sourceVersion:item.sourceVersion,modelKey:item.modelKey,contextId:active.id},undefined,abort.signal);
    if(abort.signal.aborted||currentSignature.current!==signature)return;
-   onChange(latest=>sectionContextSignature(reportId,latest,excludeComponents)===signature?applyRagResult(latest,{...item,...resolved,reference:item.reference,enabled:true,reviewNote:'',contextId:active.id}):{});
+   onChange(latest=>sectionContextSignature(reportId,latest,excludeComponents,documentSourceId)===signature?applyRagResult(latest,{...item,...resolved,reference:item.reference,enabled:true,reviewNote:'',contextId:active.id}):{});
   }catch(e){if(!abort.signal.aborted)setError((e as Error).message);}
   finally{if(!abort.signal.aborted)setBusy(false);}
  }
