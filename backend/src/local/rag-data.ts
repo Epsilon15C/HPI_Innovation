@@ -4,7 +4,8 @@ import {join} from 'node:path';
 import type {PoolClient} from 'pg';
 import {snapshotHash} from './domain.js';
 import {normalizeCatalog} from './catalog.js';
-import {buildTextLibrary} from './text-library.js';
+import {scopedTextLibrary} from './corpus-piece-scope.js';
+import {activePieceScope} from './rag-piece-scope-config.js';
 import {assessTextSafety,textGuardPolicy} from './text-safety.js';
 
 export type RagKind='comentario'|'recomendacion'|'conclusion'|'trabajo'|'hallazgo'|'referencia';
@@ -43,7 +44,8 @@ export function catalogSources(files:Record<string,{sha256:string;data:any}>):So
 export async function gatherSources(c:PoolClient,importsDir:string):Promise<SourceInput[]>{
  const results:SourceInput[]=[],sources=(await c.query('SELECT id,filename,sha256 FROM local_hpi.sources ORDER BY id')).rows;
  const corpus=(await c.query('SELECT id,source_id,page,payload FROM local_hpi.corpus_chunks ORDER BY source_id,page,id')).rows;
- for(const source of sources){const entries=buildTextLibrary(corpus.filter(row=>row.source_id===source.id));results.push({originKey:'corpus:'+source.id,title:source.filename,kind:'corpus',sha256:source.sha256,valid:true,enabled:true,chunks:entries.map(entry=>({key:entry.id,kind:entry.kind as RagKind,text:entry.text,reference:{type:'informe_historico',sourceId:source.id,file:source.filename,sha256:source.sha256,pages:entry.sources.map(r=>r.page),blocks:entry.sources,reviewStatus:'pendiente_revision'}}))});}
+ const pages=(await c.query('SELECT source_id,page,text FROM local_hpi.source_pages ORDER BY source_id,page')).rows,scope=await activePieceScope(c);
+ for(const source of sources)results.push(corpusSourceInput(source,corpus.filter(row=>row.source_id===source.id),pages.filter(row=>row.source_id===source.id),scope));
  const files:Record<string,{sha256:string;data:any}>={};
  const names=['01_catalogo_recomendaciones_hpi.json','02_catalogo_hallazgos_y_zonas.json','03_matriz_reglas_causa_efecto.json'];
  for(const name of names){try{const bytes=await readFile(join(importsDir,name));if(bytes.length>4*1024*1024)throw Error('Archivo demasiado grande');files[name]={sha256:createHash('sha256').update(bytes).digest('hex'),data:JSON.parse(bytes.toString())};}catch{/* Shown as quarantine rather than inventing a catalog. */}}
@@ -58,4 +60,9 @@ export async function gatherSources(c:PoolClient,importsDir:string):Promise<Sour
   for(const [field,kind] of [['trabajos','trabajo'],['conclusiones','conclusion']] as const)for(const [i,text] of (v[field]||[]).entries())if(typeof text==='string'&&text.trim())chunks.push({key:field+'-'+i,kind,text,reportId:sample.report_id,reference:{...base,jsonPointer:`/${field}/${i}`}});
   results.push({originKey:'learning:'+sample.report_id,title:`${sample.document_code} · ${sample.ev} · OT ${sample.ot} · V${sample.revision}`,kind:'learning',sha256:sample.source_sha256,valid:true,enabled:false,issue:'Valores ingresados; revisión pendiente, no aprobados para entrenamiento.',chunks});
  }return results;
+}
+
+export function corpusSourceInput(source:{id:string;filename:string;sha256:string},corpus:Parameters<typeof scopedTextLibrary>[0],pages:Parameters<typeof scopedTextLibrary>[1],profile:Parameters<typeof scopedTextLibrary>[3]):SourceInput{
+ const entries=scopedTextLibrary(corpus,pages,source.sha256,profile);
+ return {originKey:'corpus:'+source.id,title:source.filename,kind:'corpus',sha256:source.sha256,valid:true,enabled:true,chunks:entries.map(entry=>({key:entry.id,kind:entry.kind as RagKind,text:entry.text,component:entry.component,reference:{type:'informe_historico',sourceId:source.id,file:source.filename,sha256:source.sha256,pages:[...new Set(entry.sources.map(r=>r.page))],blocks:entry.sources,componentScopePolicy:'historical-piece-header-v1',reviewStatus:'pendiente_revision'}}))};
 }
