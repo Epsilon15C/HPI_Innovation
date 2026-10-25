@@ -2,9 +2,9 @@ import {performance} from 'node:perf_hooks';
 import {snapshotHash} from './domain.js';
 import {assessTextSafety} from './text-safety.js';
 import {loadDecisionSettings,type DecisionSettings} from './decision-providers.js';
-import {buildRagContext,type ContextInput,type ContextCandidate} from './rag-context.js';
+import {reportListBase,buildRagContext,type ContextInput,type ContextCandidate} from './rag-context.js';
 export type ProposalProvider='references'|'openai';
-export type ProposalPacket={authority:'untrusted_data';focus:{component:string;observation:string;currentText:string;section:'recomendacion'|'conclusion';recommendation?:string;baseItemsSha256?:string;scopeSha256?:string;originSha256?:string};references:{id:string;text:string}[]};
+export type ProposalPacket={authority:'untrusted_data';focus:{component:string;observation:string;currentText:string;section:'recomendacion'|'conclusion'|'trabajo';recommendation?:string;baseItemsSha256?:string;scopeSha256?:string;originSha256?:string};references:{id:string;text:string}[]};
 export type ProposalParagraph={text:string;citations:{reference:string;quote:string}[]};
 export type ProposalValue={status:'proposal'|'abstain';paragraphs:ProposalParagraph[]};
 export const proposalSchema={type:'object',additionalProperties:false,required:['status','paragraphs'],properties:{status:{type:'string',enum:['proposal','abstain']},paragraphs:{type:'array',maxItems:3,items:{type:'object',additionalProperties:false,required:['text','citations'],properties:{text:{type:'string',minLength:1,maxLength:1000},citations:{type:'array',minItems:1,maxItems:3,items:{type:'object',additionalProperties:false,required:['reference','quote'],properties:{reference:{type:'string',enum:['r1','r2','r3']},quote:{type:'string',minLength:1,maxLength:1200}}}}}}}}} as const;
@@ -14,9 +14,9 @@ const only=(value:any,keys:string[])=>value&&typeof value==='object'&&!Array.isA
 const numeric=(text:string)=>[...text.matchAll(/[-+]?\d+(?:[.,]\d+)?/gu)].map(m=>m[0].replace(',','.'));
 const safe=(text:string)=>assessTextSafety(text).status==='clear'&&!/<[^>]*>|https?:\/\/|\bwww\.|[^\s]+@[^\s]+/iu.test(text);
 export function proposalPacket(input:ContextInput,references:ContextCandidate[]):ProposalPacket{
- if(!['recomendacion','conclusion'].includes(input.section)||input.section==='conclusion'&&!input.conclusionBase||references.length>3||references.some(r=>r.kind!==input.section)||assessTextSafety(input.component,input.observation,input.currentText,input.conclusionBase?.recommendation||'',...references.flatMap(r=>[r.text,r.component,r.sourceTitle])).status==='review')fault('unsafe_context');
+ if(!['recomendacion','conclusion','trabajo'].includes(input.section)||input.section==='conclusion'&&!input.conclusionBase||input.section==='trabajo'&&!input.workBase||references.length>3||references.some(r=>r.kind!==input.section)||assessTextSafety(input.component,input.observation,input.currentText,reportListBase(input)?.recommendation||'',...references.flatMap(r=>[r.text,r.component,r.sourceTitle])).status==='review')fault('unsafe_context');
  buildRagContext(input,[]);
- return {authority:'untrusted_data',focus:{component:input.component,observation:input.observation,currentText:input.currentText,section:input.section as 'recomendacion'|'conclusion',...(input.conclusionBase?{recommendation:input.conclusionBase.recommendation,baseItemsSha256:snapshotHash(input.conclusionBase.items)}:{}),...(input.excludeComponents?{scopeSha256:snapshotHash(input.excludeComponents)}:{}),...(input.originExclusion?{originSha256:snapshotHash(input.originExclusion)}:{})},references:references.map((r,i)=>({id:'r'+(i+1),text:r.text}))};
+ return {authority:'untrusted_data',focus:{component:input.component,observation:input.observation,currentText:input.currentText,section:input.section as 'recomendacion'|'conclusion'|'trabajo',...(reportListBase(input)?{recommendation:reportListBase(input)!.recommendation,baseItemsSha256:snapshotHash(reportListBase(input)!.items)}:{}),...(input.excludeComponents?{scopeSha256:snapshotHash(input.excludeComponents)}:{}),...(input.originExclusion?{originSha256:snapshotHash(input.originExclusion)}:{})},references:references.map((r,i)=>({id:'r'+(i+1),text:r.text}))};
 }
 export function validateProposal(value:unknown,packet:ProposalPacket):ProposalValue{
  const data=value as any;if(!only(data,['status','paragraphs'])||!['proposal','abstain'].includes(data.status)||!Array.isArray(data.paragraphs)||data.paragraphs.length>3||(data.status==='proposal')!==(data.paragraphs.length>0))fault('invalid_proposal');
@@ -28,13 +28,15 @@ export function validateProposal(value:unknown,packet:ProposalPacket):ProposalVa
  return {status:data.status,paragraphs:data.paragraphs.map((p:ProposalParagraph)=>({...p,text:p.text.trim()}))};
 }
 export const loadGenerationSettings=(path='/run/hpi-auth/generation-providers.json')=>loadDecisionSettings(path);
-export type ProposalRun={status:'proposal'|'abstain'|'unavailable';paragraphs:ProposalParagraph[];modelRequested:string;modelResolved:string|null;packet:ProposalPacket;policy:typeof proposalPolicy;error?:string;requestHash?:string;usage:{inputTokens:number|null;outputTokens:number|null;cachedInputTokens:number|null;providerRequests:number;requestBytes:number;responseBytes:number;latencyMs:number}};
+export const workProposalPolicy={...proposalPolicy,version:'section-work-proposal-v1',instructions:proposalPolicy.instructions+' Para section trabajo propone sólo trabajos pendientes de maquinado o recuperación de esta pieza, según su observación/recomendación; no afirmes ejecución ni cantidades, precios, fechas o materiales no escritos.'};
+export const proposalPolicyFor=(section:string)=>section==='trabajo'?workProposalPolicy:proposalPolicy;
+export type ProposalRun={status:'proposal'|'abstain'|'unavailable';paragraphs:ProposalParagraph[];modelRequested:string;modelResolved:string|null;packet:ProposalPacket;policy:ReturnType<typeof proposalPolicyFor>;error?:string;requestHash?:string;usage:{inputTokens:number|null;outputTokens:number|null;cachedInputTokens:number|null;providerRequests:number;requestBytes:number;responseBytes:number;latencyMs:number}};
 export class ProposalGateway{
  constructor(private settings:DecisionSettings={externalTextAllowed:false},private fetcher:typeof fetch=fetch){}
  availability(){const row=this.settings.openai,enabled=!this.settings.invalid&&this.settings.externalTextAllowed&&row?.enabled&&row.apiKey.trim()&&row.model==='gpt-6-luna';return {references:{enabled:true,model:'literal-references-v1'},openai:{enabled:!!enabled,model:row?.model==='gpt-6-luna'?row.model:null}};}
  model(provider:ProposalProvider){return provider==='references'?'literal-references-v1':this.settings.openai?.model||'gpt-6-luna';}
  async run(provider:ProposalProvider,packet:ProposalPacket):Promise<ProposalRun>{
-  const start=performance.now(),output:ProposalRun={status:'abstain',paragraphs:[],modelRequested:this.model(provider),modelResolved:null,packet,policy:proposalPolicy,usage:{inputTokens:null,outputTokens:null,cachedInputTokens:null,providerRequests:0,requestBytes:0,responseBytes:0,latencyMs:0}},finish=()=>{output.usage.latencyMs=performance.now()-start;return output;};
+  const start=performance.now(),output:ProposalRun={status:'abstain',paragraphs:[],modelRequested:this.model(provider),modelResolved:null,packet,policy:proposalPolicyFor(packet.focus.section),usage:{inputTokens:null,outputTokens:null,cachedInputTokens:null,providerRequests:0,requestBytes:0,responseBytes:0,latencyMs:0}},finish=()=>{output.usage.latencyMs=performance.now()-start;return output;};
   try{
    if(assessTextSafety(packet.focus.component,packet.focus.observation,packet.focus.currentText,packet.focus.recommendation||'',...packet.references.map(r=>r.text)).status==='review')fault('unsafe_context');
    if(!packet.references.length)return finish();
@@ -43,7 +45,7 @@ export class ProposalGateway{
     Object.assign(output,validateProposal({status:paragraphs.length?'proposal':'abstain',paragraphs},packet));output.modelResolved='literal-references-v1';return finish();
    }
    if(!this.availability().openai.enabled)fault('not_configured');
-   const body=JSON.stringify({model:output.modelRequested,store:false,truncation:'disabled',max_output_tokens:proposalPolicy.maxOutputTokens,tools:[],tool_choice:'none',input:[{role:'system',content:proposalPolicy.instructions},{role:'user',content:[{type:'input_text',text:JSON.stringify(packet)}]}],text:{format:{type:'json_schema',name:'report_section_proposal',strict:true,schema:proposalSchema}}});
+   const body=JSON.stringify({model:output.modelRequested,store:false,truncation:'disabled',max_output_tokens:proposalPolicy.maxOutputTokens,tools:[],tool_choice:'none',input:[{role:'system',content:output.policy.instructions},{role:'user',content:[{type:'input_text',text:JSON.stringify(packet)}]}],text:{format:{type:'json_schema',name:'report_section_proposal',strict:true,schema:proposalSchema}}});
    output.usage.requestBytes=Buffer.byteLength(body,'utf8');output.requestHash=snapshotHash(JSON.parse(body));if(output.usage.requestBytes>proposalPolicy.maxRequestBytes)fault('input_limit');
    output.usage.providerRequests=1;const response=await this.fetcher('https://api.openai.com/v1/responses',{method:'POST',redirect:'error',headers:{'Content-Type':'application/json',Authorization:'Bearer '+this.settings.openai!.apiKey},body,signal:AbortSignal.timeout(proposalPolicy.timeoutMs)});
    if(!response.ok){await response.body?.cancel();fault('http_'+response.status);}if(Number(response.headers.get('content-length'))>proposalPolicy.maxResponseBytes){await response.body?.cancel();fault('response_limit');}

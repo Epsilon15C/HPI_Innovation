@@ -789,3 +789,26 @@ Pedido vigente: madurez del RAG/generación y uso acotado de contexto; resolver 
 - [ ] Continuar recuperación/generación útil en otras secciones con citas/aplicación explícita/Deshacer. Revisión técnica/calibración y comparación real Jev/OpenAI, UX/análisis/3D/operación y demás frentes del objetivo completo siguen abiertos.
 
 Siguiente acción: otras secciones de recuperación/generación con contexto acotado y revisión explícita. R153 implementado/validado localmente y checkpoint funcional publicado; objetivo completo activo, sin bloqueo técnico. Rama codex/flujo-informes-local. Fecha: 25-10-2026 09:13, America/Lima (UTC−05:00).
+
+## Frente aclaración Jev / filtro de instrucciones · 25-10-2026
+
+Pedido vigente: confirmar Jev de TypeSafe como clasificador de texto con probabilidades, comparar la alternativa OpenAI y filtrar prompt injection.
+
+- [x] Reconsulta oficial: TypeSafe identifica Jev 1.14 (`jev-1.14.0`); OpenAI Decisions documenta `gpt-6-luna`, preguntas Predicate/Choice/Score y probabilidades. Probabilidad, confianza y acierto medido en HPI se mantienen separados. Fuentes y diseño ya recogidos en [Hito 40](docs/HITO-40-conclusiones-con-referencias.md#jev-y-alternativa-openai) y [SDD R136](specs/030-madurez-asistencia-segura.md#r136--comparación-de-clasificadores-y-guardas).
+- [x] Código inspeccionado: adaptadores local/TypeSafe/OpenAI, pregunta de seguridad separada, guarda local antes de red, validación de respuestas y registro de evaluaciones por versión en PostgreSQL. Archivo privado de proveedores ausente al comprobar; no se activaron ni llamaron APIs externas. Sin cambios de código, BD, informes ni imágenes en este frente; no se repitieron suites por esta aclaración documental.
+- [ ] Comparación real con etiquetas técnicas independientes, casos ambiguos y ataques/controles benignos en español. Medir errores de clasificación, falsos negativos/falsos positivos de seguridad, abstención, latencia y uso; calibrar umbrales en desarrollo y comprobar en reserva sin ajustar allí. La puntuación de seguridad no certifica una entrada segura.
+
+Siguiente acción de este frente: evaluación comparativa real cuando exista configuración de cuenta/modelo/transferencia; preservar los umbrales actuales como política de ensayo y las trazas históricas. Continúa también el frente R153 y el objetivo completo. Rama codex/flujo-informes-local. Fecha: 25-10-2026 09:17, America/Lima (UTC−05:00).
+
+## Frente trabajos con referencias · R154 · 25-10-2026
+
+Pedido vigente: avanzar madurez del RAG/generación y captura sencilla. El turno previo aportó evidencia oficial de Jev/Decisions y confirmó configuración externa ausente; sin llamadas reales. No bloquea el trabajo local.
+
+- [x] Estado/plan/contratos, preparación literal existente y asistencia de conclusiones inspeccionados; SDD R154 escrito antes del código.
+- [x] Rojo 3/3 nuevas con 293 anteriores verdes; implementación de base/selección/citas/procedencia/Deshacer y patrón compartido. 298/298 finales en hpi_test tmpfs nuevo/retirado; API/tres entradas web compiladas. Contrato de redacción externa sólo con transporte simulado.
+- [x] Copia nativa INF-000044/OT 2325/V1 desde INF-000030/V14: tres referencias, 3.278 bytes y dos trabajos seleccionados → nueve originales/once finales. Deshacer exacto, guardado/reapertura con fuentes; escritorio/391 px (376/376) y consola sin advertencias/errores. Word/PDF de ocho páginas revisados; trece fotos y textos Word editables, sin prueba en Microsoft Word de escritorio. Sesión/pestaña QA cerradas y viewport restablecido.
+- [x] Original V14/hash intactos; 42/50 tablas idénticas y todas las filas anteriores de ocho tablas afectadas exactas. Sólo copia/versión, dos archivos y aprendizaje/trazas nuevos. Cuatro contextos, dos propuestas locales, un índice; auditoría 7/4/1.124 sin fallos. Respaldo delivery-20261025-092851 restaurado 50/7, SHA 44e9d74958888b43215ab12c6361e82f0c88bd11d38ce3250e18f3eceb399614; BD final idéntica. Error de sintaxis en consulta manual de lectura corregido; no fallo de producto. Temporales retirados; API/worker a9bbc43f769b, web b64f1e57562b sólo locales, HTTP 200.
+- [x] SDD/PLAN/README y [Hito 48](docs/HITO-48-trabajos-con-referencias.md) documentados. Sin llamadas externas, calibración técnica atribuida, cambios de compositor ni despliegue externo. Datos/evidencia/secretos privados fuera de Git.
+- [ ] Ampliar prueba administrativa/conjuntos a trabajos y revisar relevancia/redundancia con etiquetas técnicas independientes de QA; comparación real Jev/OpenAI y demás frentes siguen abiertos.
+
+Siguiente acción: pruebas comparables de trabajos por versión y evaluación de relevancia/redundancia. R154 implementado/validado localmente; checkpoint/PR por publicar. Rama codex/flujo-informes-local; objetivo completo activo, sin bloqueo técnico. Fecha: 25-10-2026 09:33, America/Lima (UTC−05:00).

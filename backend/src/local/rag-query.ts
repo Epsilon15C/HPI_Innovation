@@ -1,11 +1,11 @@
 import {snapshotHash} from './domain.js';
 import {validateVector,type EmbeddingProfile} from './rag-embeddings.js';
-import type {ContextInput} from './rag-context.js';
+import {reportListBase,type ContextInput} from './rag-context.js';
 export type QueryPlan={policy:'token-query-v1';maxTokens:512;maxSegments:8;tokenizer:string};
 export type QuerySegment={start:number;end:number;text:string;tokens:number;vector:number[]};
 export type QueryEncoding={profile:EmbeddingProfile;plan:QueryPlan;segments:QuerySegment[]};
 export const segmentRankingPolicy='cosine-lexical-segments-v1';
-export const sectionQueryText=(input:ContextInput)=>[input.component,input.observation,...(input.conclusionBase?[input.conclusionBase.recommendation]:[])].join('\n');
+export const sectionQueryText=(input:ContextInput)=>[input.component,input.observation,...(reportListBase(input)?[reportListBase(input)!.recommendation]:[])].join('\n');
 export function queryTextForReplay(input:ContextInput,policy:string){const full=sectionQueryText(input);if(policy==='cosine-lexical-v1')return full.slice(0,1000);if(policy===segmentRankingPolicy)return full;throw Object.assign(Error('La política de consulta no es compatible.'),{statusCode:409});}
 export function validateQueryEncoding(query:string,value:QueryEncoding,profile:EmbeddingProfile){
  const fail=():never=>{throw Object.assign(Error('No se confirmó la cobertura completa de la consulta y sus tokens.'),{statusCode:409});};

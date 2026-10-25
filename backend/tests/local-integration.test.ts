@@ -13,6 +13,7 @@ import {textGuardApiChecks} from './text-guard-api-checks.js';
 import {overviewChecks} from './overview-checks.js';
 import {assessmentOverviewChecks} from './assessment-overview-checks.js';
 import {ragOriginChecks} from './rag-origin-checks.js';
+import {workAssistanceChecks} from './work-assistance-checks.js';
 import {conclusionAssistanceChecks} from './conclusion-assistance-checks.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
@@ -352,6 +353,6 @@ test('PostgreSQL real · flujo azul y corpus verde',async t=>{
  await decisionDatasetChecks(t);
  await ragProposalChecks(t);
  await textGuardApiChecks(t);
- await conclusionAssistanceChecks(t);await ragOriginChecks(t);await ragRelevanceChecks(t);await retrievalDatasetChecks(t);await ragReplayChecks(t);await ragLongQueryChecks(t);
+ await conclusionAssistanceChecks(t);await workAssistanceChecks(t);await ragOriginChecks(t);await ragRelevanceChecks(t);await retrievalDatasetChecks(t);await ragReplayChecks(t);await ragLongQueryChecks(t);
  }finally{await app.close();await pool.end();}
 });

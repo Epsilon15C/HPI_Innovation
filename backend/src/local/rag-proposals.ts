@@ -3,26 +3,26 @@ import type {PoolClient} from 'pg';
 import {pool,transaction} from './store.js';
 import {snapshotHash} from './domain.js';
 import {assessTextSafety} from './text-safety.js';
-import {ProposalGateway,proposalPacket,proposalPolicy,type ProposalProvider,type ProposalRun} from './rag-proposal-engine.js';
+import {ProposalGateway,proposalPacket,proposalPolicyFor,type ProposalProvider,type ProposalRun} from './rag-proposal-engine.js';
 import type {EmbeddingClient} from './rag-embeddings.js';
 import type {DecisionSettings} from './decision-providers.js';
 import {ragOriginFilter,originAllows} from './rag-origin.js';
-import {buildRagContext,contextScopeAllows} from './rag-context.js';
+import {reportListBase,buildRagContext,contextScopeAllows} from './rag-context.js';
 const base='/api/local/rag/proposals',uuid={type:'string',pattern:'^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$'},params={type:'object',required:['id'],additionalProperties:false,properties:{id:uuid}};
 const fail=(message:string,statusCode=409):never=>{throw Object.assign(Error(message),{statusCode});};
 const reply=(row:any,reused=false)=>({id:row.id,contextId:row.context_id,provider:row.provider,createdAt:new Date(row.created_at).toISOString(),...row.data,reused});
 async function readContext(c:Pick<PoolClient,'query'>,id:string){
  const row=(await c.query('SELECT id,package_sha256,data FROM local_hpi.rag_contexts WHERE id=$1',[id])).rows[0];if(!row)fail('Contexto no encontrado',404);
- if(snapshotHash(row.data.package)!==row.package_sha256||!['recomendacion','conclusion'].includes(row.data.input.section)||row.data.input.section==='conclusion'&&!row.data.input.conclusionBase||snapshotHash(buildRagContext(row.data.input,[]).package.focus)!==snapshotHash(row.data.package.focus))fail('Prepara un contexto de sección válido');
+ if(snapshotHash(row.data.package)!==row.package_sha256||!['recomendacion','conclusion','trabajo'].includes(row.data.input.section)||row.data.input.section==='conclusion'&&!row.data.input.conclusionBase||row.data.input.section==='trabajo'&&!row.data.input.workBase||snapshotHash(buildRagContext(row.data.input,[]).package.focus)!==snapshotHash(row.data.package.focus))fail('Prepara un contexto de sección válido');
  proposalPacket(row.data.input,row.data.package.references);return row;
 }
 function selection(row:any,context:any,indices:number[]){
  const data=row.data as ProposalRun;if(data.status!=='proposal'||indices.length<1||indices.some(i=>!Number.isInteger(i)||i<0||i>=data.paragraphs.length)||new Set(indices).size!==indices.length)fail('Selecciona párrafos disponibles',400);
  const selected=[...indices].sort((a,b)=>a-b),referenceIds=[...new Set(selected.flatMap(i=>data.paragraphs[i].citations.map(c=>Number(c.reference.slice(1))-1)))].map(i=>context.data.package.references[i].id),references=context.data.package.references.filter((r:any)=>referenceIds.includes(r.id));
- const texts=selected.map(i=>data.paragraphs[i].text),input=context.data.input,base=input.conclusionBase;
+ const texts=selected.map(i=>data.paragraphs[i].text),input=context.data.input,base=reportListBase(input);
  if(references.some((r:any)=>!originAllows(input.originExclusion,r)))fail('La referencia pertenece al documento de origen. Busca de nuevo.');
  if(texts.some(text=>!contextScopeAllows(input,text)))fail('La propuesta menciona otra pieza. Busca de nuevo.');
- if(base){const seen=new Set(base.items.map(textKey));for(const text of texts){const key=textKey(text);if(seen.has(key))fail('La conclusión ya está en la lista o está repetida en la selección.');seen.add(key);}}
+ if(base){const seen=new Set(base.items.map(textKey));for(const text of texts){const key=textKey(text);if(seen.has(key))fail('El texto ya está en la lista o está repetida en la selección.');seen.add(key);}}
  return {proposalId:row.id,contextId:row.context_id,reportId:input.reportId,componentId:input.componentId,component:input.component,observation:input.observation,beforeText:input.currentText,text:texts.join('\n\n'),texts,section:input.section,indices:selected,referenceIds,sourceRefs:references.map((r:any)=>r.citation),model:data.modelResolved||data.modelRequested,...(input.documentSourceId?{documentSourceId:input.documentSourceId}:{}),...(input.excludeComponents?{excludeComponents:input.excludeComponents}:{}),...(base?{recommendation:base.recommendation,beforeItems:base.items,beforeHash:snapshotHash(base.items),afterHash:snapshotHash([...base.items,...texts])}:{})};
 }
 async function linkComponentProposals(c:PoolClient,content:any){
@@ -41,19 +41,19 @@ async function linkComponentProposals(c:PoolClient,content:any){
 const textKey=(value:string)=>value.normalize('NFKC').toLocaleLowerCase('es').replace(/\s+/gu,' ').trim();
 const suggestionKeys=['id','target','componentId','texts','model','sourceRefs','citation','beforeHash','afterHash','appliedAt'];
 const citationKeys=['proposalId','contextId','indices','referenceIds'];
-export const reportSuggestionsSchema={type:'array',maxItems:100,items:{type:'object',additionalProperties:false,required:suggestionKeys,properties:{id:{type:'string',maxLength:160},target:{const:'conclusiones'},componentId:{type:'string',minLength:1,maxLength:100},texts:{type:'array',minItems:1,maxItems:3,items:{type:'string',minLength:1,maxLength:1000}},model:{type:'string',maxLength:100},sourceRefs:{type:'array',minItems:1,maxItems:3,items:{type:'string',maxLength:300}},citation:{type:'object',additionalProperties:false,required:citationKeys,properties:{proposalId:uuid,contextId:uuid,indices:{type:'array',minItems:1,maxItems:3,uniqueItems:true,items:{type:'integer',minimum:0,maximum:2}},referenceIds:{type:'array',minItems:1,maxItems:3,uniqueItems:true,items:uuid}}},beforeHash:{type:'string',pattern:'^[a-f0-9]{64}$'},afterHash:{type:'string',pattern:'^[a-f0-9]{64}$'},appliedAt:{type:'string',maxLength:40}}}};
+export const reportSuggestionsSchema={type:'array',maxItems:100,items:{type:'object',additionalProperties:false,required:suggestionKeys,properties:{id:{type:'string',maxLength:160},target:{enum:['conclusiones','trabajos']},componentId:{type:'string',minLength:1,maxLength:100},texts:{type:'array',minItems:1,maxItems:3,items:{type:'string',minLength:1,maxLength:1000}},model:{type:'string',maxLength:100},sourceRefs:{type:'array',minItems:1,maxItems:3,items:{type:'string',maxLength:300}},citation:{type:'object',additionalProperties:false,required:citationKeys,properties:{proposalId:uuid,contextId:uuid,indices:{type:'array',minItems:1,maxItems:3,uniqueItems:true,items:{type:'integer',minimum:0,maximum:2}},referenceIds:{type:'array',minItems:1,maxItems:3,uniqueItems:true,items:uuid}}},beforeHash:{type:'string',pattern:'^[a-f0-9]{64}$'},afterHash:{type:'string',pattern:'^[a-f0-9]{64}$'},appliedAt:{type:'string',maxLength:40}}}};
 export function validateRawReportSuggestions(content:any){
  const list=content?.appliedReportSuggestions;if(list===undefined)return;
- if(!Array.isArray(list)||list.length>100)fail('Procedencia de conclusiones inválida',400);
- for(const item of list){if(!item||typeof item!=='object'||Object.keys(item).length!==suggestionKeys.length||suggestionKeys.some(k=>!Object.hasOwn(item,k))||!item.citation||Object.keys(item.citation).length!==citationKeys.length||citationKeys.some(k=>!Object.hasOwn(item.citation,k))||!Array.isArray(item.citation.indices)||item.citation.indices.some((n:unknown)=>!Number.isInteger(n)))fail('Metadatos de conclusión inválidos',400);}
+ if(!Array.isArray(list)||list.length>100)fail('Procedencia de textos de cierre inválida',400);
+ for(const item of list){if(!item||typeof item!=='object'||Object.keys(item).length!==suggestionKeys.length||suggestionKeys.some(k=>!Object.hasOwn(item,k))||!item.citation||Object.keys(item.citation).length!==citationKeys.length||citationKeys.some(k=>!Object.hasOwn(item.citation,k))||!Array.isArray(item.citation.indices)||item.citation.indices.some((n:unknown)=>!Number.isInteger(n)))fail('Metadatos de texto de cierre inválidos',400);}
 }
 export async function linkRagProposals(c:PoolClient,content:any){
  await linkComponentProposals(c,content);validateRawReportSuggestions(content);const list=content.appliedReportSuggestions||[];
- if(new Set(list.map((r:any)=>r.id)).size!==list.length)fail('Procedencia de conclusiones repetida',400);
+ if(new Set(list.map((r:any)=>r.id)).size!==list.length)fail('Procedencia de textos de cierre repetida',400);
  for(const item of list){
-  const row=(await c.query('SELECT * FROM local_hpi.rag_proposals WHERE id=$1',[item.citation.proposalId])).rows[0];if(!row)fail('Propuesta de conclusión no encontrada');
+  const row=(await c.query('SELECT * FROM local_hpi.rag_proposals WHERE id=$1',[item.citation.proposalId])).rows[0];if(!row)fail('Propuesta de cierre no encontrada');
   const context=await readContext(c,row.context_id),resolved=selection(row,context,item.citation.indices),expectedCitation={proposalId:resolved.proposalId,contextId:resolved.contextId,indices:resolved.indices,referenceIds:resolved.referenceIds};
-  if(resolved.section!=='conclusion'||resolved.reportId!==content.id||item.componentId!==resolved.componentId||item.target!=='conclusiones'||item.id!=='conclusion:'+resolved.proposalId+':'+resolved.indices.join('-')||snapshotHash(item.texts)!==snapshotHash(resolved.texts)||item.model!==resolved.model||snapshotHash(item.sourceRefs)!==snapshotHash(resolved.sourceRefs)||snapshotHash(item.citation)!==snapshotHash(expectedCitation)||item.beforeHash!==resolved.beforeHash||item.afterHash!==resolved.afterHash||!Number.isFinite(Date.parse(item.appliedAt)))fail('La conclusión o su procedencia no pertenecen a este informe');
+  if(!['conclusion','trabajo'].includes(resolved.section)||resolved.reportId!==content.id||item.componentId!==resolved.componentId||item.target!==(resolved.section==='trabajo'?'trabajos':'conclusiones')||item.id!==resolved.section+':'+resolved.proposalId+':'+resolved.indices.join('-')||snapshotHash(item.texts)!==snapshotHash(resolved.texts)||item.model!==resolved.model||snapshotHash(item.sourceRefs)!==snapshotHash(resolved.sourceRefs)||snapshotHash(item.citation)!==snapshotHash(expectedCitation)||item.beforeHash!==resolved.beforeHash||item.afterHash!==resolved.afterHash||!Number.isFinite(Date.parse(item.appliedAt)))fail('El texto o su procedencia no pertenecen a este informe');
  }
 }
 export function registerRagProposals(app:FastifyInstance,options:{client:EmbeddingClient;settings?:DecisionSettings;fetcher?:typeof fetch}){
@@ -70,7 +70,7 @@ export function registerRagProposals(app:FastifyInstance,options:{client:Embeddi
  app.post(base,{preValidation:async req=>{if(req.body&&typeof req.body==='object'&&Object.keys(req.body).some(k=>!['contextId','provider'].includes(k)))fail('Envía sólo contexto y modo de propuesta',400);},schema:{body:{type:'object',required:['contextId','provider'],additionalProperties:false,properties:{contextId:uuid,provider:{enum:['references','openai']}}}}},async req=>{
   const b=req.body as {contextId:string;provider:ProposalProvider};if(!gateway.availability()[b.provider].enabled)fail('Redacción externa sin configurar',503);
   return transaction(async c=>{
-   const context=await readContext(c,b.contextId),packet=proposalPacket(context.data.input,context.data.package.references),key=snapshotHash([context.package_sha256,b.provider,gateway.model(b.provider),proposalPolicy]);
+   const context=await readContext(c,b.contextId),packet=proposalPacket(context.data.input,context.data.package.references),key=snapshotHash([context.package_sha256,b.provider,gateway.model(b.provider),proposalPolicyFor(context.data.input.section)]);
    const locked=(await c.query('SELECT pg_try_advisory_xact_lock(hashtextextended($1,0)) AS locked',['rag-proposal:'+key])).rows[0].locked;if(!locked)fail('La propuesta ya se está preparando. Espera y vuelve a consultar.');
    await validateSources(c,context);
    const previous=(await c.query("SELECT * FROM local_hpi.rag_proposals WHERE request_key=$1 AND data->>'status' IN ('proposal','abstain')",[key])).rows[0];if(previous)return reply(previous,true);

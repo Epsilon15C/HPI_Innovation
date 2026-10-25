@@ -7,7 +7,7 @@ import {normalizeCatalog} from './catalog.js';
 import {storeSource,textHash,type SourceInput} from './rag-data.js';
 import {assessTextSafety,textGuardPolicy} from './text-safety.js';
 import {snapshotHash} from './domain.js';
-import {buildRagContext,contextScopeAllows,type ContextInput} from './rag-context.js';
+import {reportListBase,buildRagContext,contextScopeAllows,type ContextInput} from './rag-context.js';
 import {registerDecisionEvaluations} from './decision-evaluations.js';
 import type {DecisionSettings} from './decision-providers.js';
 import {resolveRagOrigin,ragOriginFilter} from './rag-origin.js';
@@ -76,7 +76,7 @@ export function registerRag(app:FastifyInstance,options:RagOptions={}){
  };
  const prepareContext=async(request:ContextInput,evaluation?:RetrievalSnapshot)=>{
   buildRagContext(request,[]);
-  if(request.observation.trim().length<2&&!(request.section==='conclusion'&&request.conclusionBase&&request.conclusionBase.recommendation.trim().length>=2))reject('Escribe una observación o recomendación para buscar.');
+  if(request.observation.trim().length<2&&!(['conclusion','trabajo'].includes(request.section)&&reportListBase(request)&&reportListBase(request)!.recommendation.trim().length>=2))reject('Escribe una observación o recomendación para buscar.');
   const input={...request,originExclusion:await resolveRagOrigin(pool,request.reportId,request.documentSourceId)};
   buildRagContext(input,[]);
   const found=await search({query:sectionQueryText(input),component:input.component,kind:input.section,excludeReportId:input.reportId,originExclusion:input.originExclusion,limit:8,minScore:0.75},false,32,true);
@@ -90,10 +90,10 @@ export function registerRag(app:FastifyInstance,options:RagOptions={}){
  const shortId={type:'string',minLength:1,maxLength:100,pattern:'^[a-zA-Z0-9_-]+$'};
  app.post('/api/local/rag/context',{preValidation:async req=>{
   // Fastify otherwise strips additional properties before the handler.
-  const body=req.body;if(body&&typeof body==='object'&&Object.keys(body).some(key=>!['reportId','componentId','component','observation','currentText','section','conclusionBase','excludeComponents','documentSourceId'].includes(key)))reject('Envía sólo los datos de la sección seleccionada');
+  const body=req.body;if(body&&typeof body==='object'&&Object.keys(body).some(key=>!['reportId','componentId','component','observation','currentText','section','conclusionBase','workBase','excludeComponents','documentSourceId'].includes(key)))reject('Envía sólo los datos de la sección seleccionada');
   const scope=(body as any)?.excludeComponents;if(scope!==undefined&&(!Array.isArray(scope)||scope.some((v:unknown)=>typeof v!=='string')))reject('Envía sólo nombres de piezas en el alcance');
-  const base=(body as any)?.conclusionBase;if(base&&(!Array.isArray(base.items)||base.items.some((v:unknown)=>typeof v!=='string')||typeof base.recommendation!=='string'||Object.keys(base).some(k=>!['items','recommendation'].includes(k))))reject('Envía sólo la lista y recomendación de la base de conclusiones');
- },schema:{body:{type:'object',additionalProperties:false,required:['reportId','componentId','component','observation','currentText','section'],properties:{documentSourceId:uuid,excludeComponents:{type:'array',maxItems:100,items:{type:'string',minLength:1,maxLength:200}},reportId:shortId,componentId:shortId,component:{type:'string',minLength:1,maxLength:200},observation:{type:'string',maxLength:2000},conclusionBase:{type:'object',additionalProperties:false,required:['items','recommendation'],properties:{items:{type:'array',maxItems:100,items:{type:'string',maxLength:4000}},recommendation:{type:'string',maxLength:2000}}},currentText:{type:'string',maxLength:2000},section:{enum:['comentario','recomendacion','conclusion','trabajo']}}}}},async req=>{
+  for(const base of [(body as any)?.conclusionBase,(body as any)?.workBase])if(base&&(!Array.isArray(base.items)||base.items.some((v:unknown)=>typeof v!=='string')||typeof base.recommendation!=='string'||Object.keys(base).some(k=>!['items','recommendation'].includes(k))))reject('Envía sólo la lista y recomendación de la base de la lista');
+ },schema:{body:{type:'object',additionalProperties:false,required:['reportId','componentId','component','observation','currentText','section'],properties:{documentSourceId:uuid,excludeComponents:{type:'array',maxItems:100,items:{type:'string',minLength:1,maxLength:200}},reportId:shortId,componentId:shortId,component:{type:'string',minLength:1,maxLength:200},observation:{type:'string',maxLength:2000},conclusionBase:{type:'object',additionalProperties:false,required:['items','recommendation'],properties:{items:{type:'array',maxItems:100,items:{type:'string',maxLength:4000}},recommendation:{type:'string',maxLength:2000}}},workBase:{type:'object',additionalProperties:false,required:['items','recommendation'],properties:{items:{type:'array',maxItems:100,items:{type:'string',maxLength:4000}},recommendation:{type:'string',maxLength:2000}}},currentText:{type:'string',maxLength:2000},section:{enum:['comentario','recomendacion','conclusion','trabajo']}}}}},async req=>{
   return prepareContext(req.body as ContextInput);
  });
  app.get('/api/local/rag/context/:id',{schema:{params:idParams}},async req=>{

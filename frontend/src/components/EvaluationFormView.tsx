@@ -64,7 +64,7 @@ import {QuickTextPicker,useFrequentTexts} from './QuickTextPicker';
 import {catalogBindings} from '../../../shared/reference-catalog';
 import {workOrderName} from '../../../shared/work-order-name';
 import {ReportConsolidation} from './ReportConsolidation';
-import {ConclusionReferences} from './ConclusionReferences';
+import {ConclusionReferences,WorkReferences} from './ConclusionReferences';
 
 interface EvaluationFormViewProps {
   identity?:string;
@@ -1010,6 +1010,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                 ))}
                 </div>
                 <QuickTextPicker kind="trabajo" label="trabajos" value={current.trabajos} library={frequentTexts} onChange={value=>{setPreviewComponentId('trabajos');onUpdate({trabajos:value});}}/>
+                <WorkReferences report={current} onUpdate={onUpdate}/>
                 <button
                   className="add-line"
                   onClick={() => onUpdate({ trabajos: [...current.trabajos, ''] })}
