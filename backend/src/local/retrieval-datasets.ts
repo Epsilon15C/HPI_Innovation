@@ -50,7 +50,7 @@ export function registerRetrievalDatasets(app:FastifyInstance,admin:(req:Fastify
   if(!duplicate||duplicate.snapshotSha256!==fingerprint)fail('La operación coincide con otro conjunto. Actualiza antes de repetir.',409);
   return {...info(duplicate),reused:true};
  }));
- app.get(base+'/:id',{preHandler:admin,schema:{params}},async req=>{const row=await read((req.params as any).id);return {...info(row),policy:row.data.policy,scope:row.data.scope,groups:row.data.groups,caseIndex:caseIndex(row.data)};});
+ app.get(base+'/:id',{preHandler:admin,schema:{params}},async req=>{const row=await read((req.params as any).id);return {...info(row),policy:row.data.policy,scope:row.data.scope,groups:row.data.groups,caseIndex:caseIndex(row.data).map((item,i)=>({...item,...(row.data.cases[i].retrieval.index?{replay:true}:{})}))};});
  app.get(base+'/:id/cases/:caseId',{preHandler:admin,schema:{params:{...params,required:['id','caseId'],properties:{id:uuid,caseId:sha}}}},async req=>{
   const p=req.params as any,row=await read(p.id),entry=row.data.cases.find((c:any)=>c.id===p.caseId);if(!entry)fail('Consulta no encontrada en este conjunto',404);return entry;
  });

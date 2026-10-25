@@ -760,3 +760,18 @@ Pedido vigente: madurez del RAG, reproducibilidad y evaluación sin contaminar c
 - [ ] Vincular inventario elegible/política a futuras consultas y mantener revisión técnica antes de métricas/calibración. Continuar comparación real Jev/OpenAI, generación/tokens y demás frentes del objetivo completo.
 
 Siguiente acción: inventario elegible para nuevas consultas, sin reescribir contextos históricos ni inventar etiquetas. R151 implementado/validado localmente y checkpoint funcional publicado; objetivo activo, sin bloqueo técnico. Rama codex/flujo-informes-local. Fecha: 25-10-2026 08:08, America/Lima (UTC−05:00).
+
+## Frente búsqueda reproducible · R152 · 25-10-2026
+
+Pedido vigente: continuar madurez del RAG/automatización y seguridad dentro del objetivo completo.
+
+- [x] Turno previo clasificado como progreso: R151 publicado y validado. Inspección de SQL/ranking/contextos y SDD R152 previo.
+- [x] Rojo 404 y vínculo ausente; captura elegible inmutable/deduplicada, ranking/recibo, API/descarga y controles compactos. Guarda conserva candidato inseguro como evidencia sin incluirlo en el paquete. CAS/límites/permisos/legado/integridad, motor incompatible, fuente cambiada y rollback índice/contexto; 284/284 pruebas en hpi_test tmpfs nuevo/retirado y API/tres entradas web compiladas.
+- [x] QA real OT 2325/V14 Camisa/Recomendaciones y OT 2349/V6 Pistón/Conclusiones: 466/202 candidatos, tres referencias por consulta, paquetes 3.232/3.099 bytes; repetición UI/archivo independiente coincidente sin modelos ni corpus actuales. Reapertura/descarga por historial y conjunto; JSON estable. Rojo nativo de claves React compartidas corregido: un bloque tras actualizaciones, escritorio/391 px sin desborde y consola final limpia. Sesión/pestaña cerradas y viewport restablecido.
+- [x] Conjunto nuevo de 28 consultas/tres grupos (20 desarrollo/ocho reserva), 84 referencias sin revisar y dos casos Con índice. QA excluido, manifiestos anterior/nuevo y JSONL estables. Auditorías de dos índices/668 candidatos y ambos conjuntos sin fallos; sin etiquetas técnicas inventadas.
+- [x] 47/49 tablas previas y siete secuencias idénticas; sólo contextos 59→61 y conjuntos 1→2, todas sus filas anteriores con huella exacta. Tabla nueva de índices con dos filas. Informes/versiones/fotos/archivos/valoraciones/clasificaciones/corpus/vectores/aprendizaje/entregas intactos. Respaldo delivery-20261025-083256 restaurado 50/7 idénticos, SHA 967cebde7f2b1456264ae5e212d28652c2af57c20b93fa8f166c50645146377f. Activación final conserva exactamente esos datos; temporales retirados, sin ERROR/FATAL observados en ventana de logs. API/worker c49187294209 y web b1982b07d9e8 locales.
+- [x] [Hito 46](docs/HITO-46-busqueda-reproducible.md), SDD/PLAN/README y herramientas de repetición/auditoría documentados. Paquetes del proveedor sin vectores; sin llamadas externas Jev/OpenAI ni otro Word/PDF. Corpus/credenciales/evidencia/respaldos privados fuera de Git.
+- [ ] Publicar checkpoint y actualizar el PR en borrador.
+- [ ] Revisar el corte previo de 1.000 caracteres de consultas largas; continuar generación eficiente, revisión/calibración técnica, comparación real Jev/OpenAI, UX/análisis/3D/operación y demás frentes del objetivo completo.
+
+Siguiente acción: checkpoint de R152 y después consultas largas con presupuesto/citas/guardas, sin recorte inadvertido. R152 implementado y validado localmente; objetivo completo activo, sin bloqueo técnico. Rama codex/flujo-informes-local. Fecha: 25-10-2026 08:38, America/Lima (UTC−05:00).

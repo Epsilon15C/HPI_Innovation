@@ -1,10 +1,11 @@
 import {useEffect,useRef,useState} from 'react';
 import {ragRequest,type RagResult} from '../services/rag';
 import {RagContextReview} from './RagContextReview';
+import {RagSearchReplay} from './RagSearchReplay';
 type Index={items:{id:string;documentCode:string;ot:string;revision:number}[];hasMore:boolean};
 type Report={id:string;documentCode:string;ot:string;revision:number;components:{id:string;component:string;observation:string;recommendation:string}[]};
 type History={id:string;createdAt:string;component:string;section:string;evaluation:{documentCode:string;revision:number}};
-type Answer={id:string;packageSha256:string;createdAt:string;evaluation:{documentCode:string;revision:number;ot:string};input:{component:string;observation:string;currentText:string;section:string;conclusionBase?:{recommendation:string};originExclusion?:{documents:unknown[];missingSourceIds:string[];unresolvedStoredSource:boolean}};package:{references:Omit<RagResult,'enabled'|'reviewNote'>[]};budget:{usedBytes:number;maxBytes:number};selection:{duplicates:number;scope:number;alreadyPresent:number;budget:number}};
+type Answer={id:string;packageSha256:string;createdAt:string;evaluation:{documentCode:string;revision:number;ot:string};input:{component:string;observation:string;currentText:string;section:string;conclusionBase?:{recommendation:string};originExclusion?:{documents:unknown[];missingSourceIds:string[];unresolvedStoredSource:boolean}};package:{references:Omit<RagResult,'enabled'|'reviewNote'>[]};budget:{usedBytes:number;maxBytes:number};selection:{duplicates:number;scope:number;alreadyPresent:number;budget:number};retrieval?:{index?:{sha256:string;members:number}}};
 const time=new Intl.DateTimeFormat('es-PE',{dateStyle:'short',timeStyle:'short',timeZone:'America/Lima'});
 const sectionName=(section:string)=>section==='conclusion'?'Conclusiones':'Recomendaciones';
 export function RagRetrievalTrials({token}:{token:string}){
@@ -48,7 +49,7 @@ export function RagRetrievalTrials({token}:{token:string}){
   {answer&&<section className="rag-retrieval-answer" ref={resultRef} tabIndex={-1} aria-label="Resultado de recuperación"><h2>{answer.evaluation.documentCode} · OT {answer.evaluation.ot} · V{answer.evaluation.revision}</h2><p>{answer.input.component} · {sectionName(answer.input.section)}</p>
    <p className={origin?.documents.length?'rag-origin-checked':'rag-pending'}>{origin?.documents.length?`Documento de origen excluido (${origin.documents.length}).`:'Origen sin vincular: se excluye sólo el informe guardado.'}{origin&&(origin.missingSourceIds.length>0||origin.unresolvedStoredSource)?' Hay un vínculo de origen sin resolver.':''}</p>
    {!answer.package.references.length&&<p role="status">No hay referencias suficientes fuera de este origen.</p>}<details className="rag-retrieval-input" open><summary>Texto consultado</summary><strong>Observación</strong><p>{answer.input.observation||'Sin observación'}</p><strong>Recomendación</strong><p>{answer.input.conclusionBase?.recommendation||answer.input.currentText||'Sin recomendación'}</p></details><RagContextReview key={answer.id} token={token} context={answer}/>
-   <details><summary>Datos de la consulta</summary><p>{answer.budget.usedBytes} / {answer.budget.maxBytes} bytes · sin generación.</p><p>Descartes en candidatos: {answer.selection.duplicates} repetidos · {answer.selection.alreadyPresent} ya presentes · {answer.selection.scope} de otra pieza · {answer.selection.budget} por tamaño.</p><p>La exclusión de origen se aplica antes de ordenar y limitar; estos contadores no miden todos sus descartes. Sin etiquetas técnicas revisadas, no se calcula precisión.</p><code>{answer.id}</code></details>
+   <RagSearchReplay key={'replay:'+answer.id} token={token} contextId={answer.id} index={answer.retrieval?.index}/><details><summary>Datos de la consulta</summary><p>{answer.budget.usedBytes} / {answer.budget.maxBytes} bytes · sin generación.</p><p>Descartes en candidatos: {answer.selection.duplicates} repetidos · {answer.selection.alreadyPresent} ya presentes · {answer.selection.scope} de otra pieza · {answer.selection.budget} por tamaño.</p><p>La exclusión de origen se aplica antes de ordenar y limitar; estos contadores no miden todos sus descartes. Sin etiquetas técnicas revisadas, no se calcula precisión.</p><code>{answer.id}</code></details>
   </section>}
  </div>;
 }

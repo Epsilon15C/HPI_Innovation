@@ -12,6 +12,10 @@ function fixture(id:string,ot:string,doc:string,observation='Rayas '+id,profileK
 function review(row:RetrievalContextRow,label='useful'){
  const ref=row.packet.references[0];return {id:'review',revision:1,createdAt:'2026-10-25T07:01:00Z',packageSha256:row.packageSha256,entries:[{referenceId:ref.id,label,note:'Provisional',rank:1,sourceId:ref.sourceId,sourceVersion:ref.sourceVersion,textSha256:snapshotHash(ref.text)}]};
 }
+test('R152: el conjunto conserva vínculo/recibo de búsqueda y distingue inventarios',()=>{
+ const a=fixture('new','2321','a'),b=structuredClone(a);b.id='newer';const replay={indexSha256:'1'.repeat(64),policy:'cosine-lexical-v1'},bound={...replay,sha256:snapshotHash(replay)};a.retrieval={...a.retrieval,index:{sha256:replay.indexSha256,members:4},replay:bound};b.retrieval={...b.retrieval,index:{sha256:'2'.repeat(64),members:5},replay:{...bound,indexSha256:'2'.repeat(64),sha256:snapshotHash({...replay,indexSha256:'2'.repeat(64)})}};
+ const result=buildRetrievalDataset([a,b],null);assert.equal(result.cases.length,2);assert.equal(result.cases[0].retrieval.index?.receiptSha256!==undefined,true);assert.equal(result.groups.length,1);a.retrieval.replay.sha256='0'.repeat(64);assert.throws(()=>buildRetrievalDataset([a],null),/recibo|búsqueda/);
+});
 test('R151: agrupa documento/OT/consulta en forma transitiva y particiona sin fuga',()=>{
  const a=fixture('a','002321','a'),b=fixture('b','OT-2321','b'),c=fixture('c','9999','b'),d=fixture('d','3000','c','Rayas repetidas'),e=fixture('e','4000','d','Rayas repetidas'),f=fixture('f','5000','e');
  const data=buildRetrievalDataset([a,b,c,d,e,f]);assert.equal(data.summary.groups,3);assert.equal(new Set(data.cases.filter(x=>['a','b','c'].includes(x.contextId)).map(x=>x.groupId)).size,1);assert.equal(new Set(data.cases.filter(x=>['d','e'].includes(x.contextId)).map(x=>x.groupId)).size,1);
