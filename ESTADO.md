@@ -45,3 +45,26 @@ Pedido vigente: abrir una OT con varios ítems/proveedores, respuestas parciales
 Resultado: incremento implementado y validado localmente; servicio en 5180 y ejemplo en `/?ejemplo=1`. No hay usuario temporal de QA, cambio de contraseña personal, migración de datos, envío ni despliegue externo. Se conserva una sola base/rol de trabajo en el servidor PostgreSQL compartido. Fecha: 25-10-2026, America/Lima (UTC-05:00).
 
 Siguiente acción: revisar el ejemplo mediante sus cinco accesos de recorrido y recoger ajustes de Bryan. Datos reales se registran desde el acceso autenticado; canales/LLM/ERP siguen según sus permisos y contratos. Estado único en esta raíz; rama codex/cotizaciones-inteligentes.
+
+## Frente Ingesta multimodal · objetivo vigente
+
+Pedido: completar el flujo de texto, voz/audio, fotografías, PDF y tablas; OCR/ASR/LLM local, contratos claros, revisión, tabla estandarizada y gestión de cientos de ítems. [SDD 003](modules/cotizaciones/specs/003-ingesta-multimodal/spec.md) conserva el alcance completo.
+
+- [x] Registrar requisitos R21–R34 y plan de implementación; preparar contrato de extracción estricto y pruebas de normalización/evidencia.
+- [ ] Implementar cola persistente, procesamiento real de modalidades, API y revisión/aplicación transaccional.
+- [ ] Integrar modelo local y evaluar calidad, recursos y cientos de ítems con evidencia reproducible.
+- [ ] Validar recorrido completo en navegador y persistencia; los contratos y descargas de modelos no equivalen a integración operativa.
+
+Resultado: preparación en curso, sin OCR/ASR/LLM operativo en el aplicativo. Objetivo activo. Siguiente paso: completar el flujo de SDD 003 después del incremento UI solicitado. Fecha: 25-10-2026, America/Lima (UTC-05:00).
+
+## Frente Operación diaria UI/UX · incremento 004
+
+Pedido vigente: más mejoras prácticas de UI/UX, colores, etiquetas y funcionalidades. Rama `codex/cotizaciones-inteligentes`, checkout principal de este estado.
+
+- [x] Registrar [R35–R38 y aceptación](modules/cotizaciones/specs/004-operacion-ux/spec.md) antes del código; seis pruebas iniciales y una regresión adicional rojas → verdes.
+- [x] Implementar centro de atención por OT/Resumen, orden por prioridad, filtros activos, densidad y CSV con fuente/moneda/impuestos; conservar protecciones de base y ejemplo.
+- [x] Revisar navegador y Docker local; registrar [evidencia y límites](modules/cotizaciones/docs/UIUX-004.md). Escritorio 1280×720 y marco de navegador real de 391 px con tarjetas, controles y formulario contextual; no teléfono físico.
+- [x] Verificar 36 pruebas unitarias y 19 comprobaciones API/PG desechable; build e imagen saludables. Estado work/demo, revisiones y hashes conservados.
+- [ ] Guardar y publicar este incremento en la rama existente; sin fusión ni despliegue externo.
+
+Resultado: UI/UX implementada y validada localmente en http://localhost:5180/?ejemplo=1. El centro muestra dos prioridades de DEMO-2401 y cinco entre dos OT; programar un recordatorio contextual en el ejemplo reduce cinco → cuatro y registra versión 2. CSV preserva fuente, cantidades, moneda/impuestos y cero real; contenido probado, guardado por gestor de descargas del sistema sin certificación. Servidor temporal móvil 5189 cerrado; prueba 5182 detenida, puerto ajeno 5183 conservado. Siguiente acción: versionar el incremento y continuar el flujo multimodal de SDD 003, que permanece activo. Fecha: 25-10-2026 00:57, America/Lima (UTC-05:00).

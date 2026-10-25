@@ -13,7 +13,12 @@ import {
   AlertCircle,
   Filter,
   X,
+  Download,
+  SlidersHorizontal,
+  ArrowDownWideNarrow,
 } from "lucide-react";
+import { sortItems, matrixCsv, offerConditions } from "../shared/operations";
+import { AttentionCenter } from "./AttentionCenter";
 import {
   cell,
   coverage,
@@ -74,6 +79,8 @@ export function QuotationBoard({
   const [query, setQuery] = useState(""),
     [filter, setFilter] = useState("all"),
     [supplierId, setSupplierId] = useState(""),
+    [order, setOrder] = useState("priority"),
+    [dense, setDense] = useState(false),
     [layout, setLayout] = useState<"matrix" | "cards">(() =>
       innerWidth < 900 ? "cards" : "matrix",
     );
@@ -105,7 +112,13 @@ export function QuotationBoard({
       (p) => !supplierId || p.id === supplierId,
     ),
     all = s.items.filter((i) => i.otId === ot.id),
-    items = filterItems(s, ot.id, query, filter, supplierId),
+    items = sortItems(
+      s,
+      filterItems(s, ot.id, query, filter, supplierId),
+      order,
+      undefined,
+      supplierId,
+    ),
     c = coverage(s, ot.id),
     stats = {
       covered: all.filter(
@@ -148,6 +161,7 @@ export function QuotationBoard({
         : i.quantity,
       partial = c.tone === "amber" && deficit > 0,
       label = partial ? "Cantidad parcial" : c.label,
+      conditions = offerConditions(s, i.id, p.id),
       Icon = icons[c.tone];
     return (
       <button
@@ -168,7 +182,6 @@ export function QuotationBoard({
             </strong>
             <span className="cell-quantity">
               {c.offer.quantity} de {i.quantity} {i.unit}
-              {partial && <b>Faltan {deficit}</b>}
             </span>
             <span className="cell-foot">
               {c.offer.leadDays} días ·{" "}
@@ -177,6 +190,12 @@ export function QuotationBoard({
                 : c.offer.tax === "excluido"
                   ? "Más impuestos"
                   : "Impuestos por precisar"}
+            </span>
+            {conditions.length > 0 && (
+              <span className="cell-conditions">{conditions.join(" · ")}</span>
+            )}
+            <span className="cell-validity">
+              Vigencia: {c.offer.validUntil.split("-").reverse().join("/")}
             </span>
           </>
         ) : (
@@ -195,7 +214,9 @@ export function QuotationBoard({
     );
   }
   return (
-    <div className="quote-board">
+    <div
+      className={`quote-board ${dense ? "density-compact" : "density-comfortable"}`}
+    >
       <div className="toolbar">
         <label>
           Orden de trabajo
@@ -247,7 +268,7 @@ export function QuotationBoard({
         <div className="coverage-widget">
           <span>
             <strong>{c.percent}%</strong>
-            <small>de cobertura</small>
+            <small>de cobertura de la OT</small>
           </span>
           <div
             className="coverage-track"
@@ -270,6 +291,23 @@ export function QuotationBoard({
           </p>
         </div>
       </section>
+      <AttentionCenter
+        state={s}
+        otId={ot.id}
+        canWrite={canWrite && !busy}
+        onAction={(task) => {
+          if (task.kind === "reminder")
+            open(
+              "reschedule",
+              s.reminders.find((r) => r.id === task.reminderId),
+            );
+          else if (task.kind === "no-response")
+            open("message", { requestId: task.requestId });
+          else if (task.kind === "unscheduled")
+            open("reminder", { requestId: task.requestId });
+          else open("request", { otId: task.otId });
+        }}
+      />
       <div
         className="coverage-filters"
         aria-label="Filtrar por estado del ítem"
@@ -307,11 +345,14 @@ export function QuotationBoard({
           </button>
         ))}
       </div>
-      <section className="panel coverage-panel">
+      <section className="panel coverage-panel" id="coverage-panel">
         <div className="section-title">
           <div>
             <h2>Cobertura por ítem y proveedor</h2>
-            <p>Identifica el faltante y abre su detalle para continuar.</p>
+            <p>
+              Abre una oferta para ver su fuente o registrar el siguiente
+              avance.
+            </p>
           </div>
           <div className="view-toggle" aria-label="Tipo de vista">
             <button
@@ -359,6 +400,92 @@ export function QuotationBoard({
             {items.length} de {all.length} ítems
           </span>
         </div>
+        <div className="operation-tools">
+          <label>
+            <ArrowDownWideNarrow size={16} />
+            <span className="sr-only">Ordenar ítems</span>
+            <select
+              aria-label="Ordenar ítems"
+              value={order}
+              onChange={(e) => setOrder(e.target.value)}
+            >
+              <option value="priority">Pendientes primero</option>
+              <option value="reference">Por referencia</option>
+              <option value="description">Por descripción</option>
+            </select>
+          </label>
+          <button aria-pressed={dense} onClick={() => setDense(!dense)}>
+            <SlidersHorizontal size={15} />
+            {dense ? "Vista compacta" : "Vista cómoda"}
+          </button>
+          <button
+            disabled={!items.length || !shownProviders.length}
+            onClick={() => {
+              const url = URL.createObjectURL(
+                new Blob([matrixCsv(s, ot.id, items, shownProviders)], {
+                  type: "text/csv;charset=utf-8",
+                }),
+              );
+              const anchor = document.createElement("a");
+              anchor.href = url;
+              anchor.download = `${ot.code.replace(/[^\w-]/g, "_")}-matriz-filtrada.csv`;
+              anchor.click();
+              setTimeout(() => URL.revokeObjectURL(url), 1000);
+            }}
+          >
+            <Download size={15} />
+            Exportar CSV
+            <span className="export-count">
+              {items.length * shownProviders.length}{" "}
+              {items.length * shownProviders.length === 1 ? "fila" : "filas"}
+            </span>
+          </button>
+        </div>
+        {(filter !== "all" || query || supplierId) && (
+          <div className="active-filters" aria-label="Filtros activos">
+            <span>Viendo:</span>
+            {filter !== "all" && (
+              <button
+                onClick={() => setFilter("all")}
+                aria-label="Quitar filtro de estado"
+              >
+                {
+                  {
+                    missing: "Sin oferta",
+                    review: "Parciales / por revisar",
+                    covered: "Cotizados",
+                    open: "Pendientes",
+                  }[filter]
+                }
+                <X size={12} />
+              </button>
+            )}
+            {supplierId && (
+              <button
+                onClick={() => setSupplierId("")}
+                aria-label="Quitar filtro de proveedor"
+              >
+                {providers.find((p) => p.id === supplierId)?.name}
+                <X size={12} />
+              </button>
+            )}
+            {query && (
+              <button onClick={() => setQuery("")} aria-label="Quitar búsqueda">
+                “{query}”<X size={12} />
+              </button>
+            )}
+            <button
+              className="text-button"
+              onClick={() => {
+                setFilter("all");
+                setSupplierId("");
+                setQuery("");
+              }}
+            >
+              Limpiar todo
+            </button>
+          </div>
+        )}
         {layout === "matrix" ? (
           <div
             className="table-scroll quote-matrix-scroll"
@@ -373,6 +500,15 @@ export function QuotationBoard({
                     <th key={p.id} scope="col">
                       {p.name}
                       <small>{channelLabel(p.channel)}</small>
+                      <span className="column-coverage">
+                        {requests
+                          .filter((r) => r.supplierId === p.id)
+                          .map((r) => {
+                            const summary = requestSummary(s, r.id);
+                            return `${summary.covered}/${summary.total} cotizados`;
+                          })
+                          .join(" · ")}
+                      </span>
                     </th>
                   ))}
                 </tr>
@@ -488,7 +624,16 @@ export function QuotationBoard({
           <h2>Seguimiento a proveedores</h2>
           <p>Estado de respuesta y próxima acción de esta OT.</p>
         </div>
-        <span className="count">{requests.length} solicitudes</span>
+        <span className="count">
+          {
+            requests.filter((r) => !supplierId || r.supplierId === supplierId)
+              .length
+          }{" "}
+          {requests.filter((r) => !supplierId || r.supplierId === supplierId)
+            .length === 1
+            ? "solicitud"
+            : "solicitudes"}
+        </span>
       </div>
       <div className="supplier-followups">
         {requests

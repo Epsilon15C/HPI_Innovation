@@ -39,6 +39,7 @@ import { applyCommand, validateExtraction } from "../shared/domain";
 import { channelLabel, deadlineLabel } from "../shared/presentation";
 import { QuotationBoard } from "./QuotationBoard";
 import { ReminderAgenda } from "./ReminderAgenda";
+import { AttentionCenter } from "./AttentionCenter";
 import "./style.css";
 type Me = {
   id: string;
@@ -360,6 +361,7 @@ function App() {
             <button
               key={name}
               className={view === name ? "active" : ""}
+              aria-current={view === name ? "page" : undefined}
               onClick={() => {
                 setView(name);
                 setMobile(false);
@@ -442,8 +444,7 @@ function App() {
               src="/hpi-logo.png"
               alt="HPI Manufacturing"
             />
-            HPI Manufacturing <ChevronRight size={14} />{" "}
-            <strong>Cotizaciones</strong>
+            HPI Manufacturing <ChevronRight size={14} /> <strong>{view}</strong>
           </div>
           <div className="top-actions">
             <select
@@ -567,8 +568,10 @@ function App() {
               <button
                 className="icon"
                 title={exampleMode ? "Reiniciar ejemplo" : "Actualizar datos"}
-                aria-label={exampleMode ? "Reiniciar ejemplo" : "Actualizar datos"}
-                onClick={() => exampleMode ? location.reload() : run(load)}
+                aria-label={
+                  exampleMode ? "Reiniciar ejemplo" : "Actualizar datos"
+                }
+                onClick={() => (exampleMode ? location.reload() : run(load))}
               >
                 <RefreshCw size={18} />
               </button>
@@ -679,6 +682,23 @@ function App() {
                   warning={due.length > 0}
                 />
               </div>
+              <AttentionCenter
+                state={state}
+                canWrite={canWrite && !busy}
+                onAction={(task) => {
+                  setSelected(task.otId);
+                  if (task.kind === "reminder")
+                    open(
+                      "reschedule",
+                      state.reminders.find((r) => r.id === task.reminderId),
+                    );
+                  else if (task.kind === "no-response")
+                    open("message", { requestId: task.requestId });
+                  else if (task.kind === "unscheduled")
+                    open("reminder", { requestId: task.requestId });
+                  else open("request", { otId: task.otId });
+                }}
+              />
               <div className="overview-grid">
                 <section className="panel">
                   <div className="section-title">
@@ -2238,23 +2258,32 @@ function ModalContent(p: any) {
     );
   if (kind === "reschedule")
     return (
-      <Form
-        fields={[
-          {
-            name: "dueAt",
-            label: "Nueva fecha y hora · hora local",
-            type: "datetime-local",
-          },
-        ]}
-        busy={busy}
-        submit={(v) =>
-          doCommand({
-            type: "reminderReschedule",
-            id: data.id,
-            dueAt: new Date(v.dueAt).toISOString(),
-          })
-        }
-      />
+      <>
+        <div className="reschedule-context">
+          <span className="eyebrow">ACCIÓN DE SEGUIMIENTO</span>
+          <h3>{data.note}</h3>
+          <p>
+            {data.owner} · Fecha actual: {when(data.dueAt)}
+          </p>
+        </div>
+        <Form
+          fields={[
+            {
+              name: "dueAt",
+              label: "Nueva fecha y hora · hora local",
+              type: "datetime-local",
+            },
+          ]}
+          busy={busy}
+          submit={(v) =>
+            doCommand({
+              type: "reminderReschedule",
+              id: data.id,
+              dueAt: new Date(v.dueAt).toISOString(),
+            })
+          }
+        />
+      </>
     );
   if (kind === "user" || kind === "editUser")
     return (
