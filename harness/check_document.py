@@ -12,6 +12,8 @@ parser=argparse.ArgumentParser()
 parser.add_argument('input',type=Path)
 parser.add_argument('--output',type=Path,required=True)
 parser.add_argument('--expect-text-file',type=Path)
+parser.add_argument('--expect-pages',type=int)
+parser.add_argument('--expect-dimensional-sheet',action='store_true',help='Require all four original dimensional blocks on one rendered page')
 args=parser.parse_args()
 source=args.input.resolve(); destination=args.output.resolve()
 if source.suffix.lower()!='.docx' or not source.is_file():
@@ -42,10 +44,19 @@ pdf=destination/(source.stem+'.pdf')
 pages=PdfReader(pdf).pages
 if not pages:
     raise ValueError('No pages rendered')
+if args.expect_pages is not None and len(pages)!=args.expect_pages:
+    raise ValueError(f'Expected {args.expect_pages} rendered pages, got {len(pages)}')
+dimensional_page=None
+if args.expect_dimensional_sheet:
+    headings=['CAMISA','VÁSTAGO','TAPA PRINCIPAL','PISTÓN']
+    dimensional_pages=[index+1 for index,page in enumerate(pages) if all(heading in (page.extract_text() or '') for heading in headings)]
+    if len(dimensional_pages)!=1:
+        raise ValueError('The four dimensional blocks must share exactly one rendered page')
+    dimensional_page=dimensional_pages[0]
 if args.expect_text_file and expected not in ' '.join(page.extract_text() or '' for page in pages):
     raise ValueError('Expected text missing from rendered Word PDF')
 subprocess.run(['pdftoppm','-png','-scale-to','1600',str(pdf),str(destination/'page')],check=True,timeout=60,capture_output=True)
 version=subprocess.run(['libreoffice','--version'],check=True,timeout=10,capture_output=True,text=True).stdout.strip()
-proof={'sourceSha256':hashlib.sha256(source.read_bytes()).hexdigest(),'pages':len(pages),'editableTextNodes':len(nodes),'embeddedMedia':media,'externalHyperlinks':len(external),'renderer':version,'expectedTextChecked':bool(args.expect_text_file)}
+proof={'sourceSha256':hashlib.sha256(source.read_bytes()).hexdigest(),'pages':len(pages),'editableTextNodes':len(nodes),'embeddedMedia':media,'externalHyperlinks':len(external),'renderer':version,'expectedTextChecked':bool(args.expect_text_file),'expectedPages':args.expect_pages,'dimensionalSheet':dimensional_page}
 (destination/'checks.json').write_text(json.dumps(proof,indent=2),encoding='utf-8')
 print(json.dumps(proof))

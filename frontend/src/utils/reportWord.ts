@@ -1,6 +1,6 @@
 import PizZip from 'pizzip';
 import type {Evaluation,PhotoItem} from '../types/hpi';
-import {isIntermediate} from '../../../shared/dimension-reference';
+import {wordDimensionsXml} from '../../../shared/word-dimensions';
 import {reportHeader,sourceReportHeader} from '../../../shared/report-header';
 import {wordReportPlan} from '../../../shared/word-report';
 import {photoDisplayRotation} from '../../../shared/photo-presentation';
@@ -58,7 +58,7 @@ export async function generateHpiDocxClient(report:Evaluation,templateUrl='/HPI-
   if(page.kind==='cover'&&!page.continuation)parts.push(cover());
   if(page.photos.length){const rows:string[]=[];for(let i=0;i<page.photos.length;i+=2)rows.push(row(await Promise.all(page.photos.slice(i,i+2).map(async item=>cell(await photo(item,page.kind==='cover'?450:244,page.kind==='cover'?230:134))))));parts.push(table(rows,false));}
   if(page.kind==='cover'&&!page.continuation&&report.recepcionComentario)parts.push(p(report.recepcionComentario));
-  if(page.kind==='dimensions'&&!page.continuation&&!page.dimensionTable){const rows=[row(['Pieza','Referencia','Valor','Unidad'].map(v=>cell(p(v,true,18),2600)))];for(const [component,readings] of Object.entries(report.dimensiones||{}))for(const [key,value] of Object.entries(readings))if(!isIntermediate(component))rows.push(row([component,key,value,report.dimensionUnits?.[component]?.[key]||''].map(v=>cell(p(v,false,18),2600))));parts.push(table(rows));}
+  if(page.wordDimensions)parts.push(await wordDimensionsXml(page.wordDimensions,(block,width,height)=>photo({id:'diagram-'+block.family,nombre:'Esquema original de '+block.name,dataUrl:'/api/local/report-template/ot2321/assets/'+block.image,orientationMode:'manual',rotation:0},width,height)));
   if(page.dimensionTable){
    if(page.dimensionTable.image)parts.push(await photo({id:'diagram-intermedio',nombre:'Esquema de cuerpo intermedio',dataUrl:'/api/local/report-template/ot2321/assets/diagram-intermedio.jpeg',orientationMode:'manual',rotation:0},480,174));
    parts.push(table([row(['Cota','Valor','Unidad'].map((v,i)=>cell(p(v,true,22),[5700,3100,1560][i]))),...page.dimensionTable.rows.map(reading=>row(reading.lines.map((lines,i)=>cell(p(lines.join(''),false,22),[5700,3100,1560][i]))))]));
