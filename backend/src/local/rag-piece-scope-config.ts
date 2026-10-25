@@ -4,7 +4,7 @@ import {snapshotHash} from './domain.js';
 import {validatePieceScopeConfig,validatePieceScopeProfile,type PieceScopeProfile} from './rag-piece-scope.js';
 type Database=Pick<typeof pool,'query'>;
 const fail=(text:string,statusCode=409):never=>{throw Object.assign(Error(text),{statusCode});};
-const profile=(row:any):PieceScopeProfile=>({policy:'piece-scope-v2',version:String(row.version),config:row.data,sha256:snapshotHash(row.data)});
+const profile=(row:any):PieceScopeProfile=>({policy:'piece-scope-v3',version:String(row.version),config:row.data,sha256:snapshotHash(row.data)});
 export async function activePieceScope(db:Database=pool):Promise<PieceScopeProfile>{
  const row=(await db.query('SELECT version,data FROM local_hpi.rag_piece_scope_configs WHERE active')).rows[0];if(!row)fail('No hay un vocabulario de piezas activo.',503);
  const value=profile(row);try{validatePieceScopeProfile(value);}catch{fail('Revisa la configuración de alcance de piezas antes de buscar.',503);}return value;

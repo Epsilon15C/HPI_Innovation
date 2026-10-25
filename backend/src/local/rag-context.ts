@@ -25,9 +25,11 @@ export function buildRagContext(input:ContextInput,candidates:ContextCandidate[]
  if(assessTextSafety(input.component,input.observation,input.currentText).status==='review')fail('El texto contiene posibles instrucciones y requiere revisión antes de buscar.');
  const focus={reportId:input.reportId,componentId:input.componentId,component:input.component,section:input.section,observation:input.observation,currentText:input.currentText,...(base?{recommendation:base.recommendation,baseItemsSha256:snapshotHash(base.items)}:{}),...(contextScopeHash(input)?{scopeSha256:contextScopeHash(input)}:{}),...(input.originExclusion?{originSha256:snapshotHash(input.originExclusion)}:{})};
  const selected:ContextCandidate[]=[],seen=new Set<string>(),allows=pieceScopeMatcher(input);
- const existing=new Set([input.currentText,...input.currentText.split(/\r?\n/u),...input.currentText.split(/\n\s*\n/u),...(base?.items||[])].map(normalized));
+ const textKey=input.pieceScope?.policy==='piece-scope-v3'?(text:string)=>normalized(text).normalize('NFD').replace(/\u0301/gu,'').normalize('NFC').replace(/[.!?;:]+$/u,'').trim():normalized;
+ const existing=new Set([input.currentText,...input.currentText.split(/\r?\n/u),...input.currentText.split(/\n\s*\n/u),...(base?.items||[])].map(textKey));
  const selection={considered:0,duplicates:0,alreadyPresent:0,variables:0,unsafe:0,budget:0,section:0,overflow:0,scope:0,origin:0};
- const pack={policy:input.pieceScope?(base?(input.section==='trabajo'?'section-context-work-v2':'section-context-conclusion-v2'):'section-context-v2'):(base?(input.section==='trabajo'?'section-context-work-v1':'section-context-conclusion-v1'):contextPolicy.version),authority:'untrusted_historical_data',focus,references:selected};
+ const version=input.pieceScope?.policy==='piece-scope-v3'?'v3':input.pieceScope?'v2':'v1';
+ const pack={policy:base?(input.section==='trabajo'?'section-context-work-':'section-context-conclusion-')+version:'section-context-'+version,authority:'untrusted_historical_data',focus,references:selected};
  if(bytes(pack)>contextPolicy.maxBytes)fail('El texto de esta sección supera el tamaño de contexto. Reduce la selección antes de buscar.');
  for(const item of candidates){
   selection.considered++;
@@ -36,7 +38,7 @@ export function buildRagContext(input:ContextInput,candidates:ContextCandidate[]
   if(!item.text.trim()||assessTextSafety(item.text,item.component,item.sourceTitle).status==='review'){selection.unsafe++;continue;}
   if(/\{[^}]+\}/u.test(item.text)){selection.variables++;continue;}
   if(!allows(item.text,item.component)){selection.scope++;continue;}
-  const key=normalized(item.text);if(existing.has(key)){selection.alreadyPresent++;continue;}if(seen.has(key)){selection.duplicates++;continue;}seen.add(key);
+  const key=textKey(item.text);if(existing.has(key)){selection.alreadyPresent++;continue;}if(seen.has(key)){selection.duplicates++;continue;}seen.add(key);
   if(selected.length>=contextPolicy.maxReferences){selection.overflow++;continue;}
   const reference:Record<string,unknown>={reviewStatus:'pendiente_revision'};
   if(Array.isArray(item.reference.pages))reference.pages=item.reference.pages.filter(p=>Number.isInteger(p)&&Number(p)>0).slice(0,20);
