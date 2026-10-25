@@ -104,6 +104,7 @@ export interface ComponentInfo {
 }
 
 export interface Evaluation {
+  appliedReportSuggestions?:{id:string;target:'conclusiones';componentId:string;texts:string[];model:string;sourceRefs:string[];citation:{proposalId:string;contextId:string;indices:number[];referenceIds:string[]};beforeHash:string;afterHash:string;appliedAt:string}[];
   workClassificationRunId?:string;
   assemblyView?:import('../../../shared/cylinder-viewer').AssemblyView;
   documentCode?:string;

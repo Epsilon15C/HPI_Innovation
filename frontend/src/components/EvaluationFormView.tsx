@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import {ClassificationReview} from './ClassificationReview';
 import {ClassificationActions} from './ClassificationActions';
 import {clearCopiedAssessment} from '../services/classificationState';
+import {otherReportComponents} from '../services/sectionContext';
 import {SectionReferences} from './SectionReferences';
 import {
   Save,
@@ -62,6 +63,7 @@ import {QuickTextPicker,useFrequentTexts} from './QuickTextPicker';
 import {catalogBindings} from '../../../shared/reference-catalog';
 import {workOrderName} from '../../../shared/work-order-name';
 import {ReportConsolidation} from './ReportConsolidation';
+import {ConclusionReferences} from './ConclusionReferences';
 
 interface EvaluationFormViewProps {
   identity?:string;
@@ -890,7 +892,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                           />
                         </label>
                         <div><QuickTextPicker beside kind="recomendacion" label="recomendaciones" value={c.recomendacion} library={frequentTexts} onChange={value=>updateComponenteEvaluado(c.id,{recomendacion:value})}/></div></div>
-                        <SectionReferences reportId={current.id} component={c} onChange={patch=>updateComponenteEvaluado(c.id,patch)}/>
+                        <SectionReferences reportId={current.id} component={c} excludeComponents={otherReportComponents(current,c)} onChange={patch=>updateComponenteEvaluado(c.id,patch)}/>
                         <ClassificationReview report={current} kind="component" id={c.id} onUpdate={onUpdate}/>
 
                       </div>
@@ -1033,6 +1035,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                 ))}
                 </div>
                 <QuickTextPicker kind="conclusion" label="conclusiones" value={current.conclusiones} library={frequentTexts} onChange={value=>{setPreviewComponentId('conclusiones');onUpdate({conclusiones:value});}}/>
+                <ConclusionReferences report={current} onUpdate={onUpdate}/>
                 <button
                   className="add-line"
                   onClick={() => onUpdate({ conclusiones: [...current.conclusiones, ''] })}

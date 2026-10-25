@@ -1,5 +1,5 @@
 import {linkWorkClassification} from './work-classification.js';
-import {linkRagProposals} from './rag-proposals.js';
+import {linkRagProposals,reportSuggestionsSchema,validateRawReportSuggestions} from './rag-proposals.js';
 import type {FastifyInstance} from 'fastify';
 import {pool,transaction} from './store.js';
 import {assemblyViewSchema,validateWorkAssessments,validateAssemblyReferences,validateRawAssemblyVectors} from './assembly-view.js';
@@ -31,7 +31,7 @@ export function registerSavedEvaluations(app:FastifyInstance){
  app.get('/api/local/saved-evaluations/:key',{schema:{params:keySchema}},async req=>{
    const row=(await pool.query(`SELECT ${metadata},content FROM local_hpi.saved_evaluations WHERE id=$1`,[(req.params as any).key])).rows[0];if(!row)reject('Informe guardado no encontrado',404);return row;
  });
- app.put('/api/local/saved-evaluations/:key',{bodyLimit:40*1024*1024,preValidation:async req=>{validateRawAssemblyVectors((req.body as any)?.content);},schema:{params:keySchema,body:{type:'object',additionalProperties:false,required:['expectedRevision','content'],properties:{expectedRevision:{type:'integer',minimum:0},content:{type:'object',properties:{assemblyView:assemblyViewSchema}}}}}},async req=>{
+ app.put('/api/local/saved-evaluations/:key',{bodyLimit:40*1024*1024,preValidation:async req=>{validateRawAssemblyVectors((req.body as any)?.content);validateRawReportSuggestions((req.body as any)?.content);},schema:{params:keySchema,body:{type:'object',additionalProperties:false,required:['expectedRevision','content'],properties:{expectedRevision:{type:'integer',minimum:0},content:{type:'object',properties:{assemblyView:assemblyViewSchema,appliedReportSuggestions:reportSuggestionsSchema}}}}}},async req=>{
    const key=(req.params as any).key,b=req.body as {expectedRevision:number;content:any},content=validate(b.content,key),sha256=snapshotHash(content);
    return transaction(async c=>{
      await c.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',['saved-evaluation:'+key]);
