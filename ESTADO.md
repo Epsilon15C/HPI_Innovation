@@ -14,7 +14,7 @@ Ampliación del mismo pedido: logo/paleta HPI, usuarios/contraseñas/permisos, p
 - [x] Validar 13 pruebas de dominio/contraseñas, 18 comprobaciones de integración desde esquema vacío y recorrido de navegador de OT a ítem cotizado/100 %. Corregida regresión visual de fechas. [Validación y límites](modules/cotizaciones/docs/VALIDACION.md).
 - [x] Generar respaldos privados; restauración de prueba con nueve tablas/dos secuencias idénticas. Retirar contenedor/base temporales de QA.
 - [x] Documentar adaptadores estándar y validación Zod de propuestas LLM; sin envío ni conexión externa.
-- [ ] Publicar y verificar rama `codex/cotizaciones-inteligentes` en GitHub.
+- [x] Publicar y verificar [rama `codex/cotizaciones-inteligentes`](https://github.com/Epsilon15C/HPI_Innovation/tree/codex/cotizaciones-inteligentes) en el repositorio privado HPI_Innovation. Commit de implementación `f85232ffdf6eef0dce158bac83f77f889ccd410e` idéntico al remoto. Sin fusión ni despliegue externo.
 
 ## Siguientes integraciones del pedido, aún sin activar
 - [ ] Bryan cambia su clave inicial y designa cuentas/responsables; revisar visualmente escritorio ancho y teléfono de 391 px (la revisión real actual fue a 622 px).
@@ -25,7 +25,7 @@ Ampliación del mismo pedido: logo/paleta HPI, usuarios/contraseñas/permisos, p
 ## Último avance
 Implementado y validado localmente en http://localhost:5180. Checkout independiente basado en main `99566182fdf9cabc40db864fbe642e32429ced9c`; rama `codex/cotizaciones-inteligentes`. Código del módulo en `modules/cotizaciones`; único estado en esta raíz Git. [Guía de uso](modules/cotizaciones/README.md). Espacios trabajo/demo vacíos, cuenta inicial bryan con cambio obligatorio; clave privada en `modules/cotizaciones/.local/acceso-inicial.txt`. Un contenedor adicional: muestra de 68,67 MiB, no medición de capacidad. Historial PostgreSQL con actor, entrada, resultado, fecha, snapshot y hash. Sin canales automáticos, LLM externo, ERP, compra ni despliegue público.
 
-La revisión automática rechazó crear una cuenta administrativa temporal en trabajo; se completó la revisión en la base desechable con los usuarios de la suite. El contenedor de QA y su base de restauración ya se retiraron. No hay bloqueo para usar la base local. Fecha: 24-10-2026 23:35, America/Lima (UTC-05:00).
+La revisión automática rechazó crear una cuenta administrativa temporal en trabajo; se completó la revisión en la base desechable con los usuarios de la suite. El contenedor de QA y su base de restauración ya se retiraron. No hay bloqueo para usar la base local. Fecha: 24-10-2026 23:38, America/Lima (UTC-05:00).
 
 ## Siguiente paso
-Verificar publicación de la rama. Bryan puede iniciar sesión, cambiar la clave inicial y cargar el ejemplo en Demostración o registrar sus primeras OT en Mi trabajo. Siguiente incremento funcional: conectar un canal autorizado con muestra representativa y evaluar extracción bajo los contratos ya definidos.
+Bryan puede iniciar sesión, cambiar la clave inicial y cargar el ejemplo en Demostración o registrar sus primeras OT en Mi trabajo. Siguiente incremento funcional: conectar un canal autorizado con muestra representativa y evaluar extracción bajo los contratos ya definidos.

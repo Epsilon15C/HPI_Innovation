@@ -1,5 +1,7 @@
 # Validación local de la base · 24-10-2026, America/Lima
 
+Publicación de código: rama privada `codex/cotizaciones-inteligentes` en `Epsilon15C/HPI_Innovation`; commit de implementación `f85232ffdf6eef0dce158bac83f77f889ccd410e` verificado contra GitHub. La publicación de rama no implica fusión ni despliegue. El cierre documental se registra en el commit siguiente.
+
 ## Resultado comprobado
 
 Aplicativo compilado y levantado en Docker, http://localhost:5180, health HTTP 200. Un contenedor adicional; PostgreSQL existente compartido mediante base `hpi_quotes` y rol propio. Roles `hpi_quotes` y `hpi_quotes_test` sin superusuario, creación de bases ni creación de roles. `work` y `demo` de trabajo permanecen en revisión 0 con cero OT; sólo existe la cuenta inicial bryan, administrador, con cambio de contraseña pendiente. Clave inicial privada en `.local/acceso-inicial.txt`.
