@@ -42,3 +42,5 @@ El resultado informa sólo huellas y recuentos. El archivo es dato no confiable,
 La conservación de vectores/consulta no aumenta el paquete del proveedor; no se activaron Jev/OpenAI ni se midieron tokens reales de esas APIs. Verificar significa reproducir el ranking/selección, no aprobar la recomendación. Las etiquetas técnicas y la calibración/comparación real continúan pendientes. No se cambió el compositor ni se exportaron otros Word/PDF.
 
 Permanece el corte previo de 1.000 caracteres del texto que se vectoriza, ahora visible en el recibo. Las dos consultas verificadas no alcanzan ese límite. Siguiente: revisar el tratamiento de consultas largas para evitar pérdida inadvertida de información, conservando presupuesto, citas y guardas; continuar generación eficiente, revisión técnica, UX, análisis/3D, operación y demás frentes del objetivo completo.
+
+Actualización R153, 25-10-2026: el corte está resuelto para las nuevas consultas de sección mediante partes por tokens. Se conserva únicamente para reproducir recibos v1 anteriores. Evidencia, límites y compatibilidad en [Hito 47](HITO-47-consultas-completas.md).

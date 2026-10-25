@@ -775,3 +775,17 @@ Pedido vigente: continuar madurez del RAG/automatización y seguridad dentro del
 - [ ] Revisar el corte previo de 1.000 caracteres de consultas largas; continuar generación eficiente, revisión/calibración técnica, comparación real Jev/OpenAI, UX/análisis/3D/operación y demás frentes del objetivo completo.
 
 Siguiente acción: consultas largas con presupuesto/citas/guardas, sin recorte inadvertido. R152 implementado/validado localmente y checkpoint funcional publicado; objetivo completo activo, sin bloqueo técnico. Rama codex/flujo-informes-local. Fecha: 25-10-2026 08:40, America/Lima (UTC−05:00).
+
+## Frente consultas completas · R153 · 25-10-2026
+
+Pedido vigente: madurez del RAG/generación y uso acotado de contexto; resolver pérdida de cola en textos largos.
+
+- [x] Turno R152 clasificado como progreso; estado/plan/SQL/vectorizador inspeccionados. Corte a 1.000 caracteres y rechazo a más de 512 tokens confirmados en código; textos guardados actuales hasta 399 caracteres de observación+recomendación. SDD R153 previo.
+- [x] Rojo de cola ausente y perfil faltante; consulta completa por tokenizador, máximo ocho partes/512 tokens, preflight antes de inferencia y ranking/recibo versionados. Guardas/presupuesto previos, Unicode/rangos/tokens/perfil, parte posterior, desempates/paridad y repetición v1/v2; 293/293 pruebas en hpi_test tmpfs nuevo/retirado y cuatro del planificador en imagen activa. API/vectorizador/tres entradas web compiladas.
+- [x] Tokenizador/E5 reales con entrada sintética de 3.555 caracteres: partes 512/317 tokens, 829 locales y paquete 5.882 bytes/dos referencias, ranking repetido sin persistir. Vector corto/histórico y pasaje Float32 idénticos; sin reindexar. UI real OT 2328/V8: 418 caracteres, una parte/124 tokens, 207 candidatos/tres referencias, 3.543 bytes; archivo/reapertura/descarga exactos. Escritorio/391 px sin desborde y consola sin advertencias/errores; un bloque/control, sesión/pestaña cerradas y viewport restablecido.
+- [x] 48/50 tablas y siete secuencias idénticas; sólo contextos 61→62 e índices 2→3, con todas sus filas anteriores exactas. Informes/versiones/fotos/archivos/valoraciones/clasificaciones/conjuntos/corpus/vectores/aprendizaje/entregas intactos. Auditoría de tres contextos/índices y 875 candidatos sin fallos. Respaldo delivery-20261025-090643 restaurado 50/7 idénticos, SHA 9a6ea43ff4f09b0b1720b7f74d6e6b7812d325ea138a36ef5072af4df9fb98d0. Temporales retirados y sin ERROR/FATAL observados en 30 minutos de logs. API/worker a288e97fedb6, web fa776746cae4 y vectorizador c0e79152f7ec locales.
+- [x] [Hito 47](docs/HITO-47-consultas-completas.md), SDD/PLAN/README y compatibilidad del Hito 46 actualizados. Paquete de generación sigue ≤6.000 bytes/tres referencias; sin llamadas externas ni otro Word/PDF. Datos/credenciales/evidencia/respaldos privados excluidos de Git/imágenes Docker.
+- [ ] Publicar checkpoint y actualizar PR en borrador.
+- [ ] Continuar recuperación/generación útil en otras secciones con citas/aplicación explícita/Deshacer. Revisión técnica/calibración y comparación real Jev/OpenAI, UX/análisis/3D/operación y demás frentes del objetivo completo siguen abiertos.
+
+Siguiente acción: checkpoint R153 y después otras secciones de recuperación/generación con contexto acotado y revisión explícita. R153 implementado y validado localmente; objetivo completo activo, sin bloqueo técnico. Rama codex/flujo-informes-local. Fecha: 25-10-2026 09:10, America/Lima (UTC−05:00).

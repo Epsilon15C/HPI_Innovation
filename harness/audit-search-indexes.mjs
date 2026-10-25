@@ -3,13 +3,14 @@ import pg from 'pg';
 import {snapshotHash} from './dist/local/domain.js';
 import {buildRagContext} from './dist/local/rag-context.js';
 import {rankSearchIndex,searchRuntime} from './dist/local/rag-search-snapshot.js';
+import {queryTextForReplay} from './dist/local/rag-query.js';
 const db=new pg.Client({connectionString:process.env.DATABASE_URL});await db.connect();
 try{
  const rows=(await db.query("SELECT id,package_sha256,data FROM local_hpi.rag_contexts WHERE data#>'{retrieval,replay}' IS NOT NULL ORDER BY id")).rows,indexes=new Map(),failures=[];let members=0;
  const runtime=await searchRuntime(db);
  for(const row of rows){
   const receipt=row.data.retrieval.replay,ref=row.data.retrieval.index,{sha256,...body}=receipt;
-  if(snapshotHash(body)!==sha256||receipt.indexSha256!==ref.sha256)failures.push('receipt');
+  if(snapshotHash(body)!==sha256||receipt.indexSha256!==ref.sha256||receipt.query!==queryTextForReplay(row.data.input,receipt.policy))failures.push('receipt');
   let index=indexes.get(ref.sha256);
   if(!index){index=(await db.query('SELECT data FROM local_hpi.rag_retrieval_indexes WHERE sha256=$1',[ref.sha256])).rows[0]?.data;if(!index)throw Error('Índice ausente');indexes.set(ref.sha256,index);members+=index.members.length;}
   if(snapshotHash(index)!==ref.sha256||snapshotHash(runtime)!==snapshotHash(index.runtime))failures.push('index_or_runtime');
