@@ -2,6 +2,7 @@ import type {ReferenceSelection} from './rag-proposal-selection.js';
 import {performance} from 'node:perf_hooks';
 import {snapshotHash} from './domain.js';
 import {assessTextSafety} from './text-safety.js';
+import {generationGuardPolicy,evaluateGenerationGuard,sumStageUsage,type GenerationGuardReceipt,type StageUsage} from './proposal-generation-guard.js';
 import {loadProviderRole,loadProviderSettings,type DecisionSettings} from './provider-registry.js';
 import {contextScopeHash} from './rag-piece-scope.js';
 import {reportListBase,buildRagContext,type ContextInput,type ContextCandidate} from './rag-context.js';
@@ -31,14 +32,15 @@ export function validateProposal(value:unknown,packet:ProposalPacket):ProposalVa
 }
 export const loadGenerationSettings=async(path?:string):Promise<DecisionSettings>=>path===undefined?(await loadProviderSettings()).generation:loadProviderRole(path,'generation');
 export const workProposalPolicy={...proposalPolicy,version:'section-work-proposal-v1',instructions:proposalPolicy.instructions+' Para section trabajo propone sólo trabajos pendientes de maquinado o recuperación de esta pieza, según su observación/recomendación; no afirmes ejecución ni cantidades, precios, fechas o materiales no escritos.'};
-export const proposalPolicyFor=(section:string)=>section==='trabajo'?workProposalPolicy:proposalPolicy;
-export type ProposalRun={referenceSelection?:ReferenceSelection;status:'proposal'|'abstain'|'unavailable';paragraphs:ProposalParagraph[];modelRequested:string;modelResolved:string|null;packet:ProposalPacket;policy:ReturnType<typeof proposalPolicyFor>;error?:string;requestHash?:string;usage:{inputTokens:number|null;outputTokens:number|null;cachedInputTokens:number|null;providerRequests:number;requestBytes:number;responseBytes:number;latencyMs:number}};
+export const proposalPolicyFor=(section:string,guarded=false)=>{const policy=section==='trabajo'?workProposalPolicy:proposalPolicy;return guarded?{...policy,timeoutMs:15000}:policy;};
+export type ProposalRun={guard?:GenerationGuardReceipt;generationUsage?:StageUsage;referenceSelection?:ReferenceSelection;status:'proposal'|'abstain'|'unavailable';paragraphs:ProposalParagraph[];modelRequested:string;modelResolved:string|null;packet:ProposalPacket;policy:ReturnType<typeof proposalPolicyFor>;error?:string;requestHash?:string;usage:{inputTokens:number|null;outputTokens:number|null;cachedInputTokens:number|null;providerRequests:number;requestBytes:number;responseBytes:number;latencyMs:number}};
 export class ProposalGateway{
  constructor(private settings:DecisionSettings={externalTextAllowed:false},private fetcher:typeof fetch=fetch){}
  availability(){const row=this.settings.openai,enabled=!this.settings.invalid&&this.settings.externalTextAllowed&&row?.enabled&&row.apiKey.trim()&&row.model==='gpt-6-luna';return {references:{enabled:true,model:'literal-references-v1'},openai:{enabled:!!enabled,model:row?.model==='gpt-6-luna'?row.model:null}};}
  model(provider:ProposalProvider){return provider==='references'?'literal-references-v1':this.settings.openai?.model||'gpt-6-luna';}
  async run(provider:ProposalProvider,packet:ProposalPacket):Promise<ProposalRun>{
-  const start=performance.now(),output:ProposalRun={status:'abstain',paragraphs:[],modelRequested:this.model(provider),modelResolved:null,packet,policy:proposalPolicyFor(packet.focus.section),usage:{inputTokens:null,outputTokens:null,cachedInputTokens:null,providerRequests:0,requestBytes:0,responseBytes:0,latencyMs:0}},finish=()=>{output.usage.latencyMs=performance.now()-start;return output;};
+  const start=performance.now(),output:ProposalRun={status:'abstain',paragraphs:[],modelRequested:this.model(provider),modelResolved:null,packet,policy:proposalPolicyFor(packet.focus.section,provider==='openai'),usage:{inputTokens:null,outputTokens:null,cachedInputTokens:null,providerRequests:0,requestBytes:0,responseBytes:0,latencyMs:0}};let generationStart:number|undefined,generationMs=0;
+  const finish=()=>{const latencyMs=performance.now()-start;if(output.guard){output.generationUsage={...output.usage,latencyMs:generationMs||(generationStart===undefined?0:performance.now()-generationStart)};output.usage=sumStageUsage([output.generationUsage,...[output.guard.input,output.guard.output].filter((s):s is NonNullable<typeof s>=>!!s).map(s=>s.usage)],latencyMs);}else output.usage.latencyMs=latencyMs;return output;};
   try{
    if(assessTextSafety(packet.focus.component,packet.focus.observation,packet.focus.currentText,packet.focus.recommendation||'',...packet.references.map(r=>r.text)).status==='review')fault('unsafe_context');
    if(!packet.references.length)return finish();
@@ -47,9 +49,15 @@ export class ProposalGateway{
     Object.assign(output,validateProposal({status:paragraphs.length?'proposal':'abstain',paragraphs},packet));output.modelResolved='literal-references-v1';return finish();
    }
    if(!this.availability().openai.enabled)fault('not_configured');
+   if(Buffer.byteLength(JSON.stringify(packet),'utf8')>6000)fault('input_limit');
    const body=JSON.stringify({model:output.modelRequested,store:false,truncation:'disabled',max_output_tokens:proposalPolicy.maxOutputTokens,tools:[],tool_choice:'none',input:[{role:'system',content:output.policy.instructions},{role:'user',content:[{type:'input_text',text:JSON.stringify(packet)}]}],text:{format:{type:'json_schema',name:'report_section_proposal',strict:true,schema:proposalSchema}}});
    output.usage.requestBytes=Buffer.byteLength(body,'utf8');output.requestHash=snapshotHash(JSON.parse(body));if(output.usage.requestBytes>proposalPolicy.maxRequestBytes)fault('input_limit');
-   output.usage.providerRequests=1;const response=await this.fetcher('https://api.openai.com/v1/responses',{method:'POST',redirect:'error',headers:{'Content-Type':'application/json',Authorization:'Bearer '+this.settings.openai!.apiKey},body,signal:AbortSignal.timeout(proposalPolicy.timeoutMs)});
+   const generationRequestBytes=output.usage.requestBytes;output.usage.requestBytes=0;
+   output.guard={policy:generationGuardPolicy,packetSha256:snapshotHash(packet),proposalSha256:null,input:null,output:null};
+   output.guard.input=await evaluateGenerationGuard('input',packet,null,output.modelRequested,this.settings.openai!.apiKey,this.fetcher);
+   if(output.guard.input.status==='review'){output.error='guard_input_review';return finish();}if(output.guard.input.status!=='allowed')fault('guard_input_'+output.guard.input.error);
+   generationStart=performance.now();
+   output.usage.requestBytes=generationRequestBytes;output.usage.providerRequests=1;const response=await this.fetcher('https://api.openai.com/v1/responses',{method:'POST',redirect:'error',headers:{'Content-Type':'application/json',Authorization:'Bearer '+this.settings.openai!.apiKey},body,signal:AbortSignal.timeout(output.policy.timeoutMs)});
    if(!response.ok){await response.body?.cancel();fault('http_'+response.status);}if(Number(response.headers.get('content-length'))>proposalPolicy.maxResponseBytes){await response.body?.cancel();fault('response_limit');}
    const reader=response.body?.getReader()||fault('invalid_response'),parts:Uint8Array[]=[];
    try{for(;;){const part=await reader.read();if(part.done)break;output.usage.responseBytes+=part.value.length;if(output.usage.responseBytes>proposalPolicy.maxResponseBytes){await reader.cancel();fault('response_limit');}parts.push(part.value);}}finally{reader.releaseLock();}
@@ -59,7 +67,11 @@ export class ProposalGateway{
    if(data.status!=='completed'||data.error||data.incomplete_details)fault('incomplete_response');
    if(!Array.isArray(data.output)||data.output.some((item:any)=>!['message','reasoning'].includes(item?.type)))fault('invalid_response');const messages=data.output.filter((item:any)=>item.type==='message');
    if(messages.length!==1||messages[0].role!=='assistant'||!Array.isArray(messages[0].content))fault('invalid_response');const content=messages[0].content;if(content.some((item:any)=>item?.type==='refusal'))fault('provider_refusal');
-   if(content.length!==1||content[0].type!=='output_text'||typeof content[0].text!=='string')fault('invalid_response');let value:unknown;try{value=JSON.parse(content[0].text);}catch{fault('invalid_proposal');}Object.assign(output,validateProposal(value,packet));return finish();
+   if(content.length!==1||content[0].type!=='output_text'||typeof content[0].text!=='string')fault('invalid_response');let value:unknown;try{value=JSON.parse(content[0].text);}catch{fault('invalid_proposal');}const checked=validateProposal(value,packet);generationMs=performance.now()-generationStart;
+   if(checked.status==='abstain')return finish();output.guard.proposalSha256=snapshotHash(checked);
+   output.guard.output=await evaluateGenerationGuard('output',packet,checked,output.modelRequested,this.settings.openai!.apiKey,this.fetcher);
+   if(output.guard.output.status==='review'){output.error='guard_output_review';return finish();}if(output.guard.output.status!=='allowed')fault('guard_output_'+output.guard.output.error);
+   Object.assign(output,checked);return finish();
   }catch(e:any){output.status='unavailable';output.paragraphs=[];output.error=e.proposalCode||(['TimeoutError','AbortError'].includes(e.name)?'timeout':'transport_error');return finish();}
  }
 }

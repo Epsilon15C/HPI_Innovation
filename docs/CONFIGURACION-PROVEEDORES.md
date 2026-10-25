@@ -24,7 +24,9 @@ La salida sólo muestra origen del formato, roles, permiso de transferencia, cla
 
 Se puede añadir una credencial `jev_optional` con `provider: typesafe` y su propia `apiKey`, y una entrada `typesafe` en `roles.classification.providers` que use `credentialRef: jev_optional`, modelo de versión fija (por ejemplo `jev-1.14.0`) y `enabled: false` hasta decidir habilitarlo. No añadir TypeSafe a generación: no existe ese adaptador. Se permite una credencial por proveedor, sin claves contradictorias ni fallback silencioso de OpenAI a Jev.
 
-La guarda remota actual se realiza dentro de la evaluación de clasificación. Añadir esta credencial compartida no añade una guarda remota a la generación ni garantiza detectar todas las instrucciones maliciosas. Ambas funciones mantienen las comprobaciones locales/contratos de salida y revisión humana existentes.
+Desde R168, la redacción OpenAI realiza una comprobación con Decisions antes de Responses y otra después de validar su respuesta. Usa la misma credencial y los permisos del rol generation; no exige activar classification ni configurar Jev. Esa clave necesita acceso a ambos endpoints: la comprobación local de configuración no lo prueba. Como máximo son tres llamadas secuenciales; una negativa o un error detiene el flujo, sin fallback ni reintento automático. El consumo se conserva por etapa y como total. La selección literal sigue sin red.
+
+Las guardas remotas de clasificación y redacción no garantizan detectar todas las instrucciones maliciosas. La guarda del mismo proveedor no es una defensa independiente. Se conservan controles locales, citas/salida estrictas y revisión humana. Probabilidad máxima 0,1 es política provisional sin calibración real. Ver [SDD de guardas](../specs/033-guardas-de-redaccion.md). Las claves siguen sin configurarse y no se probaron APIs reales en este incremento.
 
 ## Compatibilidad y migración reversible desde v1
 

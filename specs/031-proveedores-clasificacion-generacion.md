@@ -1,5 +1,7 @@
 # Proveedores de clasificación, guardas y redacción
 
+Actualización R168: la redacción incorpora guardas Decisions antes/después, con la credencial del rol generation, recibos y consumo por etapa. Sustituye las referencias a guardas de generación pendientes de implementación en los incrementos anteriores; acceso/calibración real continúan pendientes. [Contrato vigente](033-guardas-de-redaccion.md).
+
 Diseño solicitado por Bryan, 25-10-2026, America/Lima. Preferir una sola clave OpenAI si su alternativa a Jev está disponible; conservar adaptador TypeSafe para una comparación opcional. Este documento no activa proveedores ni autoriza enviar informes.
 
 ## Disponibilidad verificada

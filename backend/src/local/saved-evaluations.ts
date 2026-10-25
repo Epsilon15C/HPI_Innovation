@@ -46,12 +46,15 @@ export function registerSavedEvaluations(app:FastifyInstance){
 export async function persistSavedEvaluation(c:PoolClient,key:string,expectedRevision:number,raw:any,allowOriginLink=false){
  const content=validate(raw,key),sha256=snapshotHash(content);
  await c.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',['saved-evaluation:'+key]);
- const current=(await c.query(`SELECT ${metadata},content->'originLink' AS origin_link,content->>'sourceId' AS source_id,content->'sourceDocument' AS source_document FROM local_hpi.saved_evaluations WHERE id=$1 FOR UPDATE`,[key])).rows[0];
+ const current=(await c.query(`SELECT ${metadata},jsonb_build_object(
+  'appliedReportSuggestions',content->'appliedReportSuggestions',
+  'componentesEvaluados',(SELECT coalesce(jsonb_agg(jsonb_build_object('id',item->'id','appliedAiSuggestions',item->'appliedAiSuggestions')),'[]'::jsonb) FROM jsonb_array_elements(content->'componentesEvaluados') AS components(item))
+ ) AS previous_proposals,content->'originLink' AS origin_link,content->>'sourceId' AS source_id,content->'sourceDocument' AS source_document FROM local_hpi.saved_evaluations WHERE id=$1 FOR UPDATE`,[key])).rows[0];
  if(current?.editingStatus==='finalizado')reject('El informe está finalizado. Usa Volver a editar antes de modificarlo.',423);
  if(!allowOriginLink&&(snapshotHash(content.originLink??null)!==snapshotHash(current?.origin_link??null)||current?.origin_link&&(content.sourceId!==current.source_id||snapshotHash(content.sourceDocument??null)!==snapshotHash(current.source_document??null))))reject('El vínculo de origen sólo se modifica desde su revisión.',409);
- if(current?.sha256===sha256){const {origin_link,source_id,source_document,...receipt}=current;return receipt;}
+ if(current?.sha256===sha256){const {origin_link,source_id,source_document,previous_proposals,...receipt}=current;return receipt;}
  if((current?.revision||0)!==expectedRevision)reject('Existe una versión más reciente. Abre el informe guardado antes de reemplazarlo.',409);
  const revision=(current?.revision||0)+1;
  const row=current?(await c.query(`UPDATE local_hpi.saved_evaluations SET revision=$2,content=$3,sha256=$4,saved_at=now() WHERE id=$1 RETURNING ${metadata}`,[key,revision,content,sha256])).rows[0]:(await c.query(`INSERT INTO local_hpi.saved_evaluations(id,revision,content,sha256) VALUES($1,$2,$3,$4) RETURNING ${metadata}`,[key,revision,content,sha256])).rows[0];
- await c.query('INSERT INTO local_hpi.saved_evaluation_versions(id,revision,content,sha256,saved_at) VALUES($1,$2,$3,$4,$5)',[key,revision,content,sha256,row.savedAt]);await linkWorkClassification(c,content,revision);await linkRagProposals(c,content);return row;
+ await c.query('INSERT INTO local_hpi.saved_evaluation_versions(id,revision,content,sha256,saved_at) VALUES($1,$2,$3,$4,$5)',[key,revision,content,sha256,row.savedAt]);await linkWorkClassification(c,content,revision);await linkRagProposals(c,content,current?.previous_proposals);return row;
 }

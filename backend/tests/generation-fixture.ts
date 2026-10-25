@@ -1,0 +1,2 @@
+// Simulate valid Decisions checks around older Responses transport fixtures. Never uses a network.
+export const withGenerationGuards=(transport:typeof fetch):typeof fetch=>async(url,init)=>String(url)==='https://api.openai.com/v1/decisions'?Response.json({model:'gpt-6-luna',answers:[{name:'unsafe',type:'predicate',probability:0}],usage:{input_tokens:0,output_tokens:0,input_tokens_details:{cached_tokens:0}}}):transport(url,init);
