@@ -23,3 +23,8 @@ env/
 
 # Docs
 docs/
+
+# Datos locales de este checkout y del módulo independiente
+.local/
+modules/cotizaciones/.env
+modules/cotizaciones/.local/

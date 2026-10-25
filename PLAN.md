@@ -1,0 +1,17 @@
+# Plan — Cotizaciones inteligentes
+
+Resultado: ventas consulta qué falta cotizar por OT, quién respondió, qué ítems cubre cada proveedor y qué acción debe realizar.
+
+1. Especificar entidades, fuentes, estados y aceptación; investigar Odoo, ERPNext y RFQ.
+2. Instalar SDD/TDD en esta carpeta y ejecutar pruebas rojas de las reglas.
+3. Implementar TypeScript, React, Fastify, PostgreSQL y Docker Compose independientes.
+4. Validar persistencia, conflictos, adjuntos, semáforos, recordatorios y flujo del navegador.
+5. Entregar panel local y contratos de integración para canales y extracción LLM.
+
+Primera base: gestión manual trazable de OT/ítems/proveedores/solicitudes/respuestas/ofertas, evidencia original, matriz visual, recordatorios internos persistidos y borradores de seguimiento. No hay credenciales autorizadas de WhatsApp, correo o LLM; esos conectores requieren acceso y validación posterior. La clasificación automática prepara propuestas, no aprobación técnica. No se modifica el sistema de informes.
+
+Datos pendientes: responsables y roles empresariales; buzones/canales autorizados; muestra de conversaciones/PDF; criterios de equivalencia, impuestos y monedas; contrato de integración SOL. El trabajo independiente continúa con ejemplos sintéticos. Sin plazo ni presupuesto comprometidos.
+
+Ampliación implementada del 24-10-2026: logo y paleta HPI; cuentas individuales admin/ventas/lectura y panel; historial con entrada/resultado/versiones por usuario; base/rol propios en el PostgreSQL existente para evitar otro servidor. Checkout independiente de HPI_Innovation, rama codex/cotizaciones-inteligentes basada en main, código en modules/cotizaciones. Las decisiones comerciales de los otros proyectos se conservan.
+
+La base local está implementada y validada con los límites de [VALIDACION.md](modules/cotizaciones/docs/VALIDACION.md). SDD y TDD: [contrato](modules/cotizaciones/specs/001-base/spec.md), [plan técnico](modules/cotizaciones/specs/001-base/plan.md) y [mapa de requisitos/pruebas](modules/cotizaciones/specs/001-base/tasks.md). Los conectores/LLM externos son la etapa siguiente; el primer uso manual ya puede realizarse sin ellos.
