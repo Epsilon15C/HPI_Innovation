@@ -28,7 +28,13 @@ def segment(text,method,page=None,start=None,end=None,confidence=None,metadata=N
     return {'ordinal':0,'text':text,'method':method,'page':page,'startMs':start,'endMs':end,'confidence':confidence,'metadata':metadata or {},'previewBase64':preview}
 
 def png_preview(image):
-    preview=image.copy();preview.thumbnail((1600,1600));buffer=io.BytesIO();preview.save(buffer,format='PNG',optimize=True);return base64.b64encode(buffer.getvalue()).decode()
+    preview=image.copy();preview.thumbnail((1600,1600))
+    for attempt in range(10):
+        buffer=io.BytesIO();preview.save(buffer,format='PNG',optimize=True)
+        encoded=base64.b64encode(buffer.getvalue()).decode()
+        if len(encoded)<=2_000_000:return encoded
+        preview.thumbnail((max(1,int(preview.width*.8)),max(1,int(preview.height*.8))),Image.Resampling.LANCZOS)
+    raise ValueError('No se pudo preparar una vista previa dentro del límite; original conservado')
 
 def ocr_image(path,page=None):
     with Image.open(path) as opened:

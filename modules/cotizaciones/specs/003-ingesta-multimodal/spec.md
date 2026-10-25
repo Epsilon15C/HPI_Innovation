@@ -33,6 +33,8 @@ R24/R26: agrupar frases ASR contiguas en un segmento de hasta 30 s/1200 caracter
 
 R26: una cifra dentro de una fecha no demuestra cantidad. La normalización exige contexto de cantidad o unidad adyacente en la cita para aceptar una cantidad propuesta. En ausencia de ese respaldo, mantiene null y un indicador de ambigüedad. Palabras exactas de cero a veinte con una moneda explícita se normalizan sin adivinar expresiones no cubiertas; se conserva el bruto.
 
+R21/R23: la vista previa PNG reduce su resolución hasta caber en el límite del contrato, también con fotografías de alta entropía. Esa reducción no cambia los bytes originales ni la imagen usada por OCR; las cajas OCR se expresan en píxeles de la imagen original.
+
 R28/R31: la matriz muestra como máximo 50 ítems por página; búsqueda, orden y filtros se aplican al conjunto antes de paginar. La selección de una solicitud se conserva entre páginas, permite seleccionar todos los resultados y muestra su cantidad. La exportación contiene el conjunto filtrado completo.
 
 R27/R30: si aparecen ítems faltantes después de crear una solicitud, ventas puede añadirlos a la solicitud existente mediante `requestItemsAdded`. La entrada contiene solicitud e identificadores únicos de ítems de la misma OT, todavía no incluidos. Una solicitud inexistente, un ítem ajeno, repetido o ya incluido rechaza todo el comando. Conservar ofertas, mensajes, fecha de envío, historial, CAS e idempotencia existentes. No se envía un mensaje al proveedor.

@@ -1,7 +1,8 @@
 """Regresiones del contrato del modelo. No puntúan capacidad de OCR/ASR."""
-import sys, unittest,copy,json
+import sys, unittest,copy,json,base64,random,io
+from PIL import Image
 sys.path.insert(0,'/app/processor')
-from process import validate_output,cached_result,PROFILE,group_audio_segments,segment
+from process import validate_output,cached_result,PROFILE,group_audio_segments,segment,png_preview
 
 class EvidenceContract(unittest.TestCase):
     def row(self):
@@ -40,5 +41,12 @@ class EvidenceContract(unittest.TestCase):
         self.assertEqual(groups[0]['metadata']['utterances'][1]['startMs'],1600)
         later=segment('Otra oferta.','asr',start=35000,end=37000,confidence=.8)
         self.assertEqual(len(group_audio_segments([a,b,later])),2)
+    def test_photographic_preview_fits_contract_without_changing_original(self):
+        original=Image.frombytes('RGB',(1600,1600),random.Random(42).randbytes(1600*1600*3))
+        before=original.getpixel((0,0));encoded=png_preview(original)
+        self.assertLessEqual(len(encoded),2_000_000)
+        with Image.open(io.BytesIO(base64.b64decode(encoded))) as preview:
+            self.assertEqual(preview.format,'PNG');self.assertGreater(preview.width,0)
+        self.assertEqual(original.size,(1600,1600));self.assertEqual(original.getpixel((0,0)),before)
 
 if __name__=='__main__':unittest.main()

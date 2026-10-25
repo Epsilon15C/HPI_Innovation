@@ -34,17 +34,19 @@ Comparación del mismo audio de 16,424 s, en CPU/int8:
 | medium | 33,7 s | 2737 MiB | Corrigió año; cantidad todavía incorrecta |
 | large-v3-turbo | 59,8 s | 2037 MiB | Corrigió precio cero y año; cantidad todavía incorrecta |
 
-Se seleccionó turbo para la comprobación integral por mejorar datos comerciales y caber en el límite de 3 GiB. El primer pipeline conservó siete frases pero extrajo tres propuestas, incluidas condiciones como ítems. La corrección `hpi-asr-group/1.0` agrupa hasta 30 s/1200 caracteres y conserva cada frase/tiempo/confianza en metadata.utterances; produjo un único ítem en el siguiente intento (64,062 s, 2073 MiB máximos). Se detectó después una cantidad tomada del día de una fecha. El normalizador 1.2 ahora exige contexto de cantidad/unidad para admitirla y reconoce cero soles literal; pruebas rojas/verdes conservadas. La comprobación integral de esta última protección está en curso. Las propuestas anteriores siguen en el historial; estas observaciones no garantizan calidad general.
+Se seleccionó turbo para la comprobación integral por mejorar datos comerciales y caber en el límite de 3 GiB. El primer pipeline conservó siete frases pero extrajo tres propuestas, incluidas condiciones como ítems. La corrección `hpi-asr-group/1.0` agrupa hasta 30 s/1200 caracteres y conserva cada frase/tiempo/confianza en metadata.utterances; produjo un único ítem en el siguiente intento (64,062 s, 2073 MiB máximos). Se detectó después una cantidad tomada del día de una fecha. Con normalizador 1.2, el recorrido final produjo un ítem con cantidad null, precio 0, vigencia correcta y las siete frases originales. Navegador confirmó el campo vacío, precio cero y desglose temporal. La unidad mal transcrita permanece visible para aclarar; las propuestas anteriores siguen en el historial. No se aprueba lectura/equivalencia por confianza, y estos casos no garantizan calidad general.
 
 ## Pruebas y recursos
 
 - 42 pruebas unitarias verdes; 19 comprobaciones de regresión base y 10 de ingesta verdes desde esquema vacío con normalizador 1.2. Build TypeScript/Vite e imágenes Docker construidos.
-- Seis regresiones Python: contrato/citas, checkpoint del mismo perfil/petición y agrupación temporal ASR; fallos rojos y verdes conservados. PostgreSQL: prueba roja/verde excluye otra fuente, ejecuciones canceladas/exitosas, respuestas truncadas y errores de validación.
+- Siete regresiones Python: contrato/citas, checkpoint, agrupación ASR y preview fotográfico; fallos rojos y verdes conservados. Una imagen sintética de alta entropía producía 10,26 millones de caracteres base64; el preview ahora reduce resolución hasta respetar dos millones. Original y resolución usada por OCR no cambian. PostgreSQL: prueba roja/verde excluye otra fuente, ejecuciones canceladas/exitosas, respuestas truncadas y errores de validación.
 - Recuperación real: fuente TXT de 12 líneas interrumpida tras el bloque 1. Primer intento fallido; segundo terminado con 12 referencias únicas, cantidades, precios y vigencias esperados. El bloque 0 enlaza la llamada del intento anterior; el bloque 1 se infirió de nuevo. La prueba masiva se reanudó después de actualizar el worker, conservando su primer bloque.
 - Nueve comprobaciones de API sobre historial: sesión, permisos de consulta, 500 filas por páginas, ejecución/espacio ajenos, límite, y ausencia de llamadas LLM ficticias en el lector estándar. Esta comprobación es de regresión posterior a la implementación, no se presenta como rojo previo.
 - LLM: límite 4 GiB/4 CPU, 20 capas GPU, una solicitud, contexto 4096, reposo tras 120 s. Worker: 3 GiB/4 CPU; ASR CPU, sin GPU adicional. Caché GGUF Docker exclusiva de aproximadamente 2,5 GB, verificada por SHA-256 y montada en lectura.
 - Proceso del modelo desde caché: listo a los 5,704 s según log. Una petición sintética tras reposo respondió 200 en 24,472 s, con salida y tiempos conservados. No confundir el comando de arranque del contenedor con disponibilidad del modelo; la primera consulta de salud fue 503 durante la carga.
 - App local actualizada en 5180; work/demo mantuvieron revisión 0 y MD5 JSON `a422168184217f190687925cd735e93d`. Migración aditiva de 9 a 18 tablas. QA temporal en 5184; sus usuarios y fuentes no pertenecen a trabajo.
+
+Implementación publicada: `d606fdafa9cb1f6565ed5a3e94cbae543dd4074a`, verificada idéntica en local/GitHub. App activa: imagen `sha256:1749845d438167de01cfc82a83c267cc13c6fa8390e0228aff73bdaf4eed5df8`; procesador de trabajo con fix de preview: `sha256:abd775db3a5a4c9764eaecca21042e78e5746a98e0a03e7835ed302a5ac0a05f`. SHA de process.py publicado/ejecutado para el fix: `c7f2cce2fc4dedc1ca87d5e1ca77b1791ccb10a6370c6eacf04dddc75d7680bf`. El worker QA del TXT conserva la imagen anterior porque ese recorrido no usa el preview; no se presenta esa ejecución como prueba fotográfica nueva.
 
 ## Recuperación y evidencia privada
 
@@ -59,6 +61,5 @@ Evidencia reproducible en `.local/validation/multimodal`: `api-final.txt`, `unit
 ## Comprobaciones que siguen abiertas
 
 - Inferencia y paginación de 500 líneas sin tabla (fuente ccdd2156-1d6d-4f96-811b-d2b902c39f3b, 84 bloques); no sustituirla por los resultados del lector CSV/XLSX.
-- Verificar el pipeline ASR después de agrupar las frases originales; aprobación de lectura y equivalencia continúan separadas.
 - Revisión del nuevo centro de Entradas a 391 px. El incremento 004 ya se revisó a ese ancho; eso no prueba la pantalla nueva.
 - Una muestra real representativa permitirá medir calidad de documentos y voces de HPI. No hay acceso a conectores WhatsApp/correo/ERP; archivos importados sí pasan por el contrato común.
