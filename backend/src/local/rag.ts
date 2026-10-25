@@ -1,6 +1,7 @@
 import {registerSourceRebuild} from './rag-source-rebuild.js';
 import type {PoolClient} from 'pg';
 import {activeWorkIntent,requireActiveWorkIntent,registerWorkIntentConfig} from './rag-work-intent-config.js';
+import {activeRegionScope,requireActiveRegionScope,registerRegionScopeConfig} from './rag-region-scope-config.js';
 import type {FastifyInstance,FastifyReply,FastifyRequest} from 'fastify';
 import {createHash,randomUUID,timingSafeEqual} from 'node:crypto';
 import {pool,transaction} from './store.js';
@@ -45,7 +46,7 @@ export function registerRag(app:FastifyInstance,options:RagOptions={}){
  registerRagProposals(app,{client,settings:options.generationSettings,fetcher:options.generationTransport});
  registerRagContextReviews(app,admin);
  registerRetrievalDatasets(app,admin);
- registerRagReplay(app,admin);registerSourceRebuild(app,admin);registerCorpusCoverage(app,admin);registerOriginLinks(app,admin);registerPieceScopeConfig(app,admin);registerWorkIntentConfig(app,admin);
+ registerRagReplay(app,admin);registerSourceRebuild(app,admin);registerCorpusCoverage(app,admin);registerOriginLinks(app,admin);registerPieceScopeConfig(app,admin);registerWorkIntentConfig(app,admin);registerRegionScopeConfig(app,admin);
  const summary=async()=>{
   let model:unknown;try{model=await client.status();}catch{model={ready:false,error:'No se pudo conectar con el modelo local'};}
   const counts=(await pool.query(`SELECT (SELECT count(*)::integer FROM local_hpi.rag_sources) AS sources,(SELECT count(*)::integer FROM local_hpi.rag_sources WHERE enabled) AS enabled,(SELECT count(*)::integer FROM local_hpi.rag_sources WHERE validation_status='quarantine') AS quarantine,(SELECT count(*)::integer FROM local_hpi.rag_chunks c JOIN local_hpi.rag_sources s ON s.id=c.source_id AND s.content_sha256=c.source_version) AS chunks,(SELECT count(*)::integer FROM local_hpi.rag_embeddings e JOIN local_hpi.rag_chunks c ON c.id=e.chunk_id AND c.embedding_sha256=e.text_sha256 JOIN local_hpi.rag_sources s ON s.id=c.source_id AND s.content_sha256=c.source_version) AS vectors`)).rows[0];return {counts,model};
@@ -84,7 +85,7 @@ export function registerRag(app:FastifyInstance,options:RagOptions={}){
  const prepareContext=async(request:ContextInput,evaluation?:RetrievalSnapshot)=>{
   buildRagContext(request,[]);
   if(request.observation.trim().length<2&&!(['conclusion','trabajo'].includes(request.section)&&reportListBase(request)&&reportListBase(request)!.recommendation.trim().length>=2))reject('Escribe una observación o recomendación para buscar.');
-  const input={...request,pieceScope:await activePieceScope(),...(request.section==='trabajo'&&request.workBase?{workIntent:await activeWorkIntent()}:{}),originExclusion:await resolveRagOrigin(pool,request.reportId,request.documentSourceId)};
+  const input={...request,pieceScope:await activePieceScope(),regionScope:await activeRegionScope(),...(request.section==='trabajo'&&request.workBase?{workIntent:await activeWorkIntent()}:{}),originExclusion:await resolveRagOrigin(pool,request.reportId,request.documentSourceId)};
   const prepared=buildRagContext(input,[]);
   const store=async(c:PoolClient,data:any)=>{const row=(await c.query('INSERT INTO local_hpi.rag_contexts(report_id,component_id,policy,package_sha256,data) VALUES($1,$2,$3,$4,$5) RETURNING id,created_at',[input.reportId,input.componentId,data.package.policy,data.packageSha256,data])).rows[0];return {id:row.id,createdAt:row.created_at.toISOString(),...data};};
   if(prepared.intent&&prepared.intent.status!=='matched')return transaction(c=>store(c,{...prepared,retrieval:{mode:'abstain',method:'work-intent-v1',reason:prepared.intent!.status},...(evaluation?{evaluation}:{})}));
@@ -113,7 +114,7 @@ export function registerRag(app:FastifyInstance,options:RagOptions={}){
   if(b.contextId&&!context)reject('Contexto no encontrado',404);
   const reference=context?.data.package.references.find((r:any)=>r.id===b.id&&r.sourceVersion===b.sourceVersion&&r.modelKey===b.modelKey);
   if(context&&(!reference||snapshotHash(context.data.package)!==context.package_sha256))reject('La referencia no pertenece a esta consulta. Busca de nuevo.',409);
-  if(context){await requireActivePieceScope(context.data.input);await requireActiveWorkIntent(context.data.input);await requireCurrentRagOrigin(context.data.input);}
+  if(context){await requireActivePieceScope(context.data.input);await requireActiveWorkIntent(context.data.input);await requireActiveRegionScope(context.data.input);await requireCurrentRagOrigin(context.data.input);}
   const status=await client.status();if(!status.ready||status.profile.key!==b.modelKey)reject('El modelo cambió. Repite la búsqueda.',409);
   const hashes=(context?.data.input.originExclusion?.documents||[]).map((d:any)=>d.sha256);
   const row=(await pool.query(`SELECT c.id,c.kind,c.component,c.text,c.reference,s.title AS "sourceTitle",s.id AS "sourceId",c.source_version AS "sourceVersion",e.model_key AS "modelKey" FROM local_hpi.rag_chunks c JOIN local_hpi.rag_sources s ON s.id=c.source_id AND s.content_sha256=c.source_version JOIN local_hpi.rag_embeddings e ON e.chunk_id=c.id AND e.text_sha256=c.embedding_sha256 WHERE c.id=$1 AND c.source_version=$2 AND e.model_key=$3 AND s.enabled AND s.validation_status='valid' AND ${ragOriginFilter('$4')} AND ($5::text IS NULL OR c.report_id IS DISTINCT FROM $5::text)`,[b.id,b.sourceVersion,b.modelKey,hashes,context?.data.input.reportId||null])).rows[0];

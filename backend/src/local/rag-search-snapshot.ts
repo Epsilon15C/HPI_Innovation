@@ -10,8 +10,8 @@ import {candidateScopeFromInput,candidateScopeMatcher,candidateScopeSelector,val
 import type {ContextInput} from './rag-context.js';
 
 type Database=Pick<PoolClient,'query'>;
-export const searchSnapshotPolicy={version:'frozen-search-index-v1',scopedVersion:'frozen-search-index-v2',ranking:'cosine-lexical-v1',maxMembers:2000,maxBytes:16*1024*1024};
-export type ScopeSelection={scanned:number;pieceRejected:number;workRejected:number;accepted:number};
+export const searchSnapshotPolicy={version:'frozen-search-index-v1',scopedVersion:'frozen-search-index-v2',regionVersion:'frozen-search-index-v3',ranking:'cosine-lexical-v1',maxMembers:2000,maxBytes:16*1024*1024};
+export type ScopeSelection={scanned:number;pieceRejected:number;workRejected:number;regionRejected?:number;accepted:number};
 export type SearchIndex={policy:string;profile:EmbeddingProfile;runtime:Record<string,unknown>;members:any[];eligibility?:CandidateScope;selection?:ScopeSelection};
 export type SearchReplay={policy:string;guard:string;indexSha256:string;query:string;lexicalQuery:string;vector:number[];minScore:number;candidateLimit:number;resultLimit:number;lexicalWeight:number;filters:Record<string,unknown>;candidatesSha256:string;sha256:string;queryPlan?:QueryPlan;segments?:(QuerySegment&{position:number;lexicalQuery:string})[]};
 function fail(message:string,statusCode=409):never{throw Object.assign(Error(message),{statusCode});}
@@ -21,16 +21,16 @@ const lexical=(query:string)=>(query.match(/[\p{L}\p{N}]+/gu)||[]).filter(word=>
 const runtimeSql=`jsonb_build_object('postgres',current_setting('server_version_num'),'vector',(SELECT extversion FROM pg_extension WHERE extname='vector'),'collation',(SELECT datcollate FROM pg_database WHERE datname=current_database()),'ctype',(SELECT datctype FROM pg_database WHERE datname=current_database()),'spanish',(SELECT jsonb_agg(jsonb_build_array(m.maptokentype,m.mapseqno,d.dictname,d.dictinitoption,t.tmplname) ORDER BY m.maptokentype,m.mapseqno) FROM pg_ts_config_map m JOIN pg_ts_dict d ON d.oid=m.mapdict JOIN pg_ts_template t ON t.oid=d.dicttemplate WHERE m.mapcfg='pg_catalog.spanish'::regconfig))`;
 export async function searchRuntime(db:Database){return (await db.query('SELECT '+runtimeSql+' AS value')).rows[0].value;}
 export function validateSearchIndex(index:SearchIndex){
- if(!index||![searchSnapshotPolicy.version,searchSnapshotPolicy.scopedVersion].includes(index.policy)||!index.runtime||!index.profile?.key||index.profile.dimensions!==384||!Array.isArray(index.members))fail('El índice conservado no tiene un formato compatible.');
+ if(!index||![searchSnapshotPolicy.version,searchSnapshotPolicy.scopedVersion,searchSnapshotPolicy.regionVersion].includes(index.policy)||!index.runtime||!index.profile?.key||index.profile.dimensions!==384||!Array.isArray(index.members))fail('El índice conservado no tiene un formato compatible.');
  if(index.members.length>searchSnapshotPolicy.maxMembers||Buffer.byteLength(JSON.stringify(index),'utf8')>searchSnapshotPolicy.maxBytes)fail('La búsqueda supera 2.000 candidatos o 16 MiB. Delimita la sección antes de buscar.',422);
  let allows:ReturnType<typeof candidateScopeMatcher>|undefined;
- if(index.policy===searchSnapshotPolicy.scopedVersion){try{validateCandidateScope(index.eligibility);allows=candidateScopeMatcher(index.eligibility);}catch{fail('El criterio del índice conservado no es válido.');}const s=index.selection;if(!s||Object.keys(s).length!==4||!['scanned','pieceRejected','workRejected','accepted'].every(k=>Object.hasOwn(s,k)&&Number.isSafeInteger((s as any)[k])&&(s as any)[k]>=0)||s.scanned>searchSnapshotPolicy.maxMembers||s.accepted!==index.members.length||s.scanned!==s.pieceRejected+s.workRejected+s.accepted)fail('La selección previa del índice no coincide.');}
+ if(index.policy!==searchSnapshotPolicy.version){const region=index.policy===searchSnapshotPolicy.regionVersion;try{validateCandidateScope(index.eligibility);if(index.eligibility.policy!==(region?'context-candidates-v2':'context-candidates-v1'))throw Error();allows=candidateScopeMatcher(index.eligibility);}catch{fail('El criterio del índice conservado no es válido.');}const s=index.selection,keys=['scanned','pieceRejected','workRejected','accepted',...(region?['regionRejected']:[])];if(!s||Object.keys(s).length!==keys.length||!keys.every(k=>Object.hasOwn(s,k)&&Number.isSafeInteger((s as any)[k])&&(s as any)[k]>=0)||s.scanned>searchSnapshotPolicy.maxMembers||s.accepted!==index.members.length||s.scanned!==s.pieceRejected+s.workRejected+(region?s.regionRejected!:0)+s.accepted)fail('La selección previa del índice no coincide.');}
  else if(index.eligibility!==undefined||index.selection!==undefined)fail('Un índice anterior no admite criterios de otra política.');
  const ids=new Set<string>();
  for(const m of index.members){if(!m||!uuid.test(m.id)||ids.has(m.id)||typeof m.text!=='string'||typeof m.embedding!=='string'||m.modelKey!==index.profile.key||!hash.test(m.sourceVersion)||!hash.test(m.embeddingSha256))fail('Un candidato del índice no coincide con su perfil o procedencia.');ids.add(m.id);try{validateVector(JSON.parse(m.embedding),index.profile.dimensions);}catch{fail('Un vector conservado no es válido.');}if(allows&&(typeof m.component!=='string'||!allows(m.text,m.component)))fail('Un candidato no pertenece al criterio conservado.');}
 }
 export function validateSearchIndexContext(index:SearchIndex,input:ContextInput){
- if(index.policy!==searchSnapshotPolicy.scopedVersion)return;
+ if(index.policy===searchSnapshotPolicy.version)return;
  try{if(snapshotHash(index.eligibility)!==snapshotHash(candidateScopeFromInput(input)))fail('El criterio conservado no corresponde al contexto.');}catch{fail('El criterio conservado no corresponde al contexto.');}
 }
 export async function captureSearchIndex(db:Database,b:any,isAdmin:boolean,profile:EmbeddingProfile,eligibility?:CandidateScope):Promise<SearchIndex>{
@@ -44,8 +44,8 @@ export async function captureSearchIndex(db:Database,b:any,isAdmin:boolean,profi
  for(const item of response.members){const reference:Record<string,unknown>={};if(Array.isArray(item.reference.pages))reference.pages=item.reference.pages.filter((p:unknown)=>Number.isInteger(p)&&Number(p)>0).slice(0,20);const file=item.reference.file;if(typeof file==='string'&&file.length<=240&&!/^data:/iu.test(file)&&assessTextSafety(file).status==='clear')reference.file=file;item.reference=reference;}
  const wide={policy:searchSnapshotPolicy.version,profile,runtime:response.runtime,members:response.members};validateSearchIndex(wide);
  if(!eligibility)return wide;
- const select=candidateScopeSelector(eligibility),selection={scanned:wide.members.length,pieceRejected:0,workRejected:0,accepted:0},members=wide.members.filter((m:any)=>{const result=select(m.text,m.component);selection[result==='piece'?'pieceRejected':result==='work'?'workRejected':'accepted']++;return result==='accepted';});
- const index={...wide,policy:searchSnapshotPolicy.scopedVersion,eligibility:structuredClone(eligibility),selection,members};validateSearchIndex(index);return index;
+ const select=candidateScopeSelector(eligibility),region=eligibility.policy==='context-candidates-v2',selection:ScopeSelection={scanned:wide.members.length,pieceRejected:0,workRejected:0,accepted:0,...(region?{regionRejected:0}:{})},members=wide.members.filter((m:any)=>{const result=select(m.text,m.component),key=result==='piece'?'pieceRejected':result==='work'?'workRejected':result==='region'?'regionRejected':'accepted';selection[key]=(selection[key]||0)+1;return result==='accepted';});
+ const index={...wide,policy:region?searchSnapshotPolicy.regionVersion:searchSnapshotPolicy.scopedVersion,eligibility:structuredClone(eligibility),selection,members};validateSearchIndex(index);return index;
 }
 export function searchReplayRequest(index:SearchIndex,b:any,vector:number[],candidateLimit?:number,encoding?:QueryEncoding):Omit<SearchReplay,'candidatesSha256'|'sha256'>{
  validateVector(vector,index.profile.dimensions);

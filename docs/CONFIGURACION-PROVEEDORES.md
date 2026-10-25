@@ -4,6 +4,10 @@ Registro R160, 25-10-2026. La configuración vive en `.local/auth/provider-regis
 
 ## Configuración base
 
+Revalidación del 25-10-2026: la [guía oficial de Decisions](https://developers.openai.com/api/docs/guides/decisions) confirma disponibilidad general y `POST /v1/decisions` con `gpt-6-luna`. La configuración base puede compartir una clave OpenAI entre Decisions y Responses; el acceso efectivo depende de los permisos de esa clave y del proyecto. Jev permanece opcional, con su propia credencial; su [documentación oficial](https://docs.typesafe.ai/introduction) describe decisiones tipadas y probabilidades. La comparación de calidad no está realizada.
+
+Comprobación de sólo lectura en la API Docker activa, 25-10-2026 15:55 America/Lima: el verificador terminó con código 0, origen `absent`, modo local disponible y clasificación OpenAI/TypeSafe y redacción externa sin configurar/deshabilitadas. No se enviaron entradas de inferencia, crearon claves ni modificaron datos. Esta comprobación verifica configuración y disponibilidad local; no es una prueba nueva de los adaptadores ni del acceso a las cuentas.
+
 1. Crear el archivo privado desde el ejemplo y sustituir la clave sólo en el editor local. No cambiar `worker.json` ni las credenciales de acceso de trabajadores.
 2. Los dos roles apuntan a `openai_primary`. Clasificación usa Decisions; generación usa Responses. Cada rol requiere sus dos permisos `externalTextAllowed: true` y `enabled: true` para poder usar la red. Con sólo una clave, o con cualquiera de esos permisos apagado, no se habilita la función. Roles omitidos quedan apagados.
 3. Comprobar la configuración sin ejecutar modelos ni tocar PostgreSQL:
