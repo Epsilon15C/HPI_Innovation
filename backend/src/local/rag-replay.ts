@@ -4,7 +4,7 @@ import {pool} from './store.js';
 import {snapshotHash} from './domain.js';
 import {canonicalDatasetJson} from './retrieval-dataset.js';
 import {buildRagContext} from './rag-context.js';
-import {rankSearchIndex,searchRuntime,validateSearchIndex,type SearchIndex,type SearchReplay} from './rag-search-snapshot.js';
+import {rankSearchIndex,searchRuntime,validateSearchIndex,validateSearchIndexContext,type SearchIndex,type SearchReplay} from './rag-search-snapshot.js';
 import {normalizeCatalog} from './catalog.js';
 import {queryTextForReplay} from './rag-query.js';
 function fail(message:string,statusCode=409):never{throw Object.assign(Error(message),{statusCode});}
@@ -19,6 +19,8 @@ export function registerRagReplay(app:FastifyInstance,admin:(req:FastifyRequest,
   const stored=(await pool.query('SELECT data FROM local_hpi.rag_retrieval_indexes WHERE sha256=$1',[indexRef.sha256])).rows[0],index=stored?.data as SearchIndex;
   if(!index||snapshotHash(index)!==indexRef.sha256)fail('El índice conservado no coincide con su huella.');validateSearchIndex(index);
   const input=context.data.input,expectedQuery=queryTextForReplay(input,replay.policy);
+  validateSearchIndexContext(index,input);
+  if(index.eligibility&&snapshotHash(index.selection)!==snapshotHash(context.data.retrieval.eligibility))fail('El resumen de selección previa no coincide con el índice.');
   if(index.members.length!==indexRef.members||snapshotHash(index.profile)!==snapshotHash(context.data.retrieval.profile)||replay.query!==expectedQuery||replay.filters.excludeReportId!==input.reportId||replay.filters.kind!==input.section||replay.filters.componentKey!==normalizeCatalog(input.component)||snapshotHash(replay.filters.origin)!==snapshotHash(input.originExclusion))fail('La consulta conservada no corresponde al alcance del contexto.');
   if(snapshotHash(index.runtime)!==snapshotHash(await searchRuntime(pool)))fail('El motor de búsqueda cambió. Conserva la descarga para verificar con la versión original.');
   const found=await rankSearchIndex(pool,index,replay),rebuilt=buildRagContext(context.data.input,found.results);
