@@ -4,11 +4,13 @@ import {snapshotHash} from './domain.js';
 import {DecisionGateway,decisionPolicy,decisionProviders,type DecisionProvider,type DecisionSettings} from './decision-providers.js';
 import type {EmbeddingClient} from './rag-embeddings.js';
 import {registerDecisionDatasets} from './decision-datasets.js';
+import {registerTextGuardEvaluations} from './text-guard-evaluations.js';
 const uuid={type:'string',pattern:'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'};
 const base='/api/local/rag/admin/decision-evaluations';
 const fail=(message:string,statusCode=400):never=>{throw Object.assign(Error(message),{statusCode});};
 export function registerDecisionEvaluations(app:FastifyInstance,options:{admin:(req:FastifyRequest,reply:FastifyReply)=>Promise<unknown>;client:EmbeddingClient;settings?:DecisionSettings;fetcher?:typeof fetch}){
  const gateway=new DecisionGateway(options.client,options.settings,options.fetcher),admin=options.admin;
+ registerTextGuardEvaluations(app,admin);
  app.get(base+'/providers',{preHandler:admin},async()=>({providers:gateway.availability(),policy:decisionPolicy}));
  app.get(base,{preHandler:admin},async()=> (await pool.query('SELECT id,report_id AS "reportId",report_revision AS revision,component_id AS "componentId",config_version AS "configVersion",created_at AS "createdAt",data->\'documentCode\' AS "documentCode",data->\'component\' AS component FROM local_hpi.decision_evaluations ORDER BY created_at DESC,id LIMIT 30')).rows);
  app.get(base+'/reports/:id/targets',{preHandler:admin,schema:{params:{type:'object',additionalProperties:false,required:['id'],properties:{id:{type:'string',minLength:1,maxLength:100}}}}},async req=>{

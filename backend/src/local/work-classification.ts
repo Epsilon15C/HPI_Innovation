@@ -11,7 +11,7 @@ export type Config={engine:string;minScore:number;minMargin:number;examples:{id:
 type Candidate={exampleId:string;level:Level;score:number};
 type Diagnostic={text:string;accepted:boolean;reason:'accepted'|'low_score'|'low_margin';best:Candidate;alternative:Candidate;margin:number};
 type Result={kind:'component'|'point';id:string;levels:Level[];primary?:Level;status:'classified'|'pending';pendingReason?:'empty'|'input_limit'|'unsafe_text'|'unresolved_clauses';safety:TextSafety;diagnostics:Diagnostic[];evidence:{text:string;level:Level;score:number;margin:number;exampleId:string}[]};
-const engine='semantic-local-v1.audit-v1';
+const engine='semantic-local-v1.audit-v2.guard-v2';
 const reject=(message:string,statusCode=400):never=>{throw Object.assign(new Error(message),{statusCode});};
 const exampleCache=new WeakMap<EmbeddingClient,Map<string,Promise<number[][]>>>();
 

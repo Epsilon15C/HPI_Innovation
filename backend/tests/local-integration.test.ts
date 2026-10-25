@@ -5,6 +5,7 @@ import {classificationEditChecks} from './classification-edit-checks.js';
 import {decisionEvaluationChecks} from './decision-evaluation-checks.js';
 import {decisionDatasetChecks} from './decision-dataset-checks.js';
 import {ragProposalChecks} from './rag-proposal-checks.js';
+import {textGuardApiChecks} from './text-guard-api-checks.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID,createHash} from 'node:crypto';
@@ -340,5 +341,6 @@ test('PostgreSQL real · flujo azul y corpus verde',async t=>{
  await decisionEvaluationChecks(t);
  await decisionDatasetChecks(t);
  await ragProposalChecks(t);
+ await textGuardApiChecks(t);
  }finally{await app.close();await pool.end();}
 });
