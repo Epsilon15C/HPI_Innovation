@@ -13,6 +13,7 @@ import type {DecisionSettings} from './decision-providers.js';
 import {resolveRagOrigin,ragOriginFilter} from './rag-origin.js';
 import {registerRagRetrievalTrials,type RetrievalSnapshot} from './rag-retrieval-trials.js';
 import {registerRagProposals} from './rag-proposals.js';
+import {registerRagContextReviews} from './rag-context-reviews.js';
 export type RagOptions={adminKey?:string;embeddingClient?:EmbeddingClient;decisionSettings?:DecisionSettings;decisionTransport?:typeof fetch;generationSettings?:DecisionSettings;generationTransport?:typeof fetch};
 const kinds=['comentario','recomendacion','conclusion','trabajo','hallazgo','referencia'];
 const uuid={type:'string',pattern:'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'};
@@ -31,6 +32,7 @@ export function registerRag(app:FastifyInstance,options:RagOptions={}){
  const audit=async(action:string,entityId:string,data:unknown={})=>pool.query('INSERT INTO local_hpi.rag_admin_audit(action,entity_id,data) VALUES($1,$2,$3)',[action,entityId,data]);
  registerDecisionEvaluations(app,{admin,client,settings:options.decisionSettings,fetcher:options.decisionTransport});
  registerRagProposals(app,{client,settings:options.generationSettings,fetcher:options.generationTransport});
+ registerRagContextReviews(app,admin);
  const summary=async()=>{
   let model:unknown;try{model=await client.status();}catch{model={ready:false,error:'No se pudo conectar con el modelo local'};}
   const counts=(await pool.query(`SELECT (SELECT count(*)::integer FROM local_hpi.rag_sources) AS sources,(SELECT count(*)::integer FROM local_hpi.rag_sources WHERE enabled) AS enabled,(SELECT count(*)::integer FROM local_hpi.rag_sources WHERE validation_status='quarantine') AS quarantine,(SELECT count(*)::integer FROM local_hpi.rag_chunks c JOIN local_hpi.rag_sources s ON s.id=c.source_id AND s.content_sha256=c.source_version) AS chunks,(SELECT count(*)::integer FROM local_hpi.rag_embeddings e JOIN local_hpi.rag_chunks c ON c.id=e.chunk_id AND c.embedding_sha256=e.text_sha256 JOIN local_hpi.rag_sources s ON s.id=c.source_id AND s.content_sha256=c.source_version) AS vectors`)).rows[0];return {counts,model};

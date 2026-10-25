@@ -720,3 +720,16 @@ Pedido vigente: continuar madurez del producto completo; resolver la fricción d
 - [ ] Facilitar revisión de pertinencia de los contextos y medir recuperación con informes independientes; continuar Jev/OpenAI real, calibración, tokens y demás frentes del objetivo completo.
 
 Siguiente acción: revisión de pertinencia de contextos para evaluación del RAG; conservar los límites observados de UX y la comparación externa pendiente. R148 implementado y validado localmente; checkpoint funcional bf7b476 publicado, HEAD/rama remota/head del PR #2 coincidentes al comprobar. PR abierto en borrador, sin fusión; esta anotación sincroniza el seguimiento. Rama codex/flujo-informes-local; objetivo activo, sin bloqueo técnico. Fecha: 25-10-2026 06:57, America/Lima (UTC−05:00).
+
+## Frente valoración del RAG · R149 · 25-10-2026
+
+Pedido vigente: madurez del producto completo; añadir valoración trazable de referencias para evaluar la recuperación, sin confundir similitud, pruebas de interfaz y criterio técnico.
+
+- [x] Inspección de contextos/API/panel y SDD R149 previo al código.
+- [x] Rojo 404 reproducido; eventos inmutables PostgreSQL con contexto/huella/autor/revisión esperada, etiquetas/notas y propósito separado. CAS concurrente e idempotencia, referencias ajenas/duplicadas, límites y campos extra, paquete alterado e inmutabilidad. 260/260 pruebas hpi_test tmpfs nuevo/retirado; API/tres entradas web compiladas. Sin llamadas de modelo en el ensayo de API.
+- [x] Consulta histórica INF-000030/OT 2325/V14 reabierta, texto de versión congelado y una útil/una dudosa con nota/una no correspondiente sólo QA. Recarga completa y nueva entrada: tres selecciones/nota exactas; evaluación sigue cero/tres pendientes. Guardar sin cambios deshabilitado; deselección/restablecimiento móvil sin nuevas filas. Textos singular/plural y nombres con tildes corregidos. Escritorio/391 px (376/376), consola sin errores/advertencias, sesiones/pestaña QA cerradas y viewport restablecido.
+- [x] 47 tablas previas y siete secuencias idénticas. Única tabla nueva con una fila QA; ningún informe/versión/archivo/contexto/propuesta/aprendizaje/corpus/vector/entrega nuevo. Auditoría SELECT-only: un contexto/una fila QA/cero evaluaciones/cero fallos de procedencia. Respaldo delivery-20261025-071110 restaurado 48/7, SHA eff4570b6e25ca5ad624667af9b68d83d701d2d98ff361c59079b95a7edbf191. API/worker c229b5601246, web 91008277a4b6 activos sólo localmente; sin ERROR/FATAL observados desde activación.
+- [x] SDD/PLAN/README y [Hito 43](docs/HITO-43-valoracion-contextos-rag.md) documentados. Sin cambios de compositor ni nuevas exportaciones. Jev/OpenAI siguen sin configurar ni llamadas externas; etiquetas QA no constituyen calidad ni aprobación técnica.
+- [ ] Resolver el indicador conservador de cambios después de editar y deshacer; continuar etiquetas técnicas independientes/medición del RAG, comparación de proveedores, generación/tokens y demás frentes del objetivo completo.
+
+Siguiente acción: corregir el indicador de cambios del editor con comparación de contenido; la revisión técnica y comparación externa siguen pendientes. R149 implementado/validado localmente; checkpoint en preparación. Rama codex/flujo-informes-local; objetivo completo activo, sin bloqueo técnico. Fecha: 25-10-2026 07:13, America/Lima (UTC−05:00).
