@@ -1,3 +1,4 @@
+import {retrievalDatasetChecks} from './retrieval-dataset-checks.js';
 import {ragRelevanceChecks} from './rag-relevance-checks.js';
 import {workClassificationChecks} from './work-classification-checks.js';
 import {decisionSafetyChecks} from './decision-safety-checks.js';
@@ -349,6 +350,6 @@ test('PostgreSQL real · flujo azul y corpus verde',async t=>{
  await decisionDatasetChecks(t);
  await ragProposalChecks(t);
  await textGuardApiChecks(t);
- await conclusionAssistanceChecks(t);await ragOriginChecks(t);await ragRelevanceChecks(t);
+ await conclusionAssistanceChecks(t);await ragOriginChecks(t);await ragRelevanceChecks(t);await retrievalDatasetChecks(t);
  }finally{await app.close();await pool.end();}
 });

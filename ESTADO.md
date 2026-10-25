@@ -746,3 +746,17 @@ Pedido vigente: madurez/UX del producto completo; resolver el aviso falso tras e
 - [ ] Preparar salida reproducible de contextos/valoraciones para evaluar recuperación por documento/OT sin QA; continuar revisión técnica, comparación de proveedores, generación/tokens y demás frentes del objetivo completo.
 
 Siguiente acción: conjunto/salida reproducible de evaluación RAG por documento/OT, con QA excluido y revisión técnica explícita. R150 implementado/validado localmente, checkpoint funcional ddbe776 publicado; HEAD/rama remota/head del PR #2 coincidentes al comprobar, abierto en borrador sin fusión. Esta anotación sincroniza sólo el seguimiento; objetivo completo activo, sin bloqueo técnico. Rama codex/flujo-informes-local. Fecha: 25-10-2026 07:35, America/Lima (UTC−05:00).
+
+## Frente conjunto de recuperación · R151 · 25-10-2026
+
+Pedido vigente: madurez del RAG, reproducibilidad y evaluación sin contaminar con QA ni presentar puntuaciones como calidad técnica.
+
+- [x] Inspección de contextos/valoraciones/conjuntos existentes y SDD R151 previo.
+- [x] Rojo 404 reproducido; snapshot inmutable PostgreSQL, deduplicación/agrupación transitiva y Desarrollo/Reserva por documento/OT/consulta, etiquetas QA excluidas. CAS/idempotencia, manifiesto/JSONL con huellas estables y lector por caso. 276/276 pruebas en hpi_test tmpfs nuevo/retirado y API/tres entradas web compiladas.
+- [x] QA nativa real OT 2325/2333/2349: 34 contextos, siete repeticiones y un origen sin verificar → 26 consultas/tres grupos, 19 desarrollo/siete reserva, 78 referencias aún sin revisar; una valoración QA excluida. Un registro tras reintento, recarga/reapertura y exportaciones idénticas. Auditoría de lectura sin fallos; cero etiquetas técnicas inventadas. Alcance INF-000030: siete consultas/un grupo sin congelar otro snapshot. Escritorio/391 px sin desborde, foco y consola sin advertencias/errores; sesión/pestaña cerradas y viewport restablecido.
+- [x] Las 48 tablas previas/siete secuencias idénticas; sólo tabla nueva rag_retrieval_datasets con una fila. Sin informes, contextos, valoraciones, archivos, aprendizaje, corpus, vectores, clasificaciones ni entregas nuevos. Respaldo delivery-20261025-080425 restaurado 49/7 idénticos, SHA aa7bb7627268a3676de445406122f92be9f2e5c245dd7c73f9653a63e80a3fc8. Sin ERROR/FATAL observados en ventana de 25 minutos; temporales retirados. API/worker 39cf6c2954f3 y web 117bf94a8333 activos localmente.
+- [x] [Hito 45](docs/HITO-45-conjuntos-recuperacion.md), README/PLAN/SDD actualizados; resultados congelados no reconstruyen todo el índice histórico. Fuentes oficiales Jev/Noul y OpenAI Decisions reconsultadas, sin activar cuentas/llamadas reales. Datos/evidencia/secretos/respaldos fuera de Git.
+- [ ] Publicar checkpoint y actualizar el PR en borrador; objetivo completo sigue abierto.
+- [ ] Vincular inventario elegible/política a futuras consultas y mantener revisión técnica antes de métricas/calibración. Continuar comparación real Jev/OpenAI, generación/tokens y demás frentes del objetivo completo.
+
+Siguiente acción: checkpoint del incremento y después inventario elegible para nuevas consultas, sin reescribir contextos históricos ni inventar etiquetas. R151 implementado y validado localmente; objetivo activo, sin bloqueo técnico. Rama codex/flujo-informes-local. Fecha: 25-10-2026 08:06, America/Lima (UTC−05:00).
