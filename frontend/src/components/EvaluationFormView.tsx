@@ -61,7 +61,7 @@ import {orientPhoto} from '../utils/photoOrientation';
 import {QuickTextPicker,useFrequentTexts} from './QuickTextPicker';
 import {catalogBindings} from '../../../shared/reference-catalog';
 import {workOrderName} from '../../../shared/work-order-name';
-import { consolidarInformeDesdeRecomendaciones } from '../utils/automationEngine';
+import {ReportConsolidation} from './ReportConsolidation';
 
 interface EvaluationFormViewProps {
   identity?:string;
@@ -102,10 +102,10 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
   const sectionProgress=formStepProgress(current,tab);
   const sectionTitles:Record<FormTab,string>={generales:'1. Datos generales',equipo:'2. Datos del componente',componentes:'3. Componentes evaluados',dimensiones:'4. Control dimensional',repuestos:'5. Repuestos y cierre'};
   const advanceSection=()=>{if(!sectionProgress.complete||!sectionProgress.next)return;const next=sectionProgress.next as FormTab;setClosedSections(prev=>({...prev,[tab]:true,[next]:false}));setPreviewComponentId('');setTab(next);requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>('[data-step="'+next+'"]')?.focus());};
-  useEffect(()=>{setTab('generales');setClosedSections({});setPreviewComponentId('');setExpandedCompIds(Object.fromEntries(current.componentesEvaluados.map((c,i)=>[c.id,i===0])));},[current.id]);
+  useEffect(()=>{setConsolidationOpen(false);setTab('generales');setClosedSections({});setPreviewComponentId('');setExpandedCompIds(Object.fromEntries(current.componentesEvaluados.map((c,i)=>[c.id,i===0])));},[current.id]);
   const [processingPhoto, setProcessingPhoto] = useState(false);
   const [photoError,setPhotoError]=useState(''),[photoProgress,setPhotoProgress]=useState('');
-  const [consolidadoMsg, setConsolidadoMsg] = useState<string | null>(null);
+  const [consolidationOpen,setConsolidationOpen]=useState(false);
 
   // Estado para acordeón de componentes: conjunto de IDs abiertos
   const [expandedCompIds, setExpandedCompIds] = useState<Record<string, boolean>>(() => {
@@ -268,19 +268,6 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
     }
   };
 
-  const handleConsolidarTodo = () => {
-    const resultado = consolidarInformeDesdeRecomendaciones(current);
-    onUpdate({
-      repuestos: resultado.repuestos,
-      trabajos: resultado.trabajos,
-      conclusiones: resultado.conclusiones
-    });
-    setConsolidadoMsg(
-      `${resultado.trabajos.length} trabajos y ${resultado.conclusiones.length} conclusiones preparados con reglas locales. Revisa los textos antes de guardar.`
-    );
-    setTimeout(() => setConsolidadoMsg(null), 6000);
-  };
-
   const requiredFields=new Set<keyof Evaluation>(['cliente','ot','fecha','descripcion','modelo','marca','aplicacion','maquinaDescripcion','maquinaModelo','maquinaMarca']);
   const renderTextField = (label: string, key: keyof Evaluation, placeholder = '') => {
     const filled=String(current[key]??'').trim().length>0;
@@ -339,7 +326,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
 
           <section className="general-step">
             <button className={'general-step-summary'+(sectionProgress.complete&&tab!=='dimensiones'?' complete':'')} aria-expanded={!closedSections[tab]} onClick={()=>setClosedSections(prev=>({...prev,[tab]:!prev[tab]}))}>
-              <span>{sectionTitles[tab]}</span><small>{tab==='dimensiones'?'Opcional':sectionProgress.complete?'Obligatorios completos ✓':sectionProgress.missing.length+' pendientes'}</small><ChevronDown size={18}/>
+              <span>{sectionTitles[tab]}</span><small>{tab==='dimensiones'?'Opcional':sectionProgress.complete?'Obligatorios completos ✓':sectionProgress.missing.length+(sectionProgress.missing.length===1?' pendiente':' pendientes')}</small><ChevronDown size={18}/>
             </button>
             {closedSections[tab]&&<p className="step-mini-summary">{formStepSummary(current,tab).join(' · ')}</p>}
             <div hidden={!!closedSections[tab]}>
@@ -912,105 +899,17 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                 );
               })}
 
-              {/* Consolidación explícita desde recomendaciones */}
-              <div className="section form-section" style={{
-                background: '#eef7f8',
-                color: '#145b68',
-                padding: '20px',
-                borderRadius: '8px',
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                flexWrap: 'wrap',
-                gap: '16px'
-              }}>
-                <div>
-                  <h3 style={{ margin: 0, color: '#145b68', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <Sparkles size={20} /> Repuestos, trabajos y conclusiones
-                  </h3>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  <button
-                    type="button"
-                    onClick={handleConsolidarTodo}
-                    style={{
-                      background: '#007e91',
-                      color: '#ffffff',
-                      border: 'none',
-                      padding: '10px 18px',
-                      borderRadius: '6px',
-                      fontWeight: 700,
-                      fontSize: '13px',
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '8px',
-                      boxShadow: '0 2px 6px rgba(0,0,0,0.15)'
-                    }}
-                  >
-                    <Sparkles size={16} /> Consolidar Repuestos y Trabajos
-                  </button>
-                </div>
-                {consolidadoMsg && (
-                  <div style={{ width: '100%', marginTop: '6px', padding: '8px 12px', background: 'rgba(255,255,255,0.2)', borderRadius: '4px', fontSize: '12px', fontWeight: 600 }}>
-                    {consolidadoMsg}
-                  </div>
-                )}
-              </div>
+              <div className="consolidation-shortcut"><button className="outline" onClick={()=>{setClosedSections(previous=>({...previous,repuestos:false}));setTab('repuestos');setConsolidationOpen(true);}}>Preparar trabajos y conclusiones</button></div>
             </>
           )}
 
           {/* Pestaña 3: Control dimensional dinámico */}
           {tab === 'dimensiones' && <DimensionalControl current={current} onUpdate={onUpdate} onPieceChange={setPreviewComponentId}/>}
 
+          <div hidden={tab!=='repuestos'}><ReportConsolidation current={current} open={consolidationOpen} onOpen={()=>setConsolidationOpen(true)} onClose={()=>setConsolidationOpen(false)} onUpdate={onUpdate}/></div>
           {/* Pestaña 4: Repuestos y Cierre (Decisión D-HPI-029) */}
           {tab === 'repuestos' && (
             <>
-              {/* Card de automatización Matriz Maestra */}
-              <div className="section form-section" style={{
-                background: 'linear-gradient(135deg, rgba(2, 132, 199, 0.08) 0%, rgba(14, 165, 233, 0.12) 100%)',
-                border: '1px solid #38bdf8',
-                padding: '16px 20px',
-                borderRadius: '8px',
-                marginBottom: '20px'
-              }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
-                  <div>
-                    <h3 style={{ margin: 0, color: '#0369a1', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <Sparkles size={18} /> Trabajos y conclusiones
-                    </h3>
-                    <p style={{ margin: '4px 0 0 0', fontSize: '13px', color: '#475569' }}>
-                      Revisa los textos propuestos antes de guardar.
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleConsolidarTodo}
-                    style={{
-                      background: '#0284c7',
-                      color: '#ffffff',
-                      border: 'none',
-                      padding: '10px 16px',
-                      borderRadius: '6px',
-                      fontWeight: 700,
-                      fontSize: '13px',
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '8px',
-                      boxShadow: '0 2px 6px rgba(0,0,0,0.1)'
-                    }}
-                  >
-                    <Sparkles size={16} /> Preparar desde recomendaciones
-                  </button>
-                </div>
-                {consolidadoMsg && (
-                  <div style={{ marginTop: '12px', padding: '8px 12px', background: '#dcfce7', color: '#15803d', borderRadius: '6px', fontSize: '13px', fontWeight: 600 }}>
-                    {consolidadoMsg}
-                  </div>
-                )}
-              </div>
-
               <div className="section form-section">
                 <h2>7. Listado de repuestos requeridos</h2>
                 <p className="subtle">

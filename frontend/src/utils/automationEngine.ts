@@ -8,7 +8,7 @@ import {
   RecomendacionCatalogo,
   ReglaHallazgoRecomendacion
 } from '../data/hpiMasterMatrix';
-import { Spare, Evaluation } from '../types/hpi';
+
 
 export interface HallazgoSeleccionado {
   idHallazgo: string;
@@ -222,112 +222,4 @@ export function inferirCantidadRepuesto(rec: RecomendacionCatalogo): string {
   return '1 und';
 }
 
-/**
- * Consolidación global automática:
- * Toma todas las recomendaciones de los componentes evaluados dinámicos y genera:
- * 1. Filas de Repuestos (ITEM, DESCRIPCIÓN, N/P, CANT)
- * 2. Trabajos de Maquinados y Recuperaciones
- * 3. Conclusiones técnicas automáticas
- */
-export function consolidarInformeDesdeRecomendaciones(
-  current: Evaluation,
-  recomendacionesPorComponente?: Record<string, string[]>
-): {
-  repuestos: Spare[];
-  trabajos: string[];
-  conclusiones: string[];
-} {
-  const todosIdsRecs = new Set<string>();
-
-  // 1. Extraer IDs de recomendaciones aprobadas en componentesEvaluados
-  if (Array.isArray(current.componentesEvaluados)) {
-    current.componentesEvaluados.forEach(c => {
-      if (Array.isArray(c.recomendaciones)) {
-        c.recomendaciones.filter(r => r.aprobada).forEach(r => {
-          todosIdsRecs.add(r.idRecomendacionCatalogo);
-        });
-      }
-    });
-  }
-
-  // 2. Extraer IDs del mapa si se pasó como parámetro
-  if (recomendacionesPorComponente) {
-    Object.values(recomendacionesPorComponente).forEach(ids => {
-      ids.forEach(id => todosIdsRecs.add(id));
-    });
-  }
-
-  // Aclaración HPI: La lista de repuestos requeridos (Bloque 7) es 100% manual por el técnico/evaluador.
-  // NO se debe auto-poblar ni sobreescribir. Se preservan estrictamente los repuestos que el usuario haya ingresado.
-  const repuestosConsolidados: Spare[] = Array.isArray(current.repuestos) ? [...current.repuestos] : [];
-  const trabajosConsolidados: string[] = [];
-  const conclusionesConsolidadas: string[] = [];
-
-  for (const idRec of todosIdsRecs) {
-    const rec = CATALOGO_RECOMENDACIONES.find(r => r.id === idRec);
-    if (!rec) continue;
-
-    if (esRecomendacionMaquinado(rec)) {
-      if (!trabajosConsolidados.includes(rec.recomendacion)) {
-        trabajosConsolidados.push(rec.recomendacion);
-      }
-    }
-  }
-
-  // Si no se encontraron por IDs de catálogo, intentar analizar textos de recomendación de los componentes
-  if (Array.isArray(current.componentesEvaluados)) {
-    current.componentesEvaluados.forEach(comp => {
-      const recTxt = (comp.recomendacion || '').toLowerCase();
-      // Solo trabajos de taller y maquinado (Bloque 8)
-      if (recTxt.includes('bruñido') && !trabajosConsolidados.some(t => t.toLowerCase().includes('bruñido'))) {
-        trabajosConsolidados.push(`Bruñido interior de ${comp.tipo.toLowerCase()} ${comp.posicion || ''}`.trim());
-      }
-      if (recTxt.includes('cromado') && !trabajosConsolidados.some(t => t.toLowerCase().includes('cromado'))) {
-        trabajosConsolidados.push(`Cromado duro y rectificado de ${comp.tipo.toLowerCase()} ${comp.posicion || ''}`.trim());
-      }
-      if (recTxt.includes('pulido') && !trabajosConsolidados.some(t => t.toLowerCase().includes('pulido'))) {
-        trabajosConsolidados.push(`Pulido de superficie de ${comp.tipo.toLowerCase()} ${comp.posicion || ''}`.trim());
-      }
-      if (recTxt.includes('barrenar') && !trabajosConsolidados.some(t => t.toLowerCase().includes('barrenar'))) {
-        trabajosConsolidados.push(`Rellenar y barrenar alojamientos de ${comp.tipo.toLowerCase()}`.trim());
-      }
-      if (recTxt.includes('rectificar') && !trabajosConsolidados.some(t => t.toLowerCase().includes('rectificar'))) {
-        trabajosConsolidados.push(`Rectificado de caras de asentamiento / tomas de ${comp.tipo.toLowerCase()}`.trim());
-      }
-    });
-  }
-
-  // Preservar trabajos manuales que el usuario haya agregado
-  current.trabajos.forEach(t => {
-    if (t.trim() && !trabajosConsolidados.includes(t.trim())) {
-      trabajosConsolidados.push(t.trim());
-    }
-  });
-
-  // Generar Conclusiones Técnicas consolidadas (Bloque 9)
-  if (trabajosConsolidados.length > 0) {
-    conclusionesConsolidadas.push(
-      `Se recomienda proceder con los trabajos de recuperación y maquinado técnico (${trabajosConsolidados.slice(0, 3).join(', ')}${trabajosConsolidados.length > 3 ? ', entre otros' : ''}) para restablecer las tolerancias y acabado operacional del cilindro.`
-    );
-  }
-
-  if (repuestosConsolidados.length > 0) {
-    conclusionesConsolidadas.push(
-      `Efectuar el reemplazo de los elementos de desgaste y estanqueidad identificados en el listado de repuestos (${repuestosConsolidados.map(r => r.descripcion).filter(Boolean).slice(0, 3).join(', ')}) para garantizar el sellado hidráulico de alta presión.`
-    );
-  } else {
-    conclusionesConsolidadas.push(
-      'Efectuar el reemplazo total de los sellos hidráulicos, bandas guías y elementos de desgaste que se registren en la lista de repuestos requeridos para garantizar estanqueidad operacional.'
-    );
-  }
-
-  conclusionesConsolidadas.push(
-    'Realizar el armado final del conjunto, inspección dimensional de cierre y prueba hidráulica funcional de presión y estanqueidad según procedimiento oficial HPI.'
-  );
-
-  return {
-    repuestos: repuestosConsolidados,
-    trabajos: trabajosConsolidados,
-    conclusiones: conclusionesConsolidadas
-  };
-}
+export {consolidarInformeDesdeRecomendaciones} from '../../../shared/report-consolidation';

@@ -368,7 +368,7 @@ export function formStepSummary(r:Evaluation,step:string):string[]{
  if(step==='equipo')return [[r.descripcion,r.marca,r.modelo].filter(Boolean).join(' · ')||'Componente pendiente',[r.maquinaDescripcion,r.maquinaModelo].filter(Boolean).join(' · ')||'Máquina pendiente'];
  if(step==='componentes')return [`${comps.length} componentes`,`${comps.reduce((n,c)=>n+c.fotos.length,0)} fotografías`];
  if(step==='dimensiones'){const readings=Object.values(r.dimensiones||{}).flatMap(rows=>Object.values(rows)).filter(value=>String(value).trim());return [readings.length?`${readings.length} lecturas registradas`:'Sin lecturas registradas','Unidades según ingreso manual'];}
- if(step==='repuestos')return [`${r.repuestos.filter(s=>s.descripcion.trim()).length} repuestos`,`${r.trabajos.filter(t=>t.trim()).length} trabajos`,`${r.conclusiones.filter(t=>t.trim()).length} conclusiones`];
+ if(step==='repuestos'){const count=(n:number,one:string,many:string)=>`${n} ${n===1?one:many}`;return [count(r.repuestos.filter(s=>s.descripcion.trim()).length,'repuesto','repuestos'),count(r.trabajos.filter(t=>t.trim()).length,'trabajo','trabajos'),count(r.conclusiones.filter(t=>t.trim()).length,'conclusión','conclusiones')];}
  const missing=getMissingRequirements(r);return [missing.length?`${missing.length} requisitos pendientes`:'Requisitos mínimos completos','Pendiente de revisión técnica'];
 }
 
