@@ -2,6 +2,8 @@
 
 Implementado y validado localmente el 25-10-2026, America/Lima (UTC−05:00), en `codex/flujo-informes-local`. [Contrato R139](../specs/030-madurez-asistencia-segura.md). El objetivo general de madurez permanece activo.
 
+Checkpoint funcional `e3f4050`, publicado y verificado en la rama y el [PR #2](https://github.com/Epsilon15C/HPI_Innovation/pull/2), abierto en borrador y sin fusión. Las fuentes privadas y los archivos QA permanecen fuera del commit.
+
 ## Resultado y uso
 
 En **Informes guardados → Ver y descargar → Descargar Word**, la hoja dimensional ahora contiene los cuatro esquemas originales: camisa y vástago a ancho completo, tapa principal y pistón juntos debajo. Los dibujos son imágenes separadas; las 32 cotas base, sus nombres y unidades son texto editable de Word. A1–A4 comparten fila. La hoja se conserva también cuando no hay lecturas.
