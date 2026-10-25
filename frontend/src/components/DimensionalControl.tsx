@@ -1,6 +1,6 @@
 import {useId,useState} from 'react';
 import {Plus,X} from 'lucide-react';
-import type {Evaluation} from '../types/hpi';
+import type {Evaluation,EvaluationUpdate} from '../types/hpi';
 import {cylinderFamily} from '../../../shared/cylinder-viewer';
 import {assessDimensionReadings,dimensionGroups,intermediateControls,isIntermediate,updateDimensionReading} from '../../../shared/dimension-reference';
 import {CylinderViewerButton} from './CylinderViewerButton';
@@ -9,7 +9,7 @@ import {DimensionUnitField} from './DimensionUnitField';
 import {DialogFrame} from './DialogFrame';
 import './dimensional-control.css';
 const basePieces=['Camisa','Vástago','Tapa principal','Pistón'];
-export function DimensionalControl({current,onUpdate,onPieceChange}:{onPieceChange?:(name:string)=>void;current:Evaluation;onUpdate:(changes:Partial<Evaluation>)=>void}){
+export function DimensionalControl({current,onUpdate,onPieceChange}:{onPieceChange?:(name:string)=>void;current:Evaluation;onUpdate:(changes:EvaluationUpdate)=>void}){
  const statusId=useId();
  const [selectedPiece,setPiece]=useState('Camisa'),[active,setActive]=useState('A1'),[adding,setAdding]=useState(false),[newLabel,setNewLabel]=useState(''),[removing,setRemoving]=useState(false);
  const controls=intermediateControls(current),pieces=[...basePieces,...controls.names],piece=pieces.includes(selectedPiece)?selectedPiece:'Camisa';

@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {ClassificationReview} from './ClassificationReview';
+import {ClassificationActions} from './ClassificationActions';
+import {clearCopiedAssessment} from '../services/classificationState';
 import {SectionReferences} from './SectionReferences';
 import {
   Save,
@@ -169,7 +171,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
 
   const handleDuplicateComponente = (c: ComponenteEvaluado) => {
     const copia: ComponenteEvaluado = {
-      ...c,
+      ...clearCopiedAssessment(c,current.workClassificationRunId),
       id: 'comp-' + Date.now() + '-' + Math.random().toString(36).substring(2, 6),
       posicion: c.posicion ? `${c.posicion} (Copia)` : 'Duplicado',
       fotos: [] // Las fotos se toman nuevas para el duplicado
@@ -533,8 +535,9 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                   </small>
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px',flexWrap:'wrap',minWidth:0 }}>
                   <CylinderViewerButton current={current} onUpdate={onUpdate}/>
+                  <ClassificationActions report={current} onUpdate={onUpdate}/>
                   <button
                     type="button"
                     className="outline"
@@ -897,7 +900,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                           />
                         </label>
                         <div><QuickTextPicker beside kind="recomendacion" label="recomendaciones" value={c.recomendacion} library={frequentTexts} onChange={value=>updateComponenteEvaluado(c.id,{recomendacion:value})}/><SectionReferences reportId={current.id} component={c} onChange={patch=>updateComponenteEvaluado(c.id,patch)}/></div></div>
-                        <ClassificationReview report={current} kind="component" id={c.id}/>
+                        <ClassificationReview report={current} kind="component" id={c.id} onUpdate={onUpdate}/>
 
                       </div>
                     )}
@@ -905,10 +908,10 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                 );
               })}
 
-              {/* Banner de consolidación automática hacia Repuestos y Trabajos */}
+              {/* Consolidación explícita desde recomendaciones */}
               <div className="section form-section" style={{
-                background: 'linear-gradient(90deg, #0284c7 0%, #0369a1 100%)',
-                color: '#ffffff',
+                background: '#eef7f8',
+                color: '#145b68',
                 padding: '20px',
                 borderRadius: '8px',
                 display: 'flex',
@@ -918,20 +921,17 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                 gap: '16px'
               }}>
                 <div>
-                  <h3 style={{ margin: 0, color: '#ffffff', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <Sparkles size={20} /> Sincronización Automática con Repuestos y Trabajos
+                  <h3 style={{ margin: 0, color: '#145b68', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <Sparkles size={20} /> Repuestos, trabajos y conclusiones
                   </h3>
-                  <p style={{ margin: '4px 0 0 0', fontSize: '13px', opacity: 0.9 }}>
-                    Traslada automáticamente las recomendaciones aprobadas en los <strong>{comps.length} componentes evaluados</strong> hacia la <strong>Tabla de Repuestos (Bloque 7)</strong>, los <strong>Maquinados y Recuperaciones (Bloque 8)</strong> y las <strong>Conclusiones (Bloque 9)</strong>.
-                  </p>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                   <button
                     type="button"
                     onClick={handleConsolidarTodo}
                     style={{
-                      background: '#ffffff',
-                      color: '#0369a1',
+                      background: '#007e91',
+                      color: '#ffffff',
                       border: 'none',
                       padding: '10px 18px',
                       borderRadius: '6px',

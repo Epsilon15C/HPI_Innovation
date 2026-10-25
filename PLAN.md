@@ -1,5 +1,7 @@
 # Plan de implementación local
 
+R132 implementado/validado, 25-10-2026: procedencia por pieza/punto, edición que invalida sólo propuestas afectadas, guardado pendiente y actualización desde captura. Manual se conserva y vuelve a automático sólo por acción expresa; respuesta atrasada protegida. 186 pruebas aisladas, informe real V4–V8 y restauración 42 tablas/7 secuencias. [Hito 28](docs/HITO-28-clasificacion-al-editar.md). Prioridad siguiente R133: corregir QuotaExceededError de la copia en localStorage; aún no se garantiza recuperar borradores con fotos sin guardar en servidor. Después EV/adaptadores/generación/evaluación y los cinco frentes del objetivo.
+
 Objetivo activo de madurez: mejorar UX/UI, automatización, RAG/generación eficiente, evaluación local/Jev/OpenAI, protección ante inyección y análisis/3D en todo el producto. [Contrato y frentes de aceptación](specs/030-madurez-asistencia-segura.md). Primer incremento R129–R130: revisión de propuestas en la pieza, ejecución explicable/reutilizable y primera capa local de señales de inyección. El objetivo completo permanece abierto hasta validar los cinco frentes; no se reduce a este incremento.
 
 R129–R130 implementados/validados localmente: explicación en componente/visor, abstención por señales, cuarentena y revalidación RAG, caché de ejecución/vectores y control de atribución. 175 pruebas aisladas, copia real guardada/reabierta y 391 px; APIs externas sin activar. [Hito 26](docs/HITO-26-asistencia-explicable-y-control-texto.md).

@@ -40,6 +40,28 @@ En captura, una acción compacta Textos similares junto a recomendaciones usa la
 
 TDD: presupuesto medido sobre JSON UTF-8 real (acentos/escapes), duplicados con negaciones distintas, sección/identidad, exclusión del propio informe, metadatos no permitidos, fuente deshabilitada entre búsqueda y aplicación, trazabilidad inmutable/reapertura autenticada, señal de inyección antes de vectorizar y modelo caído. Validar además UI con un informe real y móvil.
 
+## R132 · Editar, guardar y actualizar el semáforo desde captura
+
+La referencia única de clasificación del informe se conserva para históricos. Las nuevas ediciones usan procedencia por componente/punto: `workAssessmentSource={type:'classification',runId,status:'current'|'stale'}` o `{type:'manual'}`. No migrar ni reescribir versiones/entregas antiguas. Al editar un histórico con ejecución global, trasladar sus asociaciones a cada objetivo antes de aplicar el cambio; conservar la ejecución anterior como referencia histórica.
+
+Si cambia observación/recomendación de un componente, sólo sus propuestas automáticas y las de sus puntos pasan a stale, sin colores. Si cambia observación/vínculo de un punto, sólo su propuesta automática queda pendiente. Los estados manuales y las propuestas de piezas no afectadas permanecen. Cambios de fotos, cotas o posición 3D no invalidan una decisión exclusivamente textual. Guardar un pendiente no exige ejecutar el modelo. Deshacer texto no restaura colores antiguos por suposición: Actualizar semáforo puede recuperar una ejecución idéntica del caché.
+
+El punto con estado propio pendiente no hereda el color de su pieza. `workAssessmentIndependent` distingue una asignación propia vacía de Usar estado de la pieza; el cliente recibe este indicador funcional, sin IDs de ejecuciones ni procedencia interna. El visor, flechas, lista y proyección deben coincidir.
+
+Actualizar semáforo estará disponible junto al editor, sin abrir el 3D; la misma operación se reutiliza en el visor. Clasificar conserva correcciones manuales explícitas y no se aplica si cambió el texto durante la solicitud o el informe se finalizó/cerró. El técnico puede volver de Manual a propuesta expresamente desde la revisión de esa pieza/punto. Ninguna de estas acciones guarda/finaliza automáticamente ni aprueba técnicamente.
+
+PostgreSQL guarda el origen en el snapshot y vínculos inmutables por informe/revisión/objetivo/ejecución, estado, niveles y hashes de entrada original/actual. Validar pertenencia al informe, texto/parentesco y niveles exactos de cada propuesta current; stale sólo con niveles vacíos. Rechazar referencias ajenas, niveles alterados, estados inválidos y conflictos de revisión sin escritura parcial. Una decisión manual no se atribuye al modelo. El contrato global anterior sigue validándose sin relajar sus comprobaciones.
+
+TDD: editar una de dos piezas clasificadas y guardar/reabrir sin inferir, puntos afectados/independientes, corrección manual conservada al editar/reclasificar, fotos/cotas sin cambios de origen, mezcla de ejecuciones válidas, referencia ajena/niveles falsos/pending con color rechazados, inmutabilidad/rollback, histórico global y cliente sin metadatos privados. Validar UI real de edición → pendiente → guardar → abrir → actualizar desde captura, más 391 px. Copiar/duplicar debe desvincular propuestas de la identidad anterior sin alterar originales.
+
+## R133 · Recuperación de borradores con fotos · pendiente
+
+Fallo observado durante R132: `QuotaExceededError` al serializar los informes/fotos en `localStorage`. `saveEvaluations` sólo escribe el error en consola; no garantiza conservar los cambios en el navegador. Los guardados PostgreSQL de la prueba se verificaron por revisión/hash y no fallaron. No afirmar recuperación de cambios sin guardar ni consola limpia.
+
+Siguiente incremento: almacenamiento asíncrono de borradores/imágenes adecuado (IndexedDB), preservando la copia heredada durante la migración. Evitar serializar todas las fotos en cada tecla, mostrar guardado/errores reales y no sobrescribir silenciosamente cambios de otra pestaña. No sustituir datos ausentes o ilegibles por informes/clientes de demostración. Conservar separación entre borrador del navegador y Guardar avance en PostgreSQL; ningún cierre/finalización automático.
+
+Aceptación pendiente: migración y reapertura exactas con varias fotos reales, cambios aún sin guardar en servidor, almacenamiento lleno/denegado y aviso visible, interrupción de escritura, dos pestañas y preservación de la copia anterior. No eliminar cachés/archivos antiguos como solución al límite sin recuperación comprobada. Este requisito está documentado, no implementado en R132.
+
 ## Opciones investigadas, sin activación externa
 
 Fuentes oficiales consultadas el 24-10-2026:

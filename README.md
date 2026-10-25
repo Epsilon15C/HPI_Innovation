@@ -1,5 +1,7 @@
 # HPI · Desarrollo local de informes
 
+R132, 25-10-2026: **Actualizar semáforo** desde captura, propuestas por pieza/punto y guardado pendiente al editar; decisiones manuales conservadas, retorno explícito a automático y protección ante respuestas atrasadas. 186 pruebas aprobadas e informe real guardado/reabierto. Se detectó un límite de localStorage pendiente de corregir: confirmar Guardar avance en PostgreSQL para conservar el informe, sin asumir recuperación de cambios sólo del navegador. [Hito 28 y límites](docs/HITO-28-clasificacion-al-editar.md).
+
 R131, 24-10-2026: **Textos similares** junto a recomendaciones busca desde la observación, permite añadir/Deshacer y consultar sus fuentes. Contexto por sección de hasta tres referencias/6.000 bytes UTF-8, sin duplicados ni frases ya escritas; traza inmutable en PostgreSQL. 181 pruebas aprobadas, seis búsquedas reales y copia guardada/reabierta con procedencia. Sin generación externa activada. [Hito 27](docs/HITO-27-contexto-por-seccion.md).
 
 R129–R130, 24-10-2026: Revisar propuesta muestra cláusulas y referencias desde el componente o visor; reutilización de ejecuciones y primera capa local contra instrucciones en datos. Fuentes contaminadas en cuarentena y recuperación revalidada. 175 pruebas aprobadas, UI real y móvil. Investigación Jev/OpenAI documentada, sin API externa activada. [Hito 26](docs/HITO-26-asistencia-explicable-y-control-texto.md), [objetivo completo de madurez](specs/030-madurez-asistencia-segura.md).

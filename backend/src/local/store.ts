@@ -6,7 +6,7 @@ import {dirname,join} from 'node:path';
 import {catalogFromOrders} from './catalog.js';
 export const pool=new pg.Pool({connectionString:process.env.DATABASE_URL,max:10});
 export async function transaction<T>(fn:(c:pg.PoolClient)=>Promise<T>):Promise<T>{const c=await pool.connect();try{await c.query('BEGIN');const r=await fn(c);await c.query('COMMIT');return r;}catch(e){await c.query('ROLLBACK');throw e;}finally{c.release();}}
-export async function migrate(){for(const file of ['100_local.sql','110_learning.sql','120_rag.sql','130_purchase_requests.sql','140_suppliers_offers.sql','150_client_delivery.sql','160_client_portal.sql','170_work_classification.sql','180_rag_context.sql'])await pool.query(await readFile(new URL('../../sql/'+file,import.meta.url),'utf8'));}
+export async function migrate(){for(const file of ['100_local.sql','110_learning.sql','120_rag.sql','130_purchase_requests.sql','140_suppliers_offers.sql','150_client_delivery.sql','160_client_portal.sql','170_work_classification.sql','180_rag_context.sql','190_work_classification_targets.sql'])await pool.query(await readFile(new URL('../../sql/'+file,import.meta.url),'utf8'));}
 export async function seed(path:string){
   const data=JSON.parse(await readFile(path,'utf8'));if(data.schemaVersion!==1||!Array.isArray(data.sources)||!Array.isArray(data.corpus))throw new Error('Seed inválido');
   let verified:any=null;

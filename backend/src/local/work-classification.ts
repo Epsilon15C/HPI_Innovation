@@ -64,6 +64,26 @@ export async function calculateWorkClassification(input:Input,config:Config,clie
  return {profile:status.profile,results};
 }
 export async function linkWorkClassification(c:PoolClient,content:any,revision:number){
+ const targets=[...content.componentesEvaluados.map((value:any)=>({kind:'component',value})),...(content.assemblyView?.points||[]).map((value:any)=>({kind:'point',value}))];
+ if(new Set(targets.map(t=>t.kind+':'+t.value.id)).size!==targets.length)reject('Identificadores de componente o punto duplicados');
+ if(targets.some(t=>t.value.workAssessmentSource)&&content.workClassificationRunId)reject('Usa una sola forma de procedencia de clasificación por versión');
+ const runs=new Map<string,any>(),input=classificationInput(content);
+ const binding=(data:Input,kind:string,id:string)=>{
+  if(kind==='component')return data.components.find(value=>value.id===id);
+  const point=data.points.find(value=>value.id===id);return point?{point,component:data.components.find(value=>value.id===point.componentId)}:undefined;
+ };
+ for(const {kind,value} of targets){
+  const source=value.workAssessmentSource;if(!source)continue;
+  if(source.type==='manual')continue;
+  let run=runs.get(source.runId);if(!run){run=(await c.query('SELECT * FROM local_hpi.work_classification_runs WHERE id=$1',[source.runId])).rows[0];if(run)runs.set(source.runId,run);}
+  const expected=run?.results.find((r:any)=>r.kind===kind&&r.id===value.id),original=run&&binding(run.input,kind,value.id),current=binding(input,kind,value.id);
+  if(!run||run.status!=='ready'||run.report_id!==content.id||!expected||!original)reject('La propuesta no pertenece a esta pieza o informe',409);
+  const levels=value.workAssessments||[value.workAssessment].filter(Boolean);
+  if(source.status==='stale'){
+   if(levels.length||value.workAssessment!==undefined||value.workAssessmentIndependent!==true)reject('Una propuesta pendiente no puede conservar colores ni heredar el estado de otra pieza',409);
+  }else if(snapshotHash(original)!==snapshotHash(current??null)||snapshotHash([...levels].sort())!==snapshotHash([...expected.levels].sort())||value.workAssessmentIndependent!==true)reject('El texto o el semáforo cambió. Actualiza la propuesta o registra una decisión manual.',409);
+  await c.query('INSERT INTO local_hpi.work_classification_target_links(report_id,revision,kind,target_id,run_id,status,applied,source_input_hash,current_input_hash) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)',[content.id,revision,kind,value.id,run.id,source.status,JSON.stringify(levels),snapshotHash(original),snapshotHash(current??null)]);
+ }
  if(!content.workClassificationRunId)return;
  const row=(await c.query('SELECT * FROM local_hpi.work_classification_runs WHERE id=$1',[content.workClassificationRunId])).rows[0];
  if(!row||row.status!=='ready'||row.report_id!==content.id||row.input_hash!==snapshotHash(classificationInput(content)))reject('El texto cambió. Vuelve a clasificarlo antes de guardar.',409);

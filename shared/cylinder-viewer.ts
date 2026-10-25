@@ -60,9 +60,12 @@ export function validateWorkAssessments(value:any){
 export function assessmentLevels(value?:{workAssessment?:WorkAssessment;workAssessments?:WorkAssessment[]}):WorkAssessmentStatus[]{return value?.workAssessments?.length?[...value.workAssessments]:[workAssessmentStatus(value?.workAssessment)];}
 export function assessmentFill(levels:WorkAssessmentStatus[]):string{return levels.length>1?`repeating-linear-gradient(135deg,${workAssessmentColors[levels[0]]} 0 6px,${workAssessmentColors[levels[1]]} 6px 12px)`:workAssessmentColors[levels[0]||'pending'];}
 export function assessmentLabel(levels:WorkAssessmentStatus[]):string{return levels.map(v=>workAssessmentLabels[v]).join(' + ');}
-export type AssemblyPoint={id:string;partId:string;position:AssemblyVector;photoIds:string[];observation:string;workAssessment?:WorkAssessment;workAssessments?:WorkAssessment[];photoViews?:{photoId:string;recipe:PhotoRecipe}[]};
+export type WorkAssessmentSource={type:'manual'}|{type:'classification';runId:string;status:'current'|'stale'};
+export type AssessmentState={workAssessment?:WorkAssessment;workAssessments?:WorkAssessment[];workAssessmentIndependent?:boolean;workAssessmentSource?:WorkAssessmentSource};
+export function pointAssessmentTarget<T extends AssessmentState>(point:T|undefined,component:T|undefined):T|undefined{return point?.workAssessment||point?.workAssessmentIndependent?point:component;}
+export type AssemblyPoint=AssessmentState&{id:string;partId:string;position:AssemblyVector;photoIds:string[];observation:string;photoViews?:{photoId:string;recipe:PhotoRecipe}[]};
 export type AssemblyView={schemaVersion:1;modelVersion:'basic-v1';parts:AssemblyPart[];points:AssemblyPoint[]};
-export type AssemblyComponent={id:string;tipo:string;posicion?:string;workAssessment?:WorkAssessment;workAssessments?:WorkAssessment[];fotos:{id:string;nombre:string;dataUrl:string;rotation?:0|90|180|270;orientationMode?:'auto'|'manual';naturalWidth?:number;naturalHeight?:number}[];comentario:string;recomendacion:string};
+export type AssemblyComponent=AssessmentState&{id:string;tipo:string;posicion?:string;fotos:{id:string;nombre:string;dataUrl:string;rotation?:0|90|180|270;orientationMode?:'auto'|'manual';naturalWidth?:number;naturalHeight?:number}[];comentario:string;recomendacion:string};
 export const basicPieceNames:Record<BasicPiece,string>={camisa:'Camisa',vastago:'Vástago',tapa:'Tapa principal',piston:'Pistón',intermedio:'Cuerpo intermedio'};
 export const basicFamilies=Object.keys(basicPieceNames) as BasicPiece[];
 export function defaultAssembly(components:AssemblyComponent[]):AssemblyView{
@@ -112,7 +115,7 @@ export function assemblyPointDetails(state:AssemblyView,components:AssemblyCompo
 export const assemblyDefaultSeparation=0;
 export type AssemblyReference={id:string;partId:string;pointId?:string;kind:'point'|'component';status:WorkAssessmentStatus;levels:WorkAssessmentStatus[];position:AssemblyVector;label:string;description:string};
 export function assemblyPartLevels(state:AssemblyView,components:AssemblyComponent[],partId:string):WorkAssessmentStatus[]{
- const part=state.parts.find(p=>p.id===partId),component=components.find(c=>c.id===part?.componentId),levels=new Set<WorkAssessmentStatus>([...assessmentLevels(component),...state.points.filter(p=>p.partId===partId).flatMap(p=>assessmentLevels(p.workAssessment?p:component))]);
+ const part=state.parts.find(p=>p.id===partId),component=components.find(c=>c.id===part?.componentId),levels=new Set<WorkAssessmentStatus>([...assessmentLevels(component),...state.points.filter(p=>p.partId===partId).flatMap(p=>assessmentLevels(pointAssessmentTarget<AssessmentState>(p,component)))]);
  const jobs=(['minor','work'] as const).filter(v=>levels.has(v));return jobs.length?jobs:levels.has('good')?['good']:['pending'];
 }
 /** Display references only: they never create or alter saved diagnostic points. */
@@ -121,7 +124,8 @@ export function assemblyReferences(state:AssemblyView,components:AssemblyCompone
  for(const [index,point] of state.points.entries()){
   const part=state.parts.find(part=>part.id===point.partId);if(!part)continue;
   const component=components.find(c=>c.id===part.componentId);
-  references.push({id:'point:'+point.id,pointId:point.id,partId:part.id,kind:'point',status:workAssessmentStatus(point.workAssessment??component?.workAssessment),levels:assessmentLevels(point.workAssessment?point:component),position:[...point.position],label:point.id==='draft'?'Nuevo punto':`${index+1} · ${basicPieceNames[part.family]}`,description:'Abrir punto '+(index+1)+' de '+part.label});
+  const target=pointAssessmentTarget<AssessmentState>(point,component);
+  references.push({id:'point:'+point.id,pointId:point.id,partId:part.id,kind:'point',status:workAssessmentStatus(target?.workAssessment),levels:assessmentLevels(target),position:[...point.position],label:point.id==='draft'?'Nuevo punto':`${index+1} · ${basicPieceNames[part.family]}`,description:'Abrir punto '+(index+1)+' de '+part.label});
  }
  for(const part of state.parts){
   if(state.points.some(point=>point.partId===part.id))continue;

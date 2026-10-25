@@ -1,4 +1,10 @@
 export function validateWorkAssessments(value:any){
+ const source=value.workAssessmentSource;
+ if(value.workAssessmentIndependent!==undefined&&typeof value.workAssessmentIndependent!=='boolean')throw new Error('Origen del semáforo inválido');
+ if(source!==undefined){
+  if(!source||typeof source!=='object'||Array.isArray(source)||!['manual','classification'].includes(source.type)||Object.keys(source).some(key=>!['type','runId','status'].includes(key)))throw new Error('Origen del semáforo inválido');
+  if(source.type==='manual'&&(source.runId!==undefined||source.status!==undefined)||source.type==='classification'&&(!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(source.runId||'')||!['current','stale'].includes(source.status)))throw new Error('Origen del semáforo inválido');
+ }
  if(value.workAssessments===undefined)return;
  const levels=value.workAssessments;
  if(!Array.isArray(levels)||!levels.length||levels.length>2||new Set(levels).size!==levels.length||levels.some((v:unknown)=>!['good','minor','work'].includes(v as string))||levels.includes('good')&&levels.length>1||value.workAssessment!==(levels.includes('work')?'work':levels[0]))throw new Error('Niveles del semáforo inválidos');
@@ -31,7 +37,7 @@ export function validateRawAssemblyVectors(content:any){
 export const assemblyViewSchema={type:'object',additionalProperties:false,required:['schemaVersion','modelVersion','parts','points'],properties:{
  schemaVersion:{const:1},modelVersion:{const:'basic-v1'},
  parts:{type:'array',maxItems:32,items:{type:'object',additionalProperties:false,required:['id','family','label','offset'],properties:{id,componentId:id,family:{enum:['camisa','vastago','tapa','piston','intermedio']},label:{type:'string',maxLength:200},offset:vector}}},
- points:{type:'array',maxItems:2000,items:{type:'object',additionalProperties:false,required:['id','partId','position','photoIds','observation'],properties:{id,partId:id,position:vector,photoIds:{type:'array',minItems:1,maxItems:200,uniqueItems:true,items:id},observation:{type:'string',maxLength:20000},workAssessment:{enum:['good','minor','work']},workAssessments:{type:'array',minItems:1,maxItems:2,uniqueItems:true,items:{enum:['good','minor','work']}},photoViews:{type:'array',maxItems:200,items:{type:'object',additionalProperties:false,required:['photoId','recipe'],properties:{photoId:id,recipe:photoRecipeSchema}}}}}}
+ points:{type:'array',maxItems:2000,items:{type:'object',additionalProperties:false,required:['id','partId','position','photoIds','observation'],properties:{id,partId:id,position:vector,photoIds:{type:'array',minItems:1,maxItems:200,uniqueItems:true,items:id},observation:{type:'string',maxLength:20000},workAssessment:{enum:['good','minor','work']},workAssessmentIndependent:{type:'boolean'},workAssessmentSource:{type:'object',additionalProperties:true},workAssessments:{type:'array',minItems:1,maxItems:2,uniqueItems:true,items:{enum:['good','minor','work']}},photoViews:{type:'array',maxItems:200,items:{type:'object',additionalProperties:false,required:['photoId','recipe'],properties:{photoId:id,recipe:photoRecipeSchema}}}}}}
 }};
 export function validateAssemblyReferences(content:any){
  const state=content.assemblyView;if(!state)return;

@@ -1,4 +1,5 @@
 import {localDateISO} from '../../../shared/calendar-date';
+import {reconcileAssessmentEdit} from '../services/classificationState';
 import { 
   ComponenteEvaluado, 
   CategoriaComponente, 
@@ -373,7 +374,7 @@ export function formStepSummary(r:Evaluation,step:string):string[]{
 
 export function patchEvaluationComponent(latest:Evaluation,id:string,patch:Partial<ComponenteEvaluado>|((component:ComponenteEvaluado)=>Partial<ComponenteEvaluado>)):Partial<Evaluation>{
  const updated=latest.componentesEvaluados.map(c=>c.id===id?{...c,...(typeof patch==='function'?patch(c):patch)}:c);
- return {componentesEvaluados:updated,componentes:syncLegacyComponentsMap(updated)};
+ const next=reconcileAssessmentEdit(latest,{...latest,componentesEvaluados:updated});return {componentesEvaluados:next.componentesEvaluados,componentes:syncLegacyComponentsMap(next.componentesEvaluados),assemblyView:next.assemblyView,workClassificationRunId:next.workClassificationRunId};
 }
 
 export function getMissingRequirements(r: Evaluation): string[] {

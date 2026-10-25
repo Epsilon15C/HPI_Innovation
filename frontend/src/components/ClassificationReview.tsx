@@ -1,27 +1,33 @@
 import {useEffect,useState} from 'react';
-import type {Evaluation} from '../types/hpi';
-import {classificationSignature,getClassificationAudit,workClassificationInput,type ClassificationAudit} from '../services/workClassification';
+import type {Evaluation,EvaluationUpdate} from '../types/hpi';
+import {targetClassificationSignature,getClassificationAudit,workClassificationInput,type ClassificationAudit} from '../services/workClassification';
+import {classificationTarget} from '../services/classificationState';
+import {ClassificationActions} from './ClassificationActions';
 import {workAssessmentLabels} from '../../../shared/cylinder-viewer';
 import './classification-review.css';
 
-export function ClassificationReview({report,kind,id}:{report:Evaluation;kind:'component'|'point';id:string}){
+export function ClassificationReview({report,kind,id,onUpdate}:{report:Evaluation;kind:'component'|'point';id:string;onUpdate?:(patch:EvaluationUpdate)=>void}){
  const [open,setOpen]=useState(false),[record,setRecord]=useState<ClassificationAudit|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false);
- const runId=report.workClassificationRunId,signature=classificationSignature(workClassificationInput(report));
+ const target=classificationTarget(report,kind,id),source=target?.workAssessmentSource,runId=source?.type==='classification'?source.runId:undefined,signature=targetClassificationSignature(workClassificationInput(report),kind,id);
+ const stale=source?.type==='classification'&&source.status==='stale';
  useEffect(()=>{
-  setRecord(null);setError('');if(!open||!runId){setBusy(false);return;}
+  setRecord(null);setError('');if(!open||!runId||stale){setBusy(false);return;}
   const abort=new AbortController();setBusy(true);
   getClassificationAudit(runId,abort.signal).then(value=>{
    if(abort.signal.aborted)return;
-   if(classificationSignature(value.input)!==signature)throw Error('El texto cambió. Vuelve a clasificar para revisar la propuesta actual.');
+   if(targetClassificationSignature(value.input,kind,id)!==signature)throw Error('El texto cambió. Actualiza el semáforo para revisar la propuesta actual.');
    setRecord(value);
   }).catch(e=>{if(!abort.signal.aborted)setError((e as Error).message);}).finally(()=>{if(!abort.signal.aborted)setBusy(false);});
   return()=>abort.abort();
- },[runId,signature,open]);
+ },[runId,signature,open,kind,id,stale]);
+ if(source?.type==='manual')return <details className="classification-review"><summary>Estado manual</summary><p>Se conserva al editar o clasificar el texto.</p>{onUpdate&&<ClassificationActions report={report} onUpdate={onUpdate} replace={{kind,id}} label="Usar propuesta automática"/>}</details>;
  if(!runId)return null;
- const verifiedRecord=record&&classificationSignature(record.input)===signature?record:null;
+ const verifiedRecord=!stale&&record&&targetClassificationSignature(record.input,kind,id)===signature?record:null;
  const result=verifiedRecord?.results.find(r=>r.kind===kind&&r.id===id),diagnostics=result?.diagnostics;
  return <details className="classification-review" onToggle={e=>setOpen(e.currentTarget.open)}>
-  <summary>Revisar propuesta</summary>
+  <summary>{stale?'Pendiente de actualizar':'Revisar propuesta'}</summary>
+  {stale&&<p role="status">El texto cambió. Puedes guardar el informe con este semáforo pendiente.</p>}
+  {onUpdate&&<ClassificationActions report={report} onUpdate={onUpdate}/>}
   {busy&&<p role="status">Consultando referencias…</p>}
   {error&&<p role="alert">{error}</p>}
   {verifiedRecord&&!result&&<p role="status">Esta pieza no formó parte de la ejecución. Vuelve a clasificar.</p>}

@@ -1,4 +1,5 @@
 export type Status = 'Borrador' | 'En revisión' | 'Aprobada' | 'Emitida';
+export type EvaluationUpdate=Partial<Evaluation>|((latest:Evaluation)=>Partial<Evaluation>);
 
 export type TipoCilindro = 
   | 'Cilindro hidráulico simple'
@@ -86,6 +87,8 @@ export interface ComponenteEvaluado {
   estadoGeneral?: EstadoComponente;
   workAssessment?:import('../../../shared/cylinder-viewer').WorkAssessment;
   workAssessments?:import('../../../shared/cylinder-viewer').WorkAssessment[];
+    workAssessmentSource?:import('../../../shared/cylinder-viewer').WorkAssessmentSource;
+    workAssessmentIndependent?:boolean;
   mediciones?: Record<string, string>;
   aiSuggestions?: {id:string;target:'comentario'|'recomendacion';text:string;model?:string;sourceRefs?:string[]}[];
   appliedAiSuggestions?: {id:string;target:'comentario'|'recomendacion';text:string;model?:string;sourceRefs?:string[];appliedAt:string;citation?:Record<string,unknown>;beforeText?:string;afterText?:string}[];

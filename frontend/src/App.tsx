@@ -31,6 +31,7 @@ import {cloneEvaluationAsTwin} from './utils/hpiRules';
 import {UnsavedChangesModal} from './components/UnsavedChangesModal';
 import {SavedHistoryModal} from './components/SavedHistoryModal';
 import './styles.css';
+import {materializeClassification,reconcileAssessmentEdit,copyWithoutClassification} from './services/classificationState';
 
 export const App: React.FC = () => {
   const [records, setRecords] = useState<Evaluation[]>(() => loadEvaluations());
@@ -63,7 +64,7 @@ export const App: React.FC = () => {
     if(current?.savedEditingStatus==='finalizado')return;
     dirty.current.add(selectedId);
     editEpoch.current.set(selectedId,(editEpoch.current.get(selectedId)||0)+1);
-    setRecords(prev => prev.map(r => (r.id === selectedId&&r.savedEditingStatus!=='finalizado' ? { ...r, ...(typeof changes==='function'?changes(r):changes),savedAt:undefined } : r)));
+    setRecords(prev => prev.map(r => {if(r.id!==selectedId||r.savedEditingStatus==='finalizado')return r;const base=materializeClassification(r);return {...reconcileAssessmentEdit(r,{...base,...(typeof changes==='function'?changes(base):changes)}),savedAt:undefined};}));
   };
 
   const handleNavigate = (page: PageId) => {
@@ -119,7 +120,7 @@ export const App: React.FC = () => {
     setViewerReport(null);setSelectedId(report.id);handleNavigate('formulario');
   };
   const copyReport=(report:Evaluation)=>{
-    const next=createEmptyEvaluation(records),copy:Evaluation={...JSON.parse(JSON.stringify(report)),id:next.id,ev:next.ev,workClassificationRunId:undefined,nombreOt:(report.nombreOt||report.descripcion||'Informe')+' · Copia',documentCode:undefined,savedRevision:undefined,savedAt:undefined,savedEditingStatus:undefined,numeroCotizacion:'',estado:'Borrador',emitidos:[],docx:'',pdf:''};
+    const next=createEmptyEvaluation(records),copy:Evaluation={...copyWithoutClassification(JSON.parse(JSON.stringify(report))),id:next.id,ev:next.ev,nombreOt:(report.nombreOt||report.descripcion||'Informe')+' · Copia',documentCode:undefined,savedRevision:undefined,savedAt:undefined,savedEditingStatus:undefined,numeroCotizacion:'',estado:'Borrador',emitidos:[],docx:'',pdf:''};
     setRecords(previous=>[copy,...previous]);setViewerReport(null);setSelectedId(copy.id);handleNavigate('formulario');showToast('Copia creada; el informe guardado se conserva.');
   };
 

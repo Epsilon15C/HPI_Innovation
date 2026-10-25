@@ -1,6 +1,7 @@
 import {workClassificationChecks} from './work-classification-checks.js';
 import {decisionSafetyChecks} from './decision-safety-checks.js';
 import {ragContextChecks} from './rag-context-checks.js';
+import {classificationEditChecks} from './classification-edit-checks.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID,createHash} from 'node:crypto';
@@ -332,5 +333,6 @@ test('PostgreSQL real · flujo azul y corpus verde',async t=>{
  await purchaseOrderLinkChecks(t,call,purchaseFixture);
  await decisionSafetyChecks(t);
  await ragContextChecks(t);
+ await classificationEditChecks(t);
  }finally{await app.close();await pool.end();}
 });
