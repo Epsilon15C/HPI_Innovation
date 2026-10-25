@@ -1,3 +1,4 @@
+import type {ReferenceSelection} from './rag-proposal-selection.js';
 import {performance} from 'node:perf_hooks';
 import {snapshotHash} from './domain.js';
 import {assessTextSafety} from './text-safety.js';
@@ -31,7 +32,7 @@ export function validateProposal(value:unknown,packet:ProposalPacket):ProposalVa
 export const loadGenerationSettings=async(path?:string):Promise<DecisionSettings>=>path===undefined?(await loadProviderSettings()).generation:loadProviderRole(path,'generation');
 export const workProposalPolicy={...proposalPolicy,version:'section-work-proposal-v1',instructions:proposalPolicy.instructions+' Para section trabajo propone sólo trabajos pendientes de maquinado o recuperación de esta pieza, según su observación/recomendación; no afirmes ejecución ni cantidades, precios, fechas o materiales no escritos.'};
 export const proposalPolicyFor=(section:string)=>section==='trabajo'?workProposalPolicy:proposalPolicy;
-export type ProposalRun={status:'proposal'|'abstain'|'unavailable';paragraphs:ProposalParagraph[];modelRequested:string;modelResolved:string|null;packet:ProposalPacket;policy:ReturnType<typeof proposalPolicyFor>;error?:string;requestHash?:string;usage:{inputTokens:number|null;outputTokens:number|null;cachedInputTokens:number|null;providerRequests:number;requestBytes:number;responseBytes:number;latencyMs:number}};
+export type ProposalRun={referenceSelection?:ReferenceSelection;status:'proposal'|'abstain'|'unavailable';paragraphs:ProposalParagraph[];modelRequested:string;modelResolved:string|null;packet:ProposalPacket;policy:ReturnType<typeof proposalPolicyFor>;error?:string;requestHash?:string;usage:{inputTokens:number|null;outputTokens:number|null;cachedInputTokens:number|null;providerRequests:number;requestBytes:number;responseBytes:number;latencyMs:number}};
 export class ProposalGateway{
  constructor(private settings:DecisionSettings={externalTextAllowed:false},private fetcher:typeof fetch=fetch){}
  availability(){const row=this.settings.openai,enabled=!this.settings.invalid&&this.settings.externalTextAllowed&&row?.enabled&&row.apiKey.trim()&&row.model==='gpt-6-luna';return {references:{enabled:true,model:'literal-references-v1'},openai:{enabled:!!enabled,model:row?.model==='gpt-6-luna'?row.model:null}};}

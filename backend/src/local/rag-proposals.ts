@@ -1,3 +1,4 @@
+import {chooseProposalReferences,storedProposalReferences} from './rag-proposal-selection.js';
 import {requireActiveWorkIntent} from './rag-work-intent-config.js';
 import type {FastifyInstance} from 'fastify';
 import type {PoolClient} from 'pg';
@@ -20,7 +21,9 @@ async function readContext(c:Pick<PoolClient,'query'>,id:string){
 }
 function selection(row:any,context:any,indices:number[]){
  const data=row.data as ProposalRun;if(data.status!=='proposal'||indices.length<1||indices.some(i=>!Number.isInteger(i)||i<0||i>=data.paragraphs.length)||new Set(indices).size!==indices.length)fail('Selecciona párrafos disponibles',400);
- const selected=[...indices].sort((a,b)=>a-b),referenceIds=[...new Set(selected.flatMap(i=>data.paragraphs[i].citations.map(c=>Number(c.reference.slice(1))-1)))].map(i=>context.data.package.references[i].id),references=context.data.package.references.filter((r:any)=>referenceIds.includes(r.id));
+ const available=storedProposalReferences(data,context);
+ if(indices.some(i=>data.paragraphs[i].citations.some(c=>!/^r[1-3]$/.test(c.reference)||!available[Number(c.reference.slice(1))-1])))fail('La cita no pertenece a las referencias de la propuesta.');
+ const selected=[...indices].sort((a,b)=>a-b),referenceIds=[...new Set(selected.flatMap(i=>data.paragraphs[i].citations.map(c=>Number(c.reference.slice(1))-1)))].map(i=>available[i].id),references=available.filter((r:any)=>referenceIds.includes(r.id));
  const texts=selected.map(i=>data.paragraphs[i].text),input=context.data.input,base=reportListBase(input);
  if(references.some((r:any)=>!originAllows(input.originExclusion,r)))fail('La referencia pertenece al documento de origen. Busca de nuevo.');
  if(references.some((r:any)=>!contextScopeAllows(input,r.text,r.component))||texts.some(text=>!contextScopeAllows(input,text)))fail('La propuesta no corresponde a la pieza o al trabajo solicitado. Busca de nuevo.');
@@ -60,8 +63,8 @@ export async function linkRagProposals(c:PoolClient,content:any){
 }
 export function registerRagProposals(app:FastifyInstance,options:{client:EmbeddingClient;settings?:DecisionSettings;fetcher?:typeof fetch}){
  const gateway=new ProposalGateway(options.settings,options.fetcher);
- const validateSources=async(c:Pick<PoolClient,'query'>,context:any)=>{
-  await requireActivePieceScope(context.data.input,c);await requireActiveWorkIntent(context.data.input,c);const refs=context.data.package.references;if(!refs.length)return;const status=await options.client.status();if(!status.ready)fail('Modelo local no disponible. Conserva el texto y reintenta.',503);
+ const validateSources=async(c:Pick<PoolClient,'query'>,context:any,refs=context.data.package.references)=>{
+  await requireActivePieceScope(context.data.input,c);await requireActiveWorkIntent(context.data.input,c);if(!refs.length)return;const status=await options.client.status();if(!status.ready)fail('Modelo local no disponible. Conserva el texto y reintenta.',503);
   for(const ref of refs){
    const row=(await c.query(`SELECT c.text,c.component,s.title FROM local_hpi.rag_chunks c JOIN local_hpi.rag_sources s ON s.id=c.source_id AND s.content_sha256=c.source_version JOIN local_hpi.rag_embeddings e ON e.chunk_id=c.id AND e.text_sha256=c.embedding_sha256 WHERE c.id=$1 AND c.source_id=$2 AND c.source_version=$3 AND e.model_key=$4 AND c.kind=$5 AND s.enabled AND s.validation_status='valid' AND ${ragOriginFilter('$6')} AND c.report_id IS DISTINCT FROM $7::text`,[ref.id,ref.sourceId,ref.sourceVersion,ref.modelKey,context.data.input.section,(context.data.input.originExclusion?.documents||[]).map((d:any)=>d.sha256),context.data.input.reportId])).rows[0];
    if(!row||ref.modelKey!==status.profile.key||row.text!==ref.text||assessTextSafety(row.text,row.component,row.title).status==='review')fail('La fuente o el modelo cambió. Busca de nuevo.');
@@ -69,20 +72,21 @@ export function registerRagProposals(app:FastifyInstance,options:{client:Embeddi
  };
  app.get(base+'/status',async()=>gateway.availability());
  app.get(base+'/:id',{schema:{params}},async req=>{const row=(await pool.query('SELECT * FROM local_hpi.rag_proposals WHERE id=$1',[(req.params as any).id])).rows[0];if(!row)fail('Propuesta no encontrada',404);return reply(row);});
- app.post(base,{preValidation:async req=>{if(req.body&&typeof req.body==='object'&&Object.keys(req.body).some(k=>!['contextId','provider'].includes(k)))fail('Envía sólo contexto y modo de propuesta',400);},schema:{body:{type:'object',required:['contextId','provider'],additionalProperties:false,properties:{contextId:uuid,provider:{enum:['references','openai']}}}}},async req=>{
-  const b=req.body as {contextId:string;provider:ProposalProvider};if(!gateway.availability()[b.provider].enabled)fail('Redacción externa sin configurar',503);
+ app.post(base,{preValidation:async req=>{if(req.body&&typeof req.body==='object'&&Object.keys(req.body).some(k=>!['contextId','provider','referenceIds'].includes(k)))fail('Envía contexto, modo y referencias opcionales',400);},schema:{body:{type:'object',required:['contextId','provider'],additionalProperties:false,properties:{contextId:uuid,provider:{enum:['references','openai']},referenceIds:{type:'array',minItems:1,maxItems:3,uniqueItems:true,items:uuid}}}}},async req=>{
+  const b=req.body as {contextId:string;provider:ProposalProvider;referenceIds?:string[]};if(!gateway.availability()[b.provider].enabled)fail('Redacción externa sin configurar',503);
   return transaction(async c=>{
-   const context=await readContext(c,b.contextId),packet=proposalPacket(context.data.input,context.data.package.references),key=snapshotHash([context.package_sha256,b.provider,gateway.model(b.provider),proposalPolicyFor(context.data.input.section)]);
+   const context=await readContext(c,b.contextId),chosen=chooseProposalReferences(context,b.referenceIds),packet=proposalPacket(context.data.input,chosen.references),baseKey=[context.package_sha256,b.provider,gateway.model(b.provider),proposalPolicyFor(context.data.input.section)],key=snapshotHash(chosen.referenceSelection?[...baseKey,chosen.referenceSelection.sha256]:baseKey);
    const locked=(await c.query('SELECT pg_try_advisory_xact_lock(hashtextextended($1,0)) AS locked',['rag-proposal:'+key])).rows[0].locked;if(!locked)fail('La propuesta ya se está preparando. Espera y vuelve a consultar.');
-   await validateSources(c,context);
+   await validateSources(c,context,chosen.references);
    const previous=(await c.query("SELECT * FROM local_hpi.rag_proposals WHERE request_key=$1 AND data->>'status' IN ('proposal','abstain')",[key])).rows[0];if(previous)return reply(previous,true);
    const data=await gateway.run(b.provider,packet);
+   if(chosen.referenceSelection)data.referenceSelection=chosen.referenceSelection;
    if(data.paragraphs.some(p=>!contextScopeAllows(context.data.input,p.text))){data.status='unavailable';data.paragraphs=[];data.error='scope_mismatch';}
-   try{await validateSources(c,context);}catch{data.status='unavailable';data.paragraphs=[];data.error='source_changed';}
+   try{await validateSources(c,context,chosen.references);}catch{data.status='unavailable';data.paragraphs=[];data.error='source_changed';}
    const row=(await c.query('INSERT INTO local_hpi.rag_proposals(context_id,provider,request_key,data) VALUES($1,$2,$3,$4) RETURNING *',[context.id,b.provider,key,data])).rows[0];return reply(row);
   });
  });
  app.post(base+'/:id/resolve',{schema:{params,body:{type:'object',required:['indices'],additionalProperties:false,properties:{indices:{type:'array',minItems:1,maxItems:3,uniqueItems:true,items:{type:'integer',minimum:0,maximum:2}}}}}},async req=>transaction(async c=>{
-  const row=(await c.query('SELECT * FROM local_hpi.rag_proposals WHERE id=$1',[(req.params as any).id])).rows[0];if(!row)fail('Propuesta no encontrada',404);const context=await readContext(c,row.context_id);await validateSources(c,context);return selection(row,context,(req.body as any).indices);
+  const row=(await c.query('SELECT * FROM local_hpi.rag_proposals WHERE id=$1',[(req.params as any).id])).rows[0];if(!row)fail('Propuesta no encontrada',404);const context=await readContext(c,row.context_id);await validateSources(c,context,storedProposalReferences(row.data,context));return selection(row,context,(req.body as any).indices);
  }));
 }
