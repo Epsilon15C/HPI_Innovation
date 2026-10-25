@@ -34,6 +34,11 @@ import {
   type State,
   type Command,
 } from "../shared/domain";
+import { demoState } from "../shared/demo";
+import { applyCommand, validateExtraction } from "../shared/domain";
+import { channelLabel, deadlineLabel } from "../shared/presentation";
+import { QuotationBoard } from "./QuotationBoard";
+import { ReminderAgenda } from "./ReminderAgenda";
 import "./style.css";
 type Me = {
   id: string;
@@ -101,19 +106,40 @@ function download(name: string, value: unknown) {
   URL.revokeObjectURL(u);
 }
 function App() {
+  const exampleMode =
+    new URLSearchParams(location.search).get("ejemplo") === "1";
   const [me, setMe] = useState<Me | null>(null),
     [loading, setLoading] = useState(true),
-    [state, setState] = useState<State>(emptyState()),
-    [revision, setRevision] = useState(0),
+    [state, setState] = useState<State>(() =>
+      exampleMode ? demoState() : emptyState(),
+    ),
+    [revision, setRevision] = useState(exampleMode ? 1 : 0),
     [space, setSpace] = useState<Space>("demo"),
-    [view, setView] = useState<View>("Resumen"),
+    [view, setView] = useState<View>(exampleMode ? "Cotizaciones" : "Resumen"),
     [selected, setSelected] = useState(""),
     [query, setQuery] = useState(""),
     [error, setError] = useState(""),
     [notice, setNotice] = useState(""),
     [busy, setBusy] = useState(false),
     [mobile, setMobile] = useState(false),
-    [history, setHistory] = useState<any[]>([]),
+    [compact, setCompact] = useState(
+      () => matchMedia("(max-width:820px)").matches,
+    ),
+    [history, setHistory] = useState<any[]>(() =>
+      exampleMode
+        ? [
+            {
+              id: "initial",
+              workspace: "demo",
+              actor: "Ejemplo local",
+              action: "exampleSeed",
+              input: { datosFicticios: true },
+              result: { revision: 1, temporary: true },
+              created_at: new Date().toISOString(),
+            },
+          ]
+        : [],
+    ),
     [attachments, setAttachments] = useState<any[]>([]),
     [notifications, setNotifications] = useState<any[]>([]),
     [users, setUsers] = useState<any[]>([]),
@@ -121,8 +147,18 @@ function App() {
     [messageId, setMessageId] = useState(""),
     [modal, setModal] = useState<{ kind: string; data?: any } | null>(null);
   const loadSequence = useRef(0);
+  const exampleSnapshots = useRef(new Map<number, State>());
+  if (exampleMode && !exampleSnapshots.current.size)
+    exampleSnapshots.current.set(1, structuredClone(state));
+  useEffect(() => {
+    const mq = matchMedia("(max-width:820px)");
+    const update = () => setCompact(mq.matches);
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
   const canWrite = me?.role !== "viewer";
   async function load() {
+    if (exampleMode) return;
     const seq = ++loadSequence.current;
     const [result, h, a, n, e] = await Promise.all([
       api("/" + space + "/state"),
@@ -140,6 +176,17 @@ function App() {
     setExtractions(e);
   }
   async function session() {
+    if (exampleMode) {
+      setMe({
+        id: "example",
+        username: "ejemplo",
+        name: "Ejemplo interactivo",
+        role: "sales",
+        must_change: false,
+      });
+      setLoading(false);
+      return;
+    }
     try {
       setMe(await api("/me"));
     } catch {
@@ -155,7 +202,7 @@ function App() {
     return () => window.removeEventListener("auth-expired", expired);
   }, []);
   useEffect(() => {
-    if (me && !me.must_change) {
+    if (me && !me.must_change && !exampleMode) {
       setSelected("");
       setMessageId("");
       load().catch((e) => setError(e.message));
@@ -218,6 +265,29 @@ function App() {
     }
   }
   async function command(command: Command) {
+    if (exampleMode) {
+      const next = applyCommand(state, command),
+        rev = revision + 1;
+      exampleSnapshots.current.set(rev, structuredClone(next));
+      setState(next);
+      setRevision(rev);
+      setHistory((h) => [
+        {
+          id: crypto.randomUUID(),
+          workspace: "demo",
+          actor: "Ejemplo local",
+          action: command.type,
+          input: command,
+          result: { revision: rev, temporary: true },
+          created_at: new Date().toISOString(),
+        },
+        ...h,
+      ]);
+      setNotice(
+        "Cambio aplicado al ejemplo. Se reinicia al recargar; tu trabajo real permanece separado.",
+      );
+      return;
+    }
     await api(`/${space}/commands`, {
       key: crypto.randomUUID(),
       revision,
@@ -268,13 +338,18 @@ function App() {
     );
   return (
     <div className="app">
-      <aside className={mobile ? "sidebar open" : "sidebar"}>
+      <aside
+        id="hpi-navigation"
+        inert={compact && !mobile}
+        className={mobile ? "sidebar open" : "sidebar"}
+      >
         <a
           className="brand"
           href="#"
           onClick={(e) => {
             e.preventDefault();
             setView("Resumen");
+            setMobile(false);
           }}
         >
           <img src="/hpi-logo.png" alt="HPI Manufacturing" />
@@ -300,7 +375,10 @@ function App() {
           {me.role === "admin" && (
             <button
               className={view === "Usuarios" ? "active" : ""}
-              onClick={() => setView("Usuarios")}
+              onClick={() => {
+                setView("Usuarios");
+                setMobile(false);
+              }}
             >
               <ShieldCheck size={19} />
               Usuarios y permisos
@@ -333,13 +411,17 @@ function App() {
           <button
             onClick={() =>
               run(async () => {
+                if (exampleMode) {
+                  location.href = "/";
+                  return;
+                }
                 await api("/logout", {});
                 setMe(null);
               })
             }
           >
             <LogOut size={16} />
-            Cerrar sesión
+            {exampleMode ? "Salir del ejemplo" : "Cerrar sesión"}
           </button>
         </div>
       </aside>
@@ -348,16 +430,24 @@ function App() {
           <button
             className="mobile-menu icon"
             aria-label="Abrir navegación"
+            aria-expanded={mobile}
+            aria-controls="hpi-navigation"
             onClick={() => setMobile(!mobile)}
           >
             <Menu />
           </button>
           <div className="breadcrumb">
+            <img
+              className="compact-logo"
+              src="/hpi-logo.png"
+              alt="HPI Manufacturing"
+            />
             HPI Manufacturing <ChevronRight size={14} />{" "}
             <strong>Cotizaciones</strong>
           </div>
           <div className="top-actions">
             <select
+              disabled={exampleMode}
               aria-label="Espacio de datos"
               value={space}
               onChange={(e) => {
@@ -387,6 +477,62 @@ function App() {
           </div>
         </header>
         <main>
+          {exampleMode && (
+            <div className="example-tour">
+              <div>
+                <span className="eyebrow">
+                  EJEMPLO INTERACTIVO · DATOS FICTICIOS
+                </span>
+                <strong>Recorre una OT de principio a fin</strong>
+                <p>
+                  Puedes probar acciones. Los cambios duran esta visita y no
+                  afectan tus registros.
+                </p>
+              </div>
+              <a href="/">
+                Entrar a mi trabajo <ArrowUpRight size={15} />
+              </a>
+              <div className="tour-steps">
+                {(
+                  [
+                    ["Cotizaciones", "1. OT e ítems"],
+                    ["Cotizaciones", "2. Proveedores"],
+                    ["Bandeja", "3. Respuestas"],
+                    ["Seguimiento", "4. Recordatorios"],
+                    ["Historial", "5. Historial"],
+                  ] as [View, string][]
+                ).map(([v, label], idx) => (
+                  <button
+                    key={label}
+                    onClick={() => {
+                      setSelected(state.ots[0]?.id ?? "");
+                      setMessageId(
+                        state.messages.find(
+                          (m) =>
+                            state.requests.find((r) => r.id === m.requestId)
+                              ?.otId === state.ots[0]?.id,
+                        )?.id ?? "",
+                      );
+                      setView(v);
+                      if (idx === 1)
+                        setTimeout(
+                          () =>
+                            document
+                              .querySelector(".supplier-section-title")
+                              ?.scrollIntoView({
+                                behavior: "smooth",
+                                block: "start",
+                              }),
+                          50,
+                        );
+                    }}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           <div className="page-heading">
             <div>
               <div className="eyebrow">
@@ -420,9 +566,9 @@ function App() {
             <div className="actions">
               <button
                 className="icon"
-                title="Actualizar datos"
-                aria-label="Actualizar datos"
-                onClick={() => run(load)}
+                title={exampleMode ? "Reiniciar ejemplo" : "Actualizar datos"}
+                aria-label={exampleMode ? "Reiniciar ejemplo" : "Actualizar datos"}
+                onClick={() => exampleMode ? location.reload() : run(load)}
               >
                 <RefreshCw size={18} />
               </button>
@@ -445,12 +591,17 @@ function App() {
               )}
             </div>
           </div>
-          {space === "demo" && (
+          {space === "demo" && !exampleMode && (
             <div className="demo-banner">
               <span>
-                <strong>Datos de demostración.</strong> Proveedores, mensajes y
-                precios ficticios. Tu información real se guarda en «Mi
-                trabajo».
+                <strong>
+                  {exampleMode
+                    ? "Ejemplo interactivo."
+                    : "Datos de demostración."}
+                </strong>{" "}
+                {exampleMode
+                  ? "Datos ficticios. Los cambios se reinician al recargar y no afectan tus registros."
+                  : "Proveedores, mensajes y precios ficticios. Tu información real se guarda en «Mi trabajo»."}
               </span>
               {!state.ots.length && (
                 <button
@@ -680,239 +831,26 @@ function App() {
             </>
           )}
           {view === "Cotizaciones" && (
-            <>
-              <div className="toolbar">
-                <label>
-                  Orden de trabajo
-                  <select
-                    aria-label="Orden de trabajo"
-                    value={ot?.id ?? ""}
-                    onChange={(e) => setSelected(e.target.value)}
-                  >
-                    <option value="" disabled>
-                      Selecciona una OT
-                    </option>
-                    {state.ots.map((o) => (
-                      <option key={o.id} value={o.id}>
-                        {o.code} · {o.client}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <div className="actions">
-                  {act("Añadir ítem", "item", { otId: ot?.id })}
-                  {act("Solicitar a proveedor", "request", { otId: ot?.id })}
-                </div>
-              </div>
-              {ot ? (
-                <>
-                  <div className="ot-summary">
-                    <div>
-                      <span className="eyebrow">{ot.client}</span>
-                      <h2>{ot.code}</h2>
-                      <p>
-                        {ot.owner} · Requerido:{" "}
-                        {ot.neededAt.split("-").reverse().join("/")}
-                      </p>
-                    </div>
-                    <div className="coverage-number">
-                      <strong>
-                        {coverage(state, ot.id).percent}
-                        <small>%</small>
-                      </strong>
-                      <span>
-                        {coverage(state, ot.id).covered} de{" "}
-                        {coverage(state, ot.id).total} ítems cotizados
-                      </span>
-                    </div>
-                  </div>
-                  <section className="panel">
-                    <div className="section-title">
-                      <div>
-                        <h2>Matriz de cobertura</h2>
-                        <p>
-                          Pulsa una celda para registrar o revisar la oferta y
-                          su fuente.
-                        </p>
-                      </div>
-                      <div className="legend">
-                        <span>
-                          <i className="status-dot green" />
-                          Cotizado
-                        </span>
-                        <span>
-                          <i className="status-dot amber" />
-                          Por revisar / parcial
-                        </span>
-                        <span>
-                          <i className="status-dot red" />
-                          Falta / vencido
-                        </span>
-                      </div>
-                    </div>
-                    <div className="table-scroll">
-                      <table className="matrix">
-                        <thead>
-                          <tr>
-                            <th>Ítem requerido</th>
-                            {state.suppliers
-                              .filter((p) =>
-                                state.requests.some(
-                                  (r) =>
-                                    r.otId === ot.id && r.supplierId === p.id,
-                                ),
-                              )
-                              .map((p) => (
-                                <th key={p.id}>
-                                  {p.name}
-                                  <small>{p.channel}</small>
-                                </th>
-                              ))}
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {state.items
-                            .filter((i) => i.otId === ot.id)
-                            .map((i) => (
-                              <tr key={i.id}>
-                                <th>
-                                  <span className="item-code">{i.code}</span>
-                                  <strong>{i.description}</strong>
-                                  <small>
-                                    {i.quantity} {i.unit}
-                                  </small>
-                                </th>
-                                {state.suppliers
-                                  .filter((p) =>
-                                    state.requests.some(
-                                      (r) =>
-                                        r.otId === ot.id &&
-                                        r.supplierId === p.id,
-                                    ),
-                                  )
-                                  .map((p) => {
-                                    const c = cell(state, i.id, p.id),
-                                      r = state.requests.find(
-                                        (r) =>
-                                          r.otId === ot.id &&
-                                          r.supplierId === p.id &&
-                                          r.itemIds.includes(i.id),
-                                      );
-                                    return (
-                                      <td key={p.id}>
-                                        <button
-                                          className={`matrix-cell ${c.tone}`}
-                                          onClick={() =>
-                                            r &&
-                                            open("cell", {
-                                              item: i,
-                                              supplier: p,
-                                              request: r,
-                                              cell: c,
-                                            })
-                                          }
-                                        >
-                                          <span>
-                                            <i
-                                              className={`status-dot ${c.tone}`}
-                                            />
-                                            {c.label}
-                                          </span>
-                                          <strong>
-                                            {c.offer
-                                              ? money(
-                                                  c.offer.unitPrice,
-                                                  c.offer.currency,
-                                                )
-                                              : "—"}
-                                          </strong>
-                                          <small>
-                                            {c.offer
-                                              ? `${c.offer.leadDays} días · impuesto ${c.offer.tax}`
-                                              : c.tone === "gray"
-                                                ? "Fuera de esta solicitud"
-                                                : "Registrar respuesta y oferta"}
-                                          </small>
-                                        </button>
-                                      </td>
-                                    );
-                                  })}
-                              </tr>
-                            ))}
-                        </tbody>
-                      </table>
-                    </div>
-                    {!state.items.some((i) => i.otId === ot.id) && (
-                      <Empty
-                        title="Añade los ítems requeridos"
-                        text="Cada ítem conserva su cantidad, unidad e identidad dentro de la OT."
-                      />
-                    )}
-                    <div className="panel-footer">
-                      Precios unitarios en su moneda original. La equivalencia
-                      técnica requiere revisión humana.
-                    </div>
-                  </section>
-                  <div className="request-cards">
-                    {state.requests
-                      .filter((r) => r.otId === ot.id)
-                      .map((r) => (
-                        <section className="panel" key={r.id}>
-                          <div className="section-title">
-                            <h3>{supplier(r.supplierId)}</h3>
-                            <span
-                              className={`badge ${state.messages.some((m) => m.requestId === r.id) ? "green" : "amber"}`}
-                            >
-                              {state.messages.some((m) => m.requestId === r.id)
-                                ? "Respondió"
-                                : "Sin respuesta"}
-                            </span>
-                          </div>
-                          <p>
-                            {r.itemIds.length} ítems solicitados · Plazo{" "}
-                            {when(r.dueAt)}
-                          </p>
-                          <p className="muted">
-                            {r.sentAt
-                              ? `Envío registrado manualmente: ${when(r.sentAt)}`
-                              : "Solicitud interna · envío por registrar"}
-                          </p>
-                          <div className="actions wrap">
-                            {act("Registrar respuesta", "message", {
-                              requestId: r.id,
-                            })}
-                            {act("Recordatorio", "reminder", {
-                              requestId: r.id,
-                            })}
-                            <button onClick={() => copy(followup(state, r))}>
-                              <Copy size={15} />
-                              Borrador
-                            </button>
-                            {!r.sentAt && (
-                              <button
-                                disabled={!canWrite}
-                                onClick={() =>
-                                  run(() =>
-                                    command({ type: "requestSent", id: r.id }),
-                                  )
-                                }
-                              >
-                                Registrar envío manual
-                              </button>
-                            )}
-                          </div>
-                        </section>
-                      ))}
-                  </div>
-                </>
-              ) : (
-                <Empty
-                  title="Aún no hay OT"
-                  text="Crea una orden de trabajo para organizar sus cotizaciones."
-                  action={act("Nueva OT", "ot")}
-                />
-              )}
-            </>
+            <QuotationBoard
+              state={state}
+              selected={selected}
+              select={setSelected}
+              open={open}
+              canWrite={canWrite}
+              busy={busy}
+              copy={copy}
+              command={command}
+              run={run}
+              onSource={(requestId) => {
+                const r = state.requests.find((r) => r.id === requestId)!;
+                setSelected(r.otId);
+                setMessageId(
+                  state.messages.filter((m) => m.requestId === requestId).at(-1)
+                    ?.id ?? "",
+                );
+                setView("Bandeja");
+              }}
+            />
           )}
           {view === "Bandeja" && (
             <>
@@ -936,7 +874,9 @@ function App() {
                   </select>
                 </label>
                 <div className="actions">
-                  {act("Registrar respuesta", "message")}
+                  {act("Registrar respuesta", "message", {
+                    requestId: sourceReq?.id ?? requests[0]?.id,
+                  })}
                 </div>
               </div>
               <div className="inbox-layout">
@@ -961,7 +901,9 @@ function App() {
                         onClick={() => setMessageId(m.id)}
                       >
                         <div>
-                          <span className="channel-label">{m.channel}</span>
+                          <span className="channel-label">
+                            {channelLabel(m.channel)}
+                          </span>
                           <small>{when(m.receivedAt)}</small>
                         </div>
                         <strong>{requestLabel(m.requestId)}</strong>
@@ -981,7 +923,7 @@ function App() {
                       <div className="section-title">
                         <div>
                           <span className="eyebrow">
-                            {source.channel} · REGISTRO MANUAL
+                            {channelLabel(source.channel)} · REGISTRO MANUAL
                           </span>
                           <h2>{requestLabel(source.requestId)}</h2>
                           <p>Recibido {when(source.receivedAt)}</p>
@@ -1028,12 +970,14 @@ function App() {
                           <span>
                             Adjuntar PDF, imagen o TXT{" "}
                             <small>
-                              Hasta 10 MB. Se conserva el archivo original.
+                              {exampleMode
+                                ? "Disponible al entrar a tu trabajo; el ejemplo no carga archivos reales."
+                                : "Hasta 10 MB. Se conserva el archivo original."}
                             </small>
                           </span>
                           <input
                             aria-label="Adjuntar documento"
-                            disabled={!canWrite || busy}
+                            disabled={!canWrite || busy || exampleMode}
                             type="file"
                             accept=".pdf,.png,.jpg,.jpeg,.txt"
                             onChange={(e) => {
@@ -1090,9 +1034,11 @@ function App() {
                         </p>
                       </div>
                       <div className="actions">
-                        {act("Revisar JSON de extracción", "extraction", {
-                          sourceId: source.id,
-                        })}
+                        {me.role === "admin" &&
+                          !exampleMode &&
+                          act("Validar propuesta de lectura", "extraction", {
+                            sourceId: source.id,
+                          })}
                         {act("Programar seguimiento", "reminder", {
                           requestId: source.requestId,
                         })}
@@ -1120,137 +1066,25 @@ function App() {
             </>
           )}
           {view === "Seguimiento" && (
-            <>
-              <div className="metrics slim">
-                <Metric
-                  label="Vencidos"
-                  value={due.length}
-                  detail="Atender ahora"
-                  icon={<Clock3 />}
-                  warning
-                />
-                <Metric
-                  label="Programados"
-                  value={
-                    state.reminders.filter((r) => !r.done && !due.includes(r))
-                      .length
-                  }
-                  detail="Próximas acciones"
-                  icon={<Bell />}
-                />
-                <Metric
-                  label="Completados"
-                  value={state.reminders.filter((r) => r.done).length}
-                  detail="Conservados en historial"
-                  icon={<Check />}
-                />
-              </div>
-              <section className="panel">
-                <div className="section-title">
-                  <div>
-                    <h2>Agenda de ventas</h2>
-                    <p>
-                      Los avisos internos se generan aunque cierres el
-                      navegador, mientras la aplicación siga encendida.
-                    </p>
-                  </div>
-                  {act("Nuevo recordatorio", "reminder")}
-                </div>
-                <div className="table-scroll">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Solicitud / próxima acción</th>
-                        <th>Responsable</th>
-                        <th>Fecha y hora · Lima</th>
-                        <th>Estado</th>
-                        <th>Acciones</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {state.reminders
-                        .slice()
-                        .sort(
-                          (a, b) =>
-                            Number(a.done) - Number(b.done) ||
-                            a.dueAt.localeCompare(b.dueAt),
-                        )
-                        .map((r) => (
-                          <tr key={r.id}>
-                            <td>
-                              <strong>{requestLabel(r.requestId)}</strong>
-                              <small>{r.note}</small>
-                            </td>
-                            <td>{r.owner}</td>
-                            <td>{when(r.dueAt)}</td>
-                            <td>
-                              <span
-                                className={`badge ${r.done ? "green" : due.includes(r) ? "red" : "amber"}`}
-                              >
-                                {r.done
-                                  ? "Completado"
-                                  : due.includes(r)
-                                    ? "Vencido"
-                                    : "Programado"}
-                              </span>
-                            </td>
-                            <td>
-                              <div className="actions">
-                                <button
-                                  disabled={!canWrite || r.done}
-                                  onClick={() =>
-                                    run(() =>
-                                      command({
-                                        type: "reminderDone",
-                                        id: r.id,
-                                      }),
-                                    )
-                                  }
-                                >
-                                  <Check size={15} />
-                                  Completar
-                                </button>
-                                <button
-                                  disabled={!canWrite}
-                                  onClick={() => open("reschedule", r)}
-                                >
-                                  Reprogramar
-                                </button>
-                                <button
-                                  aria-label="Copiar borrador de seguimiento"
-                                  onClick={() =>
-                                    copy(
-                                      followup(
-                                        state,
-                                        state.requests.find(
-                                          (q) => q.id === r.requestId,
-                                        )!,
-                                      ),
-                                    )
-                                  }
-                                >
-                                  <Copy size={15} />
-                                </button>
-                              </div>
-                            </td>
-                          </tr>
-                        ))}
-                    </tbody>
-                  </table>
-                </div>
-                {!state.reminders.length && (
-                  <Empty
-                    title="Cada pendiente necesita una próxima acción"
-                    text="Asigna responsable, fecha y motivo a una solicitud."
-                  />
-                )}
-              </section>
-              <div className="info-note">
-                <Bell size={18} />
-                Los avisos aparecen en este panel. El envío automático por
-                WhatsApp o correo se habilitará cuando se configure su canal.
-              </div>
-            </>
+            <ReminderAgenda
+              state={state}
+              canWrite={canWrite}
+              busy={busy}
+              exampleMode={exampleMode}
+              open={open}
+              command={command}
+              run={run}
+              copy={copy}
+              onSource={(requestId) => {
+                const r = state.requests.find((r) => r.id === requestId)!;
+                setSelected(r.otId);
+                setMessageId(
+                  state.messages.filter((m) => m.requestId === requestId).at(-1)
+                    ?.id ?? "",
+                );
+                setView("Bandeja");
+              }}
+            />
           )}
           {view === "Proveedores" && (
             <>
@@ -1283,7 +1117,9 @@ function App() {
                           <span className="supplier-avatar">
                             {p.name.slice(0, 2).toUpperCase()}
                           </span>
-                          <span className="badge gray">{p.channel}</span>
+                          <span className="badge info">
+                            {channelLabel(p.channel)}
+                          </span>
                         </div>
                         <h2>{p.name}</h2>
                         <p>{p.contact}</p>
@@ -1322,10 +1158,15 @@ function App() {
             <section className="panel">
               <div className="section-title">
                 <div>
-                  <h2>Trazabilidad de la información</h2>
+                  <h2>
+                    {exampleMode
+                      ? "Historial de esta visita"
+                      : "Trazabilidad de la información"}
+                  </h2>
                   <p>
-                    Usuario, entrada, resultado y versión conservados en
-                    PostgreSQL.
+                    {exampleMode
+                      ? "Entrada, resultado y versiones temporales del ejemplo. Se reinician al recargar."
+                      : "Usuario, entrada, resultado y versión conservados en PostgreSQL."}
                   </p>
                 </div>
                 <button
@@ -1378,9 +1219,21 @@ function App() {
                             <button
                               onClick={() =>
                                 run(async () => {
-                                  const snap = await api(
-                                    `/${space}/snapshots/${h.result.revision}`,
-                                  );
+                                  const snap = exampleMode
+                                    ? {
+                                        revision: h.result.revision,
+                                        payload: exampleSnapshots.current.get(
+                                          h.result.revision,
+                                        ),
+                                        hash: "Ejemplo temporal, sin registro PostgreSQL",
+                                        created_at: h.created_at,
+                                      }
+                                    : await api(
+                                        "/" +
+                                          space +
+                                          "/snapshots/" +
+                                          h.result.revision,
+                                      );
                                   open("snapshot", snap);
                                 })
                               }
@@ -1397,8 +1250,9 @@ function App() {
                 </table>
               </div>
               <div className="panel-footer">
-                Últimos 200 eventos del espacio seleccionado y eventos de
-                acceso. Las contraseñas nunca se incluyen.
+                {exampleMode
+                  ? "Historial temporal de esta visita, sin registro en PostgreSQL."
+                  : "Últimos 200 eventos del espacio seleccionado y eventos de acceso. Las contraseñas nunca se incluyen."}
               </div>
             </section>
           )}
@@ -1517,8 +1371,8 @@ function App() {
             HPI Manufacturing{" "}
             <span>
               Gestión de cotizaciones ·{" "}
-              {space === "demo" ? "Demostración" : "Trabajo"} · Actualización
-              cada 30 s
+              {space === "demo" ? "Demostración" : "Trabajo"} ·{" "}
+              {exampleMode ? "Ejemplo temporal" : "Actualización cada 30 s"}
             </span>
           </footer>
         </main>
@@ -1527,6 +1381,7 @@ function App() {
         <Modal title={modalTitle(modal.kind)} onClose={() => setModal(null)}>
           <ModalContent
             key={modal.kind}
+            exampleMode={exampleMode}
             modal={modal}
             state={state}
             me={me}
@@ -1571,6 +1426,7 @@ function actionName(s: string) {
         attachmentAdded: "Documento adjuntado",
         extractionValidated: "Propuesta de extracción validada",
         demoSeed: "Demostración cargada",
+        exampleSeed: "Ejemplo interactivo cargado",
         reminderDue: "Aviso de seguimiento generado",
         login: "Inicio de sesión",
         loginFailed: "Intento de acceso rechazado",
@@ -1806,6 +1662,10 @@ function Login({ onLogin }: any) {
             {err}
           </p>
         )}
+        <a className="example-entry" href="/?ejemplo=1">
+          <Grid2X2 size={17} />
+          Explorar una OT de ejemplo <ArrowUpRight size={16} />
+        </a>
         <small>
           Acceso local. Si no tienes cuenta, solicítala al administrador.
         </small>
@@ -1922,6 +1782,13 @@ function ModalContent(p: any) {
     { value: "portal", label: "Portal" },
     { value: "manual", label: "Manual" },
   ];
+  if (kind === "profile" && p.exampleMode)
+    return (
+      <div className="info-note">
+        Estás en un ejemplo con datos ficticios y cambios temporales.{" "}
+        <a href="/">Entrar a mi trabajo</a>
+      </div>
+    );
   if (kind === "profile")
     return (
       <>
@@ -1955,7 +1822,11 @@ function ModalContent(p: any) {
         <p>
           Versión {data.revision} · {when(data.created_at)}
         </p>
-        <p className="hash">SHA-256 {data.hash}</p>
+        <p className="hash">
+          {p.exampleMode
+            ? "Ejemplo temporal; sin registro en PostgreSQL"
+            : "SHA-256 " + data.hash}
+        </p>
         <p>Consulta histórica de sólo lectura.</p>
         <pre>{JSON.stringify(data.payload, null, 2)}</pre>
         <button
@@ -1981,6 +1852,16 @@ function ModalContent(p: any) {
             requeridos
           </p>
           <span className={`badge ${c.tone}`}>{c.label}</span>
+          {c.offer && c.offer.quantity < data.item.quantity && (
+            <p className="quantity-alert">
+              Faltan{" "}
+              <strong>
+                {data.item.quantity - c.offer.quantity} {data.item.unit}
+              </strong>{" "}
+              de los {data.item.quantity} requeridos. No se considera cotización
+              completa.
+            </p>
+          )}
         </div>
         {offers
           .slice()
@@ -2468,6 +2349,11 @@ function ModalContent(p: any) {
             disabled={!canWrite || busy}
             onClick={() =>
               run(async () => {
+                if (p.exampleMode) {
+                  validateExtraction(s, JSON.parse(json));
+                  close();
+                  return;
+                }
                 await api(`/${space}/extractions`, JSON.parse(json));
                 await p.load();
                 close();
@@ -2511,4 +2397,9 @@ function ModalContent(p: any) {
     );
   return null;
 }
-createRoot(document.getElementById("root")!).render(<App />);
+const mount = document.getElementById("root")! as HTMLElement & {
+  __hpiReactRoot?: ReturnType<typeof createRoot>;
+};
+const reactRoot = mount.__hpiReactRoot ?? createRoot(mount);
+mount.__hpiReactRoot = reactRoot;
+reactRoot.render(<App />);

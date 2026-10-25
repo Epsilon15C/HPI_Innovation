@@ -29,3 +29,19 @@ La revisión automática rechazó crear una cuenta administrativa temporal en tr
 
 ## Siguiente paso
 Bryan puede iniciar sesión, cambiar la clave inicial y cargar el ejemplo en Demostración o registrar sus primeras OT en Mi trabajo. Siguiente incremento funcional: conectar un canal autorizado con muestra representativa y evaluar extracción bajo los contratos ya definidos.
+
+## Frente Ejemplo completo y mejoras prácticas de UI/UX · 25-10-2026
+
+Pedido vigente: abrir una OT con varios ítems/proveedores, respuestas parciales, semáforos y recordatorios; incorporar más mejoras de interfaz, colores, labels y funcionalidades prácticas. Este frente continúa la base anterior y no activa integraciones externas.
+
+- [x] Especificar R14–R20 antes del código y mapear reglas, componentes y pruebas en [SDD 002](modules/cotizaciones/specs/002-seguimiento-ux/spec.md) y [tareas](modules/cotizaciones/specs/002-seguimiento-ux/tasks.md).
+- [x] Mejorar semáforos con icono/texto, cantidades ofrecidas/requeridas/faltantes, filtros por estado/proveedor/búsqueda y vistas Matriz/Por ítem. Respuesta recibida y cotización completa se distinguen; tarjetas por proveedor muestran cobertura y próxima acción.
+- [x] Añadir agenda filtrable por estado/responsable/búsqueda, fecha Lima y vencimiento relativo; completar/reprogramar/posponer un día/copiar seguimiento y acceso a conversación.
+- [x] Preparar [ejemplo interactivo](http://localhost:5180/?ejemplo=1) sin credenciales ni cuentas adicionales: cuatro ítems/tres proveedores y canales, parcial explícito, revisión y sin respuesta, recordatorios vencido/programado/completado. Cambios durante la visita; no escribe en PostgreSQL ni envía mensajes. El espacio autenticado conserva persistencia.
+- [x] TDD rojo de resúmenes/filtros/labels/vencimientos → 23 pruebas unitarias verdes. API/PG desechable: 19 comprobaciones verdes; URL de ejemplo no abre API privada. Build/Docker y estados/revisiones/hashes work/demo conservados.
+- [x] Navegador real: filtro de revisión/proveedor, Matriz/Por ítem, faltante de tres bujes; respuesta/oferta nuevas llevaron cobertura 50 → 75 %; completar recordatorio cambió vencidos 1 → 0 y completados 1 → 2, con historial temporal. Escritorio 1280 × 720 sin desbordamiento global. [Evidencia y límites](modules/cotizaciones/docs/UIUX-002.md). Revisión real de 391 px sigue pendiente.
+- [ ] Publicar el incremento en la rama existente y verificar el SHA remoto.
+
+Resultado: incremento implementado y validado localmente; servicio en 5180 y ejemplo en `/?ejemplo=1`. No hay usuario temporal de QA, cambio de contraseña personal, migración de datos, envío ni despliegue externo. Se conserva una sola base/rol de trabajo en el servidor PostgreSQL compartido. Fecha: 25-10-2026, America/Lima (UTC-05:00).
+
+Siguiente acción: revisar el ejemplo mediante sus cinco accesos de recorrido y recoger ajustes de Bryan. Datos reales se registran desde el acceso autenticado; canales/LLM/ERP siguen según sus permisos y contratos. Estado único en esta raíz; rama codex/cotizaciones-inteligentes.

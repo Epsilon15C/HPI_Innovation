@@ -2,6 +2,10 @@
 
 Base local independiente para organizar cotizaciones por OT e ítems, respuestas de proveedores, ofertas con procedencia, semáforos, agenda de ventas y auditoría. Branding HPI original. Cuentas admin/ventas/lectura, contraseña inicial renovable y sesiones con vencimiento.
 
+Último incremento de UI/UX: [ejemplo interactivo](http://localhost:5180/?ejemplo=1), filtros por estado/proveedor, Matriz/Por ítem, cantidades faltantes, próxima acción por proveedor y agenda con posposición rápida. [Mapa SDD 002](specs/002-seguimiento-ux/tasks.md) y [validación](docs/UIUX-002.md).
+
+El ejemplo abierto desde el acceso inicial no necesita cuenta: usa datos ficticios y sus cambios duran sólo la visita, hasta recargar. No se guardan en PostgreSQL. Dentro del acceso autenticado, Demostración y Mi trabajo son espacios persistentes separados. Para conservar información real, entrar a Mi trabajo con tu cuenta.
+
 ## Arranque local
 
 Desde esta carpeta, con Docker Desktop y el PostgreSQL de informes encendido:

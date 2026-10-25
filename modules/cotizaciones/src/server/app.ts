@@ -84,18 +84,16 @@ export async function buildApp(
   });
   app.setErrorHandler((error: any, _req, reply) => {
     const code = error.statusCode ?? (error instanceof z.ZodError ? 422 : 422);
-    reply
-      .code(code)
-      .send({
-        error:
-          error instanceof z.ZodError
-            ? error.issues
-                .map((i) => `${i.path.join(".")}: ${i.message}`)
-                .join("; ")
-            : code >= 500
-              ? "No se pudo completar la operación"
-              : error.message,
-      });
+    reply.code(code).send({
+      error:
+        error instanceof z.ZodError
+          ? error.issues
+              .map((i) => `${i.path.join(".")}: ${i.message}`)
+              .join("; ")
+          : code >= 500
+            ? "No se pudo completar la operación"
+            : error.message,
+    });
   });
   const user = (req: any) => req.user as User;
   const write = (req: any) => {

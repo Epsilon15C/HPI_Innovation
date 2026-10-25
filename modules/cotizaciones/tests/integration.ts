@@ -520,5 +520,29 @@ await test("API y PostgreSQL desde esquema vacío", async (t) => {
     },
   );
 });
+await test("R18 ejemplo público no concede acceso a API ni modifica trabajo", async () => {
+  const before = await readState(pool, "work"),
+    publicApp = await buildApp(pool, { staticDir: "dist" });
+  const page = await publicApp.inject({ method: "GET", url: "/?ejemplo=1" });
+  assert.equal(page.statusCode, 200);
+  assert.match(page.body, /<html lang="es">/);
+  for (const url of ["/api/work/state", "/api/demo/state", "/api/users"])
+    assert.equal(
+      (await publicApp.inject({ method: "GET", url })).statusCode,
+      401,
+    );
+  assert.equal(
+    (
+      await publicApp.inject({
+        method: "POST",
+        url: "/api/work/commands",
+        payload: {},
+      })
+    ).statusCode,
+    401,
+  );
+  assert.deepEqual(await readState(pool, "work"), before);
+  await publicApp.close();
+});
 await app.close();
 await pool.end();
