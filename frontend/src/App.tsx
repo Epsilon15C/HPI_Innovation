@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Info } from 'lucide-react';
 import { Evaluation, PageId } from './types/hpi';
 import {
@@ -36,6 +36,7 @@ import {ChooseSavedVersionDialog,DraftRecoveryHistory} from './components/DraftR
 import './styles.css';
 import {materializeClassification,reconcileAssessmentEdit,copyWithoutClassification} from './services/classificationState';
 import {canUndoSuggestion,restoreSuggestion,type SuggestionUndo} from './services/suggestionUndo';
+import {ReportWorkspace} from './services/reportWorkspace';
 import {useReportIdentities} from './components/useReportIdentities';
 import './components/report-identity.css';
 
@@ -45,9 +46,12 @@ export const App:React.FC=()=>{
  return initial?<WorkspaceApp initialRecords={initial.records} initialError={initial.error}/>:<p className="draft-loading" role="status">Abriendo borradores…</p>;
 };
 const WorkspaceApp:React.FC<{initialRecords:Evaluation[];initialError:string}>=({initialRecords,initialError})=>{
-  const [records, setRecords] = useState<Evaluation[]>(initialRecords);
+  const workspace=useRef<ReportWorkspace|null>(null);
+  if(!workspace.current)workspace.current=new ReportWorkspace(initialRecords);
+  const [records,setRecordState]=useState<Evaluation[]>(()=>workspace.current!.records);
+  const setRecords=useCallback((change:React.SetStateAction<Evaluation[]>)=>setRecordState(workspace.current!.update(change)),[]);
   const [activePage, setActivePage] = useState<PageId>('inicio');
-  const dirty=useRef(new Set<string>(initialRecords.filter(r=>!r.savedAt).map(r=>r.id))),editEpoch=useRef(new Map<string,number>()),savingNavigation=useRef(false);
+  const savingNavigation=useRef(false);
   const [navigationBusy,setNavigationBusy]=useState(false);
   const [pendingNavigation,setPendingNavigation]=useState<(()=>void)|null>(null),[historyOpen,setHistoryOpen]=useState(false),[navigationError,setNavigationError]=useState('');
   const [newEvaluationOpen,setNewEvaluationOpen]=useState(false),[cloneSource,setCloneSource]=useState<Evaluation|null>(null);
@@ -83,19 +87,15 @@ const WorkspaceApp:React.FC<{initialRecords:Evaluation[];initialError:string}>=(
   const handleUpdate = (changes: Partial<Evaluation>|((latest:Evaluation)=>Partial<Evaluation>)) => {
     if(recovering.current)return;
     if(current?.savedEditingStatus==='finalizado')return;
-    dirty.current.add(selectedId);
-    editEpoch.current.set(selectedId,(editEpoch.current.get(selectedId)||0)+1);
-    setRecords(prev => prev.map(r => {if(r.id!==selectedId||r.savedEditingStatus==='finalizado')return r;const base=materializeClassification(r);return {...reconcileAssessmentEdit(r,{...base,...(typeof changes==='function'?changes(base):changes)}),savedAt:undefined};}));
+    setRecords(prev => prev.map(r => {if(r.id!==selectedId||r.savedEditingStatus==='finalizado')return r;const base=materializeClassification(r),patch=typeof changes==='function'?changes(base):changes;if(!Object.keys(patch).length)return r;return reconcileAssessmentEdit(r,{...base,...patch});}));
   };
 
   const handleRestoreSuggestion = (token:SuggestionUndo) => {
     if(recovering.current||!current||!canUndoSuggestion(current,token))return;
-    dirty.current.add(selectedId);
-    editEpoch.current.set(selectedId,(editEpoch.current.get(selectedId)||0)+1);
     setRecords(previous=>previous.map(report=>{
       if(report.id!==selectedId)return report;
       const restored=restoreSuggestion(report,token);
-      return restored?{...restored,savedAt:undefined}:report;
+      return restored||report;
     }));
   };
 
@@ -103,8 +103,8 @@ const WorkspaceApp:React.FC<{initialRecords:Evaluation[];initialError:string}>=(
     setActivePage(page);
     if(window.matchMedia('(max-width:780px)').matches)setSidebarOpen(false);
   };
-  const attemptNavigate=(page:PageId)=>{if(activePage==='formulario'&&current&&dirty.current.has(current.id)&&page!==activePage){setNavigationError('');setPendingNavigation(()=>()=>handleNavigate(page));return;}handleNavigate(page);};
-  useEffect(()=>{const unload=(event:BeforeUnloadEvent)=>{if(dirty.current.size&&!localDraftRef.current.isDurable()){event.preventDefault();event.returnValue='';}};window.addEventListener('beforeunload',unload);return()=>window.removeEventListener('beforeunload',unload);},[]);
+  const attemptNavigate=(page:PageId)=>{if(activePage==='formulario'&&current&&workspace.current!.isDirtyId(current.id)&&page!==activePage){setNavigationError('');setPendingNavigation(()=>()=>handleNavigate(page));return;}handleNavigate(page);};
+  useEffect(()=>{const unload=(event:BeforeUnloadEvent)=>{if(workspace.current!.hasUnsaved()&&!localDraftRef.current.isDurable()){event.preventDefault();event.returnValue='';}};window.addEventListener('beforeunload',unload);return()=>window.removeEventListener('beforeunload',unload);},[]);
 
   const handleOpenEvaluation = async (id: string) => {
     const original=records.find(row=>row.id===id);
@@ -136,30 +136,29 @@ const WorkspaceApp:React.FC<{initialRecords:Evaluation[];initialError:string}>=(
     try{await persistReport(current);showToast('Informe guardado en la base local.');}catch(error){showToast('No se guardó en la base: '+(error as Error).message);}
   };
   const persistReport=async(report:Evaluation)=>{
-    const epoch=editEpoch.current.get(report.id)||0;
-    const receipt=await saveReport(report),saved={...report,documentCode:receipt.documentCode,savedRevision:receipt.revision,savedAt:receipt.savedAt,savedEditingStatus:receipt.editingStatus};
-    setRecords(previous=>previous.some(r=>r.id===report.id)?previous.map(r=>r.id===report.id?{...r,documentCode:receipt.documentCode,savedRevision:receipt.revision,savedEditingStatus:receipt.editingStatus,savedAt:r===report||JSON.stringify(r)===JSON.stringify(report)?receipt.savedAt:undefined}:r):[saved,...previous]);
-    if((editEpoch.current.get(report.id)||0)===epoch)dirty.current.delete(report.id);
-    setViewerReport(previous=>previous?.id===report.id?saved:previous);
+    const receipt=await saveReport(report),accepted=workspace.current!.acceptSaved(report,receipt);
+    setRecordState(accepted.records);
+    if(accepted.saved)setViewerReport(previous=>previous?.id===report.id?accepted.saved:previous);
     return receipt;
   };
   const openSavedForEdit=(report:Evaluation)=>{
+    workspace.current!.acknowledge(report);
     if(report.savedEditingStatus==='finalizado'){setViewerReport(report);return;}
-    const existing=records.find(row=>row.id===report.id);
-    if(existing&&!existing.savedAt&&report.savedAt){setRecoveryError('');setSavedChoice(report);return;}
-    if(existing&&!existing.savedAt){setViewerReport(null);setSelectedId(report.id);handleNavigate('formulario');return;}
+    const existing=workspace.current!.records.find(row=>row.id===report.id);
+    if(existing&&workspace.current!.isDirty(existing)&&report.savedAt){setRecoveryError('');setSavedChoice(report);return;}
+    if(existing&&workspace.current!.isDirty(existing)){setViewerReport(null);setSelectedId(report.id);handleNavigate('formulario');return;}
     else setRecords(previous=>previous.some(row=>row.id===report.id)?previous.map(row=>row.id===report.id?report:row):[report,...previous]);
     setViewerReport(null);setSelectedId(report.id);handleNavigate('formulario');
   };
   const recoverSavedChoice=async()=>{
     if(!savedChoice||recovering.current)return;const selected=savedChoice,expected=records.find(r=>r.id===selected.id);if(!expected)return;
     recovering.current=true;setRecoveryBusy(true);setRecoveryError('');
-    try{await localDraft.recover(async()=>{const fresh=await readSavedReport(selected.id);if(fresh.savedEditingStatus==='finalizado')throw Error('El informe se finalizó. Ábrelo en Ver y descargar; tus copias se conservan.');if(fresh.savedRevision!==selected.savedRevision){setSavedChoice(fresh);throw Error('Hay una versión más reciente. Revisa la versión y vuelve a elegir.');}return recoverSavedDraft(fresh,expected);});dirty.current.delete(selected.id);editEpoch.current.set(selected.id,(editEpoch.current.get(selected.id)||0)+1);setSavedChoice(null);setViewerReport(null);setSelectedId(selected.id);setRecoveryRefresh(n=>n+1);handleNavigate('formulario');showToast('Guardado recuperado. La copia anterior está en Copias del navegador.');}
+    try{await localDraft.recover(async()=>{const fresh=await readSavedReport(selected.id);if(fresh.savedEditingStatus==='finalizado')throw Error('El informe se finalizó. Ábrelo en Ver y descargar; tus copias se conservan.');if(fresh.savedRevision!==selected.savedRevision){setSavedChoice(fresh);throw Error('Hay una versión más reciente. Revisa la versión y vuelve a elegir.');}const recovered=await recoverSavedDraft(fresh,expected);workspace.current!.acknowledge(fresh);return recovered;});setSavedChoice(null);setViewerReport(null);setSelectedId(selected.id);setRecoveryRefresh(n=>n+1);handleNavigate('formulario');showToast('Guardado recuperado. La copia anterior está en Copias del navegador.');}
     catch(e){setRecoveryError((e as Error).message);}finally{recovering.current=false;setRecoveryBusy(false);}
   };
   const recoverLocalCopy=async(copyId:string)=>{
     if(!current||recovering.current)return;const expected=current;recovering.current=true;
-    try{await localDraft.recover(async()=>recoverDraftCopy(expected.id,copyId,expected,await readSavedReport(expected.id)));dirty.current.add(expected.id);editEpoch.current.set(expected.id,(editEpoch.current.get(expected.id)||0)+1);setRecoveryOpen(false);setViewerReport(null);setSelectedId(expected.id);setRecoveryRefresh(n=>n+1);handleNavigate('formulario');showToast('Copia recuperada sin guardar en el servidor.');}
+    try{await localDraft.recover(async()=>{const server=await readSavedReport(expected.id),copy=await recoverDraftCopy(expected.id,copyId,expected,server);workspace.current!.acknowledge(server);return copy;});setRecoveryOpen(false);setViewerReport(null);setSelectedId(expected.id);setRecoveryRefresh(n=>n+1);handleNavigate('formulario');showToast(workspace.current!.isDirtyId(expected.id)?'Copia recuperada sin guardar en el servidor.':'Copia recuperada; coincide con el guardado conocido.');}
     finally{recovering.current=false;}
   };
   const copyReport=(report:Evaluation)=>{
@@ -167,8 +166,8 @@ const WorkspaceApp:React.FC<{initialRecords:Evaluation[];initialError:string}>=(
     setRecords(previous=>[copy,...previous]);setViewerReport(null);setSelectedId(copy.id);handleNavigate('formulario');showToast('Copia creada; el informe guardado se conserva.');
   };
 
-  const requestSavedState=(item:SavedStateItem,target:'borrador'|'finalizado')=>{const local=records.find(row=>row.id===item.id);setSavedTransition({item,target,draft:target==='finalizado'&&local&&!local.savedAt?local:undefined});};
-  const confirmSavedState=async()=>{if(!savedTransition)return;let item=savedTransition.item;if(savedTransition.draft){const receipt=await persistReport(savedTransition.draft);item={...item,revision:receipt.revision};}await changeSavedReportState(item,savedTransition.target);const report=await readSavedReport(item.id);setRecords(previous=>previous.some(row=>row.id===report.id)?previous.map(row=>row.id===report.id?report:row):[report,...previous]);setSavedRefresh(n=>n+1);setSavedTransition(null);if(report.savedEditingStatus==='borrador'){setViewerReport(null);setSelectedId(report.id);handleNavigate('formulario');showToast('Edición habilitada. La versión anterior se conserva.');}else{setViewerReport(previous=>previous?.id===report.id?report:previous);showToast('Informe finalizado. Edición bloqueada.');}};
+  const requestSavedState=(item:SavedStateItem,target:'borrador'|'finalizado')=>{const local=workspace.current!.records.find(row=>row.id===item.id);setSavedTransition({item,target,draft:target==='finalizado'&&local&&workspace.current!.isDirty(local)?local:undefined});};
+  const confirmSavedState=async()=>{if(!savedTransition)return;let item=savedTransition.item;if(savedTransition.draft){const receipt=await persistReport(savedTransition.draft);item={...item,revision:receipt.revision};}await changeSavedReportState(item,savedTransition.target);const report=await readSavedReport(item.id);workspace.current!.acknowledge(report);setRecords(previous=>previous.some(row=>row.id===report.id)?previous.map(row=>row.id===report.id?report:row):[report,...previous]);setSavedRefresh(n=>n+1);setSavedTransition(null);if(report.savedEditingStatus==='borrador'){setViewerReport(null);setSelectedId(report.id);handleNavigate('formulario');showToast('Edición habilitada. La versión anterior se conserva.');}else{setViewerReport(previous=>previous?.id===report.id?report:previous);showToast('Informe finalizado. Edición bloqueada.');}};
 
   const handleSubmitToReview = () => {
     if (!current) return;
@@ -336,7 +335,7 @@ const WorkspaceApp:React.FC<{initialRecords:Evaluation[];initialError:string}>=(
       {historyOpen&&current&&<SavedHistoryModal evaluation={current} onClose={()=>setHistoryOpen(false)}/>}
       {savedChoice&&<ChooseSavedVersionDialog saved={savedChoice} identity={identities.values.get(savedChoice.id)?.primary||savedChoice.documentCode||savedChoice.ev} busy={recoveryBusy} error={recoveryError} onClose={()=>{if(!recovering.current)setSavedChoice(null);}} onContinue={()=>{if(recovering.current)return;const id=savedChoice.id;setSavedChoice(null);setViewerReport(null);setSelectedId(id);handleNavigate('formulario');}} onRecover={()=>void recoverSavedChoice()} onDownload={()=>{const local=records.find(r=>r.id===savedChoice.id);if(local)downloadDraftRecovery([local]);}}/>}
       {recoveryOpen&&current&&<DraftRecoveryHistory reportId={current.id} identity={currentTitle} ot={current.ot} onClose={()=>setRecoveryOpen(false)} onRecover={recoverLocalCopy}/>}
-      {pendingNavigation&&current&&<UnsavedChangesModal isOpen busy={navigationBusy} error={navigationError} evaluationEv={currentTitle} evaluationOt={current.ot} onCancel={()=>{if(!savingNavigation.current)setPendingNavigation(null);}} onDiscardAndContinue={async()=>{if(savingNavigation.current)return;savingNavigation.current=true;setNavigationBusy(true);setNavigationError('');try{await localDraft.flush();const action=pendingNavigation;setPendingNavigation(null);action();}catch(e){setNavigationError((e as Error).message);}finally{savingNavigation.current=false;setNavigationBusy(false);}}} onSaveAndContinue={async()=>{if(savingNavigation.current)return;savingNavigation.current=true;setNavigationBusy(true);setNavigationError('');const snapshot=current;try{await persistReport(snapshot);if(dirty.current.has(snapshot.id))throw new Error('Hay cambios nuevos pendientes. Guarda de nuevo antes de continuar.');setPendingNavigation(null);pendingNavigation();}catch(e){setNavigationError('No se guardó el informe: '+(e as Error).message);}finally{savingNavigation.current=false;setNavigationBusy(false);}}}/>}
+      {pendingNavigation&&current&&<UnsavedChangesModal isOpen busy={navigationBusy} error={navigationError} evaluationEv={currentTitle} evaluationOt={current.ot} onCancel={()=>{if(!savingNavigation.current)setPendingNavigation(null);}} onDiscardAndContinue={async()=>{if(savingNavigation.current)return;savingNavigation.current=true;setNavigationBusy(true);setNavigationError('');try{await localDraft.flush();const action=pendingNavigation;setPendingNavigation(null);action();}catch(e){setNavigationError((e as Error).message);}finally{savingNavigation.current=false;setNavigationBusy(false);}}} onSaveAndContinue={async()=>{if(savingNavigation.current)return;savingNavigation.current=true;setNavigationBusy(true);setNavigationError('');const snapshot=current;try{await persistReport(snapshot);if(workspace.current!.isDirtyId(snapshot.id))throw new Error('Hay cambios nuevos pendientes. Guarda de nuevo antes de continuar.');setPendingNavigation(null);pendingNavigation();}catch(e){setNavigationError('No se guardó el informe: '+(e as Error).message);}finally{savingNavigation.current=false;setNavigationBusy(false);}}}/>}
       {viewerReport&&<FullReportViewer report={viewerReport} identity={identities.values.get(viewerReport.id)?.primary} onClose={()=>setViewerReport(null)} onSave={persistReport} onEdit={()=>viewerReport.savedEditingStatus==='finalizado'?requestSavedState({id:viewerReport.id,ev:viewerReport.ev,ot:viewerReport.ot,revision:viewerReport.savedRevision||1},'borrador'):openSavedForEdit(viewerReport)} onSavedReports={()=>{setViewerReport(null);handleNavigate('documentos');}}/>}
       {savedTransition&&<SavedReportStateDialog item={{...savedTransition.item,ev:identities.values.get(savedTransition.item.id)?.primary||savedTransition.item.documentCode||savedTransition.item.ev}} target={savedTransition.target} saveDraft={!!savedTransition.draft} onClose={()=>setSavedTransition(null)} onConfirm={confirmSavedState}/>}
 

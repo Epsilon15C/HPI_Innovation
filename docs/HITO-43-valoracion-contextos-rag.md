@@ -31,4 +31,4 @@ Respaldo final `delivery-20261025-071110` restaurado en tmpfs: **48 tablas/siete
 
 Evidencia privada en `.local/validation/r149-*`; corpus, fotografías, claves y respaldos fuera de Git. No se activó Jev/OpenAI ni se enviaron informes a servicios externos. Checkpoint registrado en `ESTADO.md`.
 
-Continúan la revisión técnica independiente y las mediciones de recuperación, comparación/calibración real Jev/OpenAI, generación y uso de tokens, otras secciones y operación. El aviso conservador al salir después de editar y deshacer sigue como fricción observada del editor.
+Continúan la revisión técnica independiente y las mediciones de recuperación, comparación/calibración real Jev/OpenAI, generación y uso de tokens, otras secciones y operación. El aviso conservador al salir después de editar y deshacer se resolvió posteriormente en [R150/Hito 44](HITO-44-cambios-reales-del-editor.md).
