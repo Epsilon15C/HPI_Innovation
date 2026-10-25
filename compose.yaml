@@ -116,6 +116,19 @@ services:
       - ./harness:/harness:ro
       - ./shared:/shared:ro
       - ./.local/data/inspection-cases/build:/pool
+  web-audit:
+    profiles: [tools]
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile.local
+      target: audit
+    image: hpi-informes-local-web-audit
+    network_mode: none
+  web-loading-fixture:
+    profiles: [tools]
+    image: hpi-informes-local-web-audit
+    command: [node, scripts/loading-fixture.mjs]
+    ports: ["127.0.0.1::8080"]
   restore-db:
     profiles: [restore]
     image: hpi-informes-local-db-vector

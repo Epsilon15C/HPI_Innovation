@@ -1,0 +1,10 @@
+import {useState} from 'react';
+import {createRoot} from 'react-dom/client';
+import {deferredComponent} from '../src/components/DeferredFeature';
+import {DialogFrame} from '../src/components/DialogFrame';
+type Props={value:string;onClose:()=>void;onUpdate:()=>void};
+const pending:{resolve:(value:{default:typeof Loaded})=>void;reject:(error:Error)=>void}[]=[];
+function Loaded({value,onClose,onUpdate}:Props){const [text,setText]=useState('');return <DialogFrame label="Herramienta cargada" onClose={onClose}><div className="modal-content"><p>Valor recibido: {value}</p><label>Texto de herramienta<input aria-label="Texto de herramienta" value={text} onChange={e=>setText(e.target.value)}/></label><button onClick={onUpdate}>Actualizar texto padre</button><button onClick={onClose}>Cerrar herramienta</button></div></DialogFrame>;}
+const Feature=deferredComponent<Props>(()=>new Promise<{default:typeof Loaded}>((resolve,reject)=>pending.push({resolve,reject})),(props,failed,retry)=><DialogFrame label={failed?'Fallo de carga':'Carga pendiente'} onClose={props.onClose}><div className="modal-content"><p role={failed?'alert':'status'}>{failed?'Fallo simulado':'Esperando módulo'}</p>{failed?<button onClick={retry}>Reintentar carga</button>:<><button onClick={()=>pending.shift()?.resolve({default:Loaded})}>Completar carga</button><button onClick={()=>pending.shift()?.reject(Error('Fallo sintético esperado'))}>Fallar carga</button></>}<button onClick={props.onClose}>Cerrar herramienta</button></div></DialogFrame>);
+function App(){const [open,setOpen]=useState(false),[value,setValue]=useState('');return <main><h1>Prueba aislada de carga</h1><label>Texto de captura<input aria-label="Texto de captura" value={value} onChange={e=>setValue(e.target.value)}/></label><button onClick={()=>setOpen(true)}>Abrir herramienta</button><button onClick={()=>pending.shift()?.resolve({default:Loaded})}>Completar carga pendiente</button>{open&&<Feature value={value} onClose={()=>setOpen(false)} onUpdate={()=>setValue(v=>v+' actualizado')}/>}</main>;}
+createRoot(document.getElementById('root')!).render(<App/>);

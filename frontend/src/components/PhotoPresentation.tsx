@@ -5,7 +5,7 @@ import type {PhotoItem} from '../types/hpi';
 import {normalizeRotation,photoImageFrame,photoDisplayRotation} from '../../../shared/photo-presentation';
 import {orientPhoto} from '../utils/photoOrientation';
 import './photo-presentation.css';
-import {PhotoInspection} from './PhotoInspection';
+import {DeferredPhotoInspection as PhotoInspection} from './DeferredPhotoInspection';
 export function PhotoPresentation({photo,onChange}:{photo:PhotoItem;onChange:(value:Partial<PhotoItem>)=>void}){
  const [open,setOpen]=useState(false),[inspect,setInspect]=useState(false),[zoom,setZoom]=useState('100'),[busy,setBusy]=useState(false),[error,setError]=useState('');const close=useRef<HTMLButtonElement>(null);
  useEffect(()=>{if(!open)return;const old=document.activeElement as HTMLElement|null,overflow=document.body.style.overflow;document.body.style.overflow='hidden';close.current?.focus();const keyboard=(event:KeyboardEvent)=>{if(document.querySelector('.modal-overlay[role=dialog]'))return;if(event.key==='Escape')setOpen(false);if(event.key==='Tab'){const items=Array.from(document.querySelectorAll<HTMLElement>('.photo-viewer button,.photo-viewer select')).filter(e=>!e.hasAttribute('disabled'));if(event.shiftKey&&document.activeElement===items[0]){event.preventDefault();items[items.length-1]?.focus();}else if(!event.shiftKey&&document.activeElement===items[items.length-1]){event.preventDefault();items[0]?.focus();}}};document.addEventListener('keydown',keyboard);return()=>{document.body.style.overflow=overflow;document.removeEventListener('keydown',keyboard);old?.focus();};},[open]);

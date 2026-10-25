@@ -15,9 +15,7 @@ import { Sidebar } from './components/Sidebar';
 import { Topbar } from './components/Topbar';
 import { DashboardView } from './components/DashboardView';
 import { EvaluationsListView } from './components/EvaluationsListView';
-import { EvaluationFormView } from './components/EvaluationFormView';
 import { SavedReportsView } from './components/SavedReportsView';
-import {FullReportViewer} from './components/FullReportViewer';
 import {saveReport,readSavedReport,changeSavedReportState} from './services/savedReports';
 import {SavedReportStateDialog,type SavedStateItem} from './components/SavedReportStateDialog';
 import {prepareReportPhotos} from './utils/photoOrientation';
@@ -26,7 +24,6 @@ import { HistoryView } from './components/HistoryView';
 import {peruDateTime} from '../../shared/calendar-date';
 import { ReopenModal } from './components/ReopenModal';
 import {MasterDataView} from './components/MasterDataView';
-import {RagAdminView} from './components/RagAdminView';
 import {NewEvaluationModal} from './components/NewEvaluationModal';
 import {CloneEvaluationModal} from './components/CloneEvaluationModal';
 import {cloneEvaluationAsTwin} from './utils/hpiRules';
@@ -39,6 +36,10 @@ import {canUndoSuggestion,restoreSuggestion,type SuggestionUndo} from './service
 import {ReportWorkspace} from './services/reportWorkspace';
 import {useReportIdentities} from './components/useReportIdentities';
 import './components/report-identity.css';
+import {deferredComponent,DeferredNotice} from './components/DeferredFeature';
+const EvaluationFormView=deferredComponent<React.ComponentProps<typeof import('./components/EvaluationFormView').EvaluationFormView>>(()=>import('./components/EvaluationFormView').then(m=>({default:m.EvaluationFormView})),(_props,failed,retry)=><DeferredNotice name="el formulario" failed={failed} retry={retry}/>);
+const RagAdminView=deferredComponent<Record<string,never>>(()=>import('./components/RagAdminView').then(m=>({default:m.RagAdminView})),(_props,failed,retry)=><DeferredNotice name="la administración" failed={failed} retry={retry}/>);
+const FullReportViewer=deferredComponent<React.ComponentProps<typeof import('./components/FullReportViewer').FullReportViewer>>(()=>import('./components/FullReportViewer').then(m=>({default:m.FullReportViewer})),(props,failed,retry)=><DeferredNotice name="el reporte" failed={failed} retry={retry} onClose={props.onClose} closeLabel="Cerrar reporte"/>);
 
 export const App:React.FC=()=>{
  const [initial,setInitial]=useState<{records:Evaluation[];error:string}|null>(null);
