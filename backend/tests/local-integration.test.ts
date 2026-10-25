@@ -1,3 +1,4 @@
+import {pieceScopeChecks} from './piece-scope-checks.js';
 import {retrievalDatasetChecks} from './retrieval-dataset-checks.js';
 import {ragReplayChecks} from './rag-replay-checks.js';
 import {ragLongQueryChecks} from './rag-long-query-checks.js';
@@ -353,6 +354,6 @@ test('PostgreSQL real · flujo azul y corpus verde',async t=>{
  await decisionDatasetChecks(t);
  await ragProposalChecks(t);
  await textGuardApiChecks(t);
- await conclusionAssistanceChecks(t);await workAssistanceChecks(t);await ragOriginChecks(t);await ragRelevanceChecks(t);await retrievalDatasetChecks(t);await ragReplayChecks(t);await ragLongQueryChecks(t);
+ await conclusionAssistanceChecks(t);await workAssistanceChecks(t);await ragOriginChecks(t);await ragRelevanceChecks(t);await retrievalDatasetChecks(t);await ragReplayChecks(t);await ragLongQueryChecks(t);await pieceScopeChecks(t);
  }finally{await app.close();await pool.end();}
 });

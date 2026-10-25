@@ -16,6 +16,7 @@ import {registerRagProposals} from './rag-proposals.js';
 import {registerRagContextReviews} from './rag-context-reviews.js';
 import {registerRetrievalDatasets} from './retrieval-datasets.js';
 import {captureSearchIndex,searchReplayRequest,rankSearchIndex,bindSearchReplay,persistSearchIndex} from './rag-search-snapshot.js';
+import {activePieceScope,requireActivePieceScope,registerPieceScopeConfig} from './rag-piece-scope-config.js';
 import {registerRagReplay} from './rag-replay.js';
 import {sectionQueryText,validateQueryEncoding} from './rag-query.js';
 export type RagOptions={adminKey?:string;embeddingClient?:EmbeddingClient;decisionSettings?:DecisionSettings;decisionTransport?:typeof fetch;generationSettings?:DecisionSettings;generationTransport?:typeof fetch};
@@ -38,7 +39,7 @@ export function registerRag(app:FastifyInstance,options:RagOptions={}){
  registerRagProposals(app,{client,settings:options.generationSettings,fetcher:options.generationTransport});
  registerRagContextReviews(app,admin);
  registerRetrievalDatasets(app,admin);
- registerRagReplay(app,admin);
+ registerRagReplay(app,admin);registerPieceScopeConfig(app,admin);
  const summary=async()=>{
   let model:unknown;try{model=await client.status();}catch{model={ready:false,error:'No se pudo conectar con el modelo local'};}
   const counts=(await pool.query(`SELECT (SELECT count(*)::integer FROM local_hpi.rag_sources) AS sources,(SELECT count(*)::integer FROM local_hpi.rag_sources WHERE enabled) AS enabled,(SELECT count(*)::integer FROM local_hpi.rag_sources WHERE validation_status='quarantine') AS quarantine,(SELECT count(*)::integer FROM local_hpi.rag_chunks c JOIN local_hpi.rag_sources s ON s.id=c.source_id AND s.content_sha256=c.source_version) AS chunks,(SELECT count(*)::integer FROM local_hpi.rag_embeddings e JOIN local_hpi.rag_chunks c ON c.id=e.chunk_id AND c.embedding_sha256=e.text_sha256 JOIN local_hpi.rag_sources s ON s.id=c.source_id AND s.content_sha256=c.source_version) AS vectors`)).rows[0];return {counts,model};
@@ -77,7 +78,7 @@ export function registerRag(app:FastifyInstance,options:RagOptions={}){
  const prepareContext=async(request:ContextInput,evaluation?:RetrievalSnapshot)=>{
   buildRagContext(request,[]);
   if(request.observation.trim().length<2&&!(['conclusion','trabajo'].includes(request.section)&&reportListBase(request)&&reportListBase(request)!.recommendation.trim().length>=2))reject('Escribe una observación o recomendación para buscar.');
-  const input={...request,originExclusion:await resolveRagOrigin(pool,request.reportId,request.documentSourceId)};
+  const input={...request,pieceScope:await activePieceScope(),originExclusion:await resolveRagOrigin(pool,request.reportId,request.documentSourceId)};
   buildRagContext(input,[]);
   const found=await search({query:sectionQueryText(input),component:input.component,kind:input.section,excludeReportId:input.reportId,originExclusion:input.originExclusion,limit:8,minScore:0.75},false,32,true);
   return transaction(async c=>{if(!found.frozenIndex||!found.replay)return reject('No se confirmó la captura de la búsqueda.',409);const index=await persistSearchIndex(c,found.frozenIndex);
@@ -105,11 +106,12 @@ export function registerRag(app:FastifyInstance,options:RagOptions={}){
   if(b.contextId&&!context)reject('Contexto no encontrado',404);
   const reference=context?.data.package.references.find((r:any)=>r.id===b.id&&r.sourceVersion===b.sourceVersion&&r.modelKey===b.modelKey);
   if(context&&(!reference||snapshotHash(context.data.package)!==context.package_sha256))reject('La referencia no pertenece a esta consulta. Busca de nuevo.',409);
+  if(context)await requireActivePieceScope(context.data.input);
   const status=await client.status();if(!status.ready||status.profile.key!==b.modelKey)reject('El modelo cambió. Repite la búsqueda.',409);
   const hashes=(context?.data.input.originExclusion?.documents||[]).map((d:any)=>d.sha256);
   const row=(await pool.query(`SELECT c.id,c.kind,c.component,c.text,c.reference,s.title AS "sourceTitle",s.id AS "sourceId",c.source_version AS "sourceVersion",e.model_key AS "modelKey" FROM local_hpi.rag_chunks c JOIN local_hpi.rag_sources s ON s.id=c.source_id AND s.content_sha256=c.source_version JOIN local_hpi.rag_embeddings e ON e.chunk_id=c.id AND e.text_sha256=c.embedding_sha256 WHERE c.id=$1 AND c.source_version=$2 AND e.model_key=$3 AND s.enabled AND s.validation_status='valid' AND ${ragOriginFilter('$4')} AND ($5::text IS NULL OR c.report_id IS DISTINCT FROM $5::text)`,[b.id,b.sourceVersion,b.modelKey,hashes,context?.data.input.reportId||null])).rows[0];
   if(!row)reject('La fuente cambió o fue deshabilitada. Repite la búsqueda.',409);
-  if(context&&(row.kind!==reference.kind||row.text!==reference.text||row.component!==reference.component||!contextScopeAllows(context.data.input,row.text)))reject('La referencia ya no corresponde a esta pieza. Busca de nuevo.',409);
+  if(context&&(row.kind!==reference.kind||row.text!==reference.text||row.component!==reference.component||!contextScopeAllows(context.data.input,row.text,row.component)))reject('La referencia ya no corresponde a esta pieza. Busca de nuevo.',409);
   if(assessTextSafety(row.text,row.component||'',row.sourceTitle).status==='review')reject('La fuente contiene posibles instrucciones; revisa el original antes de usarla.',409);
   return row;
  });

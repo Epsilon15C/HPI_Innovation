@@ -2,6 +2,7 @@ import {performance} from 'node:perf_hooks';
 import {snapshotHash} from './domain.js';
 import {assessTextSafety} from './text-safety.js';
 import {loadDecisionSettings,type DecisionSettings} from './decision-providers.js';
+import {contextScopeHash} from './rag-piece-scope.js';
 import {reportListBase,buildRagContext,type ContextInput,type ContextCandidate} from './rag-context.js';
 export type ProposalProvider='references'|'openai';
 export type ProposalPacket={authority:'untrusted_data';focus:{component:string;observation:string;currentText:string;section:'recomendacion'|'conclusion'|'trabajo';recommendation?:string;baseItemsSha256?:string;scopeSha256?:string;originSha256?:string};references:{id:string;text:string}[]};
@@ -16,7 +17,7 @@ const safe=(text:string)=>assessTextSafety(text).status==='clear'&&!/<[^>]*>|htt
 export function proposalPacket(input:ContextInput,references:ContextCandidate[]):ProposalPacket{
  if(!['recomendacion','conclusion','trabajo'].includes(input.section)||input.section==='conclusion'&&!input.conclusionBase||input.section==='trabajo'&&!input.workBase||references.length>3||references.some(r=>r.kind!==input.section)||assessTextSafety(input.component,input.observation,input.currentText,reportListBase(input)?.recommendation||'',...references.flatMap(r=>[r.text,r.component,r.sourceTitle])).status==='review')fault('unsafe_context');
  buildRagContext(input,[]);
- return {authority:'untrusted_data',focus:{component:input.component,observation:input.observation,currentText:input.currentText,section:input.section as 'recomendacion'|'conclusion'|'trabajo',...(reportListBase(input)?{recommendation:reportListBase(input)!.recommendation,baseItemsSha256:snapshotHash(reportListBase(input)!.items)}:{}),...(input.excludeComponents?{scopeSha256:snapshotHash(input.excludeComponents)}:{}),...(input.originExclusion?{originSha256:snapshotHash(input.originExclusion)}:{})},references:references.map((r,i)=>({id:'r'+(i+1),text:r.text}))};
+ return {authority:'untrusted_data',focus:{component:input.component,observation:input.observation,currentText:input.currentText,section:input.section as 'recomendacion'|'conclusion'|'trabajo',...(reportListBase(input)?{recommendation:reportListBase(input)!.recommendation,baseItemsSha256:snapshotHash(reportListBase(input)!.items)}:{}),...(contextScopeHash(input)?{scopeSha256:contextScopeHash(input)}:{}),...(input.originExclusion?{originSha256:snapshotHash(input.originExclusion)}:{})},references:references.map((r,i)=>({id:'r'+(i+1),text:r.text}))};
 }
 export function validateProposal(value:unknown,packet:ProposalPacket):ProposalValue{
  const data=value as any;if(!only(data,['status','paragraphs'])||!['proposal','abstain'].includes(data.status)||!Array.isArray(data.paragraphs)||data.paragraphs.length>3||(data.status==='proposal')!==(data.paragraphs.length>0))fault('invalid_proposal');
