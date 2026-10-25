@@ -707,3 +707,16 @@ Pedido vigente: avanzar madurez del RAG/generación, UX, eficiencia y seguridad,
 - [ ] Siguiente fricción observada: Deshacer revierte el texto pero deja pendientes propuestas de semáforo invalidadas. Conservar/restaurar estado previo sólo con entrada y guardas exactas, sin recalcular ni sobrescribir cambios posteriores. Después, juicios de pertinencia de contextos y calidad con revisión técnica; mantener abiertos Jev/OpenAI reales, tokens, otras secciones, cotejo/operación y demás frentes del objetivo.
 
 Siguiente acción: continuar la restauración segura de estados derivados al Deshacer. R147 implementado/validado localmente y checkpoint funcional publicado; objetivo activo, sin bloqueo técnico. Rama codex/flujo-informes-local. Fecha: 25-10-2026 06:40, America/Lima (UTC−05:00).
+
+## Frente Deshacer con procedencia · R148 · 25-10-2026
+
+Pedido vigente: continuar madurez del producto completo; resolver la fricción de Deshacer observada en R147, sin reducir el objetivo general.
+
+- [x] Inspección de invalidación normal, aplicación literal/propuesta y recorrido del editor; SDD R148 definido antes del código.
+- [x] Rojo stale/current reproducido; registro reversible opaco sin fotos/cotas ni campos persistidos. Literal y propuesta recuperan texto/procedencia/decisiones, con revisión, identidad, entrada y estructura exactas; conserva manuales y ediciones ajenas. 257/257 pruebas en hpi_test tmpfs nuevo/retirado y API/tres entradas web compiladas.
+- [x] QA nativa INF-000030/OT 2325/V14: referencia individual, propuesta de dos párrafos, texto posterior protegido y repetición en 391 px sin desborde (376/376). Aplicar produce dos pendientes; Deshacer recupera original sin ellos. Copia descargada con piezas/puntos/decisiones/procedencia/fotos idénticos al servidor. Borrador V14 recuperado sin nueva versión; sesiones/pestaña QA cerradas y viewport restablecido.
+- [x] 45/47 tablas y siete secuencias idénticas; sólo contextos 56→58 y propuestas 5→6 por QA. Informes/versiones/archivos/aprendizaje/corpus/entregas intactos. Respaldo delivery-20261025-065450 restaurado 47/7, SHA fab8f9685a6c34d2558e1dda26911d47ee121c87df92bb6dbc1ed849928e1675. Sólo web local actualizada (3f60acafcccf), API/worker conservados; sin ERROR/FATAL observados en ventana.
+- [x] SDD/PLAN/README y [Hito 42](docs/HITO-42-deshacer-texto-y-semaforo.md) documentados. Sin cambios de compositor, nuevas exportaciones ni proveedores externos. El aviso conservador de salida tras Deshacer sigue pendiente de comparación de contenido.
+- [ ] Facilitar revisión de pertinencia de los contextos y medir recuperación con informes independientes; continuar Jev/OpenAI real, calibración, tokens y demás frentes del objetivo completo.
+
+Siguiente acción: revisión de pertinencia de contextos para evaluación del RAG; conservar los límites observados de UX y la comparación externa pendiente. R148 implementado y validado localmente; checkpoint en preparación. Rama codex/flujo-informes-local; objetivo activo, sin bloqueo técnico. Fecha: 25-10-2026 06:57, America/Lima (UTC−05:00).

@@ -4,6 +4,7 @@ import {ClassificationActions} from './ClassificationActions';
 import {clearCopiedAssessment} from '../services/classificationState';
 import {otherReportComponents} from '../services/sectionContext';
 import {SectionReferences} from './SectionReferences';
+import type {SuggestionUndo} from '../services/suggestionUndo';
 import {
   Save,
   Plus,
@@ -71,6 +72,7 @@ interface EvaluationFormViewProps {
   showPreview: boolean;
   onTogglePreview: () => void;
   onUpdate: (changes: Partial<Evaluation>|((latest:Evaluation)=>Partial<Evaluation>)) => void;
+  onRestoreSuggestion:(token:SuggestionUndo)=>void;
   onSave: () => void;
   onViewReport: () => void;
   onNavigate: (page: PageId) => void;
@@ -90,6 +92,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
   showPreview,
   onTogglePreview,
   onUpdate,
+  onRestoreSuggestion,
   onSave,
   onViewReport,
   onNavigate,
@@ -892,7 +895,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                           />
                         </label>
                         <div><QuickTextPicker beside kind="recomendacion" label="recomendaciones" value={c.recomendacion} library={frequentTexts} onChange={value=>updateComponenteEvaluado(c.id,{recomendacion:value})}/></div></div>
-                        <SectionReferences documentSourceId={current.sourceId} reportId={current.id} component={c} excludeComponents={otherReportComponents(current,c)} onChange={patch=>updateComponenteEvaluado(c.id,patch)}/>
+                        <SectionReferences report={current} documentSourceId={current.sourceId} reportId={current.id} component={c} excludeComponents={otherReportComponents(current,c)} onChange={patch=>updateComponenteEvaluado(c.id,patch)} onRestore={onRestoreSuggestion}/>
                         <ClassificationReview report={current} kind="component" id={c.id} onUpdate={onUpdate}/>
 
                       </div>

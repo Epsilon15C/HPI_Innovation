@@ -284,3 +284,13 @@ Precisión R147: la búsqueda directa que declara excludeReportId resuelve la mi
 
 
 La exclusión de copias comprueba también la versión inmutable indicada por el fragmento (y su hash de snapshot si lo declara), además del vínculo actual. Cambiar sourceId en una copia no vuelve elegibles los textos todavía indexados de su versión anterior. Prueba roja adicional de ese cambio, sin reescribir las versiones ni indexar fuentes de trabajo durante QA.
+
+## R148 · Deshacer sugerencias y recuperar su clasificación previa
+
+Fuente: fricción comprobada en R147 sobre el borrador de un informe real. Aplicar una referencia invalida correctamente decisiones automáticas dependientes, pero Deshacer texto no las recupera.
+
+- Capturar en memoria una operación reversible al aplicar una referencia literal o una selección de propuesta: texto/procedencia anterior, decisiones de piezas/puntos y huella de entrada/estructura/identidad/revisión. No copiar fotografías, cotas, cabeceras ni el informe completo al registro reversible. Máximo diez operaciones locales; sin campos nuevos en PostgreSQL, exportaciones o paquetes del proveedor.
+- Deshacer recupera texto/procedencia y las decisiones capturadas, sin clasificar de nuevo, sólo cuando el informe actual coincide con el resultado esperado de esa operación. Conservar manuales, combinaciones de niveles y procedencia histórica materializada. Rechazar informe distinto/finalizado, cambio de fuente/revisión, textos posteriores, decisiones manuales/reclasificación o estructura de piezas/puntos distinta. Cambios ajenos de fotos/cotas/cabecera se conservan.
+- La restauración usa una ruta explícita verificada; no pasa por la invalidación ordinaria que volvería a marcar obsoletas las mismas decisiones. Las ediciones normales siguen invalidando dependencias. La prueba reversible es opaca, sólo en memoria; no aceptar un campo persistido que omita validaciones.
+- Si ya no existe una operación exacta, mantener el Deshacer texto anterior únicamente cuando el texto completo aún coincide; no restaurar decisiones. No añadir confirmaciones. Un registro local no demuestra calidad técnica del semáforo.
+- Aceptación: rojo de aplicación/Deshacer con pieza y punto automáticos, manuales intactos, sin mutación de origen y sin llamadas a modelo; literal y propuesta, ausencia de procedencia previa, dos aplicaciones consecutivas, legado, cambios concurrentes rechazados y cambios de fotos/cotas conservados. Verde en base temporal nueva; compilación, recorrido nativo y conservación de datos comprobados por separado. No modificar el compositor ni generar otra entrega por esta corrección del editor.

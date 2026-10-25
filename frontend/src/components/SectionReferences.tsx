@@ -1,15 +1,17 @@
 import {useEffect,useRef,useState} from 'react';
-import type {ComponenteEvaluado} from '../types/hpi';
+import type {ComponenteEvaluado,Evaluation} from '../types/hpi';
+import {prepareSuggestionUndo,canUndoSuggestion,type SuggestionUndo} from '../services/suggestionUndo';
 import {ragRequest,type RagResult} from '../services/rag';
 import {prepareSectionContext,sectionContextSignature,type SectionContext} from '../services/sectionContext';
 import {applyRagResult,applySectionProposal,undoRagResult} from '../utils/ragSuggestions';
 import {proposalRequest,type SectionProposal,type ResolvedProposal} from '../services/sectionProposals';
 import './section-references.css';
 
-export function SectionReferences({reportId,component,excludeComponents,documentSourceId,onChange}:{reportId:string;component:ComponenteEvaluado;excludeComponents?:string[];documentSourceId?:string;onChange:(patch:(latest:ComponenteEvaluado)=>Partial<ComponenteEvaluado>)=>void}){
+export function SectionReferences({report,reportId,component,excludeComponents,documentSourceId,onChange,onRestore}:{report:Evaluation;reportId:string;component:ComponenteEvaluado;excludeComponents?:string[];documentSourceId?:string;onChange:(patch:(latest:ComponenteEvaluado)=>Partial<ComponenteEvaluado>)=>void;onRestore:(token:SuggestionUndo)=>void}){
  const [open,setOpen]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('');
  const [answer,setAnswer]=useState<{signature:string;value:SectionContext}|null>(null);
  const [proposal,setProposal]=useState<{signature:string;value:SectionProposal}|null>(null),[selected,setSelected]=useState<number[]>([]),[remote,setRemote]=useState(false);
+ const [undos,setUndos]=useState<SuggestionUndo[]>([]),latestReport=useRef(report);latestReport.current=report;
  const signature=sectionContextSignature(reportId,component,excludeComponents,documentSourceId),currentSignature=useRef(signature),controller=useRef<AbortController|null>(null);
  currentSignature.current=signature;
  useEffect(()=>{controller.current?.abort();setBusy(false);setError('');return()=>controller.current?.abort();},[signature,open]);
@@ -17,6 +19,15 @@ export function SectionReferences({reportId,component,excludeComponents,document
  const active=open&&answer?.signature===signature?answer.value:null;
  const currentProposal=open&&proposal?.signature===signature?proposal.value:null;
  const applied=component.appliedAiSuggestions||[],last=applied[applied.length-1];
+ const undoToken=[...undos].reverse().find(token=>token.suggestionId===last?.id&&canUndoSuggestion(report,token));
+ function commit(makePatch:(latest:ComponenteEvaluado)=>Partial<ComponenteEvaluado>){
+  const current=latestReport.current,base=current.componentesEvaluados.find(c=>c.id===component.id);
+  if(!base||sectionContextSignature(reportId,base,excludeComponents,documentSourceId)!==signature)return;
+  const patch=makePatch(base),token=prepareSuggestionUndo(current,base.id,patch);
+  const unchanged=(value:ComponenteEvaluado)=>JSON.stringify([value.tipo,value.comentario,value.recomendacion,value.appliedAiSuggestions]);
+  onChange(latest=>unchanged(latest)===unchanged(base)?patch:{});
+  if(token)setUndos(previous=>[...previous,token].slice(-10));
+ }
  async function search(){
   controller.current?.abort();const abort=new AbortController();controller.current=abort;setBusy(true);setError('');setAnswer(null);setProposal(null);
   try{const value=await prepareSectionContext(reportId,component,abort.signal,excludeComponents,documentSourceId);if(!abort.signal.aborted&&currentSignature.current===signature)setAnswer({signature,value});}
@@ -30,7 +41,7 @@ export function SectionReferences({reportId,component,excludeComponents,document
  }
  async function applyProposal(){
   if(!currentProposal||!selected.length||busy)return;controller.current?.abort();const abort=new AbortController();controller.current=abort;setBusy(true);setError('');
-  try{const resolved=await proposalRequest<ResolvedProposal>('/'+currentProposal.id+'/resolve',{indices:selected},abort.signal);if(abort.signal.aborted||currentSignature.current!==signature)return;onChange(latest=>sectionContextSignature(reportId,latest,excludeComponents,documentSourceId)===signature?applySectionProposal(latest,reportId,resolved):{});setProposal(null);setAnswer(null);}
+  try{const resolved=await proposalRequest<ResolvedProposal>('/'+currentProposal.id+'/resolve',{indices:selected},abort.signal);if(abort.signal.aborted||currentSignature.current!==signature)return;commit(latest=>applySectionProposal(latest,reportId,resolved));setProposal(null);setAnswer(null);}
   catch(e){if(!abort.signal.aborted)setError((e as Error).message);}finally{if(!abort.signal.aborted)setBusy(false);}
  }
  async function apply(item:Omit<RagResult,'enabled'|'reviewNote'>){
@@ -38,13 +49,13 @@ export function SectionReferences({reportId,component,excludeComponents,document
   try{
    const resolved=await ragRequest<RagResult>('resolve','',{id:item.id,sourceVersion:item.sourceVersion,modelKey:item.modelKey,contextId:active.id},undefined,abort.signal);
    if(abort.signal.aborted||currentSignature.current!==signature)return;
-   onChange(latest=>sectionContextSignature(reportId,latest,excludeComponents,documentSourceId)===signature?applyRagResult(latest,{...item,...resolved,reference:item.reference,enabled:true,reviewNote:'',contextId:active.id}):{});
+   commit(latest=>applyRagResult(latest,{...item,...resolved,reference:item.reference,enabled:true,reviewNote:'',contextId:active.id}));
   }catch(e){if(!abort.signal.aborted)setError((e as Error).message);}
   finally{if(!abort.signal.aborted)setBusy(false);}
  }
  return <div className="section-references">
   <button type="button" className="section-reference-toggle" aria-expanded={open} onClick={()=>setOpen(v=>!v)}>Textos similares</button>
-  {last?.afterText!==undefined&&last.afterText===component[last.target]&&<button type="button" className="section-reference-toggle" onClick={()=>onChange(latest=>undoRagResult(latest,last.id))}>Deshacer texto</button>}
+  {last?.afterText!==undefined&&last.afterText===component[last.target]&&<button type="button" className="section-reference-toggle" onClick={()=>{if(undoToken){onRestore(undoToken);setUndos(previous=>previous.filter(token=>token!==undoToken));}else onChange(latest=>undoRagResult(latest,last.id));}}>{undoToken?'Deshacer':'Deshacer texto'}</button>}
   {open&&<div className="section-reference-content">
    <button type="button" disabled={busy||component.comentario.trim().length<2} onClick={()=>void search()}>{busy?'Procesando…':active?'Volver a buscar':'Buscar según observación'}</button>
    {component.comentario.trim().length<2&&<p>Escribe una observación para buscar.</p>}

@@ -35,6 +35,7 @@ import {SavedHistoryModal} from './components/SavedHistoryModal';
 import {ChooseSavedVersionDialog,DraftRecoveryHistory} from './components/DraftRecoveryDialogs';
 import './styles.css';
 import {materializeClassification,reconcileAssessmentEdit,copyWithoutClassification} from './services/classificationState';
+import {canUndoSuggestion,restoreSuggestion,type SuggestionUndo} from './services/suggestionUndo';
 import {useReportIdentities} from './components/useReportIdentities';
 import './components/report-identity.css';
 
@@ -85,6 +86,17 @@ const WorkspaceApp:React.FC<{initialRecords:Evaluation[];initialError:string}>=(
     dirty.current.add(selectedId);
     editEpoch.current.set(selectedId,(editEpoch.current.get(selectedId)||0)+1);
     setRecords(prev => prev.map(r => {if(r.id!==selectedId||r.savedEditingStatus==='finalizado')return r;const base=materializeClassification(r);return {...reconcileAssessmentEdit(r,{...base,...(typeof changes==='function'?changes(base):changes)}),savedAt:undefined};}));
+  };
+
+  const handleRestoreSuggestion = (token:SuggestionUndo) => {
+    if(recovering.current||!current||!canUndoSuggestion(current,token))return;
+    dirty.current.add(selectedId);
+    editEpoch.current.set(selectedId,(editEpoch.current.get(selectedId)||0)+1);
+    setRecords(previous=>previous.map(report=>{
+      if(report.id!==selectedId)return report;
+      const restored=restoreSuggestion(report,token);
+      return restored?{...restored,savedAt:undefined}:report;
+    }));
   };
 
   const handleNavigate = (page: PageId) => {
@@ -275,6 +287,7 @@ const WorkspaceApp:React.FC<{initialRecords:Evaluation[];initialError:string}>=(
               showPreview={showPreview}
               onTogglePreview={() => setShowPreview(value => !value)}
               onUpdate={handleUpdate}
+              onRestoreSuggestion={handleRestoreSuggestion}
               onSave={handleSaveDraft}
               onViewReport={()=>setViewerReport(current)}
               onNavigate={attemptNavigate}
