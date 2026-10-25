@@ -1,5 +1,7 @@
 # HPI · Desarrollo local de informes
 
+R137, 25-10-2026: **Administración → Clasificadores → Revisar casos** prepara conjuntos por documento/OT/texto, conserva versiones y permite registrar/retirar etiquetas con revisión esperada. Diez piezas reales disponibles, pendientes de revisión técnica; métricas sin exactitud inventada, evaluación local con configuración congelada y 207 pruebas aprobadas. [Hito 32, uso y límites](docs/HITO-32-conjunto-evaluacion-independiente.md). Respaldo final 45 tablas/7 secuencias restaurado, informes y entregas intactos.
+
 R136, 25-10-2026: **Administración → Clasificadores** compara una pieza/versión guardada y conserva su evaluación sin cambiar el informe. Modelo local probado con dos casos reales; adaptadores Jev/OpenAI probados con transporte simulado y deshabilitados sin configuración. Política/uso/modelo en PostgreSQL inmutable, 204 pruebas aprobadas y respaldo 43 tablas/7 secuencias restaurado. [Hito 31, uso y configuración](docs/HITO-31-evaluacion-clasificadores.md).
 
 R134–R135, 25-10-2026: captura que pliega paneles al reducir la ventana, foco recuperable e identidad INF consistente entre lista, ficha y lector. EV histórico conservado; estado Finalizado confirmado para fila/filtros/Resumen. 197 pruebas aprobadas y recorrido real de varias OT; las 42 tablas/7 secuencias permanecen iguales. [Hito 30 y límites](docs/HITO-30-captura-adaptable-identidad.md).
