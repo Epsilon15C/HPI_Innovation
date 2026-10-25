@@ -1,5 +1,8 @@
 import { readFileSync } from "node:fs";
-import { normalizeExtractedRow } from "../src/shared/intake-contract.js";
+import {
+  normalizeExtractedRow,
+  NORMALIZER_VERSION,
+} from "../src/shared/intake-contract.js";
 const folder = process.argv[2] ?? ".local/validation/multimodal";
 const input = JSON.parse(
   readFileSync(folder + "/model-comparison-inputs.json", "utf8"),
@@ -103,7 +106,8 @@ function expected(name: string): {
           quantity: null,
           unitPrice: "0",
           currency: "PEN",
-          leadDays: 0,
+          // La entrada del modelo conserva «entrega cero niás», no «días».
+          leadDays: null,
           validUntil: "2026-12-01",
           category: "repuesto",
         },
@@ -139,14 +143,16 @@ for (const source of input.cases) {
         ...(groups.get(entry.segment) ?? []),
         entry.text,
       ]);
-    const segments = Array.from(groups, ([ordinal, entries]) => ({
-      ordinal,
-      text: entries.join("\n"),
-      method: source.name.includes("turbo") ? "asr" : "text",
-      page: null,
-      startMs: null,
-      endMs: null,
-    }));
+    const segments =
+      source.segments ??
+      Array.from(groups, ([ordinal, entries]) => ({
+        ordinal,
+        text: entries.join("\n"),
+        method: source.name.includes("turbo") ? "asr" : "text",
+        page: null,
+        startMs: null,
+        endMs: null,
+      }));
     let fields: any[] = [];
     try {
       fields = output.rows.map(
@@ -198,6 +204,10 @@ console.log(
     {
       synthetic: true,
       profile: completed.profile,
+      normalizerVersion: NORMALIZER_VERSION,
+      methodology: "hpi-eval/1.1",
+      asrLimit:
+        "El audio de referencia dice cero días; la transcripción del caso dice cero niás. Plazo null exige aclaración, no recuperación automática.",
       cases: reports,
       baselinePassed: reports.filter((r) => r.baseline.passed).length,
       candidatePassed: reports.filter((r) => r.candidate.passed).length,

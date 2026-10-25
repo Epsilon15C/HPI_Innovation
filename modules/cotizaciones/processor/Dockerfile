@@ -8,6 +8,8 @@ RUN npm ci --no-audit --no-fund
 COPY src ./src
 COPY contracts ./contracts
 COPY processor ./processor
+COPY tests/model-contract.test.ts ./tests/model-contract.test.ts
+RUN npm run contract:check
 ENV PATH="/opt/processor/bin:$PATH" PYTHONUNBUFFERED=1 HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
 USER node
 CMD ["node","--import","tsx","processor/runner.ts"]

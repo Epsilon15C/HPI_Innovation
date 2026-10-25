@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 5180",
     "api": "tsx src/server/index.ts",
-    "build": "tsc --noEmit && vite build",
+    "build": "npm run contract:check && tsc --noEmit && vite build",
+    "contract:check": "tsx --test tests/model-contract.test.ts",
+    "contract:generate": "tsx harness/generate-intake-contract.ts",
     "test": "tsx --test tests/*.test.ts",
     "test:integration": "tsx --test tests/integration.ts && tsx --test tests/intake-integration.ts && tsx --test tests/intake-response.ts",
     "test:response": "tsx --test tests/intake-response.ts"

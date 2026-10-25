@@ -1,5 +1,6 @@
 import { z } from "zod";
-export const CONTRACT_VERSION = "hpi-intake/1.0";
+export const CONTRACT_VERSION = "hpi-intake/1.1";
+export const NORMALIZER_VERSION = "hpi-normalizer/1.3";
 export const rawRowSchema = z
   .object({
     reference: z.string().max(160).nullable(),
@@ -17,13 +18,30 @@ export const rawRowSchema = z
     confidence: z.number().min(0).max(1),
   })
   .strict();
-export const modelOutputSchema = z
-  .object({
-    document_kind: z.enum(["request", "quote", "other"]),
-    rows: z.array(rawRowSchema).max(50),
-    warnings: z.array(z.string().max(500)).max(20),
-  })
-  .strict();
+const modelWarnings = z.array(z.string().max(500)).max(20);
+export const modelOutputSchema = z.discriminatedUnion("document_kind", [
+  z
+    .object({
+      document_kind: z.literal("request"),
+      rows: z.array(rawRowSchema).min(1).max(50),
+      warnings: modelWarnings,
+    })
+    .strict(),
+  z
+    .object({
+      document_kind: z.literal("quote"),
+      rows: z.array(rawRowSchema).min(1).max(50),
+      warnings: modelWarnings,
+    })
+    .strict(),
+  z
+    .object({
+      document_kind: z.literal("other"),
+      rows: z.array(rawRowSchema).length(0),
+      warnings: modelWarnings,
+    })
+    .strict(),
+]);
 export type RawIntakeRow = z.infer<typeof rawRowSchema>;
 export const intakeContextSchema = z
   .object({
@@ -189,10 +207,14 @@ export function normalizeExtractedRow(
     throw new Error(
       "La cita debe existir literalmente en un segmento de esta ejecución",
     );
-  const q = normalizeDecimal(r.quantity_raw),
+  const quantityFragment = quantityWithoutKnownUnit(r.quantity_raw, r.unit_raw);
+  const q = normalizeDecimal(quantityFragment),
     p = normalizeDecimal(r.unit_price_raw),
     flags: string[] = [];
-  if (q.value !== null && !quantityHasContext(r)) {
+  if (
+    q.value !== null &&
+    !quantityHasContext({ ...r, quantity_raw: quantityFragment })
+  ) {
     q.value = null;
     flags.push("quantity_context_ambiguous");
   }
@@ -246,10 +268,34 @@ export function normalizeExtractedRow(
       endMs: source.endMs,
       method: source.method,
       sourceConfidence: source.confidence ?? null,
-      normalizerVersion: "hpi-normalizer/1.2",
+      normalizerVersion: NORMALIZER_VERSION,
     },
     raw: r,
   };
+}
+function quantityWithoutKnownUnit(
+  raw: string | null,
+  unit: string | null,
+): string | null {
+  const normalized = normalizeUnit(unit);
+  if (
+    !raw ||
+    !normalized ||
+    !["und", "m", "L", "h", "kit"].includes(normalized)
+  )
+    return raw;
+  for (let cut = 1; cut < raw.length; cut++) {
+    const number = raw.slice(0, cut).trim();
+    const suffix = raw.slice(cut).trim();
+    if (
+      number &&
+      suffix &&
+      normalizeUnit(suffix) === normalized &&
+      normalizeDecimal(number).issue !== "numeric_not_literal"
+    )
+      return number;
+  }
+  return raw;
 }
 function quantityHasContext(row: RawIntakeRow): boolean {
   if (!row.quantity_raw) return false;

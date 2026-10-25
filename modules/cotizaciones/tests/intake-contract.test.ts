@@ -6,6 +6,7 @@ import {
   normalizeExtractedRow,
   blockers,
   rawRowSchema,
+  modelOutputSchema,
   reviewedFieldsSchema,
   intakeContextSchema,
   type RawIntakeRow,
@@ -191,4 +192,59 @@ test("R26 palabras numéricas con moneda explícita no cambian a un número infe
   assert.equal(normalizeDecimal("cero soles").value, "0");
   assert.equal(normalizeDecimal("siete soles").value, "7");
   assert.equal(normalizeDecimal("ciento veinte soles").value, null);
+});
+test("R25/R26 requerimiento o cotización conserva al menos un ítem; otro permite cero", () => {
+  for (const kind of ["request", "quote"])
+    assert.equal(
+      modelOutputSchema.safeParse({
+        document_kind: kind,
+        rows: [],
+        warnings: [],
+      }).success,
+      false,
+    );
+  assert.equal(
+    modelOutputSchema.safeParse({
+      document_kind: "other",
+      rows: [],
+      warnings: [],
+    }).success,
+    true,
+  );
+  assert.equal(
+    modelOutputSchema.safeParse({
+      document_kind: "other",
+      rows: [raw],
+      warnings: [],
+    }).success,
+    false,
+    "Otro no puede fabricar una fila para contenido sin ítems",
+  );
+});
+test("R26 cantidad con unidad conocida conserva número y bruto sin convertir unidades", () => {
+  for (const [quantity_raw, unit_raw, expected] of [
+    ["2 und", "unidades", "2"],
+    ["dos unidades", "und", "2"],
+    ["2,500 und", "und", null],
+    ["2 mm", "m", null],
+    ["1 diciembre", "diciembre", null],
+  ]) {
+    const quote = `A-1 Sello. ${quantity_raw}. Precio unitario 0 PEN.`;
+    const result = normalizeExtractedRow(
+      { ...raw, quantity_raw, unit_raw, quote } as any,
+      [
+        {
+          ordinal: 0,
+          text: quote,
+          method: "text",
+          page: null,
+          startMs: null,
+          endMs: null,
+        },
+      ],
+    );
+    assert.equal(result.fields.quantity, expected, quantity_raw!);
+    assert.equal(result.raw.quantity_raw, quantity_raw);
+    assert.equal(result.fields.readingReviewed, false);
+  }
 });

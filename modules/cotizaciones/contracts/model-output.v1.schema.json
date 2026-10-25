@@ -1,144 +1,498 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "type": "object",
-  "properties": {
-    "document_kind": {
-      "type": "string",
-      "enum": ["request", "quote", "other"]
-    },
-    "rows": {
-      "maxItems": 50,
-      "type": "array",
-      "items": {
-        "type": "object",
-        "properties": {
-          "reference": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 160
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "document_kind": {
+          "type": "string",
+          "const": "request"
+        },
+        "rows": {
+          "minItems": 1,
+          "maxItems": 50,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "reference": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 160
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "description": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 1600
-          },
-          "quantity_raw": {
-            "anyOf": [
-              {
+              "description": {
                 "type": "string",
-                "maxLength": 100
+                "minLength": 1,
+                "maxLength": 1600
               },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "unit_raw": {
-            "anyOf": [
-              {
+              "quantity_raw": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "unit_raw": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "unit_price_raw": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "currency": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "PEN",
+                      "USD",
+                      "EUR"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "tax": {
                 "type": "string",
-                "maxLength": 80
+                "enum": [
+                  "incluido",
+                  "excluido",
+                  "no_indicado"
+                ]
               },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "unit_price_raw": {
-            "anyOf": [
-              {
+              "lead_days": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 3650
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "valid_until": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "category": {
                 "type": "string",
-                "maxLength": 100
+                "enum": [
+                  "repuesto",
+                  "consumible",
+                  "servicio",
+                  "equipo",
+                  "otro"
+                ]
               },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "currency": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": ["PEN", "USD", "EUR"]
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "tax": {
-            "type": "string",
-            "enum": ["incluido", "excluido", "no_indicado"]
-          },
-          "lead_days": {
-            "anyOf": [
-              {
+              "segment": {
                 "type": "integer",
                 "minimum": 0,
-                "maximum": 3650
+                "maximum": 9007199254740991
               },
-              {
-                "type": "null"
+              "quote": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 5000
+              },
+              "confidence": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
               }
-            ]
-          },
-          "valid_until": {
-            "type": ["string", "null"]
-          },
-          "category": {
-            "type": "string",
-            "enum": ["repuesto", "consumible", "servicio", "equipo", "otro"]
-          },
-          "segment": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 9007199254740991
-          },
-          "quote": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 5000
-          },
-          "confidence": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 1
+            },
+            "required": [
+              "reference",
+              "description",
+              "quantity_raw",
+              "unit_raw",
+              "unit_price_raw",
+              "currency",
+              "tax",
+              "lead_days",
+              "valid_until",
+              "category",
+              "segment",
+              "quote",
+              "confidence"
+            ],
+            "additionalProperties": false
           }
         },
-        "required": [
-          "reference",
-          "description",
-          "quantity_raw",
-          "unit_raw",
-          "unit_price_raw",
-          "currency",
-          "tax",
-          "lead_days",
-          "valid_until",
-          "category",
-          "segment",
-          "quote",
-          "confidence"
-        ],
-        "additionalProperties": false
-      }
+        "warnings": {
+          "maxItems": 20,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 500
+          }
+        }
+      },
+      "required": [
+        "document_kind",
+        "rows",
+        "warnings"
+      ],
+      "additionalProperties": false
     },
-    "warnings": {
-      "maxItems": 20,
-      "type": "array",
-      "items": {
-        "type": "string",
-        "maxLength": 500
-      }
+    {
+      "type": "object",
+      "properties": {
+        "document_kind": {
+          "type": "string",
+          "const": "quote"
+        },
+        "rows": {
+          "minItems": 1,
+          "maxItems": 50,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "reference": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 160
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "description": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1600
+              },
+              "quantity_raw": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "unit_raw": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "unit_price_raw": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "currency": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "PEN",
+                      "USD",
+                      "EUR"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "tax": {
+                "type": "string",
+                "enum": [
+                  "incluido",
+                  "excluido",
+                  "no_indicado"
+                ]
+              },
+              "lead_days": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 3650
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "valid_until": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "category": {
+                "type": "string",
+                "enum": [
+                  "repuesto",
+                  "consumible",
+                  "servicio",
+                  "equipo",
+                  "otro"
+                ]
+              },
+              "segment": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "quote": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 5000
+              },
+              "confidence": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            },
+            "required": [
+              "reference",
+              "description",
+              "quantity_raw",
+              "unit_raw",
+              "unit_price_raw",
+              "currency",
+              "tax",
+              "lead_days",
+              "valid_until",
+              "category",
+              "segment",
+              "quote",
+              "confidence"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "warnings": {
+          "maxItems": 20,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 500
+          }
+        }
+      },
+      "required": [
+        "document_kind",
+        "rows",
+        "warnings"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "document_kind": {
+          "type": "string",
+          "const": "other"
+        },
+        "rows": {
+          "minItems": 0,
+          "maxItems": 0,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "reference": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 160
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "description": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1600
+              },
+              "quantity_raw": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "unit_raw": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "unit_price_raw": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "currency": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "PEN",
+                      "USD",
+                      "EUR"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "tax": {
+                "type": "string",
+                "enum": [
+                  "incluido",
+                  "excluido",
+                  "no_indicado"
+                ]
+              },
+              "lead_days": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 3650
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "valid_until": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "category": {
+                "type": "string",
+                "enum": [
+                  "repuesto",
+                  "consumible",
+                  "servicio",
+                  "equipo",
+                  "otro"
+                ]
+              },
+              "segment": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "quote": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 5000
+              },
+              "confidence": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            },
+            "required": [
+              "reference",
+              "description",
+              "quantity_raw",
+              "unit_raw",
+              "unit_price_raw",
+              "currency",
+              "tax",
+              "lead_days",
+              "valid_until",
+              "category",
+              "segment",
+              "quote",
+              "confidence"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "warnings": {
+          "maxItems": 20,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 500
+          }
+        }
+      },
+      "required": [
+        "document_kind",
+        "rows",
+        "warnings"
+      ],
+      "additionalProperties": false
     }
-  },
-  "required": ["document_kind", "rows", "warnings"],
-  "additionalProperties": false,
-  "title": "hpi-intake/1.0"
+  ],
+  "title": "hpi-intake/1.1"
 }
