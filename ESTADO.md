@@ -1046,3 +1046,14 @@ Pedido vigente: continuar objetivo completo. Turno R167 fue progreso publicado/v
 - [x] Checkpoint funcional **5918f42** publicado en codex/flujo-informes-local; PR#2 actualizado/adjunto, OPEN en borrador sin fusión. HEAD local/remoto/PR coincidentes al comprobar publicación. Esta anotación posterior sincroniza sólo seguimiento.
 
 Siguiente acción: continuar contradicciones/relación acción-zona con evaluación independiente y cobertura pendiente, acceso/calibración de proveedores/guardas reales cuando se configure, portal con acceso vigente y revisión WebGL, UX/operación/análisis del producto. R168 implementado/validado localmente y publicado en rama dentro de estos límites, sin bloqueo global; objetivo completo activo. Rama codex/flujo-informes-local. Actualizado: 25-10-2026 17:47, America/Lima (UTC−05:00).
+
+## Frente integración de main y prioridad de datos · R169 · 26-10-2026
+
+Pedido vigente de Bryan: integrar main en nuestra rama para actualizar el PR; después continuar pruebas, priorizando primero recolectar datos de los informes. Esto reordena el siguiente frente del objetivo completo. El análisis léxico previo encontró una recomendación de OT2349/p2 que narra un trabajo ya realizado; no se cambió código ni corpus y su mejora se difiere hasta cerrar la integración.
+
+- [x] Checkout limpio 5bb445c, rama/worktree/estado/plan comprobados. Fetch: origin/main9956618 incorpora cuatro commits desde cc9cc05, principalmente Word/plantilla/control dimensional; PR#2 OPEN/borrador con conflictos. No fusionar el PR a main.
+- [ ] Conservar referencia recuperable e inspeccionar/resolver diferencias, manteniendo captura/preview/Word/cotas/unidades/multietapa y datos actuales.
+- [ ] Compilar, ejecutar pruebas apropiadas y validar Word con la plantilla integrada; comprobar conservación local y actualizar el PR en borrador con detalle.
+- [ ] Después, retomar recolección trazable de informes y fotografías como prioridad, antes de automatización o entrenamiento adicional.
+
+Consulta adicional: AWS STS verificó la identidad del perfil default, cuenta terminada8252; no se comprobó que sea HPI ni permisos sobre recursos. Sin despliegue/cambios AWS. Primer intento sin elevación no alcanzó endpoint; consulta autorizada de identidad completó correctamente. Siguiente acción: integración local de main, sin nube ni nuevas inferencias. Objetivo completo activo. Rama codex/flujo-informes-local. Actualizado:26-10-2026 15:04, America/Lima (UTC−05:00).
