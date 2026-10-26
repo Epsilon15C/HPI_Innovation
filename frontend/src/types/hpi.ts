@@ -174,6 +174,8 @@ export interface Evaluation {
   conclusiones: string[];
   dimensiones?: Record<string, Record<string, string>>;
   dimensionUnits?: Record<string, Record<string, string>>;
+  // Main's optional representation is retained; importing it must preserve units and stages explicitly.
+  componentesDimensionales?: ComponenteDimensional[];
   docx: string;
   pdf: string;
   docxBaseGenerado?:string;
@@ -187,6 +189,8 @@ export interface Evaluation {
 export type PageId = 'inicio' | 'evaluaciones' | 'formulario' | 'documentos' | 'revision' | 'historial' | 'maestros' | 'rag';
 
 export type FormTab = 'generales' | 'equipo' | 'componentes' | 'dimensiones' | 'repuestos';
+export type PlantillaDimensional='camisa'|'vastago'|'cuerpo_intermedio'|'tapa'|'piston';
+export interface ComponenteDimensional {id:string;nombre:string;plantilla:PlantillaDimensional;medidas:Record<string,string>}
 export interface MissingRequirementItem {id:string;label:string;sectionTitle:string;tab:FormTab;targetId?:string;compIndex?:number;compId?:string}
 export type EvaluationStepId='datos'|'componentes'|'repuestos'|'documentos'|'emision';
 export interface EvaluationStepInfo {id:EvaluationStepId;stepTag:string;title:string;label:string;shortLabel:string;description:string;status:'completed'|'current'|'warning'|'locked'|'pending';page:PageId;tab?:FormTab;missingCount?:number}

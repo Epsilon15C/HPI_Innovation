@@ -1,5 +1,7 @@
 # HPI · Desarrollo local de informes
 
+R169, 26-10-2026: integración de main9956618 conservando captura, cotas/unidades y compositor canónico. 364 pruebas, Word/PDF reales de ocho páginas y giro 3D comprobados; sólo dos archivos de QA y sus eventos nuevos en la base. [Hito63](docs/HITO-63-integracion-main.md) detalla resoluciones, recuperación y límites. PR#2 continúa en borrador. **Siguiente prioridad: recolectar y cotejar datos/fotos de informes antes de ampliar automatización.** Sin despliegue AWS ni APIs externas activadas.
+
 R168 implementado/validado localmente, 25-10-2026: redacción OpenAI con comprobaciones Decisions antes/después, misma credencial de generation, recibos/caché y uso por etapa. Bloquea aplicación nueva sin guarda incluso por guardado directo; conserva históricos ya aplicados. 364 pruebas aisladas; 53 tablas/10 secuencias de trabajo exactas, sin claves ni inferencia externa. [Hito62](docs/HITO-62-guardas-de-redaccion.md). Calidad/calibración reales y objetivo completo siguen pendientes.
 
 R167 implementado/validado localmente, 25-10-2026: herramientas bajo demanda y estáticos gzip. JS inicial del trabajador 766.551→441.840 bytes; transferencia HTTP 766.551→134.855, sin atribuir latencia. Cancelar/reintentar conserva la captura en fixture aislada. OT2323: lector, puntos/foto y Word/PDF nuevos de ocho páginas comprobados; informe intacto. [Hito61](docs/HITO-61-carga-bajo-demanda.md) y [auditor Docker](harness/test-web-loading.ps1). Captura WebGL y recorrido cliente con acceso vigente pendientes; objetivo completo activo.
