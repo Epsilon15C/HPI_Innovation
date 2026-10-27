@@ -1162,3 +1162,17 @@ Pedido vigente: EC2 simple2vCPU/4GiB; corrección posterior de Bryan: apagado di
 - [ ] Preparar despliegue Docker de aplicación, datos/backups/restauración y DNS/TLS; validar web/trabajadores/clientes. EC2 preparada no equivale a aplicación publicada.
 
 Siguiente acción: despliegue de aplicación con datos acotados, backups/restauración y HTTPS. Horarios activos, futura ejecución por reloj aún no observada; ciclo manual sí comprobado. No hay app ni PostgreSQL desplegados todavía en EC2. Evidencia privada `.local/deploy/aws/hpi-pilot-20261027/`, fuera de Git. Actualizado 27-10-2026 15:52 America/Lima (UTC−05:00).
+
+## Frente CI/CD de main a EC2 · R176 · 27-10-2026
+
+Pedido vigente: conectar GitHub Actions a la EC2; Bryan precisa que el despliegue salga de main. Rama codex/flujo-informes-local, infraestructura R175 preservada. Main9956618 no contiene Docker/local/portal; esos cambios están en PR#2 abierto.
+
+- [x] [SDD040](specs/040-github-actions-ec2.md) antes del código; skills SDD/TDD/Docker aplicadas. Sujeto OIDC inmutable real verificado, cuenta personal por STS y main integrado como antecesor de la rama. Sin claves permanentes en GitHub.
+- [x] Workflow main/PR preparado, acciones oficiales fijadas por SHA y actionlint oficial con checksum verificado sin errores. Releases por digest, prueba de imagen exacta, paquete sin privados, salud y backup remoto. Reintento06:15 Perú para pendientes; no iniciar despliegue después21:40 ni encender EC2 fuera de horario.
+- [x] Nueve pruebas Linux verdes: permisos/horario/paquete, secretos idempotentes, respaldo antes de migración y current conservado al fallar salud. Rojo de módulo ausente y fallo real de saltos de línea en configuración privada reproducidos/corregidos. Docker named pipe resuelto con ejecución autorizada; zona Windows sin tzdata usa UTC−5 explícito. No equivalen a E2E o restauración real.
+- [x] Stack hpi-informes-cicd CREATE_COMPLETE/protección de eliminación, sólo10 recursos nuevos. OIDC limitado a main, ECR privados, S3 privado/versionado/cifrado, política EC2 releases/backups y documento SSM restringido. No se reemplaza EC2 ni cambia horario/ingreso público.
+- [ ] Comprobar instalación del controlador/Compose/secretos privados en EC2 y ejecutar CI real del PR.
+- [ ] Integrar la versión actual en main mediante PR#2 y comprobar OIDC/despliegue efectivo con commit/digests/salud. No afirmar despliegue por tener el workflow escrito.
+- [ ] DNS/TLS, datos reales aprobados y validación/restauración del portal pendientes; no se copiaron informes/fotos privados en este frente.
+
+Siguiente acción: finalizar receptor EC2, publicar configuración en PR#2 y verificar CI; primer despliegue de main tras resolver integración del PR. [Guía](docs/CI-CD-EC2.md). Evidencia privada r176/hpi-cicd-20261027. Actualizado27-10-2026 America/Lima (UTC−05:00).

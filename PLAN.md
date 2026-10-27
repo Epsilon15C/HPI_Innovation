@@ -1,5 +1,7 @@
 # Plan de implementación local
 
+R176,27-10-2026: CI/CD main→EC2 con OIDC, ECR por digest, S3 privado, SSM limitado, backup y salud. Respeta22:00–06:00 Perú y reintenta pendientes06:15. Infraestructura configurada y9pruebas Linux verdes; Actions real e integraciónPR#2 pendientes. [Guía](docs/CI-CD-EC2.md) y [SDD040](specs/040-github-actions-ec2.md).
+
 R175,27-10-2026: decisión EC2 t3a.medium2vCPU/4GiB,80GiBgp3 cifrados, apagado diario **22:00–06:00 America/Lima**. Sustituye Lightsail propuesto y horario01–05. Infraestructura separada del portafolio, SSM sin ingreso público, horarios externos de mínimo privilegio; [SDD039](specs/039-ec2-horario-peru.md). Infraestructura creada/SSM/Docker y ciclo manual de parada/arranque con archivo conservado comprobados; horarios activos. Despliegue de aplicación/datos y DNS/TLS pendiente.
 
 R174,27-10-2026: [propuesta AWS y subdominio](docs/PLAN-DESPLIEGUE-AWS.md), con revisión de créditos por subagente. Lightsail4GB/24USD base propuesto para piloto;8GB sujeto a carga, EC2 comparado con almacenamiento/IPv4. DNS/TLS/datos/backups/aceptación por preparar. Cuenta personal ontime-pdf identificada; no usar default/KUIDDA. Antecedente R174 de análisis; decisión posterior R175 autoriza EC2/horario. DNS y solicitudes no activados.

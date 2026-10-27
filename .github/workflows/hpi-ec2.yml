@@ -1,0 +1,78 @@
+name: HPI CI-CD
+on:
+  push:
+    branches: [main, "codex/**"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    # 06:15 America/Lima. Reuse a release that already passed CI.
+    - cron: "15 11 * * *"
+permissions:
+  contents: read
+concurrency:
+  group: hpi-main-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  AWS_REGION: us-east-1
+  AWS_ACCOUNT_ID: "237153683941"
+  AWS_ROLE_ARN: arn:aws:iam::237153683941:role/hpi-github-main-deploy
+jobs:
+  verify:
+    name: Pruebas y build
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Contratos, PostgreSQL aislado y web
+        run: bash infra/aws/ci.sh
+  publish:
+    name: Publicar release de main
+    needs: verify
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.event_name != 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: ${{ env.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          allowed-account-ids: ${{ env.AWS_ACCOUNT_ID }}
+          role-session-name: hpi-publish-${{ github.run_id }}
+          unset-current-credentials: true
+      - name: Construir y publicar cuatro imágenes y manifiesto
+        run: python3 infra/aws/publish_release.py
+  deploy:
+    name: Desplegar en EC2 HPI
+    needs: [verify, publish]
+    if: >-
+      always() && github.ref == 'refs/heads/main' &&
+      github.event_name != 'pull_request' &&
+      (needs.publish.result == 'success' || github.event_name == 'schedule')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: ${{ env.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          allowed-account-ids: ${{ env.AWS_ACCOUNT_ID }}
+          role-session-name: hpi-deploy-${{ github.run_id }}
+          unset-current-credentials: true
+      - name: Salud, horario y despliegue por SSM
+        run: python3 infra/aws/dispatch_deploy.py

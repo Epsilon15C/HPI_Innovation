@@ -1,0 +1,14 @@
+# 040 · CI/CD de main a la EC2 HPI
+
+Pedido de Bryan, 27-10-2026: vincular GitHub Actions con la EC2 y desplegar los cambios de main. Se aplican SDD y TDD. No cambiar datos ni la instancia del portafolio.
+
+- CICD01: CI en los PR a main y en la rama de trabajo. Comprobar infraestructura, contrato de releases, suite PostgreSQL aislada y construcción web. Sólo push/manual de main publica y despliega; nunca pull_request_target ni credenciales AWS en PR.
+- CICD02: OIDC con audiencia sts.amazonaws.com y sujeto inmutable exacto obtenido de GitHub: repo:Epsilon15C@164443389/HPI_Innovation@1421378208:ref:refs/heads/main. Sin claves AWS permanentes en GitHub. Acciones oficiales fijadas por SHA. No ampliar la confianza a todas las ramas.
+- CICD03: construir en runner GitHub, publicar cuatro imágenes privadas ECR y desplegar por digest. Paquete S3 limitado a compose y manifiesto, con commit/run/hash. Sin .env, informes, fotografías, corpus o claves en imágenes, archivos de Actions o paquete.
+- CICD04: rol GitHub puede publicar imágenes/paquetes y ejecutar únicamente el documento SSM HPI sobre i-0fa2da4f23fb64c84. No puede arrancar/parar EC2, leer backups o ejecutar AWS-RunShellScript. El rol de la instancia recibe sólo descarga de releases, lectura ECR y escritura de backups HPI.
+- CICD05: respetar apagado 22:00–06:00 America/Lima. Desde 21:40 no iniciar despliegue. Si está apagada, conservar release pendiente sin encenderla. Reintento diario de Actions a las 06:15 Perú; usa el último release que pasó CI, sin reconstruir ni desplegar un commit fallido.
+- CICD06: despliegue serializado, digest/archivo verificados, datos en disco persistente y secretos generados sólo en host. Antes de actualizar: parar escritores, dump PostgreSQL y archivos fuera de la VM en S3 privado cifrado. Fallo de salud: no marcar la versión como actual, detener escritores y conservar respaldo/versión anterior. No restaurar destructivamente BD de forma automática ni prometer rollback de esquemas.
+- CICD07: arranque y parada ordenada por systemd/Compose, salud verificable por API y nginx local. La publicación de DNS/TLS y la migración de informes reales tienen validación independiente. Inicialmente app sólo loopback, sin cambiar reglas públicas.
+- CICD08: main todavía no contiene la aplicación Docker/local; está en PR #2. Preparar y verificar la integración antes de activar ese cambio en main. Conservar la separación entre código preparado, recursos AWS configurados, ejecución de Actions y app efectivamente desplegada.
+
+Aprobación de aceptación: tests red/green de releases, horario/SSM y permisos; CI real del PR, lectura de trust/policies AWS, primera ejecución desde main con OIDC y digest/commit/salud cotejados en EC2. No presentar pruebas simuladas como despliegue real. Costes ECR/S3/Actions adicionales al servidor, sin importe garantizado.
