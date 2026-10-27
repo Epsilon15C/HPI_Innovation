@@ -1,5 +1,7 @@
 # HPI · Desarrollo local de informes
 
+R170,26-10-2026: informe compartido con cabecera compacta, fotografía real protagonista y evidencia al lado del texto; galería filtrada por instancia y visor con presentación propia del cliente. Conserva páginas/PDF/3D/2D y contenido.367 pruebas aisladas, OT2323 y emulación391/320px comprobadas. [Hito64](docs/HITO-64-informe-compartido-profesional.md) y [SDD035](specs/035-informe-cliente-presentacion.md). La recolección/cotejo de informes sigue como prioridad posterior.
+
 R169, 26-10-2026: integración de main9956618 conservando captura, cotas/unidades y compositor canónico. 364 pruebas, Word/PDF reales de ocho páginas y giro 3D comprobados; sólo dos archivos de QA y sus eventos nuevos en la base. [Hito63](docs/HITO-63-integracion-main.md) detalla resoluciones, recuperación y límites. PR#2 continúa en borrador. **Siguiente prioridad: recolectar y cotejar datos/fotos de informes antes de ampliar automatización.** Sin despliegue AWS ni APIs externas activadas.
 
 R168 implementado/validado localmente, 25-10-2026: redacción OpenAI con comprobaciones Decisions antes/después, misma credencial de generation, recibos/caché y uso por etapa. Bloquea aplicación nueva sin guarda incluso por guardado directo; conserva históricos ya aplicados. 364 pruebas aisladas; 53 tablas/10 secuencias de trabajo exactas, sin claves ni inferencia externa. [Hito62](docs/HITO-62-guardas-de-redaccion.md). Calidad/calibración reales y objetivo completo siguen pendientes.
