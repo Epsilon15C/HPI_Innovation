@@ -1,0 +1,13 @@
+# Inspección 3D detallada para clientes
+
+R173 · 27-10-2026 · America/Lima. Bryan selecciona opciones1,2,3,5,6,8,9,10,12 y añade11 con encendido/apagado. Fondo claro y reporte real existentes. Amplía SDD037; no cambia medidas, informe, clasificación, permisos o formato oficial.
+
+- V1 Geometría: perfiles con biseles y detalles de unión/sellado genéricos por familia. No reproducir defectos ficticios ni afirmar CAD real. Acero/cromo y sellos diferenciados, semáforo conservado como bandas y puntos/franjas.
+- V2 Profundidad/selección: sombras suaves, borde seleccionado y otras piezas atenuadas sin ocultar su contexto. Mantener selección por clic/teclado y fotos disponibles si WebGL falla.
+- V3 Despiece: Ensamblado/Separado y slider coordinados, desplazamiento axial sin cruces al final para cualquier cantidad de piezas. Offset manual e identidad del informe conservados. Sólo presentación cliente; trabajador mantiene motor anterior.
+- V4 Cámara: lateral/frontal/isométrica, restablecer y enfoque en zona manual de hallazgo. Recorrido previo/siguiente mantiene evidencia y contexto. Sin interpretar precisión de posición; referencia aproximada. Cambios rápidos cancelan transición anterior y arrastre manual gana.
+- V5 Puntos: número/anillo en anclaje proyectado real, indicador activo y miniatura al hover/foco; toque/clic abre evidencia del punto. Sin imagen cuando no tiene vínculo. Fondo claro, sin tapar texto ni capturar arrastre innecesariamente.
+- V6 Cotas: botón Cotas aria-pressed, apagado inicial. Líneas y textos de valores registrados de la pieza activa, símbolos/unidades literales, sin unidad inferida ni conversión. No reconstruir escala. Sólo referencias con anclaje definido; informar cuántas carecen de representación. Inválidos en rojo según reglas de captura existentes, sin tolerancias. Instancias intermedias resueltas por nombre completo, sin mezclar etapas.
+- V7 Entrada: acercamiento inicial finito, una vez por informe durante sesión de vista; Omitir disponible. Reducido/oculto/fuera de viewport estado final inmediato. Sin auto giro ni animaciones continuas. Reutilizar Three; sin red externa/dependencias nuevas.
+
+TDD: perfiles finitos/cerrados/radios válidos/inmutabilidad; despiece axial ordenado/sin solape y offsets; direcciones cámara distintas; cotas sólo valores existentes, unidades/invalidación/instancia y ausentes soportados. Registrar rojo antes del código. Suite aislada tmpfs, compilación y auditor. QA temporal nativa OT2323: puntos/fotos, despiece, vistas, intro/omitir, cotas on/off, teclado/Escape, móvil; huellas PostgreSQL y PDF exactas. Sólo web local con imagen previa recuperable. No pruebas de tolerancia mecánica o fidelidad CAD. Resultado/límites en hito67.

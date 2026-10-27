@@ -1117,3 +1117,25 @@ Pedido vigente: más animaciones/fluidez/estética con las skills nuevas y un 3D
 
 Siguiente acción: retomar recolección/cotejo de informes/fotos antes de ampliar algoritmos. Este frente implementado/validado localmente y publicado en la rama/PR; objetivo completo activo. Fecha27-10-2026 11:18 America/Lima (UTC−05:00).
 
+## Frente selección de mejoras visuales 3D · 27-10-2026
+
+Pedido vigente: el visor sigue pareciendo básico; presentar opciones de detalle, transiciones y animaciones para que Bryan elija antes de implementarlas. Sustituye la siguiente acción inmediata de R172; la recolección/cotejo sigue después de este pedido.
+
+- [x] Revisados estado/plan, perfiles geométricos y materiales actuales, SDD037 y guía Elaya-motion. Propuesta: 1 detalles geométricos; 2 materiales; 3 sombras; 4 proporciones desde cotas; 5 selección con contexto; 6 despiece axial animado; 7 corte móvil; 8 vistas rápidas; 9 puntos con vista previa de foto; 10 recorrido con foco en zona marcada; 11 capa de cotas; 12 entrada breve del conjunto. Recomendación inicial para elegir: 1,2,3,5,6,8,9. Opciones aún no aprobadas, sin convertirlas en backlog comprometido.
+- [x] Bryan seleccionó1,2,3,5,6,8,9,10,12 y11 con encendido/apagado; continuación en R173.
+
+Siguiente acción: Bryan indica números u opciones; mantener fondo claro, datos/funciones y modelo esquemático replicable. No se cambió código, runtime o PR en esta propuesta. Fecha27-10-2026 11:20 America/Lima (UTC−05:00).
+
+## Frente visor detallado · R173 · 27-10-2026
+
+Pedido vigente: implementar1,2,3,5,6,8,9,10,12 y11 con Cotas encender/apagar; fondo claro y QA con informe real. La selección pendiente del frente anterior queda respondida. Proporciones desde cotas(4) y plano móvil(7) quedan fuera de este incremento.
+
+- [x] [SDD038](specs/038-inspeccion-3d-detallada.md) antes del código; skills SDD/TDD/UX/marca/movimiento aplicadas. Detalles genéricos/biseles/sellos, acero/cromo y bandas de semáforo, sombras PCF, selección con atenuación del contexto, despiece axial/vistas, marcadores/miniaturas, recorrido con foco y entrada/encaje omitible. Geometría/material/despiece anteriores del trabajador conservados.
+- [x] Cotas apagadas inicialmente; valores/unidades literales de pieza/etapa, sin inferir unidad histórica o escala. Captura inválida en rojo según reglas existentes; referencias sin anclaje en2D con aviso. Correcciones por QA: alternar rótulos, encuadrar todas las medidas y retirar marcador circular con Cotas, conservando flecha/etiqueta. Tapa móvil cuatro rótulos sin superposición; no usar tabla general ante etapa ambigua.
+- [x] Cuatro pruebas nuevas y376/376 suite completa en PostgreSQL efímero/tmpfs retirado. Rojo inicial de módulo/clave de etapa, verde final. Tres entradas compiladas; auditor7trabajador/5cliente verdes. Inicial cliente279.634bytes/gzip88.594; sin FPS/latencia atribuidos.
+- [x] QA nativa OT2323/INF-000010V10: muestras de entrada/despiece/foco, Omitir por clic nativo detiene cámara/piezas, vistas lateral/frontal/isométrica, recorrido/punto activo, miniatura por teclado, ampliación/Escape, giro real, Cotas on/off y siete lecturas de Camisa dentro del visor. Página6de8 y PDF intactos. Desktop1280×900,784px y emulación391×844/320×812 sin desbordamiento. Sin teléfono físico ni cambio de preferencia reducida del SO; política verificada en helpers/código.
+- [x]53tablas/diez secuencias exactas, incluidas sesiones; sin informe/entrega/enlace/inferencia/exportación nuevos. PDF3.227.545bytes/SHA cddf1afcd6ef3a1a2724033f52c2dbf97b553a1b89d907414fd19ef7aa2decb3 idéntico. Sólo web44fd158dbe1c activa; recuperación r172-before-details/ec35ddd. API/workerabed3a2a88b8/vectorizador/base conservados.40líneas de logs desde16:51:28UTC sin marcadores de error. Consola final cero errores/sólo Clock; aviso de sombra retirada corregido con PCF explícito. PMREM de R172 no reapareció en la muestra; sin validación de otros controladores.
+- [x] [Hito67](docs/HITO-67-visor-detallado-cliente.md), SDD/PLAN/README actualizados. Evidencia privada r173 fuera de Git/capas. Visor dejado en Tapa principal/foto real/Cotas apagadas, viewport normal. Sin cambio de permisos, plantilla oficial, proveedor externo o AWS.
+- [ ] Publicar checkpoint y actualizar PR#2 existente, sin fusionar a main.
+
+Siguiente acción: guardar el checkpoint; después retomar recolección/cotejo de informes/fotos. Frente implementado/validado localmente; objetivo completo activo. Fecha27-10-2026 11:53 America/Lima (UTC−05:00).

@@ -1,5 +1,7 @@
 # Plan de implementación local
 
+R173,27-10-2026: visor cliente detallado con biseles/sellos, acero/cromo, bandas de estado, sombras, selección con contexto, despiece axial, vistas rápidas, puntos con miniatura, recorrido/enfoque y entrada omitible. **Cotas encender/apagar**, sin inventar unidades; lector/plantilla y datos conservados.376 pruebas, OT2323 real y emulación móvil comprobadas. [Hito67](docs/HITO-67-visor-detallado-cliente.md) y [SDD038](specs/038-inspeccion-3d-detallada.md). Sólo web local; después recolección/cotejo de informes y fotos.
+
 R172,27-10-2026: movimiento coordinado de cámara/piezas/flechas, evidencia y pestañas; acabado 3D de estudio local sobre fondo claro.372 pruebas, QA temporal real OT2323, emulación móvil y datos/PDF exactos. [Hito66](docs/HITO-66-movimiento-inspeccion-cliente.md) y [SDD037](specs/037-movimiento-inspeccion-cliente.md). Sólo web local; posterior: recolección/cotejo de informes. Compatibilidad en otros controladores y teléfono físico no verificada.
 
 R171,27-10-2026: fondo claro y navegación de inspección integrada como entrada del informe cliente. Sustituye la portada editorial R170 como vista inicial; conserva sus capacidades en Resumen. Selección por pieza/punto, recorrido, ampliación sincronizada y adaptación600/391/320px.369 pruebas y entrega real comprobadas sin modificar datos. [Contrato/evidencia](docs/HITO-65-navegacion-inspeccion-cliente.md). Después, continuar recolección/cotejo de informes y fotografías.
