@@ -1,5 +1,7 @@
 # Plan de implementación local
 
+R171,27-10-2026: fondo claro y navegación de inspección integrada como entrada del informe cliente. Sustituye la portada editorial R170 como vista inicial; conserva sus capacidades en Resumen. Selección por pieza/punto, recorrido, ampliación sincronizada y adaptación600/391/320px.369 pruebas y entrega real comprobadas sin modificar datos. [Contrato/evidencia](docs/HITO-65-navegacion-inspeccion-cliente.md). Después, continuar recolección/cotejo de informes y fotografías.
+
 R170,26-10-2026: aplicar la crítica visual al informe cliente actual, sin añadir un producto o modificar formato oficial. Cabecera/fotos/retícula, selección por pieza y materialidad3D acotadas al cliente. [Contrato](specs/035-informe-cliente-presentacion.md) y [evidencia](docs/HITO-64-informe-compartido-profesional.md).367 pruebas aisladas y entrega real OT2323 en escritorio/emulación móvil; conservar recolección de datos como siguiente prioridad y los demás frentes abiertos.
 
 R169, 26-10-2026: integrar main en nuestra rama y actualizar el PR#2 en borrador, conservando flujo local y datos. 364 pruebas y exportación real Word/PDF con la plantilla integrada comprobadas; [resoluciones y evidencia](docs/HITO-63-integracion-main.md). Prioridad posterior explícita de Bryan: **recolección trazable y cotejo de informes/fotos primero**, antes de ampliar algoritmos o entrenamiento. Los demás frentes siguen abiertos; no fusionar el PR a main ni desplegar en AWS en este pedido.

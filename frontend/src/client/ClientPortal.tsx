@@ -1,4 +1,4 @@
-import {useEffect,useMemo,useRef,useState,type ComponentProps,type CSSProperties} from 'react';
+import {useCallback,useEffect,useMemo,useRef,useState,type ComponentProps,type CSSProperties} from 'react';
 import type {Evaluation,PhotoItem} from '../types/hpi';
 import {OriginalReportPaper,type OriginalTemplate} from '../components/OriginalReportPaper';
 import {originalReportPages} from '../../../shared/original-report-layout';
@@ -11,7 +11,7 @@ import {photoDisplayRotation,photoImageFrame} from '../../../shared/photo-presen
 import {ClientDashboard} from './ClientDashboard';
 import {deferredComponent,DeferredNotice} from '../components/DeferredFeature';
 import './client-portal.css';
-const Assembly=deferredComponent<ComponentProps<typeof import('../components/AssemblyViewerCore').default>>(()=>import('../components/AssemblyViewerCore'),(props,failed,retry)=><DeferredNotice name="el visor 3D" failed={failed} retry={retry} onClose={props.onClose}/>);
+const Assembly=deferredComponent<ComponentProps<typeof import('../components/AssemblyViewerCore').default>>(()=>import('../components/AssemblyViewerCore'),(props,failed,retry)=><div className={props.embedded?'client-inspection-loading':undefined}><DeferredNotice name="el visor 3D" failed={failed} retry={retry} onClose={props.embedded?undefined:props.onClose}/></div>);
 function backQuery(){const params=new URLSearchParams(location.search);params.delete('modo');return params.size?'?'+params:'';}
 type Package={preview:boolean;assetBase:string;report:Evaluation;delivery:{revision:number;clientName:string;createdAt?:string;expiresAt?:string};pdfUrl:string|null};
 async function json(response:Response){const value=await response.json();if(!response.ok)throw new Error(value.error||'No se pudo abrir el informe');return value;}
@@ -24,7 +24,9 @@ function ReportPhoto({entry,onOpen,cover=false}:{entry:ClientPhotoEntry<PhotoIte
 }
 export function ClientPortal(){return location.pathname.startsWith('/cliente/panel/')?<ClientDashboard/>:<ClientReport/>;}
 export function ClientReport({portalId,deliveryId:portalDeliveryId}:{portalId?:string;deliveryId?:string}={}){
- const [data,setData]=useState<Package|null>(null),[error,setError]=useState(''),[tab,setTab]=useState('resumen'),[open3d,setOpen3d]=useState(new URLSearchParams(location.search).get('modo')==='3d'),[photo,setPhoto]=useState<PhotoItem|null>(null),[page,setPage]=useState(0),[photoGroup,setPhotoGroup]=useState('');
+ const [data,setData]=useState<Package|null>(null),[error,setError]=useState(''),[tab,setTab]=useState('inspeccion'),[open3d,setOpen3d]=useState(new URLSearchParams(location.search).get('modo')==='3d'),[photo,setPhoto]=useState<PhotoItem|null>(null),[page,setPage]=useState(0),[photoGroup,setPhotoGroup]=useState('');
+ const [inspectionFocus,setInspectionFocus]=useState({componentId:'',pointId:''});
+ const rememberInspection=useCallback((componentId:string,pointId:string)=>setInspectionFocus(old=>old.componentId===componentId&&old.pointId===pointId?old:{componentId,pointId}),[]);
  const galleryHeading=useRef<HTMLHeadingElement>(null);
  useEffect(()=>{const abort=new AbortController();(async()=>{try{
   const token=new URLSearchParams(location.hash.slice(1)).get('entrega'),preview=new URLSearchParams(location.search).get('vista');let deliveryId=location.pathname.match(/^\/cliente\/([a-f0-9-]{36})\/?$/)?.[1];
@@ -41,18 +43,19 @@ export function ClientReport({portalId,deliveryId:portalDeliveryId}:{portalId?:s
  function openPhotos(componentId:string){setPhotoGroup(componentId);setTab('fotos');requestAnimationFrame(()=>galleryHeading.current?.focus());}
  const title=report?.descripcion||report?.nombreOt||'Informe de evaluación';
  const facts=report?[['Cliente',report.cliente],['Marca / modelo',[report.marca,report.modelo].filter(Boolean).join(' · ')],['Evaluación',report.fecha?.split('-').reverse().join('/')]].filter(([,value])=>value):[];
- return <div className="client-portal client-report">
+ return <div className={'client-portal client-report client-inspection-report'+(tab!=='resumen'?' is-inspecting':'')}>
   <header className="client-header"><img src="/cliente/brand/hpi-logo.png" alt="HPI Manufacturing"/><div><span>Informes técnicos</span><strong>{data?.delivery.clientName||'Portal de clientes'}</strong></div>{portalId&&<a className="client-back outline" href={'/cliente/panel/'+portalId+'/'+backQuery()}>Mis informes</a>}{data?.preview&&<span className="client-preview-badge">Vista previa</span>}</header>
   {error?<main className="client-empty"><h1>No se pudo abrir este informe</h1><p role="alert">{error}</p><p>Solicita un enlace vigente a HPI.</p></main>:!report?<main className="client-empty"><p role="status">Abriendo tu informe…</p></main>:<main className="client-main">
    <section className={'client-hero'+(!cover?' without-photo':'')} aria-labelledby="client-report-title">
     <div className="client-identity"><p className="client-eyebrow">Informe de evaluación</p><h1 id="client-report-title">{title}</h1>
      <div className="client-document-line"><strong>OT {report.ot}</strong><span>{report.documentCode} · V{String(data!.delivery.revision).padStart(4,'0')}</span></div>
-     <dl className="client-report-facts">{facts.map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
-     <div className="client-hero-actions">{data?.pdfUrl&&<a className="primary" href={data.pdfUrl}>Descargar PDF <span aria-hidden="true">↓</span></a>}<button className="outline" onClick={()=>setOpen3d(true)}>Explorar piezas en 3D <span aria-hidden="true">↗</span></button></div>
-     {data?.delivery.createdAt&&<p className="client-date">Entregado el {peruDateTime(new Date(data.delivery.createdAt))}</p>}
-    </div>{cover&&<ReportPhoto entry={cover} onOpen={setPhoto} cover/>}
+     {tab==='resumen'&&<dl className="client-report-facts">{facts.map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>}
+     <div className="client-hero-actions">{data?.pdfUrl&&<a className="primary" href={data.pdfUrl} aria-label="Descargar PDF">{tab==='resumen'?'Descargar PDF':'PDF'} <span aria-hidden="true">↓</span></a>}{tab==='resumen'&&<button className="outline" onClick={()=>{setTab('inspeccion');}}>Inspeccionar piezas <span aria-hidden="true">↗</span></button>}</div>
+     {tab==='resumen'&&data?.delivery.createdAt&&<p className="client-date">Entregado el {peruDateTime(new Date(data.delivery.createdAt))}</p>}
+    </div>{tab==='resumen'&&cover&&<ReportPhoto entry={cover} onOpen={setPhoto} cover/>}
    </section>
-   <nav className="client-tabs" aria-label="Vista del informe">{[['resumen','Resumen'],['fotos',`Fotografías (${photos.length})`],['paginas',`Informe completo (${pages.length})`]].map(([id,label])=><button key={id} aria-pressed={tab===id} onClick={()=>setTab(id)}>{label}</button>)}</nav>
+   <nav className="client-tabs" aria-label="Vista del informe">{[['inspeccion','Inspección'],['resumen','Resumen'],['fotos',`Fotos (${photos.length})`],['paginas',`Informe (${pages.length})`]].map(([id,label])=><button key={id} aria-pressed={tab===id} onClick={()=>setTab(id)}>{label}</button>)}</nav>
+   {tab==='inspeccion'&&<Assembly current={report} assetBase={data!.assetBase} embedded presentation="client" initialComponentId={inspectionFocus.componentId||undefined} initialPointId={inspectionFocus.pointId||undefined} onSelectionChange={rememberInspection} onExpand={()=>setOpen3d(true)} onPhotos={openPhotos} renderDetail={renderDetail} onClose={()=>setTab('resumen')}/>}
    {tab==='resumen'&&<><section className="client-findings" aria-labelledby="client-findings-title"><div className="client-section-heading"><h2 id="client-findings-title">Componentes evaluados</h2><span>{report.componentesEvaluados.length} {report.componentesEvaluados.length===1?'componente':'componentes'}</span></div>
      {report.componentesEvaluados.map((component,index)=>{const entries=selectClientPhotos(photos,component.id);return <article key={component.id} className={'client-component'+(!entries.length?' without-photo':'')}>
        {entries.length>0&&<div className="client-component-evidence"><ReportPhoto entry={entries[0]} onOpen={setPhoto}/>{entries.length>1&&<div className="client-photo-strip">{entries.slice(1,4).map(entry=><ReportPhoto key={entry.key} entry={entry} onOpen={setPhoto}/>)}</div>}</div>}
@@ -65,7 +68,7 @@ export function ClientReport({portalId,deliveryId:portalDeliveryId}:{portalId?:s
    {tab==='fotos'&&<section className="client-gallery"><div className="client-gallery-heading"><h2 ref={galleryHeading} tabIndex={-1}>Fotografías</h2><label>Pieza<select aria-label="Filtrar fotografías por pieza" value={photoGroup} onChange={e=>setPhotoGroup(e.target.value)}><option value="">Todas las fotografías</option>{groups.map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label></div><p className="client-photo-count" role="status">{shownPhotos.length} {shownPhotos.length===1?'fotografía':'fotografías'}{photoGroup?' · '+groups.find(([id])=>id===photoGroup)?.[1]:''}</p><div className="client-photo-grid">{shownPhotos.map(entry=><ReportPhoto key={entry.key} entry={entry} onOpen={setPhoto}/>)}</div></section>}
    {tab==='paginas'&&template&&<section className="client-pages"><PageNavigator pages={pages} selectedId={pages[page]?.id||pages[0].id} label="Página del informe del cliente" onSelect={id=>setPage(Math.max(0,pages.findIndex(p=>p.id===id)))}/><div className="client-paper" style={{'--paper-width':'100%'} as CSSProperties}><OriginalReportPaper page={pages[page]||pages[0]} report={report} template={template}/></div></section>}
   </main>}
-  {open3d&&report&&<Assembly current={report} assetBase={data!.assetBase} presentation="client" renderDetail={renderDetail} onClose={()=>setOpen3d(false)}/>}
+  {open3d&&report&&<Assembly current={report} assetBase={data!.assetBase} presentation="client" initialComponentId={inspectionFocus.componentId||undefined} initialPointId={inspectionFocus.pointId||undefined} onSelectionChange={rememberInspection} renderDetail={renderDetail} onClose={()=>setOpen3d(false)}/>}
   {photo&&<ClientPhotoDetail detailKey={photo.id} photo={photo} onClose={()=>setPhoto(null)}/>}
   <footer className="client-footer">HPI Manufacturing <span>Informe técnico de evaluación</span></footer>
  </div>;
