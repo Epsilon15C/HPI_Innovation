@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { FileText, FileCheck2, Upload, Download, AlertTriangle, Info, Loader2, Check, Clock, History } from 'lucide-react';
 import { Evaluation, PageId } from '../types/hpi';
-import { generateHpiDocxClient, triggerDocxDownload } from '../utils/docxClientGenerator';
 import { normalizeOt } from '../utils/hpiRules';
 import { getStatusClass } from './EvaluationsTable';
 import { EvaluationStepper } from './EvaluationStepper';
@@ -27,6 +26,7 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
     setIsGenerating(true);
     onNotify('Generando documento Word oficial HPI en el navegador...');
     try {
+      const {generateHpiDocxClient,triggerDocxDownload}=await import('../utils/docxClientGenerator');
       const blob = await generateHpiDocxClient(current);
       const safeOt = (current.ot || 'HPI').replace(/[^a-zA-Z0-9_-]/g, '_');
       const fileName = `Informe_${safeOt}_R${String(current.revision || 1).padStart(2, '0')}.docx`;

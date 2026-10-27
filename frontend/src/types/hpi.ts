@@ -1,17 +1,20 @@
 export type Status = 'Borrador' | 'En revisión' | 'Aprobada' | 'Emitida';
+export type EvaluationUpdate=Partial<Evaluation>|((latest:Evaluation)=>Partial<Evaluation>);
 
 export type TipoCilindro = 
   | 'Cilindro hidráulico simple'
   | 'Cilindro hidráulico telescópico / multietapa'
   | 'Cilindro neumático'
-  | 'Cilindro especial';
+  | 'Cilindro especial'
+  | (string & {});
 
 export type CategoriaComponente = 
   | 'Principales' 
   | 'Intermedios' 
   | 'Mecánicos' 
   | 'Conexiones' 
-  | 'Sellado';
+  | 'Sellado'
+  | 'Otros';
 
 export type EstadoComponente = 
   | 'Conforme' 
@@ -24,6 +27,10 @@ export interface PhotoItem {
   id: string;
   nombre: string;
   dataUrl: string; // Base64 o URL para previsualización real
+  rotation?: 0|90|180|270;
+  orientationMode?: 'auto'|'manual';
+  naturalWidth?: number;
+  naturalHeight?: number;
 }
 
 export interface EvaluatedPhotoItem extends PhotoItem {
@@ -69,7 +76,7 @@ export interface ComponenteEvaluado {
   tipo: string; // Ej: 'Cilindro / camisa', 'Cuerpo intermedio', 'Vástago', etc.
   categoria: CategoriaComponente;
   posicion?: string; // Ej: 'Etapa 1', 'Etapa 2', '#1', 'Posterior', etc.
-  fotos: PhotoItem[]; // 2 a 6
+  fotos: PhotoItem[]; // Mínimo 2 para revisión; paginación automática sin máximo de seis.
   hallazgos?: HallazgoRegistrado[];
   recomendaciones?: RecomendacionRegistrada[];
   comentario: string; // Texto redactado editable
@@ -78,7 +85,13 @@ export interface ComponenteEvaluado {
   material?: string;
   cantidad?: number;
   estadoGeneral?: EstadoComponente;
+  workAssessment?:import('../../../shared/cylinder-viewer').WorkAssessment;
+  workAssessments?:import('../../../shared/cylinder-viewer').WorkAssessment[];
+    workAssessmentSource?:import('../../../shared/cylinder-viewer').WorkAssessmentSource;
+    workAssessmentIndependent?:boolean;
   mediciones?: Record<string, string>;
+  aiSuggestions?: {id:string;target:'comentario'|'recomendacion';text:string;model?:string;sourceRefs?:string[]}[];
+  appliedAiSuggestions?: {id:string;target:'comentario'|'recomendacion';text:string;model?:string;sourceRefs?:string[];appliedAt:string;citation?:Record<string,unknown>;beforeText?:string;afterText?:string}[];
 }
 
 // Mantener para compatibilidad
@@ -91,9 +104,33 @@ export interface ComponentInfo {
 }
 
 export interface Evaluation {
+  sourceId?:string;
+  originLink?:{policy:'exact-photo-origin-v1';baseRevision:number;baseSha256:string;previewSha256:string;sourceId:string;sourceSha256:string;linkedAt:string;receipts:{photoId:string;photoSha256:string;page:number|null;type:'evidence'|'local_asset_manifest';evidenceId?:string;manifestSha256?:string;assetName?:string}[]};
+  appliedReportSuggestions?:{id:string;target:'conclusiones'|'trabajos';componentId:string;texts:string[];model:string;sourceRefs:string[];citation:{proposalId:string;contextId:string;indices:number[];referenceIds:string[]};beforeHash:string;afterHash:string;appliedAt:string}[];
+  workClassificationRunId?:string;
+  assemblyView?:import('../../../shared/cylinder-viewer').AssemblyView;
+  documentCode?:string;
+  formatCode?:string;
+  formatDate?:string;
+  machineEquipmentId?:string;
+  componentEquipmentId?:string;
+  machineEquipmentSnapshot?:import('../../../shared/equipment').EquipmentData;
+  componentEquipmentSnapshot?:import('../../../shared/equipment').EquipmentData;
+  savedEditingStatus?: 'borrador'|'finalizado';
+  savedRevision?: number;
+  savedAt?: string;
   id: string;
   ev: string;
   ot: string;
+  nombreOt?: string;
+  workOrderId?: string;
+  workOrderOrigin?: 'informes_historicos'|'prueba_local'|'manual_local';
+  customerId?:string;
+  customerSnapshot?:Omit<import('../../../shared/customer').CustomerData,'contacts'>;
+  contactSnapshot?:import('../../../shared/customer').Contact;
+  workOrderBulletins?:import('../../../shared/customer').Bulletin[];
+  workOrderNameGenerated?: boolean;
+  numeroCotizacion?: string;
   cil?: string;
   cliente: string;
   fecha: string;
@@ -120,6 +157,8 @@ export interface Evaluation {
   estado: Status;
   revision: number;
   recepcionFoto: PhotoItem | null;
+  recepcionComentario?: string;
+  sourceDocument?: {id:string;sha256:string;filename:string};
 
   // Modelo dinámico puro (Punto 8, 9 y 31 CONTEXTO 1.md)
   componentesEvaluados: ComponenteEvaluado[];
@@ -134,52 +173,24 @@ export interface Evaluation {
   trabajos: string[];
   conclusiones: string[];
   dimensiones?: Record<string, Record<string, string>>;
+  dimensionUnits?: Record<string, Record<string, string>>;
+  // Main's optional representation is retained; importing it must preserve units and stages explicitly.
   componentesDimensionales?: ComponenteDimensional[];
   docx: string;
   pdf: string;
-  docxBaseGenerado?: string;
-  docxBaseFecha?: string;
+  docxBaseGenerado?:string;
+  docxBaseFecha?:string;
   motivo: string;
   emitidos: string[];
+  // UI review of current page content; does not grant technical approval.
+  pageReviews?: Record<string,{checked:boolean;fingerprint:string;notApplicable?:boolean}>;
 }
 
-export type PageId = 'inicio' | 'evaluaciones' | 'formulario' | 'documentos' | 'revision' | 'historial';
+export type PageId = 'inicio' | 'evaluaciones' | 'formulario' | 'documentos' | 'revision' | 'historial' | 'maestros' | 'rag';
 
-export type FormTab = 'generales' | 'componentes' | 'dimensiones' | 'repuestos' | 'validacion';
-
-export type PlantillaDimensional = 'camisa' | 'vastago' | 'cuerpo_intermedio' | 'tapa' | 'piston';
-
-export interface ComponenteDimensional {
-  id: string;
-  nombre: string;
-  plantilla: PlantillaDimensional;
-  medidas: Record<string, string>;
-}
-
-export interface MissingRequirementItem {
-  id: string;
-  label: string;
-  sectionTitle: string;
-  tab: FormTab;
-  targetId?: string;
-  compIndex?: number;
-  compId?: string;
-}
-
-export type EvaluationStepId = 'datos' | 'componentes' | 'repuestos' | 'documentos' | 'emision';
-
-export type StepStatus = 'completed' | 'current' | 'warning' | 'locked' | 'pending';
-
-export interface EvaluationStepInfo {
-  id: EvaluationStepId;
-  stepTag: string;
-  title: string;
-  label: string;
-  shortLabel: string;
-  description: string;
-  status: StepStatus;
-  page: PageId;
-  tab?: FormTab;
-  missingCount?: number;
-}
-
+export type FormTab = 'generales' | 'equipo' | 'componentes' | 'dimensiones' | 'repuestos';
+export type PlantillaDimensional='camisa'|'vastago'|'cuerpo_intermedio'|'tapa'|'piston';
+export interface ComponenteDimensional {id:string;nombre:string;plantilla:PlantillaDimensional;medidas:Record<string,string>}
+export interface MissingRequirementItem {id:string;label:string;sectionTitle:string;tab:FormTab;targetId?:string;compIndex?:number;compId?:string}
+export type EvaluationStepId='datos'|'componentes'|'repuestos'|'documentos'|'emision';
+export interface EvaluationStepInfo {id:EvaluationStepId;stepTag:string;title:string;label:string;shortLabel:string;description:string;status:'completed'|'current'|'warning'|'locked'|'pending';page:PageId;tab?:FormTab;missingCount?:number}

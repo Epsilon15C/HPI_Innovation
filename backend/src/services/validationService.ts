@@ -37,9 +37,7 @@ export function validateSubmitToReview(payload: EvaluationPayload): string[] {
     payload.componentesEvaluados.forEach((comp, idx) => {
       const nombreVisible = comp.posicion ? `${comp.tipo} (${comp.posicion})` : comp.tipo || `Componente #${idx + 1}`;
       if (!Array.isArray(comp.fotos) || comp.fotos.length < 2) {
-        missing.push(`${nombreVisible}: mínimo 2 fotografías (de 2 a 6 permitidas)`);
-      } else if (comp.fotos.length > 6) {
-        missing.push(`${nombreVisible}: máximo 6 fotografías permitidas`);
+        missing.push(`${nombreVisible}: mínimo 2 fotografías`);
       }
 
       if (!comp?.comentario?.trim()) {
@@ -54,9 +52,7 @@ export function validateSubmitToReview(payload: EvaluationPayload): string[] {
     COMPONENTS.forEach(name => {
       const comp = payload.componentes?.[name];
       if (!comp || !Array.isArray(comp.fotos) || comp.fotos.length < 2) {
-        missing.push(`${name}: mínimo 2 fotografías (de 2 a 6 permitidas en filas de dos columnas)`);
-      } else if (comp.fotos.length > 6) {
-        missing.push(`${name}: máximo 6 fotografías permitidas`);
+        missing.push(`${name}: mínimo 2 fotografías`);
       }
 
       if (!comp?.comentario?.trim()) {

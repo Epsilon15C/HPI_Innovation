@@ -1,44 +1,43 @@
 import React from 'react';
-import { 
-  LayoutDashboard, 
-  ClipboardList, 
-  X 
+import {
+  LayoutDashboard,
+  ClipboardList,
+  FileText,
+  Users,
+  Database,
+
+  History
 } from 'lucide-react';
 import { PageId } from '../types/hpi';
 
 interface SidebarProps {
   active: PageId;
   onNavigate: (page: PageId) => void;
-  mobileOpen: boolean;
-  onCloseMobile: () => void;
+  open: boolean;
 }
 
 export const navigationItems = [
   { id: 'inicio' as PageId, label: 'Resumen', icon: LayoutDashboard },
-  { id: 'evaluaciones' as PageId, label: 'Evaluaciones', icon: ClipboardList }
+  { id: 'evaluaciones' as PageId, label: 'Evaluaciones', icon: ClipboardList },
+  { id: 'documentos' as PageId, label: 'Informes guardados', icon: FileText },
+  { id: 'maestros' as PageId, label: 'Gestión de datos', icon: Users },
+  { id: 'rag' as PageId, label: 'Administración', icon: Database },
+  { id: 'historial' as PageId, label: 'Historial', icon: History }
 ];
 
 export const Sidebar: React.FC<SidebarProps> = ({
   active,
   onNavigate,
-  mobileOpen,
-  onCloseMobile
+  open
 }) => {
   return (
-    <aside className={`sidebar ${mobileOpen ? 'sidebar-open' : ''}`}>
+    <aside id="workspace-sidebar" className={`sidebar ${open ? 'sidebar-open' : ''}`} aria-label="Navegación principal">
       <div className="brand">
         <div className="brand-mark">HPI</div>
         <div>
           <strong>HPI MANUFACTURING</strong>
           <small>Evaluación de cilindros</small>
         </div>
-        <button 
-          className="close-mobile" 
-          onClick={onCloseMobile}
-          aria-label="Cerrar menú"
-        >
-          <X size={20} />
-        </button>
       </div>
 
       <div className="nav-title">ESPACIO DE TRABAJO</div>
@@ -46,7 +45,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       <nav>
         {navigationItems.map(item => {
           const Icon = item.icon;
-          const isActive = active === item.id || (item.id === 'evaluaciones' && (active === 'formulario' || active === 'documentos' || active === 'revision' || active === 'historial'));
+          const isActive = active === item.id;
           return (
             <button
               key={item.id}
@@ -60,9 +59,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
         })}
       </nav>
 
+
       <div className="side-bottom">
-        <div className="demo-dot" style={{ background: '#10b981' }} /> <strong>HPI Manufacturing</strong>
-        <small>Plataforma de Informes Técnicos · 2026</small>
+        <div className="demo-dot" /> HPI Manufacturing
+        <small>Informes técnicos</small>
       </div>
     </aside>
   );

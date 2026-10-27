@@ -1,12 +1,11 @@
 import React, { useState, useRef } from 'react';
-import {
-  Upload,
-  Sparkles,
-  Check,
-  X,
-  ChevronDown,
-  ChevronRight,
-  Loader2,
+import { 
+  Upload, 
+  Check, 
+  X, 
+  ChevronDown, 
+  ChevronRight, 
+  Loader2, 
   AlertCircle,
   Camera,
   Trash2,
@@ -14,7 +13,7 @@ import {
 } from 'lucide-react';
 import { EvaluatedPhotoItem, ComponenteEvaluado, PhotoItem } from '../types/hpi';
 import { processImageFile } from '../utils/imageUtils';
-import { classifyPhotosApi, ContextoCilindro } from '../services/api';
+import { ContextoCilindro } from '../services/api';
 
 interface PhotoHubManagerProps {
   galeriaFotos: EvaluatedPhotoItem[];
@@ -30,7 +29,6 @@ export const PhotoHubManager: React.FC<PhotoHubManagerProps> = ({
   galeriaFotos = [],
   componentes,
   recepcionFoto,
-  contextoCilindro,
   onUpdateGaleria,
   onUpdateComponenteFotos,
   onSetRecepcionFoto
@@ -73,163 +71,18 @@ export const PhotoHubManager: React.FC<PhotoHubManagerProps> = ({
         });
       }
 
-      // 2. Enviar a Gemini 3.8 Flash para clasificación visual inteligente
-      setProgressText(`Clasificando componentes y daños con Gemini 3.8 Flash en lotes concurrentes...`);
-
-      const ctxComponentes = componentes.map(c => ({
-        id: c.id,
-        tipo: c.tipo,
-        comentario: c.comentario
-      }));
-
-      const payloadPhotos = processedItems.map(p => ({
-        id: p.id,
-        nombre: p.nombre,
-        dataUrl: p.dataUrl
-      }));
-
-      const aiResponse = await classifyPhotosApi(payloadPhotos, ctxComponentes, contextoCilindro);
-
-      // 3. Fusionar resultados de la IA con las fotos procesadas
-      const clasificadosMap = new Map(aiResponse.data.map(d => [d.id, d]));
-
-      const nuevasFotos: EvaluatedPhotoItem[] = processedItems.map(p => {
-        const clasif = clasificadosMap.get(p.id);
-        if (clasif) {
-          return {
-            ...p,
-            componenteSugerido: clasif.componenteDetectado,
-            zonaDetectada: clasif.zona,
-            hallazgosDetectados: clasif.hallazgosVisuales,
-            descripcionVisual: clasif.descripcionVisual,
-            esCaratulaRecepcion: clasif.esCaratulaRecepcion,
-            confianza: clasif.confianza,
-            asignadoAComponenteId: null,
-            esEvidenciaDeHallazgo: clasif.esEvidenciaDeHallazgo
-          };
-        }
-        return p;
-      });
-
-      // Añadir a la galería existente evitando duplicados
-      const idsExistentes = new Set(galeriaFotos.map(f => f.id));
-      const fotosParaAgregar = nuevasFotos.filter(f => !idsExistentes.has(f.id));
-      const galeriaActualizada = [...galeriaFotos, ...fotosParaAgregar];
-
-      onUpdateGaleria(galeriaActualizada);
-
-      setSuccessMessage(`¡Se cargaron y clasificaron exitosamente ${fotosParaAgregar.length} fotos con ${aiResponse.source}!`);
+      // Local manual mode: keep uploads unclassified; no request to a model.
+      onUpdateGaleria([...galeriaFotos,...processedItems]);
+      setSuccessMessage(`${processedItems.length} fotos cargadas. Selecciona su componente manualmente.`);
       setTimeout(() => setSuccessMessage(null), 5000);
     } catch (err: any) {
       console.error('Error en carga masiva de fotos:', err);
-      setErrorMessage(err?.message || 'Error al procesar las fotos con la IA.');
+      setErrorMessage(err?.message || 'Error al cargar las fotografías.');
     } finally {
       setIsProcessing(false);
       setProgressText('');
       if (fileInputRef.current) fileInputRef.current.value = '';
     }
-  };
-
-  // Auto-distribuir fotos a componentes y carátula con IA
-  const handleAutoDistributePhotos = () => {
-    if (galeriaFotos.length === 0) {
-      setErrorMessage('No hay fotos en la bandeja para auto-distribuir.');
-      return;
-    }
-
-    let asignadasCaratula = 0;
-    let asignadasComponentes = 0;
-    const nuevaGaleria = [...galeriaFotos];
-
-    // 1. Asignar foto de carátula de recepción si no existe
-    if (!recepcionFoto) {
-      const fotoCaratula = nuevaGaleria.find(f => f.esCaratulaRecepcion && !f.asignadoAComponenteId) ||
-        nuevaGaleria.find(f => f.componenteSugerido?.toLowerCase().includes('recepcion') || f.componenteSugerido?.toLowerCase().includes('cilindro armado'));
-
-      if (fotoCaratula) {
-        onSetRecepcionFoto({
-          id: fotoCaratula.id,
-          nombre: fotoCaratula.nombre,
-          dataUrl: fotoCaratula.dataUrl
-        });
-        fotoCaratula.asignadoAComponenteId = 'recepcion';
-        asignadasCaratula++;
-      }
-    }
-
-    // 2. Asignar fotos a cada componente evaluado
-    componentes.forEach(c => {
-      const tipoComp = c.tipo.toLowerCase();
-      const fotosActuales = [...c.fotos];
-      const maxFotosPermitidas = 6;
-      const fotosObjetivo = Math.min(4, maxFotosPermitidas); // Asignar entre 2 y 4 fotos por componente
-
-      if (fotosActuales.length >= fotosObjetivo) return;
-
-      // Buscar fotos candidatas no asignadas para este componente
-      const candidatas = nuevaGaleria.filter(f => {
-        if (f.asignadoAComponenteId) return false;
-        const compSug = (f.componenteSugerido || '').toLowerCase();
-
-        if (tipoComp.includes('camisa') || tipoComp.includes('cilindro')) {
-          return compSug.includes('camisa') || compSug.includes('cilindro');
-        }
-        if (tipoComp.includes('vástago') || tipoComp.includes('vastago')) {
-          return compSug.includes('vástago') || compSug.includes('vastago');
-        }
-        if (tipoComp.includes('tapa')) {
-          return compSug.includes('tapa');
-        }
-        if (tipoComp.includes('pistón') || tipoComp.includes('piston')) {
-          return compSug.includes('pistón') || compSug.includes('piston');
-        }
-        if (tipoComp.includes('bocina')) {
-          return compSug.includes('bocina');
-        }
-        if (tipoComp.includes('rótula') || tipoComp.includes('rotula')) {
-          return compSug.includes('rótula') || compSug.includes('rotula');
-        }
-        if (tipoComp.includes('cuerpo intermedio')) {
-          return compSug.includes('intermedio');
-        }
-        return false;
-      });
-
-      // Ordenar candidatas: primero las que tienen hallazgo coincidente con el comentario
-      candidatas.sort((a, b) => {
-        if (a.esEvidenciaDeHallazgo && !b.esEvidenciaDeHallazgo) return -1;
-        if (!a.esEvidenciaDeHallazgo && b.esEvidenciaDeHallazgo) return 1;
-        return 0;
-      });
-
-      const faltantes = fotosObjetivo - fotosActuales.length;
-      const seleccionadas = candidatas.slice(0, faltantes);
-
-      if (seleccionadas.length > 0) {
-        const nuevasFotosComp = [
-          ...fotosActuales,
-          ...seleccionadas.map(s => ({
-            id: s.id,
-            nombre: s.nombre,
-            dataUrl: s.dataUrl
-          }))
-        ];
-
-        seleccionadas.forEach(s => {
-          s.asignadoAComponenteId = c.id;
-        });
-
-        onUpdateComponenteFotos(c.id, nuevasFotosComp);
-        asignadasComponentes += seleccionadas.length;
-      }
-    });
-
-    onUpdateGaleria(nuevaGaleria);
-
-    setSuccessMessage(
-      `¡Auto-distribución lista! Se asignaron ${asignadasComponentes} fotos a componentes${asignadasCaratula > 0 ? ' y 1 a la carátula de recepción' : ''}.`
-    );
-    setTimeout(() => setSuccessMessage(null), 5000);
   };
 
   // Asignar o desasignar una foto específica manualmente a un componente
@@ -245,10 +98,6 @@ export const PhotoHubManager: React.FC<PhotoHubManagerProps> = ({
     if (componenteId && componenteId !== 'recepcion') {
       const comp = componentes.find(c => c.id === componenteId);
       if (comp && !comp.fotos.some(f => f.id === foto.id)) {
-        if (comp.fotos.length >= 6) {
-          setErrorMessage(`El componente ${comp.tipo} ya tiene el máximo permitido de 6 fotos.`);
-          return;
-        }
         onUpdateComponenteFotos(comp.id, [...comp.fotos, { id: foto.id, nombre: foto.nombre, dataUrl: foto.dataUrl }]);
       }
     } else if (componenteId === 'recepcion') {
@@ -308,7 +157,7 @@ export const PhotoHubManager: React.FC<PhotoHubManagerProps> = ({
       overflow: 'hidden'
     }}>
       {/* Cabecera del Gestor de Fotos */}
-      <div
+      <div 
         onClick={() => setIsOpen(!isOpen)}
         style={{
           display: 'flex',
@@ -336,12 +185,12 @@ export const PhotoHubManager: React.FC<PhotoHubManagerProps> = ({
                 borderRadius: '12px',
                 fontWeight: 600
               }}>
-                Gemini 3.8 Flash Vision
+                Asignación manual
               </span>
             </div>
             <div style={{ fontSize: '12px', color: '#64748b', marginTop: '2px' }}>
               {galeriaFotos.length === 0
-                ? 'Arrastra o selecciona las fotos descargadas de WhatsApp para clasificarlas y repartirlas automáticamente'
+                ? 'Carga fotos y selecciona el componente de cada una'
                 : `${galeriaFotos.length} fotos cargadas (${totalAsignadas} asignadas a componentes, ${galeriaFotos.length - totalAsignadas} disponibles)`}
             </div>
           </div>
@@ -461,27 +310,6 @@ export const PhotoHubManager: React.FC<PhotoHubManagerProps> = ({
 
               {/* Botón de Auto-Distribución con IA */}
               <div style={{ display: 'flex', gap: '8px' }}>
-                <button
-                  type="button"
-                  onClick={handleAutoDistributePhotos}
-                  disabled={isProcessing}
-                  style={{
-                    background: 'linear-gradient(135deg, #0284c7 0%, #0369a1 100%)',
-                    color: '#ffffff',
-                    border: 'none',
-                    borderRadius: '6px',
-                    padding: '7px 14px',
-                    fontSize: '12px',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                    boxShadow: '0 2px 4px rgba(2, 132, 199, 0.25)'
-                  }}
-                >
-                  <Sparkles size={14} /> ⚡ Auto-asignar fotos a componentes con IA
-                </button>
 
                 <button
                   type="button"
@@ -572,7 +400,7 @@ export const PhotoHubManager: React.FC<PhotoHubManagerProps> = ({
                     </button>
 
                     {/* Imagen miniatura */}
-                    <div
+                    <div 
                       onClick={() => setPreviewPhoto(f)}
                       style={{ height: '120px', background: '#f8fafc', cursor: 'zoom-in', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
                     >
@@ -680,10 +508,10 @@ export const PhotoHubManager: React.FC<PhotoHubManagerProps> = ({
                 Carga de Fotos en Lote (WhatsApp o Desarme)
               </h4>
               <p style={{ margin: 0, fontSize: '13px', color: '#64748b' }}>
-                Arrastra aquí las fotos del desarme descargadas de WhatsApp o haz clic para seleccionarlas de una sola vez.
+                Arrastra aquí las 20 a 40 fotos del desarme descargadas de WhatsApp o haz clic para seleccionarlas de una sola vez.
               </p>
               <div style={{ marginTop: '10px', fontSize: '11px', color: '#0284c7', fontWeight: 600 }}>
-                El asistente de IA clasificará automáticamente cada componente y detectará las evidencias de daño.
+                Las imágenes quedan sin clasificar hasta tu revisión.
               </div>
             </div>
           ) : (

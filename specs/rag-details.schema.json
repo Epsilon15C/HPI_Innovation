@@ -1,0 +1,126 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:hpi:rag-details:v1",
+  "title": "HPI private literal details for future retrieval",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "kind", "status", "extractor", "offsetUnit", "capabilities", "sourceData", "evaluationPlan", "proposals"],
+  "properties": {
+    "schemaVersion": {"const": 1},
+    "kind": {"const": "hpi-rag-details"},
+    "status": {"const": "pendiente_revision"},
+    "extractor": {"const": "literal-details-v1"},
+    "offsetUnit": {"const": "unicode_code_points"},
+    "capabilities": {
+      "type": "object", "additionalProperties": false,
+      "required": ["modelsEnabled", "embeddingsEnabled", "externalServicesEnabled"],
+      "properties": {"modelsEnabled": {"const": false}, "embeddingsEnabled": {"const": false}, "externalServicesEnabled": {"const": false}}
+    },
+    "sourceData": {
+      "type": "object", "additionalProperties": false,
+      "required": ["documents", "pages", "details"],
+      "properties": {
+        "documents": {"type": "array", "items": {"$ref": "#/$defs/document"}},
+        "pages": {"type": "array", "items": {"$ref": "#/$defs/page"}},
+        "details": {"type": "array", "items": {"$ref": "#/$defs/detail"}}
+      }
+    },
+    "evaluationPlan": {
+      "type": "object", "additionalProperties": false,
+      "required": ["status", "groupPolicy", "splitPolicy", "groups", "limitations"],
+      "properties": {
+        "status": {"const": "propuesta"},
+        "groupPolicy": {"const": "transitive_union_of_header_and_filename_ots_else_sha256"},
+        "splitPolicy": {"const": "sha256_group_key_first_8_hex_mod_100_train_lt70_validation_lt85_else_test"},
+        "groups": {"type": "array", "items": {"$ref": "#/$defs/group"}},
+        "limitations": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "proposals": {"type": "array", "maxItems": 0}
+  },
+  "$defs": {
+    "hash": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "strings": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+    "split": {"enum": ["train", "validation", "test"]},
+    "document": {
+      "type": "object", "additionalProperties": false,
+      "required": ["sourceId", "sha256", "filename", "otHeader", "otFilename", "ots", "otDiscrepancy", "pageCount", "reviewStatus", "evidence", "evaluationGroupId", "proposedSplit"],
+      "properties": {
+        "sourceId": {"type": "string", "minLength": 1},
+        "sha256": {"$ref": "#/$defs/hash"},
+        "filename": {"type": "string", "minLength": 1},
+        "otHeader": {"type": ["string", "null"]},
+        "otFilename": {"type": ["string", "null"]},
+        "ots": {"$ref": "#/$defs/strings"},
+        "otDiscrepancy": {"type": "boolean"},
+        "pageCount": {"type": "integer", "minimum": 1},
+        "reviewStatus": {"const": "pendiente_revision"},
+        "evidence": {"type": "array", "items": {"$ref": "#/$defs/evidence"}},
+        "evaluationGroupId": {"type": "string", "minLength": 1},
+        "proposedSplit": {"$ref": "#/$defs/split"}
+      }
+    },
+    "evidence": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "sha256", "page", "path", "mime"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "sha256": {"$ref": "#/$defs/hash"},
+        "page": {"type": "integer", "minimum": 1},
+        "path": {"type": "string", "minLength": 1},
+        "mime": {"enum": ["image/png", "image/jpeg"]}
+      }
+    },
+    "page": {
+      "type": "object", "additionalProperties": false,
+      "required": ["sourceId", "sourceSha256", "page", "text", "textSha256", "reviewStatus", "evaluationGroupId", "proposedSplit"],
+      "properties": {
+        "sourceId": {"type": "string", "minLength": 1},
+        "sourceSha256": {"$ref": "#/$defs/hash"},
+        "page": {"type": "integer", "minimum": 1},
+        "text": {"type": "string"},
+        "textSha256": {"$ref": "#/$defs/hash"},
+        "reviewStatus": {"const": "pendiente_revision"},
+        "evaluationGroupId": {"type": "string", "minLength": 1},
+        "proposedSplit": {"$ref": "#/$defs/split"}
+      }
+    },
+    "detail": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "corpusChunkId", "sourceId", "sourceSha256", "sourceFilename", "page", "sourcePageTextSha256", "ots", "category", "originalCategory", "heading", "literalText", "startOffset", "endOffset", "reviewStatus", "extractor", "extractionLimits", "evaluationGroupId", "proposedSplit"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "corpusChunkId": {"type": ["string", "null"]},
+        "sourceId": {"type": "string", "minLength": 1},
+        "sourceSha256": {"$ref": "#/$defs/hash"},
+        "sourceFilename": {"type": "string", "minLength": 1},
+        "page": {"type": "integer", "minimum": 1},
+        "sourcePageTextSha256": {"$ref": "#/$defs/hash"},
+        "ots": {"$ref": "#/$defs/strings"},
+        "category": {"enum": ["comentarios", "recomendaciones", "comentarios_recomendaciones", "maquinados_recuperaciones", "conclusiones", "sin_clasificar"]},
+        "originalCategory": {"type": "string"},
+        "heading": {"type": "string", "minLength": 1},
+        "literalText": {"type": "string", "minLength": 1},
+        "startOffset": {"type": "integer", "minimum": 0},
+        "endOffset": {"type": "integer", "minimum": 1},
+        "reviewStatus": {"const": "pendiente_revision"},
+        "extractor": {"enum": ["literal-headings-v1", "literal-headings-v1.1-supplement"]},
+        "extractionLimits": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+        "evaluationGroupId": {"type": "string", "minLength": 1},
+        "proposedSplit": {"$ref": "#/$defs/split"}
+      }
+    },
+    "group": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "groupKey", "ots", "sourceIds", "proposedSplit", "status"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "groupKey": {"type": "string", "minLength": 1},
+        "ots": {"$ref": "#/$defs/strings"},
+        "sourceIds": {"type": "array", "$ref": "#/$defs/strings", "minItems": 1},
+        "proposedSplit": {"$ref": "#/$defs/split"},
+        "status": {"const": "propuesta"}
+      }
+    }
+  }
+}

@@ -1,5 +1,6 @@
 import { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { aiService } from '../services/aiService.js';
+import { config } from '../config/env.js';
 
 interface SuggestBody {
   componente: string;
@@ -38,6 +39,9 @@ interface ClassifyPhotosBody {
 }
 
 export async function aiRoutes(fastify: FastifyInstance) {
+  fastify.addHook('onRequest', async (_req, reply) => {
+    if (!config.geminiEnabled) return reply.code(503).send({code:'AI_DISABLED',error:'Gemini desactivado. Usar edición manual.'});
+  });
   fastify.post('/api/ai/suggest-recommendations', async (req: FastifyRequest<{ Body: SuggestBody }>, reply: FastifyReply) => {
     try {
       const { componente, textoHallazgos, posicion, contextoCilindro } = req.body || {};

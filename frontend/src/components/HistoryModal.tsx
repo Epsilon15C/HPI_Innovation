@@ -39,9 +39,9 @@ export const HistoryModal: React.FC<HistoryModalProps> = ({
               </small>
             </div>
           </div>
-          <button 
-            type="button" 
-            className="outline" 
+          <button
+            type="button"
+            className="outline"
             onClick={onClose}
             style={{ padding: '4px 6px', border: 'none', background: 'transparent' }}
           >

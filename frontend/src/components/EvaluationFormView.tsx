@@ -1,11 +1,15 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
+import {ClassificationReview} from './ClassificationReview';
+import {ClassificationActions} from './ClassificationActions';
+import {clearCopiedAssessment} from '../services/classificationState';
+import {otherReportComponents} from '../services/sectionContext';
+import {SectionReferences} from './SectionReferences';
+import type {SuggestionUndo} from '../services/suggestionUndo';
 import {
   Save,
   Plus,
   X,
   Image as ImageIcon,
-  AlertTriangle,
-  Check,
   ChevronRight,
   ChevronDown,
   Upload,
@@ -16,11 +20,7 @@ import {
   Maximize2,
   Minimize2,
   Copy,
-  Camera,
-  RotateCcw,
-  Lock,
-  AlertCircle,
-  History
+  Camera
 } from 'lucide-react';
 import {
   Evaluation,
@@ -30,37 +30,53 @@ import {
   CategoriaComponente,
   PageId,
   PhotoItem,
-  EvaluatedPhotoItem,
-  MissingRequirementItem,
-  EvaluationStepId,
-  EvaluationStepInfo
+  EvaluatedPhotoItem
 } from '../types/hpi';
 import {
-  getDetailedMissingRequirements,
+  formStepProgress,
+  formStepSummary,
+  patchEvaluationComponent,
   CATALOGO_COMPONENTES_DISPONIBLES,
   crearComponenteEvaluado,
   generarPresetComponentes,
   syncLegacyComponentsMap,
   normalizeOt
 } from '../utils/hpiRules';
-import { EvaluationStepper } from './EvaluationStepper';
 import { processImageFile } from '../utils/imageUtils';
 import { getStatusClass } from './EvaluationsTable';
-import { ComponentAutomationAssistant } from './ComponentAutomationAssistant';
-import { PhotoHubManager } from './PhotoHubManager';
-import { consolidarInformeDesdeRecomendaciones } from '../utils/automationEngine';
-import { DimensionalControlView } from './DimensionalControlView';
+import {sourceReportHeader} from '../../../shared/report-header';
+import {ReportPagesPreview} from './ReportPagesPreview';
+import {DimensionalControl} from './DimensionalControl';
+import {WorkOrderPicker} from './WorkOrderPicker';
+import {CustomerContactField} from './CustomerContactField';
+import {EquipmentPicker} from './EquipmentPicker';
+import {DialogFrame} from './DialogFrame';
+import {AdaptiveTextarea} from './AdaptiveTextarea';
+import {CylinderViewerButton} from './CylinderViewerButton';
+import {cylinderFamily} from '../../../shared/cylinder-viewer';
+import {intermediateControls,multistageCylinder} from '../../../shared/dimension-reference';
+import {DatePickerField} from './DatePickerField';
+import {CatalogField} from './CatalogField';
+import {useReferenceCatalog} from './useReferenceCatalog';
+import {PhotoPresentation} from './PhotoPresentation';
+import {orientPhoto} from '../utils/photoOrientation';
+import {QuickTextPicker,useFrequentTexts} from './QuickTextPicker';
+import {catalogBindings} from '../../../shared/reference-catalog';
+import {workOrderName} from '../../../shared/work-order-name';
+import {ReportConsolidation} from './ReportConsolidation';
+import {ConclusionReferences,WorkReferences} from './ConclusionReferences';
 
 interface EvaluationFormViewProps {
+  identity?:string;
   current: Evaluation;
-  onUpdate: (changes: Partial<Evaluation>) => void;
+  showPreview: boolean;
+  onTogglePreview: () => void;
+  onUpdate: (changes: Partial<Evaluation>|((latest:Evaluation)=>Partial<Evaluation>)) => void;
+  onRestoreSuggestion:(token:SuggestionUndo)=>void;
   onSave: () => void;
-  onSubmitToReview: () => void;
+  onViewReport: () => void;
   onNavigate: (page: PageId) => void;
-  onOpenReopenModal: () => void;
-  hasUnsyncedChanges?: boolean;
-  onClone?: (evaluation: Evaluation) => void;
-  onOpenHistoryModal?: () => void;
+  onLoadOriginal: (report: Evaluation) => void;
 }
 
 const TIPOS_CILINDRO: { value: TipoCilindro; label: string }[] = [
@@ -71,19 +87,30 @@ const TIPOS_CILINDRO: { value: TipoCilindro; label: string }[] = [
 ];
 
 export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
+  identity,
   current,
+  showPreview,
+  onTogglePreview,
   onUpdate,
+  onRestoreSuggestion,
   onSave,
-  onSubmitToReview,
+  onViewReport,
   onNavigate,
-  onOpenReopenModal,
-  hasUnsyncedChanges,
-  onClone,
-  onOpenHistoryModal
+  onLoadOriginal
 }) => {
   const [tab, setTab] = useState<FormTab>('generales');
+  const catalog=useReferenceCatalog();
+  const frequentTexts=useFrequentTexts();
+  const [arrangingId,setArrangingId]=useState(''),[arrangement,setArrangement]=useState<{id:string;text:string}|null>(null);
+  const [closedSections,setClosedSections]=useState<Partial<Record<FormTab,boolean>>>({});
+  const [previewComponentId,setPreviewComponentId]=useState('');
+  const sectionProgress=formStepProgress(current,tab);
+  const sectionTitles:Record<FormTab,string>={generales:'1. Datos generales',equipo:'2. Datos del componente',componentes:'3. Componentes evaluados',dimensiones:'4. Control dimensional',repuestos:'5. Repuestos y cierre'};
+  const advanceSection=()=>{if(!sectionProgress.complete||!sectionProgress.next)return;const next=sectionProgress.next as FormTab;setClosedSections(prev=>({...prev,[tab]:true,[next]:false}));setPreviewComponentId('');setTab(next);requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>('[data-step="'+next+'"]')?.focus());};
+  useEffect(()=>{setConsolidationOpen(false);setTab('generales');setClosedSections({});setPreviewComponentId('');setExpandedCompIds(Object.fromEntries(current.componentesEvaluados.map((c,i)=>[c.id,i===0])));},[current.id]);
   const [processingPhoto, setProcessingPhoto] = useState(false);
-  const [consolidadoMsg, setConsolidadoMsg] = useState<string | null>(null);
+  const [photoError,setPhotoError]=useState(''),[photoProgress,setPhotoProgress]=useState('');
+  const [consolidationOpen,setConsolidationOpen]=useState(false);
 
   // Estado para acordeón de componentes: conjunto de IDs abiertos
   const [expandedCompIds, setExpandedCompIds] = useState<Record<string, boolean>>(() => {
@@ -98,107 +125,36 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
   const [showAddModal, setShowAddModal] = useState(false);
   const [selectedCatFilter, setSelectedCatFilter] = useState<string>('Todos');
   const [customPosicion, setCustomPosicion] = useState<string>('');
+  const [customPiece,setCustomPiece]=useState(''),[creatingArchitecture,setCreatingArchitecture]=useState(false);
 
   // Modal para seleccionar fotos de la orden para un componente
   const [activeGalleryModalCompId, setActiveGalleryModalCompId] = useState<string | null>(null);
+  const [pendingRemove,setPendingRemove]=useState<{id:string;name:string}|null>(null);
+  useEffect(()=>{if(!pendingRemove)return;const escape=(event:KeyboardEvent)=>{if(event.key==='Escape')setPendingRemove(null);};document.addEventListener('keydown',escape);return()=>document.removeEventListener('keydown',escape);},[pendingRemove]);
 
-  // Modal visor de zoom en alta resolución para fotografías
-  const [zoomPhoto, setZoomPhoto] = useState<PhotoItem | null>(null);
-
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setZoomPhoto(null);
-      }
-    };
-    if (zoomPhoto) {
-      window.addEventListener('keydown', handleKeyDown);
-      return () => window.removeEventListener('keydown', handleKeyDown);
-    }
-  }, [zoomPhoto]);
-
-  const detailedMissing = getDetailedMissingRequirements(current);
   const comps = current.componentesEvaluados || [];
-
-  const getActiveStep = (): EvaluationStepId => {
-    if (tab === 'generales') return 'datos';
-    if (tab === 'componentes' || tab === 'dimensiones') return 'componentes';
-    if (tab === 'repuestos' || tab === 'validacion') return 'repuestos';
-    return 'datos';
-  };
-
-  const handleStepClick = (step: EvaluationStepInfo) => {
-    if (step.page === 'formulario' && step.tab) {
-      setTab(step.tab);
-    } else {
-      onNavigate(step.page);
-    }
-  };
-
-  const handleGoToRequirement = (req: MissingRequirementItem) => {
-    // 1. Cambiar a la pestaña correspondiente
-    if (tab !== req.tab) {
-      setTab(req.tab);
-    }
-
-    // 2. Si pertenece a un componente evaluado, expandir su acordeón
-    if (req.compId) {
-      setExpandedCompIds(prev => ({ ...prev, [req.compId!]: true }));
-    }
-
-    // 3. Scroll suave y resaltado visual con foco automático
-    setTimeout(() => {
-      let targetEl: HTMLElement | null = null;
-      if (req.targetId) {
-        targetEl = document.getElementById(req.targetId);
-      }
-      if (!targetEl && req.compId) {
-        targetEl = document.getElementById(`comp-box-${req.compId}`);
-      }
-      if (targetEl) {
-        targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        targetEl.classList.remove('highlight-pulse');
-        void targetEl.offsetWidth;
-        targetEl.classList.add('highlight-pulse');
-
-        const inputOrTextarea = targetEl.tagName === 'INPUT' || targetEl.tagName === 'TEXTAREA'
-          ? targetEl as HTMLInputElement | HTMLTextAreaElement
-          : targetEl.querySelector<HTMLInputElement | HTMLTextAreaElement>('input:not([type="hidden"]), textarea, select');
-        if (inputOrTextarea) {
-          inputOrTextarea.focus();
-        }
-
-        setTimeout(() => {
-          targetEl?.classList.remove('highlight-pulse');
-        }, 2200);
-      }
-    }, 120);
-  };
+  const otName=workOrderName({name:current.nombreOt,ot:current.ot,component:current.descripcion,model:current.modelo});
 
   const handleFieldChange = (key: keyof Evaluation, value: any) => {
     onUpdate({ [key]: value } as Partial<Evaluation>);
   };
 
   // Manejo de componentes dinámicos
-  const updateComponenteEvaluado = (id: string, patch: Partial<ComponenteEvaluado>) => {
-    const updated = comps.map(c => c.id === id ? { ...c, ...patch } : c);
-    onUpdate({
-      componentesEvaluados: updated,
-      componentes: syncLegacyComponentsMap(updated)
-    });
+  const updateComponenteEvaluado = (id: string, patch: Partial<ComponenteEvaluado>|((latest:ComponenteEvaluado)=>Partial<ComponenteEvaluado>)) => {
+    setPreviewComponentId(id);
+    onUpdate(latest=>patchEvaluationComponent(latest,id,patch));
   };
 
   // Añadir una foto proveniente de la galería masiva a un componente
+  const updatePhoto=(componentId:string,photoId:string,patch:Partial<PhotoItem>)=>updateComponenteEvaluado(componentId,latest=>({fotos:latest.fotos.map(photo=>photo.id===photoId?{...photo,...patch}:photo)}));
+  const arrangePhotos=async(component:ComponenteEvaluado)=>{setArrangingId(component.id);setArrangement(null);const results=await Promise.allSettled(component.fotos.map(photo=>orientPhoto(photo,true)));const adjusted=new Map(results.flatMap(result=>result.status==='fulfilled'?[[result.value.id,result.value] as const]:[]));updateComponenteEvaluado(component.id,latest=>({fotos:latest.fotos.map(photo=>{const next=adjusted.get(photo.id),before=component.fotos.find(p=>p.id===photo.id);return next&&(photo.rotation||0)===(before?.rotation||0)?{...photo,rotation:next.rotation,orientationMode:next.orientationMode,naturalWidth:next.naturalWidth,naturalHeight:next.naturalHeight}:photo;})}));setArrangement({id:component.id,text:results.some(result=>result.status==='rejected')?'Acomodo listo. Algunas fotos conservaron su orientación porque no se pudieron leer.':'Fotos acomodadas.'});setArrangingId('');};
+
   const handleAddFotoFromGaleria = (componenteId: string, foto: EvaluatedPhotoItem) => {
     const comp = comps.find(c => c.id === componenteId);
     if (!comp) return;
-    if (comp.fotos.length >= 6) {
-      alert('Este componente ya cuenta con el máximo de 6 fotos permitidas.');
-      return;
-    }
     if (comp.fotos.some(f => f.id === foto.id)) return;
 
-    const nuevasFotos = [...comp.fotos, { id: foto.id, nombre: foto.nombre, dataUrl: foto.dataUrl }];
+    const nuevasFotos = [...comp.fotos, { id: foto.id, nombre: foto.nombre, dataUrl: foto.dataUrl,rotation:foto.rotation,orientationMode:foto.orientationMode,naturalWidth:foto.naturalWidth,naturalHeight:foto.naturalHeight }];
     updateComponenteEvaluado(componenteId, { fotos: nuevasFotos });
 
     // Marcar como asignada en la galería
@@ -222,7 +178,8 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
 
   const handleDuplicateComponente = (c: ComponenteEvaluado) => {
     const copia: ComponenteEvaluado = {
-      ...c,
+      ...clearCopiedAssessment(c,current.workClassificationRunId),
+      appliedAiSuggestions:c.appliedAiSuggestions?.filter(item=>!item.citation?.proposalId),
       id: 'comp-' + Date.now() + '-' + Math.random().toString(36).substring(2, 6),
       posicion: c.posicion ? `${c.posicion} (Copia)` : 'Duplicado',
       fotos: [] // Las fotos se toman nuevas para el duplicado
@@ -240,16 +197,11 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
       alert('Debe existir al menos un componente evaluado en el informe.');
       return;
     }
-    if (confirm(`¿Está seguro de eliminar el componente "${nombre}"? Esta acción borrará sus fotos y hallazgos registrados.`)) {
-      const updated = comps.filter(c => c.id !== id);
-      onUpdate({
-        componentesEvaluados: updated,
-        componentes: syncLegacyComponentsMap(updated)
-      });
-    }
+    setPendingRemove({id,name:nombre});
   };
 
   const toggleExpand = (id: string) => {
+    setPreviewComponentId(id);
     setExpandedCompIds(prev => ({ ...prev, [id]: !prev[id] }));
   };
 
@@ -288,63 +240,48 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
     if (!file) return;
     try {
       setProcessingPhoto(true);
+      setPhotoError('');setPhotoProgress('Cargando fotografía…');
       const photoItem = await processImageFile(file);
+      setPreviewComponentId('recepcion');
       onUpdate({ recepcionFoto: photoItem });
     } catch (err) {
       console.error('Error procesando imagen de recepción:', err);
-      alert('No se pudo procesar la imagen seleccionada.');
+      setPhotoError((err as Error).message||'No se pudo procesar la imagen seleccionada.');
     } finally {
       setProcessingPhoto(false);
+      setPhotoProgress('');
       e.target.value = '';
     }
   };
 
-  // Manejo de carga de fotos en Componentes Evaluados (2 a 6 por componente)
+  // Manejo de carga de fotos en Componentes Evaluados (mínimo 2 por componente)
   const handleUploadComponentPhoto = async (comp: ComponenteEvaluado, e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (comp.fotos.length >= 6) {
-      alert('Se permite un máximo de 6 fotografías por componente.');
-      return;
-    }
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
     try {
       setProcessingPhoto(true);
-      const photoItem = await processImageFile(file);
-      updateComponenteEvaluado(comp.id, {
-        fotos: [...comp.fotos, photoItem]
-      });
+      setPhotoError('');const photos:PhotoItem[]=[];
+      for(const [index,file] of files.entries()){setPhotoProgress(`Cargando foto ${index+1} de ${files.length}…`);photos.push(await processImageFile(file));}
+      updateComponenteEvaluado(comp.id, latest=>({fotos:[...latest.fotos,...photos]}));
     } catch (err) {
       console.error(`Error procesando foto de ${comp.tipo}:`, err);
-      alert('No se pudo procesar la imagen seleccionada.');
+      setPhotoError((err as Error).message||'No se pudo procesar la imagen seleccionada.');
     } finally {
       setProcessingPhoto(false);
+      setPhotoProgress('');
       e.target.value = '';
     }
   };
 
-  const handleConsolidarTodo = () => {
-    const resultado = consolidarInformeDesdeRecomendaciones(current);
-    onUpdate({
-      repuestos: resultado.repuestos,
-      trabajos: resultado.trabajos,
-      conclusiones: resultado.conclusiones
-    });
-    setConsolidadoMsg(
-      `¡Consolidación exitosa! Se consolidaron ${resultado.trabajos.length} trabajos de taller (Sección 8) y ${resultado.conclusiones.length} conclusiones técnicas (Sección 9). La lista de repuestos requeridos (Sección 7) se mantiene según tu ingreso manual.`
-    );
-    setTimeout(() => setConsolidadoMsg(null), 6000);
+  const requiredFields=new Set<keyof Evaluation>(['cliente','ot','fecha','descripcion','modelo','marca','aplicacion','maquinaDescripcion','maquinaModelo','maquinaMarca']);
+  const renderTextField = (label: string, key: keyof Evaluation, placeholder = '') => {
+    const filled=String(current[key]??'').trim().length>0;
+    const state=filled?'green':requiredFields.has(key)?'red':'yellow';
+    const wide=['cliente','descripcion','aplicacion','maquinaDescripcion'].includes(key);
+    const binding=catalogBindings[key];
+    if(binding)return <CatalogField key={String(key)} label={label} kind={binding.kind} brand={binding.brandField?String(current[binding.brandField]||''):''} value={String(current[key]??'')} placeholder={placeholder} required={requiredFields.has(key)} wide={wide} onChange={value=>handleFieldChange(key,value)} catalog={catalog}/>;
+    return <label className={'field field-'+state+(wide?' field-wide':'')} key={String(key)}><span>{label}<small className="field-state">{filled?'✓':requiredFields.has(key)?'Obligatorio':'Opcional'}</small></span><input value={String(current[key]||'')} placeholder={placeholder} aria-required={requiredFields.has(key)} onChange={e=>handleFieldChange(key,e.target.value)}/></label>;
   };
-
-  const renderTextField = (label: string, key: keyof Evaluation, placeholder = '') => (
-    <label className="field" key={String(key)} id={`field-${String(key)}`}>
-      <span>{label}</span>
-      <input
-        value={String(current[key] || '')}
-        placeholder={placeholder}
-        onChange={e => handleFieldChange(key, e.target.value)}
-      />
-    </label>
-  );
 
   return (
     <>
@@ -353,293 +290,98 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
           <button className="back" onClick={() => onNavigate('evaluaciones')}>
             ← Volver a evaluaciones
           </button>
-          <h1>{current.ev}</h1>
+          <h1>{identity||current.documentCode||current.ev}</h1>
           <p>
             {current.ot ? `OT ${normalizeOt(current.ot)}` : 'Sin OT asignada'} · Revisión R
-            {String(current.revision).padStart(2, '0')} · {current.tipoCilindro || 'Cilindro simple'}
+            {String(current.revision).padStart(2, '0')} · {current.tipoCilindro || 'Clasificación pendiente'}
           </p>
         </div>
-        <div className="form-head-right" style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+        <div className="form-head-right">
           <span className={`status ${getStatusClass(current.estado)}`}>
             {current.estado}
           </span>
-          {hasUnsyncedChanges ? (
-            <span style={{ fontSize: '11px', fontWeight: 600, color: '#b45309', background: '#fef3c7', padding: '3px 8px', borderRadius: '12px', border: '1px solid #fde68a', whiteSpace: 'nowrap' }}>
-              ● Cambios sin sincronizar
-            </span>
-          ) : (
-            <span style={{ fontSize: '11px', fontWeight: 600, color: '#166534', background: '#f0fdf4', padding: '3px 8px', borderRadius: '12px', border: '1px solid #bbf7d0', whiteSpace: 'nowrap' }}>
-              ✓ Sincronizado
-            </span>
-          )}
-          {onOpenHistoryModal && (
-            <button
-              type="button"
-              className="outline"
-              onClick={onOpenHistoryModal}
-              title="Ver historial de revisiones y trazabilidad de esta orden"
-              style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '12px' }}
-            >
-              <History size={14} /> Historial
-            </button>
-          )}
-          {(current.estado === 'Aprobada' || current.estado === 'Emitida') ? (
-            <button
-              type="button"
-              className="primary"
-              onClick={onOpenReopenModal}
-              style={{
-                background: '#d97706',
-                borderColor: '#b45309',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px'
-              }}
-            >
-              <RotateCcw size={15} /> Corregir / Reabrir
-            </button>
-          ) : (
-            <button className="outline" onClick={onSave}>
-              <Save size={16} /> Guardar avance
-            </button>
-          )}
+          <button className="outline" onClick={onSave}>
+            <Save size={16} /> Guardar avance
+          </button>
+          <button className="outline preview-toggle" type="button" aria-expanded={showPreview} aria-controls="report-preview-panel" onClick={onTogglePreview}><ImageIcon size={16}/>{showPreview?'Ocultar vista previa':'Mostrar vista previa'}</button>
         </div>
       </div>
 
-      {/* Banner de Modo Sólo Lectura para evaluaciones Aprobadas o Emitidas */}
-      {(current.estado === 'Aprobada' || current.estado === 'Emitida') && (
-        <div className="locked-evaluation-banner">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <Lock size={19} style={{ color: '#0369a1', flexShrink: 0 }} />
-            <div>
-              <strong>Evaluación en modo sólo lectura ({current.estado} · R{String(current.revision).padStart(2, '0')}).</strong>
-              <p style={{ margin: '3px 0 0', fontSize: '12px', color: '#334155' }}>
-                Los datos técnicos e informes emitidos están protegidos. Para modificar valores técnicos, fotos o tolerancias, genera una nueva revisión oficial.
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            className="outline"
-            onClick={onOpenReopenModal}
-            style={{ whiteSpace: 'nowrap', fontWeight: 600, borderColor: '#d97706', color: '#b45309', background: '#fff' }}
-          >
-            <RotateCcw size={14} style={{ marginRight: '6px' }} /> Iniciar Revisión R{String(current.revision + 1).padStart(2, '0')}
-          </button>
-        </div>
-      )}
-
-      {/* Banner Informativo de Revisión Activa R0X */}
-      {current.revision > 1 && current.estado !== 'Aprobada' && current.estado !== 'Emitida' && (
-        <div className="revision-active-banner">
-          <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px' }}>
-            <div style={{ background: '#fef3c7', padding: '8px', borderRadius: '8px', color: '#b45309', flexShrink: 0 }}>
-              <AlertCircle size={20} />
-            </div>
-            <div style={{ flex: 1 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                <strong style={{ fontSize: '14px', color: '#92400e' }}>
-                  EDITANDO REVISIÓN R{String(current.revision).padStart(2, '0')} (Borrador)
-                </strong>
-                <span style={{ fontSize: '11px', fontWeight: 700, background: '#fde68a', color: '#92400e', padding: '2px 8px', borderRadius: '12px', border: '1px solid #f59e0b' }}>
-                  NUEVA REVISIÓN ACTIVA
-                </span>
-              </div>
-              {current.motivo && (
-                <div style={{ marginTop: '5px', fontSize: '13px', color: '#78350f' }}>
-                  <strong>Motivo registrado de reapertura:</strong> {current.motivo}
-                </div>
-              )}
-              <div style={{ marginTop: '5px', fontSize: '11px', color: '#92400e', opacity: 0.9 }}>
-                Nota: Los informes emitidos en la versión anterior se conservan protegidos en el Historial. Al terminar tus ajustes, genera el nuevo Word para emitir la revisión oficial R{String(current.revision).padStart(2, '0')}.
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Stepper de Ciclo de Vida y Avance Global (UX Fase 2) */}
-      <EvaluationStepper
-        current={current}
-        activeStep={getActiveStep()}
-        onStepClick={handleStepClick}
-      />
-
-      <div className="form-layout">
+      <div className={'form-layout'+(!showPreview?' without-report-preview':'')}>
         <div className="form-main">
-          {/* Sub-navegación contextual solo en Paso 2 (Inspección vs Control Dimensional) */}
-          {(tab === 'componentes' || tab === 'dimensiones') && (
-            <div className="step-subnav-pills">
+          {/* Navegación por pestañas */}
+          <div className="tabs">
+            {[
+              ['generales', '1. Datos generales'],
+              ['equipo', '2. Datos del componente'],
+              ['componentes', `3. Componentes evaluados (${comps.length})`],
+              ['dimensiones', '4. Control dimensional'],
+              ['repuestos', '5. Repuestos y cierre'],
+            ].map(([id, label]) => (
               <button
-                type="button"
-                className={`subnav-pill ${tab === 'componentes' ? 'subnav-pill-active' : ''}`}
-                onClick={() => setTab('componentes')}
+                key={id}
+                className={tab === id ? 'tab-active' : ''}
+                data-step={id}
+                onClick={() => {setPreviewComponentId('');setTab(id as FormTab);setClosedSections(prev=>({...prev,[id]:false}));}}
               >
-                <Boxes size={15} /> PASO 2.1 · Inspección y Fotos de Piezas ({comps.length})
+                {label}
               </button>
-              <button
-                type="button"
-                className={`subnav-pill ${tab === 'dimensiones' ? 'subnav-pill-active' : ''}`}
-                onClick={() => setTab('dimensiones')}
-              >
-                <Layers size={15} /> PASO 2.2 · Control Dimensional (Metrología)
-              </button>
-            </div>
-          )}
+            ))}
+          </div>
 
+          <section className="general-step">
+            <button className={'general-step-summary'+(sectionProgress.complete&&tab!=='dimensiones'?' complete':'')} aria-expanded={!closedSections[tab]} onClick={()=>setClosedSections(prev=>({...prev,[tab]:!prev[tab]}))}>
+              <span>{sectionTitles[tab]}</span><small>{tab==='dimensiones'?'Opcional':sectionProgress.complete?'Obligatorios completos ✓':sectionProgress.missing.length+(sectionProgress.missing.length===1?' pendiente':' pendientes')}</small><ChevronDown size={18}/>
+            </button>
+            {closedSections[tab]&&<p className="step-mini-summary">{formStepSummary(current,tab).join(' · ')}</p>}
+            <div hidden={!!closedSections[tab]}>
           {/* Pestaña 1: Datos Generales y Clasificación */}
           {tab === 'generales' && (
             <>
               <div className="section form-section">
                 <div className="section-head">
-                  <h2>1. Datos generales (HPI-OP-F004)</h2>
+                  <h2>1. Datos generales</h2>
                   <span className="counter" style={{ background: '#f0fdf4', color: '#166534', border: '1px solid #bbf7d0', fontWeight: 600 }}>
-                    Identificador de evaluación: {current.ev}
+                    Referencia de evaluación: {current.ev}
                   </span>
                 </div>
-                <p className="subtle">Campos de cabecera de la orden y del cliente según formato físico oficial.</p>
+
+                <WorkOrderPicker current={current} onUpdate={onUpdate}/>
+                <CustomerContactField current={current} onUpdate={onUpdate}/>
+                <label className={'field field-'+(otName.generated||current.workOrderNameGenerated?'yellow':'green')}><span>Nombre de la OT<small className="field-state">{otName.generated||current.workOrderNameGenerated?'Nombre sugerido a partir del informe':'Nombre registrado'}</small></span><input value={otName.value} onChange={e=>onUpdate({nombreOt:e.target.value,workOrderNameGenerated:false})}/></label>
                 <div className="form-grid">
-                  {renderTextField('Cliente / Razón Social', 'cliente', 'Nombre de la empresa')}
-                  {renderTextField('Orden de Trabajo (OT)', 'ot', 'Ej: 2045')}
-                  {renderTextField('Atención Sr.', 'atencion', 'Contacto o responsable')}
-                  {renderTextField('Fecha de evaluación', 'fecha', 'AAAA-MM-DD')}
-                  {renderTextField('Referencia del cliente', 'referencia', 'N° cotización u orden de compra')}
-                  {renderTextField('N° Guía de remisión', 'guia', 'GR-XXXXX')}
+                  {renderTextField('Cliente / Razón social', 'cliente', 'Nombre de la empresa')}
+                  {renderTextField('Contacto', 'atencion', 'Contacto o responsable')}
+                  <DatePickerField fieldLabel="Fecha del informe" value={current.fecha} onChange={fecha=>onUpdate({fecha})}/>
+                  <DatePickerField fieldLabel="Fecha del formato" value={current.formatDate??sourceReportHeader.date} onChange={formatDate=>onUpdate({formatDate})}/>
+                  <label className="field"><span>Código del formato</span><input aria-label="Código del formato" maxLength={20} value={current.formatCode??sourceReportHeader.code} onChange={event=>onUpdate({formatCode:event.target.value})}/></label>
+                  {renderTextField('Referencia del cliente', 'referencia', 'Solicitud u orden de compra del cliente')}
+                  {renderTextField('N.° de guía de remisión', 'guia', 'GR-XXXXX')}
                 </div>
               </div>
 
-              {/* Bloque 3: Datos del Componente Principal y Clasificación Multi-etapa */}
+              {photoProgress&&<p role="status">{photoProgress}</p>}
+              {photoError&&<p role="alert" className="saved-report-error">{photoError}</p>}
+              {/* Sección 4: Recepción (Decisión D-HPI-028) */}
               <div className="section form-section">
                 <div className="section-head">
-                  <h2>2. Datos del componente hidráulico</h2>
-                  <span className="counter" style={{ background: '#e0f2fe', color: '#0369a1', fontWeight: 600 }}>
-                    Bloque 3 Oficial
-                  </span>
-                </div>
-                <p className="subtle">
-                  Identificación técnica del equipo y arquitectura del cilindro (CONTEXTO 1.md, punto 5).
-                </p>
-
-                <div className="form-grid" style={{ marginBottom: '16px' }}>
-                  {/* Selector de Tipo de Cilindro */}
-                  <label className="field" id="field-tipoCilindro" style={{ gridColumn: 'span 2' }}>
-                    <span style={{ fontWeight: 700, color: '#0369a1' }}>Tipo de cilindro (Arquitectura)*:</span>
-                    <select
-                      value={current.tipoCilindro || 'Cilindro hidráulico simple'}
-                      onChange={e => handleFieldChange('tipoCilindro', e.target.value as TipoCilindro)}
-                      style={{ padding: '8px', borderRadius: '6px', border: '1px solid #38bdf8', fontWeight: 600 }}
-                    >
-                      {TIPOS_CILINDRO.map(t => (
-                        <option key={t.value} value={t.value}>{t.label}</option>
-                      ))}
-                    </select>
-                  </label>
-
-                  {/* Número de etapas si es telescópico */}
-                  {current.tipoCilindro === 'Cilindro hidráulico telescópico / multietapa' && (
-                    <label className="field">
-                      <span style={{ fontWeight: 700, color: '#0369a1' }}>Número de etapas*:</span>
-                      <input
-                        type="number"
-                        min="2"
-                        max="8"
-                        value={current.numeroEtapas || 2}
-                        onChange={e => handleFieldChange('numeroEtapas', parseInt(e.target.value) || 2)}
-                        style={{ padding: '8px', borderRadius: '6px', border: '1px solid #38bdf8', fontWeight: 600 }}
-                      />
-                    </label>
-                  )}
-
-                  {/* Botón para aplicar preset */}
-                  <div style={{ display: 'flex', alignItems: 'flex-end', paddingBottom: '6px' }}>
-                    <button
-                      type="button"
-                      className="outline"
-                      onClick={handleApplyPreset}
-                      style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px' }}
-                    >
-                      <Layers size={16} /> Reconfigurar componentes por preset
-                    </button>
-                  </div>
-                </div>
-
-                <div className="form-grid">
-                  {renderTextField('Descripción del componente', 'descripcion', 'Ej: Cilindro telescópico de volteo')}
-                  {renderTextField('Marca', 'marca', 'Ej: Komatsu / Caterpillar')}
-                  {renderTextField('Modelo', 'modelo', 'Ej: HM-200')}
-                  {renderTextField('N° de serie', 'serie', 'Número de serie grabado')}
-                  {renderTextField('N° de parte', 'parte', 'Código de catálogo')}
-                  {renderTextField('Horas estimadas de trabajo', 'horas', 'Horas de uso')}
-                  {renderTextField('Aplicación del componente', 'aplicacion', 'Ej: Tolva de volteo / Levante')}
-                </div>
-              </div>
-
-              <div className="section form-section">
-                <h2>3. Datos de la máquina / equipo</h2>
-                <div className="form-grid">
-                  {renderTextField('Descripción de la máquina', 'maquinaDescripcion', 'Ej: Camión tolva')}
-                  {renderTextField('Marca de la máquina', 'maquinaMarca', 'Ej: Caterpillar')}
-                  {renderTextField('Modelo de la máquina', 'maquinaModelo', 'Ej: 777D')}
-                  {renderTextField('N° de serie de la máquina', 'maquinaSerie', 'Serie del chasis')}
-                  {renderTextField('Horómetro del equipo', 'horometro', 'Lectura de horómetro')}
-                </div>
-              </div>
-            </>
-          )}
-
-          {/* Pestaña 2: Recepción + Componentes Evaluados Dinámicos */}
-          {tab === 'componentes' && (
-            <>
-              {/* Bandeja de Fotografías de la Orden (Carga Masiva WhatsApp + Clasificación IA) */}
-              <PhotoHubManager
-                galeriaFotos={current.galeriaFotos || []}
-                componentes={comps}
-                recepcionFoto={current.recepcionFoto}
-                contextoCilindro={{
-                  descripcion: current.descripcion,
-                  tipoCilindro: current.tipoCilindro,
-                  numeroEtapas: current.numeroEtapas,
-                  aplicacion: current.aplicacion,
-                  marca: current.marca,
-                  modelo: current.modelo,
-                  serie: current.serie,
-                  parte: current.parte,
-                  horas: current.horas,
-                  maquinaDescripcion: current.maquinaDescripcion,
-                  maquinaMarca: current.maquinaMarca,
-                  maquinaModelo: current.maquinaModelo,
-                  maquinaSerie: current.maquinaSerie,
-                  horometro: current.horometro
-                }}
-                onUpdateGaleria={fotos => onUpdate({ galeriaFotos: fotos })}
-                onUpdateComponenteFotos={(compId, fotos) => updateComponenteEvaluado(compId, { fotos })}
-                onSetRecepcionFoto={foto => onUpdate({ recepcionFoto: foto })}
-              />
-
-              {/* Sección 4: Recepción */}
-              <div className="section form-section" id="section-recepcion-foto">
-                <div className="section-head">
-                  <h2>4. Recepción del cilindro</h2>
+                  <h2>Imagen de llegada</h2>
                   <span className={`counter ${current.recepcionFoto ? 'status-approved' : ''}`}>
                     {current.recepcionFoto ? 'Fotografía cargada' : 'Obligatorio'}
                   </span>
                 </div>
                 <p className="subtle">
-                  Registro del ingreso del equipo a planta. <strong>Requisito obligatorio</strong> para enviar a revisión.
+                  Registra el ingreso del equipo y adjunta su fotografía de llegada.
                 </p>
+                <label className="field">
+                  <span>Comentario de llegada</span>
+                  <input value={current.recepcionComentario||''} onFocus={()=>setPreviewComponentId('recepcion')} onChange={e=>{setPreviewComponentId('recepcion');onUpdate({recepcionComentario:e.target.value});}} placeholder="Texto observado al recibir el componente"/>
+                </label>
 
                 <div className="reception-container">
                   {current.recepcionFoto ? (
                     <div className="reception-preview-box">
-                      <img
-                        src={current.recepcionFoto.dataUrl}
-                        alt={current.recepcionFoto.nombre}
-                        className="reception-img"
-                        onClick={() => setZoomPhoto(current.recepcionFoto)}
-                        style={{ cursor: 'zoom-in' }}
-                        title="Clic para ampliar fotografía de recepción (Zoom)"
-                      />
-                      <span className="photo-caption">{current.recepcionFoto.nombre}</span>
+                      <PhotoPresentation photo={current.recepcionFoto} onChange={patch=>onUpdate(latest=>({recepcionFoto:latest.recepcionFoto?{...latest.recepcionFoto,...patch}:null}))}/>
                       <div className="reception-actions">
                         <label className="upload-button">
                           <Upload size={15} /> Cambiar fotografía
@@ -662,7 +404,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                   ) : (
                     <label className="photo-add-label" style={{ minHeight: '160px' }}>
                       <ImageIcon size={32} />
-                      <span>Subir fotografía obligatoria de Recepción</span>
+                      <span>Subir imagen de llegada</span>
                       <small style={{ color: '#829da6' }}>Haz clic aquí para seleccionar una imagen (JPG / PNG)</small>
                       <input
                         type="file"
@@ -675,8 +417,98 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                 </div>
               </div>
 
+            </>
+          )}
+          {tab === 'equipo' && (
+            <>
+              <EquipmentPicker current={current} onUpdate={onUpdate}/>
+              {/* Bloque 3: Datos del Componente Principal y Clasificación Multi-etapa */}
+              <div className="section form-section">
+                <div className="section-head">
+                  <h2>2. Datos del componente hidráulico</h2>
+                </div>
+                <p className="subtle">
+                  Identifica el componente y el tipo de cilindro.
+                </p>
+
+                <div className="form-grid" style={{ marginBottom: '16px' }}>
+                  {/* Selector de Tipo de Cilindro */}
+                  <label className="field" style={{ gridColumn: '1 / -1' }}>
+                    <span style={{ fontWeight: 700, color: '#0369a1' }}>Tipo de cilindro:</span>
+                    <select
+                      aria-label="Tipo de cilindro"
+                      value={creatingArchitecture?'__other__':current.tipoCilindro || ''}
+                      onChange={e => {if(e.target.value==='__other__')setCreatingArchitecture(true);else {setCreatingArchitecture(false);const tipoCilindro=e.target.value as TipoCilindro;onUpdate({tipoCilindro,...(tipoCilindro===multistageCylinder?{numeroEtapas:intermediateControls({...current,tipoCilindro}).stages}:{})});}}}
+                      style={{ padding: '8px', borderRadius: '6px', border: '1px solid #38bdf8', fontWeight: 600 }}
+                    >
+                      <option value="">Sin especificar</option>
+                      <option value="__other__">Otro</option>
+                      {current.tipoCilindro&&!TIPOS_CILINDRO.some(t=>t.value===current.tipoCilindro)&&<option value={current.tipoCilindro}>{current.tipoCilindro}</option>}
+                      {TIPOS_CILINDRO.map(t => (
+                        <option key={t.value} value={t.value}>{t.label}</option>
+                      ))}
+                    </select>
+                    {creatingArchitecture&&<input autoFocus aria-label="Tipo de cilindro · Otro" placeholder="Escribe el valor" value={current.tipoCilindro||''} onChange={e=>handleFieldChange('tipoCilindro',e.target.value as TipoCilindro)} style={{marginTop:8}}/>}
+                  </label>
+
+                  {/* Número de etapas si es telescópico */}
+                  {current.tipoCilindro === 'Cilindro hidráulico telescópico / multietapa' && (
+                    <label className="field">
+                      <span style={{ fontWeight: 700, color: '#0369a1' }}>Número de etapas*:</span>
+                      <select
+                        aria-label="Número de etapas"
+                        value={intermediateControls(current).stages}
+                        onChange={e => handleFieldChange('numeroEtapas', Number(e.target.value))}
+                        style={{ padding: '8px', borderRadius: '6px', border: '1px solid #38bdf8', fontWeight: 600 }}
+                      >{[2,3,4,5,6,7,8].map(n=><option key={n} value={n}>{n}</option>)}</select>
+                    </label>
+                  )}
+
+                  {/* Botón para aplicar preset */}
+                  <div style={{ display: 'flex', alignItems: 'flex-end', paddingBottom: '6px' }}>
+                    <button
+                      type="button"
+                      className="outline"
+                      onClick={handleApplyPreset}
+                      disabled={!TIPOS_CILINDRO.some(t=>t.value===current.tipoCilindro)}
+                      style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px' }}
+                    >
+                      <Layers size={16} /> Restablecer componentes
+                    </button>
+                  </div>
+                </div>
+
+                <div className="form-grid">
+                  {renderTextField('Descripción del componente', 'descripcion', 'Ej: Cilindro telescópico de volteo')}
+                  {renderTextField('Marca', 'marca', 'Ej: Komatsu / Caterpillar')}
+                  {renderTextField('Modelo', 'modelo', 'Ej: HM-200')}
+                  {renderTextField('N° de serie', 'serie', 'Número de serie grabado')}
+                  {renderTextField('N° de parte', 'parte', 'Código de catálogo')}
+                  {renderTextField('Horas estimadas de trabajo', 'horas', 'Horas de uso')}
+                  {renderTextField('Aplicación del componente', 'aplicacion', 'Ej: Tolva de volteo / Levante')}
+                </div>
+              </div>
+
+              <div className="section form-section">
+                <h2>Datos de la máquina / equipo</h2>
+                <div className="form-grid">
+                  {renderTextField('Descripción de la máquina', 'maquinaDescripcion', 'Ej: Camión tolva')}
+                  {renderTextField('Marca de la máquina', 'maquinaMarca', 'Ej: Caterpillar')}
+                  {renderTextField('Modelo de la máquina', 'maquinaModelo', 'Ej: 777D')}
+                  {renderTextField('N° de serie de la máquina', 'maquinaSerie', 'Serie del chasis')}
+                  {renderTextField('Horómetro del equipo', 'horometro', 'Lectura de horómetro')}
+                </div>
+              </div>
+            </>
+          )}
+
+          {/* Pestaña 2: Recepción + Componentes Evaluados Dinámicos */}
+          {tab === 'componentes' && (
+            <>
+              {photoProgress&&<p role="status">{photoProgress}</p>}
+              {photoError&&<p role="alert" className="saved-report-error">{photoError}</p>}
               {/* Barra de cabecera de Componentes Dinámicos */}
-              <div id="section-catalogo-componentes" style={{
+              <div style={{
                 display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'center',
@@ -691,14 +523,16 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                 <div>
                   <h2 style={{ margin: 0, fontSize: '18px', color: '#0f172a', display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <Boxes size={20} color="#0284c7" />
-                    5. Componentes Evaluados ({comps.length})
+                    Componentes evaluados ({comps.length})
                   </h2>
                   <small style={{ color: '#64748b' }}>
-                    Arquitectura: {current.tipoCilindro || 'Simple'} · Lista dinámica de piezas inspeccionadas
+                    Arquitectura: {current.tipoCilindro || 'Pendiente de clasificar'} · Lista dinámica de piezas inspeccionadas
                   </small>
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px',flexWrap:'wrap',minWidth:0 }}>
+                  <CylinderViewerButton current={current} onUpdate={onUpdate}/>
+                  <ClassificationActions report={current} onUpdate={onUpdate}/>
                   <button
                     type="button"
                     className="outline"
@@ -741,7 +575,8 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
 
               {/* Modal de selección de componente del catálogo */}
               {showAddModal && (
-                <div style={{
+                <DialogFrame label="Agregar componente" onClose={()=>setShowAddModal(false)}><div className="modal-content" style={{
+                  maxWidth:800,
                   background: '#ffffff',
                   border: '2px solid #0284c7',
                   borderRadius: '8px',
@@ -757,6 +592,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                       type="button"
                       className="outline"
                       onClick={() => setShowAddModal(false)}
+                      aria-label="Cancelar selección de componente"
                       style={{ padding: '4px 8px' }}
                     >
                       <X size={16} />
@@ -764,8 +600,9 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                   </div>
 
                   <p style={{ margin: '0 0 12px 0', fontSize: '13px', color: '#64748b' }}>
-                    Seleccione el tipo de pieza a evaluar según el catálogo oficial (CONTEXTO 1.md, punto 8):
+                    Selecciona la pieza que vas a evaluar:
                   </p>
+                  <div className="reference-actions"><label className="field"><span>Agregar pieza nueva</span><input aria-label="Nombre de la nueva pieza" value={customPiece} onChange={e=>setCustomPiece(e.target.value)} maxLength={250}/></label><button type="button" disabled={!customPiece.trim()} onClick={()=>{handleAddComponente(customPiece.trim(),'Otros');setCustomPiece('');}}>Agregar y usar</button><button type="button" onClick={()=>handleAddComponente('Otra pieza / Sin especificar','Otros')}>Otra pieza / Sin especificar</button></div>
 
                   {/* Filtro por categoría */}
                   <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '16px' }}>
@@ -783,7 +620,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                   </div>
 
                   {/* Posición / Etapa opcional previa */}
-                  <div style={{ marginBottom: '16px', display: 'flex', gap: '10px', alignItems: 'center' }}>
+                  <div style={{ marginBottom: '16px', display: 'flex', flexWrap:'wrap', gap: '10px', alignItems: 'center' }}>
                     <span style={{ fontSize: '12px', fontWeight: 600, color: '#334155' }}>
                       Posición / Etapa opcional:
                     </span>
@@ -792,7 +629,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                       placeholder="Ej: Etapa 2, Posterior, Horquilla delantera..."
                       value={customPosicion}
                       onChange={e => setCustomPosicion(e.target.value)}
-                      style={{ fontSize: '12px', padding: '6px 10px', width: '260px' }}
+                      style={{ fontSize: '12px', padding: '6px 10px', width: '260px',maxWidth:'100%' }}
                     />
                   </div>
 
@@ -801,7 +638,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                     {CATALOGO_COMPONENTES_DISPONIBLES
                       .filter(c => selectedCatFilter === 'Todos' || c.categoria === selectedCatFilter)
                       .map(catItem => (
-                        <div
+                        <button type="button"
                           key={catItem.tipo}
                           onClick={() => handleAddComponente(catItem.tipo, catItem.categoria)}
                           style={{
@@ -824,19 +661,21 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                           <div style={{ fontSize: '11px', color: '#64748b', marginTop: '4px' }}>
                             {catItem.descripcion}
                           </div>
-                        </div>
+                        </button>
                       ))}
                   </div>
-                </div>
+                </div></DialogFrame>
               )}
+
+              {/* R97: bandeja masiva oculta; la galería existente se conserva. */}
 
               {/* Lista Dinámica con Acordeón */}
               {comps.map((c, i) => {
                 const isExpanded = !!expandedCompIds[c.id];
-                const hasValidPhotos = c.fotos.length >= 2 && c.fotos.length <= 6;
+                const hasValidPhotos = c.fotos.length >= 2;
 
                 return (
-                  <div className="section form-section" key={c.id} id={`comp-box-${c.id}`} style={{ border: '1px solid #cbd5e1', borderRadius: '8px', marginBottom: '16px' }}>
+                  <div className="section form-section" key={c.id} style={{ border: '1px solid #cbd5e1', borderRadius: '8px', marginBottom: '16px' }}>
                     {/* Header del acordeón */}
                     <div
                       onClick={() => toggleExpand(c.id)}
@@ -854,7 +693,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                         {isExpanded ? <ChevronDown size={20} color="#0284c7" /> : <ChevronRight size={20} color="#64748b" />}
                         <div>
                           <h3 style={{ margin: 0, fontSize: '16px', color: '#0f172a' }}>
-                            5.{i + 1} {c.tipo} {c.posicion ? `· ${c.posicion}` : ''}
+                            3.{i + 1} {c.tipo} {c.posicion ? `· ${c.posicion}` : ''}
                           </h3>
                           <div style={{ display: 'flex', gap: '8px', alignItems: 'center', marginTop: '4px' }}>
                             <span style={{ fontSize: '11px', background: '#f1f5f9', color: '#475569', padding: '2px 6px', borderRadius: '4px' }}>
@@ -866,7 +705,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
 
                       <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }} onClick={e => e.stopPropagation()}>
                         <span className={`counter ${hasValidPhotos ? 'status-approved' : ''}`}>
-                          {c.fotos.length} de 6 fotos {hasValidPhotos ? '✓' : '(Mín. 2)'}
+                          {c.fotos.length} fotos {hasValidPhotos ? '✓' : '(Mín. 2)'}
                         </span>
                         <button
                           type="button"
@@ -892,22 +731,17 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                     {/* Cuerpo expandido del componente */}
                     {isExpanded && (
                       <div style={{ marginTop: '16px' }}>
+                        {cylinderFamily(c.tipo)&&<div style={{marginBottom:12}}><CylinderViewerButton current={current} initialPiece={cylinderFamily(c.tipo)!} initialComponentId={c.id} onUpdate={onUpdate}/></div>}
                         {/* Cuadrícula de Fotografías */}
                         <div style={{ marginBottom: '16px' }}>
                           <span style={{ fontSize: '13px', fontWeight: 600, color: '#334155' }}>
-                            Evidencia fotográfica (2 a 6 fotografías en filas de 2 columnas para el informe):
+                            Evidencia fotográfica (Mínimo 2 fotografías; filas de 2 columnas y páginas automáticas):
                           </span>
+                          <div className="photo-arrange"><button type="button" className="outline" disabled={!c.fotos.length||!!arrangingId} onClick={()=>arrangePhotos(c)}>{arrangingId===c.id?'Acomodando…':'Acomodar fotos'}</button><small>{arrangement?.id===c.id?arrangement.text:'Máximo 8 por hoja · gira las fotos que ganan espacio'}</small></div>
                           <div className="photo-grid" style={{ marginTop: '8px' }}>
                             {c.fotos.map((f: PhotoItem, index: number) => (
-                              <div className="photo-cell" key={f.id || index}>
-                                <img
-                                  src={f.dataUrl}
-                                  alt={f.nombre}
-                                  className="photo-thumb"
-                                  onClick={() => setZoomPhoto(f)}
-                                  title="Clic para ampliar imagen (Zoom)"
-                                />
-                                <span className="photo-caption" title={f.nombre}>{f.nombre}</span>
+                              <div className="photo-cell photo-card" key={f.id || index}>
+                                <PhotoPresentation photo={f} onChange={patch=>updatePhoto(c.id,f.id,patch)}/>
                                 <button
                                   className="delete-btn"
                                   title="Eliminar fotografía"
@@ -922,15 +756,16 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                               </div>
                             ))}
 
-                            {c.fotos.length < 6 && (
+                            {(
                               <>
                                 <label className="photo-add-label">
                                   <Plus size={24} />
-                                  <span>Añadir fotografía ({c.fotos.length + 1}/6)</span>
+                                  <span>Añadir fotografías</span>
                                   <small style={{ color: '#88a3ac' }}>Subir imagen local</small>
                                   <input
                                     type="file"
                                     accept="image/*"
+                                    multiple
                                     onChange={e => handleUploadComponentPhoto(c, e)}
                                     disabled={processingPhoto}
                                   />
@@ -952,7 +787,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                             )}
                           </div>
 
-                          {/* Fotos Recomendadas por IA en la Bandeja de WhatsApp para este componente */}
+                          {/* Fotos sugeridas en la Bandeja de WhatsApp para este componente */}
                           {(() => {
                             const galeria = current.galeriaFotos || [];
                             const tipoComp = c.tipo.toLowerCase();
@@ -975,7 +810,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                               <div style={{ marginTop: '10px', background: '#f8fafc', border: '1px dashed #7dd3fc', borderRadius: '6px', padding: '10px 12px' }}>
                                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
                                   <span style={{ fontSize: '12px', fontWeight: 700, color: '#0369a1', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                    <Sparkles size={14} /> Fotos recomendadas por IA en la bandeja de la orden ({sugeridas.length}):
+                                    <Sparkles size={14} /> Fotos sugeridas en la bandeja de la orden ({sugeridas.length}):
                                   </span>
                                   <button
                                     type="button"
@@ -1014,18 +849,17 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                                       </span>
                                       <button
                                         type="button"
-                                        disabled={c.fotos.length >= 6}
-                                        onClick={() => handleAddFotoFromGaleria(c.id, f)}
+                                                                                onClick={() => handleAddFotoFromGaleria(c.id, f)}
                                         style={{
                                           marginTop: '4px',
                                           fontSize: '10px',
                                           padding: '2px 6px',
                                           width: '100%',
-                                          background: c.fotos.length >= 6 ? '#cbd5e1' : '#0284c7',
+                                          background: '#0284c7',
                                           color: '#ffffff',
                                           border: 'none',
                                           borderRadius: '4px',
-                                          cursor: c.fotos.length >= 6 ? 'not-allowed' : 'pointer',
+                                          cursor: 'pointer',
                                           fontWeight: 600
                                         }}
                                       >
@@ -1039,40 +873,10 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                           })()}
                         </div>
 
-                        {/* Asistente de Matriz Maestra adaptado al tipo de componente con Contexto Operativo */}
-                        <ComponentAutomationAssistant
-                          componentName={c.tipo}
-                          posicion={c.posicion}
-                          currentComentario={c.comentario}
-                          currentRecomendacion={c.recomendacion}
-                          contextoCilindro={{
-                            descripcion: current.descripcion,
-                            tipoCilindro: current.tipoCilindro,
-                            numeroEtapas: current.numeroEtapas,
-                            aplicacion: current.aplicacion,
-                            marca: current.marca,
-                            modelo: current.modelo,
-                            serie: current.serie,
-                            parte: current.parte,
-                            horas: current.horas,
-                            maquinaDescripcion: current.maquinaDescripcion,
-                            maquinaMarca: current.maquinaMarca,
-                            maquinaModelo: current.maquinaModelo,
-                            maquinaSerie: current.maquinaSerie,
-                            horometro: current.horometro
-                          }}
-                          onApply={(nuevoComentario, nuevaRecomendacion, _idRecs) => {
-                            updateComponenteEvaluado(c.id, {
-                              comentario: nuevoComentario,
-                              recomendacion: nuevaRecomendacion
-                            });
-                          }}
-                        />
-
                         {/* Textos editables por el técnico */}
-                        <label className="field" id={`comp-comentario-${c.id}`} style={{ marginTop: '12px' }}>
-                          <span>Comentarios / Observaciones técnicas (Editable)</span>
-                          <textarea
+                        <div className="text-with-suggestions"><label className="field">
+                          <span>Comentarios / Observaciones técnicas</span>
+                          <AdaptiveTextarea
                             value={c.comentario}
                             onChange={e => updateComponenteEvaluado(c.id, { comentario: e.target.value })}
                             placeholder="Describa el estado visual, rayas, melladuras, picaduras o desgaste detectado..."
@@ -1080,84 +884,41 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                           />
                         </label>
 
-                        <label className="field" id={`comp-recomendacion-${c.id}`}>
-                          <span>Recomendaciones técnicas (Editable)</span>
-                          <textarea
+                        <QuickTextPicker beside kind="comentario" label="comentarios" value={c.comentario} library={frequentTexts} onChange={value=>updateComponenteEvaluado(c.id,{comentario:value})}/></div>
+                        <div className="text-with-suggestions"><label className="field">
+                          <span>Recomendaciones técnicas</span>
+                          <AdaptiveTextarea
                             value={c.recomendacion}
                             onChange={e => updateComponenteEvaluado(c.id, { recomendacion: e.target.value })}
                             placeholder="Acciones requeridas (cambio, pulido, rectificado, bruñido, etc.)..."
                             rows={3}
                           />
                         </label>
+                        <div><QuickTextPicker beside kind="recomendacion" label="recomendaciones" value={c.recomendacion} library={frequentTexts} onChange={value=>updateComponenteEvaluado(c.id,{recomendacion:value})}/></div></div>
+                        <SectionReferences report={current} documentSourceId={current.sourceId} reportId={current.id} component={c} excludeComponents={otherReportComponents(current,c)} onChange={patch=>updateComponenteEvaluado(c.id,patch)} onRestore={onRestoreSuggestion}/>
+                        <ClassificationReview report={current} kind="component" id={c.id} onUpdate={onUpdate}/>
+
                       </div>
                     )}
                   </div>
                 );
               })}
+
+              <div className="consolidation-shortcut"><button className="outline" onClick={()=>{setClosedSections(previous=>({...previous,repuestos:false}));setTab('repuestos');setConsolidationOpen(true);}}>Preparar trabajos y conclusiones</button></div>
             </>
           )}
 
-          {/* Pestaña 3: Control Dimensional Reutilizable y Dinámico */}
-          {tab === 'dimensiones' && (
-            <DimensionalControlView
-              current={current}
-              onUpdate={onUpdate}
-              onOpenZoom={(url, title) => setZoomPhoto({ id: 'diagram', nombre: title, dataUrl: url })}
-            />
-          )}
+          {/* Pestaña 3: Control dimensional dinámico */}
+          {tab === 'dimensiones' && <DimensionalControl current={current} onUpdate={onUpdate} onPieceChange={setPreviewComponentId}/>}
 
+          <div hidden={tab!=='repuestos'}><ReportConsolidation current={current} open={consolidationOpen} onOpen={()=>setConsolidationOpen(true)} onClose={()=>setConsolidationOpen(false)} onUpdate={onUpdate}/></div>
           {/* Pestaña 4: Repuestos y Cierre (Decisión D-HPI-029) */}
           {tab === 'repuestos' && (
             <>
-              {/* Card de automatización Matriz Maestra */}
-              <div className="section form-section" style={{
-                background: 'linear-gradient(135deg, rgba(2, 132, 199, 0.08) 0%, rgba(14, 165, 233, 0.12) 100%)',
-                border: '1px solid #38bdf8',
-                padding: '16px 20px',
-                borderRadius: '8px',
-                marginBottom: '20px'
-              }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
-                  <div>
-                    <h3 style={{ margin: 0, color: '#0369a1', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <Sparkles size={18} /> Automatización de Maquinados y Conclusiones
-                    </h3>
-                    <p style={{ margin: '4px 0 0 0', fontSize: '13px', color: '#475569' }}>
-                      Genera automáticamente los trabajos mecánicos en taller (Sección 8) y las conclusiones técnicas (Sección 9) según las recomendaciones aprobadas en los {comps.length} componentes evaluados. (El listado de repuestos de la Sección 7 se ingresa manualmente).
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleConsolidarTodo}
-                    style={{
-                      background: '#0284c7',
-                      color: '#ffffff',
-                      border: 'none',
-                      padding: '10px 16px',
-                      borderRadius: '6px',
-                      fontWeight: 700,
-                      fontSize: '13px',
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '8px',
-                      boxShadow: '0 2px 6px rgba(0,0,0,0.1)'
-                    }}
-                  >
-                    <Sparkles size={16} /> Auto-completar Maquinados y Conclusiones
-                  </button>
-                </div>
-                {consolidadoMsg && (
-                  <div style={{ marginTop: '12px', padding: '8px 12px', background: '#dcfce7', color: '#15803d', borderRadius: '6px', fontSize: '13px', fontWeight: 600 }}>
-                    {consolidadoMsg}
-                  </div>
-                )}
-              </div>
-
-              <div className="section form-section" id="section-repuestos-requeridos">
+              <div className="section form-section">
                 <h2>7. Listado de repuestos requeridos</h2>
                 <p className="subtle">
-                  Campos requeridos: <strong>ITEM · DESCRIPCIÓN · N/P · CANT.</strong>
+                  Registra la descripción, el número de parte y la cantidad de cada repuesto.
                 </p>
                 <div className="spare-head">
                   <span>ÍTEM</span>
@@ -1167,7 +928,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                 </div>
 
                 {current.repuestos.map((s, i) => (
-                  <div className="spare-row" key={i}>
+                  <div className="spare-row" key={i} onFocusCapture={()=>setPreviewComponentId('repuestos')}>
                     <b>{i + 1}</b>
                     <input
                       placeholder="Descripción del repuesto"
@@ -1228,14 +989,15 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                 </button>
               </div>
 
-              <div className="section form-section" id="section-trabajos-taller">
+              <div className="section form-section">
                 <h2>8. Maquinados y recuperaciones</h2>
                 <p className="subtle">Detalle de trabajos mecánicos en taller.</p>
-                {current.trabajos.map((w, i) => (
-                  <textarea
+                <div className="compact-text-items">{current.trabajos.map((w, i) => (
+                  <AdaptiveTextarea
                     className="fulltext"
                     key={i}
                     value={w}
+                    onFocus={()=>setPreviewComponentId('trabajos')}
                     placeholder="Descripción del trabajo..."
                     onChange={e => {
                       const val = e.target.value;
@@ -1246,6 +1008,9 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                     rows={2}
                   />
                 ))}
+                </div>
+                <QuickTextPicker kind="trabajo" label="trabajos" value={current.trabajos} library={frequentTexts} onChange={value=>{setPreviewComponentId('trabajos');onUpdate({trabajos:value});}}/>
+                <WorkReferences report={current} onUpdate={onUpdate}/>
                 <button
                   className="add-line"
                   onClick={() => onUpdate({ trabajos: [...current.trabajos, ''] })}
@@ -1254,13 +1019,14 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                 </button>
               </div>
 
-              <div className="section form-section" id="section-conclusiones-tecnicas">
+              <div className="section form-section">
                 <h2>9. Conclusiones técnicas</h2>
-                {current.conclusiones.map((v, i) => (
-                  <textarea
+                <div className="compact-text-items">{current.conclusiones.map((v, i) => (
+                  <AdaptiveTextarea
                     className="fulltext"
                     key={i}
                     value={v}
+                    onFocus={()=>setPreviewComponentId('conclusiones')}
                     placeholder="Conclusión diagnóstica..."
                     onChange={e => {
                       const val = e.target.value;
@@ -1271,6 +1037,9 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                     rows={2}
                   />
                 ))}
+                </div>
+                <QuickTextPicker kind="conclusion" label="conclusiones" value={current.conclusiones} library={frequentTexts} onChange={value=>{setPreviewComponentId('conclusiones');onUpdate({conclusiones:value});}}/>
+                <ConclusionReferences report={current} onUpdate={onUpdate}/>
                 <button
                   className="add-line"
                   onClick={() => onUpdate({ conclusiones: [...current.conclusiones, ''] })}
@@ -1281,168 +1050,16 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
             </>
           )}
 
-          {/* Pestaña 5: Validación */}
-          {tab === 'validacion' && (
-            <div className="section form-section">
-              <div className="section-head">
-                <div>
-                  <button
-                    type="button"
-                    className="outline"
-                    onClick={() => setTab('generales')}
-                    style={{ fontSize: '12px', padding: '3px 10px', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '5px' }}
-                  >
-                    ← Volver a edición
-                  </button>
-                  <h2>Comprobación de requisitos para enviar a revisión</h2>
-                </div>
-                <span className="counter">
-                  {detailedMissing.length === 0 ? 'Completo' : `${detailedMissing.length} pendientes`}
-                </span>
-              </div>
-              <p className="subtle">
-                Los borradores se guardan sin campos obligatorios. Para pasar a <strong>En revisión</strong> se
-                exigen: identificación básica, clasificación del cilindro, foto obligatoria de Recepción, mínimo 2 fotos en cada componente evaluado y al menos 1 repuesto, 1 trabajo y 1 conclusión.
-              </p>
-
-              {detailedMissing.length === 0 ? (
-                <div className="success-line">
-                  <Check size={18} /> Todos los requisitos mínimos están cumplidos. Listo para enviar a revisión.
-                </div>
-              ) : (
-                <div className="checklist-interactive">
-                  <div className="checklist-interactive-header">
-                    <span className="checklist-badge-pending">
-                      {detailedMissing.length} requisito{detailedMissing.length > 1 ? 's' : ''} pendiente{detailedMissing.length > 1 ? 's' : ''}
-                    </span>
-                    <small>Haz clic en cualquier ítem para desplazarte y enfocar directamente el campo faltante:</small>
-                  </div>
-                  <div className="checklist-cards-grid">
-                    {detailedMissing.map((req) => (
-                      <div
-                        key={req.id}
-                        className="check-interactive-card"
-                        onClick={() => handleGoToRequirement(req)}
-                        role="button"
-                        tabIndex={0}
-                        title={`Ir a ${req.sectionTitle}`}
-                      >
-                        <div className="check-card-left">
-                          <div className="check-card-icon">
-                            <AlertTriangle size={16} />
-                          </div>
-                          <div>
-                            <div className="check-card-title">{req.label}</div>
-                            <div className="check-card-meta">
-                              <span className="check-card-tag">{req.sectionTitle}</span>
-                              <span className="check-card-tab">
-                                {req.tab === 'generales' && 'PASO 1 · Datos Generales'}
-                                {req.tab === 'componentes' && 'PASO 2.1 · Componentes'}
-                                {req.tab === 'dimensiones' && 'PASO 2.2 · Metrología'}
-                                {req.tab === 'repuestos' && 'PASO 3 · Repuestos y Cierre'}
-                              </span>
-                            </div>
-                          </div>
-                        </div>
-                        <div className="check-card-action">
-                          <span>Corregir</span>
-                          <ChevronRight size={15} />
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              <button className="primary" onClick={onSubmitToReview}>
-                Enviar a revisión <ChevronRight size={16} />
-              </button>
+          {tab==='repuestos'&&<div className="report-finish-action"><p>{formStepSummary(current,tab).join(' · ')}</p><button className="primary" onClick={onViewReport}><ImageIcon size={17}/>Ver reporte completo</button></div>}
+              {sectionProgress.next&&<div className="section-next"><div><small>Resumen</small><p>{formStepSummary(current,tab).join(' · ')}</p>{!sectionProgress.complete&&<span>{sectionProgress.missing.length} obligatorios pendientes</span>}</div><button className="outline" disabled={!sectionProgress.complete} onClick={advanceSection}>Siguiente <ChevronRight size={16}/></button></div>}
             </div>
-          )}
+          </section>
         </div>
 
-        {/* Panel lateral derecho */}
-        <aside className="right-panel">
-          <h3>Estado actual</h3>
-          <span className={`status ${getStatusClass(current.estado)}`}>
-            {current.estado}
-          </span>
-
-          <div className="panel-box">
-            <h4>Requisitos de validación</h4>
-            <div className="panel-stat">
-              <b>{detailedMissing.length}</b>
-              <span>Campos pendientes para pasar a revisión</span>
-            </div>
-            {detailedMissing.length > 0 ? (
-              <button
-                type="button"
-                className="btn-checklist-trigger"
-                onClick={() => setTab('validacion')}
-                title="Abrir comprobación interactiva de requisitos"
-              >
-                <AlertTriangle size={14} /> Corregir pendientes ({detailedMissing.length}) ➔
-              </button>
-            ) : (
-              <div className="validation-all-good">
-                <Check size={14} /> Todo listo para revisión
-              </div>
-            )}
-          </div>
-
-          <div className="panel-box">
-            <h4>Arquitectura del equipo</h4>
-            <div style={{ fontSize: '12px', color: '#334155', display: 'flex', flexDirection: 'column', gap: '4px' }}>
-              <div><strong>Tipo:</strong> {current.tipoCilindro || 'Simple'}</div>
-              {current.tipoCilindro === 'Cilindro hidráulico telescópico / multietapa' && (
-                <div><strong>Etapas:</strong> {current.numeroEtapas || 2} etapas</div>
-              )}
-              <div><strong>Componentes evaluados:</strong> {comps.length}</div>
-            </div>
-          </div>
-
-          <div className="panel-box">
-            <h4>Acciones del informe</h4>
-            <button
-              className="primary"
-              style={{ width: '100%', marginBottom: '8px' }}
-              onClick={onSubmitToReview}
-            >
-              Enviar a revisión
-            </button>
-            <button
-              className="outline"
-              style={{ width: '100%', marginBottom: onClone ? '8px' : '0' }}
-              onClick={() => onNavigate('documentos')}
-            >
-              Ir a documentos
-            </button>
-            {onClone && (
-              <button
-                type="button"
-                className="outline"
-                style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', fontSize: '12px', marginBottom: onOpenHistoryModal ? '8px' : '0' }}
-                onClick={() => onClone(current)}
-                title="Duplicar evaluación (plantilla para cilindro gemelo)"
-              >
-                <Copy size={14} /> Duplicar evaluación
-              </button>
-            )}
-            {onOpenHistoryModal && (
-              <button
-                type="button"
-                className="outline"
-                style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', fontSize: '12px' }}
-                onClick={onOpenHistoryModal}
-                title="Consultar la trazabilidad, motivos de reapertura y actas de emisión"
-              >
-                <History size={14} /> Ver historial de la orden
-              </button>
-            )}
-          </div>
-        </aside>
+        {showPreview&&<ReportPagesPreview current={current} onUpdate={onUpdate} onLoadOriginal={onLoadOriginal} onHide={onTogglePreview} onViewReport={onViewReport} activeSection={tab} activeComponentId={previewComponentId}/>}
       </div>
 
+      {pendingRemove&&<div className="pages-modal-backdrop"><div className="component-confirm" role="dialog" aria-modal="true" aria-label="Quitar componente"><h2>Quitar componente</h2><p>{pendingRemove.name}</p><p>Se quitará esta pieza y sus datos de este borrador.</p><div><button autoFocus className="outline" onClick={()=>setPendingRemove(null)}>Cancelar</button><button className="primary" onClick={()=>{const updated=comps.filter(c=>c.id!==pendingRemove.id);onUpdate({componentesEvaluados:updated,componentes:syncLegacyComponentsMap(updated)});setPendingRemove(null);}}>Aceptar</button></div></div></div>}
       {/* Modal para seleccionar fotos de la orden para un componente */}
       {activeGalleryModalCompId && (() => {
         const targetComp = comps.find(c => c.id === activeGalleryModalCompId);
@@ -1485,7 +1102,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                     Fotos de la Orden para: {targetComp.tipo} {targetComp.posicion ? `(${targetComp.posicion})` : ''}
                   </h3>
                   <span style={{ fontSize: '12px', color: '#64748b' }}>
-                    {targetComp.fotos.length} de 6 fotos seleccionadas (haz clic en una foto para añadir o quitar)
+                    {targetComp.fotos.length} fotos seleccionadas (haz clic en una foto para añadir o quitar)
                   </span>
                 </div>
                 <button
@@ -1518,10 +1135,6 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                                 fotos: targetComp.fotos.filter(f => f.id !== foto.id)
                               });
                             } else {
-                              if (targetComp.fotos.length >= 6) {
-                                alert('Máximo 6 fotos permitidas por componente.');
-                                return;
-                              }
                               handleAddFotoFromGaleria(targetComp.id, foto);
                             }
                           }}
@@ -1573,7 +1186,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
 
               <div style={{ padding: '12px 20px', borderTop: '1px solid #e2e8f0', background: '#f8fafc', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span style={{ fontSize: '12px', color: '#475569' }}>
-                  Total en componente: <strong>{targetComp.fotos.length} de 6 fotos</strong>
+                  Total en componente: <strong>{targetComp.fotos.length} fotos</strong>
                 </span>
                 <button
                   type="button"
@@ -1587,99 +1200,6 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
           </div>
         );
       })()}
-
-      {/* Modal Visor de Zoom / Lightbox para fotografías */}
-      {zoomPhoto && (
-        <div
-          className="modal-overlay"
-          onClick={() => setZoomPhoto(null)}
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(15, 23, 42, 0.88)',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 9999,
-            padding: '20px'
-          }}
-        >
-          <div
-            onClick={e => e.stopPropagation()}
-            style={{
-              maxWidth: '92vw',
-              maxHeight: '92vh',
-              background: '#0f172a',
-              borderRadius: '8px',
-              overflow: 'hidden',
-              display: 'flex',
-              flexDirection: 'column',
-              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.7)',
-              border: '1px solid #334155'
-            }}
-          >
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                padding: '12px 18px',
-                background: '#1e293b',
-                color: '#ffffff',
-                borderBottom: '1px solid #334155'
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span style={{ fontSize: '13px', fontWeight: 600 }}>{zoomPhoto.nombre}</span>
-              </div>
-              <button
-                type="button"
-                onClick={() => setZoomPhoto(null)}
-                style={{
-                  background: 'transparent',
-                  border: 'none',
-                  color: '#94a3b8',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  padding: '4px',
-                  borderRadius: '4px'
-                }}
-                onMouseEnter={e => (e.currentTarget.style.color = '#ffffff')}
-                onMouseLeave={e => (e.currentTarget.style.color = '#94a3b8')}
-                title="Cerrar (Esc)"
-              >
-                <X size={20} />
-              </button>
-            </div>
-
-            <div
-              style={{
-                background: '#020617',
-                padding: '16px',
-                display: 'flex',
-                justifyContent: 'center',
-                alignItems: 'center',
-                maxHeight: 'calc(90vh - 70px)',
-                overflow: 'auto'
-              }}
-            >
-              <img
-                src={zoomPhoto.dataUrl}
-                alt={zoomPhoto.nombre}
-                style={{
-                  maxWidth: '100%',
-                  maxHeight: 'calc(85vh - 80px)',
-                  objectFit: 'contain',
-                  borderRadius: '4px',
-                  boxShadow: '0 4px 12px rgba(0,0,0,0.5)'
-                }}
-              />
-            </div>
-          </div>
-        </div>
-      )}
     </>
   );
 };

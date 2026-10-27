@@ -1,0 +1,12 @@
+.git
+.local
+entrada-proveedores
+entregables
+**/node_modules
+**/dist
+**/dist-client
+**/.env
+**/__pycache__
+doc_package
+propuestas
+analisis

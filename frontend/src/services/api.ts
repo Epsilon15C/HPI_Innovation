@@ -13,7 +13,7 @@ export interface ApiStatus {
  */
 export async function checkBackendHealth(): Promise<ApiStatus> {
   try {
-    const res = await fetch(`${API_BASE_URL}/health`, {
+    const res = await fetch('/api/local/health', {
       method: 'GET',
       headers: { 'Accept': 'application/json' },
       signal: AbortSignal.timeout(2000) // Timeout de 2s para no demorar la UI
@@ -22,7 +22,7 @@ export async function checkBackendHealth(): Promise<ApiStatus> {
       const data = await res.json();
       return {
         online: true,
-        message: `Conectado a Fastify API (BD: ${data.database})`
+        message: data.database==='connected'?'Base local conectada':'Comprobando base local'
       };
     }
   } catch {
@@ -30,7 +30,7 @@ export async function checkBackendHealth(): Promise<ApiStatus> {
   }
   return {
     online: false,
-    message: 'Modo Local (localStorage) · Backend desconectado'
+    message: 'BD local sin conexión · Borrador en este navegador'
   };
 }
 
@@ -53,7 +53,7 @@ export async function getEvaluationsApi(): Promise<{ data: Evaluation[]; isRemot
   } catch (err) {
     console.warn('[HPI-Client] No se pudo contactar el backend, usando almacenamiento local.', err);
   }
-  return { data: loadEvaluations(), isRemote: false };
+  return { data: await loadEvaluations(), isRemote: false };
 }
 
 /**
@@ -77,12 +77,12 @@ export async function saveDraftApi(
   }
 
   // Guardar en localStorage
-  const currentList = loadEvaluations();
+  const currentList = await loadEvaluations();
   const exists = currentList.some(r => r.id === evaluation.id);
   const updatedList = exists
     ? currentList.map(r => (r.id === evaluation.id ? evaluation : r))
     : [evaluation, ...currentList];
-  saveEvaluations(updatedList);
+  await saveEvaluations(updatedList);
 
   return { success: true, isRemote: false };
 }

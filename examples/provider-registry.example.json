@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 2,
+  "credentials": {
+    "openai_primary": {"provider": "openai", "apiKey": "REEMPLAZAR_LOCALMENTE"}
+  },
+  "roles": {
+    "classification": {
+      "externalTextAllowed": false,
+      "providers": {"openai": {"credentialRef": "openai_primary", "model": "gpt-6-luna", "enabled": false}}
+    },
+    "generation": {
+      "externalTextAllowed": false,
+      "providers": {"openai": {"credentialRef": "openai_primary", "model": "gpt-6-luna", "enabled": false}}
+    }
+  }
+}

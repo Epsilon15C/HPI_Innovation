@@ -1,0 +1,172 @@
+name: hpi-informes-local
+services:
+  db:
+    image: hpi-informes-local-db-vector
+    build:
+      context: .
+      dockerfile: backend/Dockerfile.db
+    command: [postgres, -c, timezone=America/Lima]
+    environment:
+      POSTGRES_DB: hpi_local
+      POSTGRES_USER: hpi_local
+      POSTGRES_PASSWORD: ${HPI_DB_PASSWORD:?Crear .env con clave local}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U hpi_local -d hpi_local']
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile.local
+    environment:
+      DATABASE_URL: postgresql://hpi_local:${HPI_DB_PASSWORD}@db:5432/hpi_local
+      DATA_DIR: /data
+      SEED_PATH: /data/seed.json
+      WORKER_AUTH_FILE: /run/hpi-auth/worker.json
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://127.0.0.1:5183}
+      TZ: America/Lima
+      HPI_RAG_ADMIN_KEY: ${HPI_RAG_ADMIN_KEY:?Ejecutar harness/setup-rag.ps1}
+      RAG_EMBEDDING_URL: http://vectorizer:3001
+      RAG_IMPORTS_DIR: /rag-imports
+    volumes:
+      - ./.local/data:/data
+      - ./.local/auth:/run/hpi-auth:ro
+      - ./.local/imports/darwin-2026-10-21/source-files/docs/grounding_gemini:/rag-imports:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/api/local/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+  vectorizer:
+    image: hpi-informes-local-vectorizer
+    build:
+      context: .
+      dockerfile: vectorizer/Dockerfile
+    environment:
+      MODEL_CACHE: /models
+    volumes:
+      - ./.local/rag/models:/models
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3001/health').then(r=>r.json()).then(d=>{if(!d.ready)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      start_period: 180s
+      retries: 30
+  rag-worker:
+    image: hpi-informes-local-api
+    command: [node, dist/local/rag-worker.js]
+    environment:
+      DATABASE_URL: postgresql://hpi_local:${HPI_DB_PASSWORD}@db:5432/hpi_local
+      DATA_DIR: /data
+      TZ: America/Lima
+      RAG_EMBEDDING_URL: http://vectorizer:3001
+      RAG_IMPORTS_DIR: /rag-imports
+    volumes:
+      - ./.local/data:/data
+      - ./.local/imports/darwin-2026-10-21/source-files/docs/grounding_gemini:/rag-imports:ro
+    depends_on:
+      api:
+        condition: service_healthy
+      vectorizer:
+        condition: service_healthy
+    restart: unless-stopped
+  auth-setup:
+    profiles: [tools]
+    image: hpi-informes-local-api
+    command: [node, /harness/setup-worker-auth.mjs, /auth]
+    network_mode: none
+    environment:
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://127.0.0.1:5183}
+    volumes:
+      - ./harness:/harness:ro
+      - ./.local/auth:/auth
+  photo-proof-index:
+    profiles: [tools]
+    build:
+      context: .
+      dockerfile: harness/Dockerfile.photo-proofs
+    network_mode: none
+    read_only: true
+    volumes:
+      - ./.local/data:/data
+  pool-python:
+    profiles: [tools]
+    build:
+      context: .
+      dockerfile: harness/Dockerfile.pool
+    network_mode: none
+    volumes:
+      - ./harness:/workspace/harness:ro
+      - ./shared:/workspace/shared:ro
+      - ./brand:/workspace/brand:ro
+      - ./.local/data:/workspace/.local/data:ro
+      - ./.local/data/inspection-cases:/workspace/.local/data/inspection-cases
+  pool-render:
+    profiles: [tools]
+    image: hpi-informes-local-api
+    command: [node, --import, tsx, /harness/render-inspection-pool.ts, /pool/job.json]
+    network_mode: none
+    volumes:
+      - ./harness:/harness:ro
+      - ./shared:/shared:ro
+      - ./.local/data/inspection-cases/build:/pool
+  web-audit:
+    profiles: [tools]
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile.local
+      target: audit
+    image: hpi-informes-local-web-audit
+    network_mode: none
+  web-loading-fixture:
+    profiles: [tools]
+    image: hpi-informes-local-web-audit
+    command: [node, scripts/loading-fixture.mjs]
+    ports: ["127.0.0.1::8080"]
+  restore-db:
+    profiles: [restore]
+    image: hpi-informes-local-db-vector
+    command: [postgres, -c, timezone=America/Lima]
+    environment:
+      POSTGRES_DB: hpi_restore_check
+      POSTGRES_USER: hpi_local
+      POSTGRES_PASSWORD: ${HPI_DB_PASSWORD:?Crear .env con clave local}
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U hpi_local -d hpi_restore_check']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  test-db:
+    profiles: [test]
+    image: hpi-informes-local-db-vector
+    command: [postgres, -c, timezone=America/Lima, -c, log_timezone=America/Lima, -c, 'log_line_prefix=%m [%p] db=%d app=%a ']
+    environment:
+      POSTGRES_DB: hpi_test
+      POSTGRES_USER: hpi_local
+      POSTGRES_PASSWORD: ${HPI_DB_PASSWORD:?Crear .env con clave local}
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U hpi_local -d hpi_test']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  web:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile.local
+    ports:
+      - '127.0.0.1:5183:80'
+    depends_on:
+      api:
+        condition: service_healthy
+volumes:
+  pgdata:

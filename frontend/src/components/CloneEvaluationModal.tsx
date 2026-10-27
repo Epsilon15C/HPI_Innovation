@@ -1,3 +1,4 @@
+import {DialogFrame} from './DialogFrame';
 import React, { useState, useEffect } from 'react';
 import { Copy, X, Boxes } from 'lucide-react';
 import { Evaluation } from '../types/hpi';
@@ -6,6 +7,7 @@ import { normalizeOt } from '../utils/hpiRules';
 interface CloneEvaluationModalProps {
   isOpen: boolean;
   sourceEvaluation: Evaluation | null;
+  sourceTitle?:string;
   onClose: () => void;
   onConfirm: (source: Evaluation, newOt: string) => void;
 }
@@ -13,6 +15,7 @@ interface CloneEvaluationModalProps {
 export const CloneEvaluationModal: React.FC<CloneEvaluationModalProps> = ({
   isOpen,
   sourceEvaluation,
+  sourceTitle,
   onClose,
   onConfirm
 }) => {
@@ -34,7 +37,7 @@ export const CloneEvaluationModal: React.FC<CloneEvaluationModalProps> = ({
   };
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
+    <DialogFrame label="Crear cilindro gemelo" onClose={onClose}>
       <div className="modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: '520px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '14px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -50,9 +53,9 @@ export const CloneEvaluationModal: React.FC<CloneEvaluationModalProps> = ({
               </small>
             </div>
           </div>
-          <button 
-            type="button" 
-            className="outline" 
+          <button
+            type="button"
+            className="outline"
             onClick={onClose}
             style={{ padding: '4px 6px', border: 'none', background: 'transparent' }}
           >
@@ -73,7 +76,7 @@ export const CloneEvaluationModal: React.FC<CloneEvaluationModalProps> = ({
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '6px' }}>
             <span style={{ fontWeight: 700, fontSize: '14px', color: '#0f172a' }}>
-              {sourceEvaluation.ev} {sourceEvaluation.ot ? `(OT ${normalizeOt(sourceEvaluation.ot)})` : ''}
+              {sourceTitle||sourceEvaluation.documentCode||sourceEvaluation.ev} {sourceEvaluation.ot ? `(OT ${normalizeOt(sourceEvaluation.ot)})` : ''}
             </span>
             <span style={{ fontSize: '12px', background: '#e0f2fe', color: '#0369a1', padding: '2px 8px', borderRadius: '4px', fontWeight: 600 }}>
               {sourceEvaluation.tipoCilindro || 'Cilindro simple'}
@@ -123,6 +126,6 @@ export const CloneEvaluationModal: React.FC<CloneEvaluationModalProps> = ({
           </div>
         </form>
       </div>
-    </div>
+    </DialogFrame>
   );
 };

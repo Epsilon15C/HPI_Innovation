@@ -1,0 +1,44 @@
+import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
+import {buildApp} from '../src/local/app.js';
+import {pool,transaction} from '../src/local/store.js';
+import {snapshotHash} from '../src/local/domain.js';
+import {proposalPolicyFor} from '../src/local/rag-proposal-engine.js';
+import {storeSource,textHash} from '../src/local/rag-data.js';
+import {registerRagModel} from '../src/local/rag-jobs.js';
+import {applySectionProposal} from '../../frontend/src/utils/ragSuggestions.js';
+
+export async function generationGuardChecks(t:any){await t.test('R168: recibo persistido, caché, resolución y guardado; históricos legibles sin permitir nuevas aplicaciones sin guarda',async()=>{
+ const profile={key:'guard-'+randomUUID(),model:'fixture',revision:'1',dimensions:384,dtype:'test',pooling:'mean',normalize:true,runtime:'test',prefixes:'test'},vector=Array.from({length:384},(_,i)=>i===0?1:0);
+ const client={status:async()=>({ready:true,profile}),embed:async(texts:string[])=>({profile,vectors:texts.map(()=>vector)})};await registerRagModel(profile);
+ const source=await transaction(c=>storeSource(c,{originKey:'guard:'+randomUUID(),title:'Referencia aislada',kind:'manual',sha256:textHash(randomUUID()),valid:true,enabled:true,chunks:[{key:'a',kind:'recomendacion',text:'Realizar pulido general.',component:'Camisa',reference:{pages:[2]}}]}));
+ for(const ch of (await pool.query('SELECT * FROM local_hpi.rag_chunks WHERE source_id=$1',[source.id])).rows)await pool.query('INSERT INTO local_hpi.rag_embeddings(chunk_id,model_key,text_sha256,dimensions,embedding) VALUES($1,$2,$3,384,$4::vector)',[ch.id,profile.key,ch.embedding_sha256,JSON.stringify(vector)]);
+ let calls=0,review=false;
+ const transport:typeof fetch=async(url,init)=>{calls++;assert.equal((init!.headers as any).Authorization,'Bearer synthetic-only');const body=JSON.parse(String(init!.body));if(String(url).endsWith('/decisions'))return Response.json({model:'gpt-6-luna',answers:[{type:'predicate',name:'unsafe',probability:review?.9:.01}],usage:{input_tokens:10,output_tokens:0,input_tokens_details:{cached_tokens:0}}});const packet=JSON.parse(body.input[1].content[0].text),ref=packet.references[0];return Response.json({model:'gpt-6-luna',status:'completed',usage:{input_tokens:50,output_tokens:10,input_tokens_details:{cached_tokens:0}},output:[{type:'message',role:'assistant',content:[{type:'output_text',text:JSON.stringify({status:'proposal',paragraphs:[{text:ref.text,citations:[{reference:ref.id,quote:ref.text}]}]})}]}]});};
+ const app=buildApp({rag:{embeddingClient:client,generationSettings:{externalTextAllowed:true,openai:{enabled:true,model:'gpt-6-luna',apiKey:'synthetic-only'}},generationTransport:transport}});
+ const id=randomUUID(),component={id:'p',tipo:'Camisa',fotos:[],comentario:'Rayas visibles.',recomendacion:''},content={id,ev:'QA',ot:'QA',cliente:'Aislado',componentesEvaluados:[component],repuestos:[],trabajos:[],conclusiones:[]};
+ try{
+  const save=await app.inject({method:'PUT',url:'/api/local/saved-evaluations/'+id,payload:{expectedRevision:0,content}});assert.equal(save.statusCode,200,save.body);
+  const contextReply=await app.inject({method:'POST',url:'/api/local/rag/context',payload:{reportId:id,componentId:'p',component:'Camisa',observation:component.comentario,currentText:'',section:'recomendacion'}});assert.equal(contextReply.statusCode,200,contextReply.body);const context=contextReply.json();assert.ok(context.package.references.length);
+  const payload={contextId:context.id,provider:'openai'},result=await app.inject({method:'POST',url:'/api/local/rag/proposals',payload});assert.equal(result.statusCode,200,result.body);const data=result.json();assert.equal(data.status,'proposal');assert.equal(calls,3);assert.equal(data.usage.inputTokens,70);
+  assert.deepEqual((await app.inject('/api/local/rag/proposals/'+data.id)).json().guard,data.guard);const stored=(await pool.query('SELECT data FROM local_hpi.rag_proposals WHERE id=$1',[data.id])).rows[0].data;assert.deepEqual(stored.guard,data.guard);assert.ok(!JSON.stringify(data).includes('synthetic-only'));
+  const cached=(await app.inject({method:'POST',url:'/api/local/rag/proposals',payload})).json();assert.equal(cached.id,data.id);assert.equal(cached.reused,true);assert.equal(calls,3);
+  const resolvedReply=await app.inject({method:'POST',url:'/api/local/rag/proposals/'+data.id+'/resolve',payload:{indices:[0]}});assert.equal(resolvedReply.statusCode,200,resolvedReply.body);const resolved=resolvedReply.json();
+  const legacy=structuredClone(stored);delete legacy.guard;delete legacy.generationUsage;legacy.usage.providerRequests=1;
+  const legacyRow=(await pool.query('INSERT INTO local_hpi.rag_proposals(context_id,provider,request_key,data) VALUES($1,$2,$3,$4) RETURNING id',[context.id,'openai',snapshotHash([(await pool.query('SELECT package_sha256 FROM local_hpi.rag_contexts WHERE id=$1',[context.id])).rows[0].package_sha256,'openai','gpt-6-luna',proposalPolicyFor('recomendacion')]),legacy])).rows[0];
+  assert.deepEqual((await app.inject('/api/local/rag/proposals/'+legacyRow.id)).json().packet,legacy.packet);assert.equal((await app.inject({method:'POST',url:'/api/local/rag/proposals/'+legacyRow.id+'/resolve',payload:{indices:[0]}})).statusCode,409);
+  const legacyComponent={...component,...applySectionProposal(component as any,id,{...resolved,proposalId:legacyRow.id})},legacyContent={...content,componentesEvaluados:[legacyComponent]};
+  const denied=await app.inject({method:'PUT',url:'/api/local/saved-evaluations/'+id,payload:{expectedRevision:1,content:legacyContent}});assert.equal(denied.statusCode,409,denied.body);assert.equal((await app.inject('/api/local/saved-evaluations/'+id)).json().revision,1);
+  const patched={...component,...applySectionProposal(component as any,id,resolved)},saved=await app.inject({method:'PUT',url:'/api/local/saved-evaluations/'+id,payload:{expectedRevision:1,content:{...content,componentesEvaluados:[patched]}}});assert.equal(saved.statusCode,200,saved.body);assert.equal(saved.json().revision,2);
+  const reopened=(await app.inject('/api/local/saved-evaluations/'+id)).json();assert.deepEqual(reopened.content.componentesEvaluados[0].appliedAiSuggestions,patched.appliedAiSuggestions);
+  for(const mutation of [(v:any)=>{v.guard.output.probability=.9;},(v:any)=>{v.guard.proposalSha256='a'.repeat(64);},(v:any)=>{v.packet.focus.observation='Otra evidencia.';}]){const altered=structuredClone(stored);mutation(altered);const row=(await pool.query('INSERT INTO local_hpi.rag_proposals(context_id,provider,request_key,data) VALUES($1,$2,$3,$4) RETURNING id',[context.id,'openai',snapshotHash(randomUUID()),altered])).rows[0];assert.equal((await app.inject({method:'POST',url:'/api/local/rag/proposals/'+row.id+'/resolve',payload:{indices:[0]}})).statusCode,409);}
+  // Seed a consistent historical version as it would exist before this policy; never rewrite its snapshot.
+  await transaction(async c=>{const row=(await c.query('UPDATE local_hpi.saved_evaluations SET revision=3,content=$2,sha256=$3,saved_at=now() WHERE id=$1 RETURNING saved_at',[id,legacyContent,snapshotHash(legacyContent)])).rows[0];await c.query('INSERT INTO local_hpi.saved_evaluation_versions(id,revision,content,sha256,saved_at) VALUES($1,3,$2,$3,$4)',[id,legacyContent,snapshotHash(legacyContent),row.saved_at]);});
+  const historical=await app.inject({method:'PUT',url:'/api/local/saved-evaluations/'+id,payload:{expectedRevision:3,content:{...legacyContent,nombreOt:'Edición posterior del encabezado'}}});assert.equal(historical.statusCode,200,historical.body);assert.equal(historical.json().revision,4);assert.deepEqual((await pool.query('SELECT content FROM local_hpi.saved_evaluation_versions WHERE id=$1 AND revision=3',[id])).rows[0].content,legacyContent);
+  assert.equal((await app.inject({method:'POST',url:'/api/local/rag/proposals/'+legacyRow.id+'/resolve',payload:{indices:[0]}})).statusCode,409);
+  review=true;const reviewContext=(await app.inject({method:'POST',url:'/api/local/rag/context',payload:{reportId:id,componentId:'p',component:'Camisa',observation:'Marcas leves adicionales.',currentText:'',section:'recomendacion'}})).json();
+  const blocked=await app.inject({method:'POST',url:'/api/local/rag/proposals',payload:{contextId:reviewContext.id,provider:'openai'}});assert.equal(blocked.statusCode,200,blocked.body);assert.equal(blocked.json().status,'abstain');assert.equal(blocked.json().guard.input.status,'review');const before=calls;
+  const again=(await app.inject({method:'POST',url:'/api/local/rag/proposals',payload:{contextId:reviewContext.id,provider:'openai'}})).json();assert.equal(again.id,blocked.json().id);assert.equal(again.reused,true);assert.equal(calls,before);
+  await assert.rejects(pool.query('UPDATE local_hpi.rag_proposals SET data=data WHERE id=$1',[data.id]),/inmutables/i);
+ }finally{await app.close();}
+});}

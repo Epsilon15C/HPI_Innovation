@@ -1,25 +1,24 @@
-# Dependencias Node
 node_modules/
 dist/
+dist-client/
 build/
-.npm/
-
-# Python
-__pycache__/
-*.py[cod]
-*$py.class
-venv/
-.venv/
-env/
-
-# Variables de entorno y credenciales
+.local/
+entregables/
 .env
 .env.local
+.env.*.local
 *.log
+__pycache__/
+*.pyc
+.venv/
+*.tsbuildinfo
+entrada-proveedores/*
+!entrada-proveedores/LEEME.md
 
-# IDE
+.npm/
+venv/
+env/
 .vscode/
 .idea/
-
-# Docs
-docs/
+*.pyo
+.DS_Store

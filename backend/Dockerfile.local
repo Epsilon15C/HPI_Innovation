@@ -1,0 +1,24 @@
+FROM node:22-alpine
+WORKDIR /app
+COPY backend/package*.json ./
+RUN npm ci --ignore-scripts
+COPY backend/tsconfig.json ./
+COPY backend/src ./src
+COPY backend/sql ./sql
+COPY backend/tests ./tests
+COPY brand ./brand
+COPY shared /shared
+COPY backend/src/local/text-safety.ts /backend/src/local/text-safety.ts
+COPY frontend/src/types /frontend/src/types
+COPY frontend/src/utils/hpiRules.ts /frontend/src/utils/hpiRules.ts
+COPY frontend/src/utils/ragSuggestions.ts /frontend/src/utils/ragSuggestions.ts
+COPY frontend/src/utils/vocabularyDraft.ts /frontend/src/utils/vocabularyDraft.ts
+COPY frontend/src/utils/automationEngine.ts /frontend/src/utils/automationEngine.ts
+COPY frontend/src/data/hpiMasterMatrix.ts /frontend/src/data/hpiMasterMatrix.ts
+COPY frontend/src/utils/imageUtils.ts /frontend/src/utils/imageUtils.ts
+COPY frontend/src/utils/storage.ts /frontend/src/utils/storage.ts
+COPY frontend/src/services /frontend/src/services
+RUN npm run build
+ENV NODE_ENV=production DATA_DIR=/data
+EXPOSE 3000
+CMD ["node","dist/local/server.js"]

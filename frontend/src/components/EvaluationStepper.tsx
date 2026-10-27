@@ -1,9 +1,9 @@
 import React from 'react';
 import { Check, AlertTriangle, Lock, ChevronRight } from 'lucide-react';
-import { 
-  Evaluation, 
-  EvaluationStepId, 
-  EvaluationStepInfo 
+import {
+  Evaluation,
+  EvaluationStepId,
+  EvaluationStepInfo
 } from '../types/hpi';
 import { getDetailedMissingRequirements } from '../utils/hpiRules';
 
@@ -20,7 +20,7 @@ export const EvaluationStepper: React.FC<EvaluationStepperProps> = ({
 }) => {
   const missingReqs = getDetailedMissingRequirements(current);
 
-  const missingGenerales = missingReqs.filter(m => m.tab === 'generales').length;
+  const missingGenerales = missingReqs.filter(m => m.tab === 'generales' || m.tab === 'equipo').length;
   const missingComponentes = missingReqs.filter(m => m.tab === 'componentes').length;
   const missingRepuestos = missingReqs.filter(m => m.tab === 'repuestos').length;
 
@@ -40,10 +40,10 @@ export const EvaluationStepper: React.FC<EvaluationStepperProps> = ({
       label: 'PASO 1 · Datos Generales',
       shortLabel: 'PASO 1',
       description: missingGenerales === 0 ? 'Identificación completa' : `${missingGenerales} campos pendientes`,
-      status: missingGenerales === 0 
-        ? 'completed' 
-        : activeStep === 'datos' 
-          ? 'current' 
+      status: missingGenerales === 0
+        ? 'completed'
+        : activeStep === 'datos'
+          ? 'current'
           : 'warning',
       page: 'formulario',
       tab: 'generales',
@@ -152,7 +152,7 @@ export const EvaluationStepper: React.FC<EvaluationStepperProps> = ({
 
           return (
             <React.Fragment key={step.id}>
-              <div 
+              <div
                 className={`stepper-step step-${step.status} ${isCurrent ? 'step-active' : ''}`}
                 onClick={() => onStepClick(step)}
                 title={`${step.label}: ${step.description}`}

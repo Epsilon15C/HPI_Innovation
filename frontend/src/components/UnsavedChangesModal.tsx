@@ -1,8 +1,11 @@
+import {DialogFrame} from './DialogFrame';
 import React from 'react';
 import { AlertTriangle, Save, LogOut, X } from 'lucide-react';
 
 interface UnsavedChangesModalProps {
   isOpen: boolean;
+  busy?: boolean;
+  error?:string;
   evaluationEv: string;
   evaluationOt?: string;
   onSaveAndContinue: () => void;
@@ -11,7 +14,7 @@ interface UnsavedChangesModalProps {
 }
 
 export const UnsavedChangesModal: React.FC<UnsavedChangesModalProps> = ({
-  isOpen,
+  isOpen, busy=false,error='',
   evaluationEv,
   evaluationOt,
   onSaveAndContinue,
@@ -21,7 +24,7 @@ export const UnsavedChangesModal: React.FC<UnsavedChangesModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="modal-overlay" onClick={onCancel}>
+    <DialogFrame label="Cambios pendientes de guardar" onClose={onCancel}>
       <div className="modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: '480px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '14px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -30,16 +33,16 @@ export const UnsavedChangesModal: React.FC<UnsavedChangesModalProps> = ({
             </div>
             <div>
               <h3 style={{ margin: 0, fontSize: '16px', color: '#0f172a' }}>
-                Cambios pendientes de sincronizar
+                Cambios pendientes de guardar
               </h3>
               <small style={{ color: '#64748b' }}>
                 {evaluationEv} {evaluationOt ? `· OT ${evaluationOt}` : ''}
               </small>
             </div>
           </div>
-          <button 
-            type="button" 
-            className="outline" 
+          <button
+            type="button" disabled={busy}
+            className="outline"
             onClick={onCancel}
             style={{ padding: '4px 6px', border: 'none', background: 'transparent' }}
           >
@@ -48,26 +51,27 @@ export const UnsavedChangesModal: React.FC<UnsavedChangesModalProps> = ({
         </div>
 
         <p style={{ fontSize: '13px', color: '#334155', lineHeight: 1.5, margin: '0 0 16px 0' }}>
-          Tienes modificaciones en esta evaluación que están guardadas en tu navegador (local), pero <strong>aún no se han respaldado en el servidor central</strong>.
+          Tienes cambios pendientes de guardar. Puedes guardarlos ahora o conservarlos sólo en este navegador.
         </p>
 
         <p style={{ fontSize: '12px', color: '#64748b', margin: '0 0 20px 0', background: '#f8fafc', padding: '8px 12px', borderRadius: '6px', border: '1px solid #e2e8f0' }}>
-          💡 Si continúas sin sincronizar, los cambios se mantendrán en tu navegador, pero otros usuarios o el servidor no verán tus últimos ajustes.
+          La copia del navegador y el informe guardado se conservan por separado.
         </p>
 
+        {error&&<p role="alert" className="saved-report-error">{error}</p>}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
           <button
-            type="button"
+            type="button" disabled={busy}
             className="primary"
             onClick={onSaveAndContinue}
             style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', padding: '10px' }}
           >
-            <Save size={16} /> Guardar en Servidor y Continuar
+            <Save size={16} /> {busy?'Guardando…':'Guardar y continuar'}
           </button>
 
           <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end', marginTop: '4px' }}>
             <button
-              type="button"
+              type="button" disabled={busy}
               className="outline"
               onClick={onCancel}
               style={{ fontSize: '12px', padding: '8px 14px' }}
@@ -75,16 +79,16 @@ export const UnsavedChangesModal: React.FC<UnsavedChangesModalProps> = ({
               Cancelar
             </button>
             <button
-              type="button"
+              type="button" disabled={busy}
               className="outline"
               onClick={onDiscardAndContinue}
               style={{ fontSize: '12px', padding: '8px 14px', color: '#b45309', borderColor: '#fde68a' }}
             >
-              <LogOut size={13} style={{ marginRight: '4px' }} /> Salir sin sincronizar
+              <LogOut size={13} style={{ marginRight: '4px' }} /> Conservar en navegador y salir
             </button>
           </div>
         </div>
       </div>
-    </div>
+    </DialogFrame>
   );
 };

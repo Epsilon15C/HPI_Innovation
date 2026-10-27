@@ -1,3 +1,4 @@
+import {DialogFrame} from './DialogFrame';
 import React from 'react';
 import { PlusCircle, X, FilePlus2, Calendar } from 'lucide-react';
 
@@ -17,13 +18,13 @@ export const NewEvaluationModal: React.FC<NewEvaluationModalProps> = ({
   if (!isOpen) return null;
 
   const todayStr = new Date().toLocaleDateString('es-PE', {
-    day: '2-digit',
+    timeZone: 'America/Lima', day: '2-digit',
     month: '2-digit',
     year: 'numeric'
   });
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
+    <DialogFrame label="Nueva evaluación" onClose={onClose}>
       <div className="modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: '480px' }}>
         {/* Cabecera del modal */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '14px' }}>
@@ -36,13 +37,13 @@ export const NewEvaluationModal: React.FC<NewEvaluationModalProps> = ({
                 Iniciar Nueva Evaluación
               </h3>
               <small style={{ color: '#64748b' }}>
-                Apertura de nuevo folio en el sistema
+                Nuevo borrador de informe
               </small>
             </div>
           </div>
-          <button 
-            type="button" 
-            className="outline" 
+          <button
+            type="button"
+            className="outline"
             onClick={onClose}
             style={{ padding: '4px 6px', border: 'none', background: 'transparent' }}
           >
@@ -63,7 +64,7 @@ export const NewEvaluationModal: React.FC<NewEvaluationModalProps> = ({
         }}>
           <div>
             <div style={{ fontSize: '11px', color: '#64748b', textTransform: 'uppercase', fontWeight: 700 }}>
-              Código Oficial a Asignar
+              Identificador de evaluación
             </div>
             <div style={{ fontSize: '20px', fontWeight: 800, color: '#0284c7', marginTop: '2px' }}>
               {nextEv}
@@ -94,17 +95,17 @@ export const NewEvaluationModal: React.FC<NewEvaluationModalProps> = ({
 
         {/* Botones de acción */}
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
-          <button 
-            type="button" 
-            className="outline" 
+          <button
+            type="button"
+            className="outline"
             onClick={onClose}
             style={{ fontSize: '13px', padding: '8px 16px' }}
           >
             Cancelar
           </button>
-          <button 
-            type="button" 
-            className="primary" 
+          <button
+            type="button"
+            className="primary"
             onClick={onConfirm}
             style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', padding: '8px 16px' }}
           >
@@ -112,6 +113,6 @@ export const NewEvaluationModal: React.FC<NewEvaluationModalProps> = ({
           </button>
         </div>
       </div>
-    </div>
+    </DialogFrame>
   );
 };

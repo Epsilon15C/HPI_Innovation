@@ -1,0 +1,95 @@
+name: hpi-informes-pilot
+x-log: &logs
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
+services:
+  db:
+    image: ${HPI_DB_IMAGE:?immutable release required}
+    restart: unless-stopped
+    stop_grace_period: 120s
+    mem_limit: 768m
+    logging: *logs
+    command: [postgres, -c, timezone=America/Lima, -c, shared_buffers=128MB]
+    environment:
+      POSTGRES_DB: hpi_local
+      POSTGRES_USER: hpi_local
+      POSTGRES_PASSWORD: ${HPI_DB_PASSWORD:?private host configuration required}
+    volumes: [/var/lib/hpi/postgres:/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U hpi_local -d hpi_local"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+  api:
+    image: ${HPI_API_IMAGE:?immutable release required}
+    restart: unless-stopped
+    stop_grace_period: 120s
+    mem_limit: 768m
+    logging: *logs
+    environment: &api-env
+      DATABASE_URL: postgresql://hpi_local:${HPI_DB_PASSWORD}@db:5432/hpi_local
+      DATA_DIR: /data
+      SEED_PATH: /data/seed.json
+      WORKER_AUTH_FILE: /run/hpi-auth/worker.json
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:?host URL required}
+      TZ: America/Lima
+      NODE_OPTIONS: --max-old-space-size=512
+      HPI_RAG_ADMIN_KEY: ${HPI_RAG_ADMIN_KEY:?private host configuration required}
+      RAG_EMBEDDING_URL: http://vectorizer:3001
+      RAG_IMPORTS_DIR: /rag-imports
+    volumes: &api-volumes
+      - /var/lib/hpi/data:/data
+      - /etc/hpi/auth:/run/hpi-auth:ro
+      - /var/lib/hpi/imports:/rag-imports:ro
+    depends_on:
+      db: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/api/local/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 60
+  vectorizer:
+    image: ${HPI_VECTORIZER_IMAGE:?immutable release required}
+    restart: unless-stopped
+    stop_grace_period: 120s
+    mem_limit: 1280m
+    cpus: 1.0
+    logging: *logs
+    environment: {MODEL_CACHE: /models, TZ: America/Lima}
+    volumes: [/var/lib/hpi/models:/models]
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3001/health').then(r=>r.json()).then(d=>{if(!d.ready)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      start_period: 300s
+      retries: 60
+  rag-worker:
+    image: ${HPI_API_IMAGE:?immutable release required}
+    command: [node, dist/local/rag-worker.js]
+    restart: unless-stopped
+    stop_grace_period: 120s
+    mem_limit: 256m
+    logging: *logs
+    environment:
+      <<: *api-env
+      NODE_OPTIONS: --max-old-space-size=160
+    volumes: *api-volumes
+    depends_on:
+      api: {condition: service_healthy}
+      vectorizer: {condition: service_healthy}
+  web:
+    image: ${HPI_WEB_IMAGE:?immutable release required}
+    restart: unless-stopped
+    stop_grace_period: 30s
+    mem_limit: 128m
+    logging: *logs
+    ports: ["127.0.0.1:5183:80"]
+    depends_on:
+      api: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, "http://127.0.0.1/ingreso/"]
+      interval: 5s
+      timeout: 3s
+      retries: 20

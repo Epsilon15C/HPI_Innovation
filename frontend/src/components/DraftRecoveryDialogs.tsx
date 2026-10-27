@@ -1,0 +1,21 @@
+import {useEffect,useRef,useState} from 'react';
+import type {Evaluation} from '../types/hpi';
+import type {DraftRecoveryInfo} from '../services/draftStore';
+import {listDraftRecoveries,readDraftRecovery} from '../utils/storage';
+import {downloadDraftRecovery} from './DraftStorageStatus';
+import {DialogFrame} from './DialogFrame';
+import {peruDateTime} from '../../../shared/calendar-date';
+import './draft-recovery.css';
+
+export function ChooseSavedVersionDialog({saved,identity,busy,error,onClose,onContinue,onRecover,onDownload}:{saved:Evaluation;identity:string;busy:boolean;error:string;onClose:()=>void;onContinue:()=>void;onRecover:()=>void;onDownload:()=>void}){
+ return <DialogFrame label="Elegir versión del informe" onClose={()=>{if(!busy)onClose();}}><div className="modal-content draft-recovery-dialog"><h2>{identity} · OT {saved.ot}</h2><p>Hay cambios en este navegador.</p><div className="draft-origin-options"><button className="outline" disabled={busy} onClick={onContinue}><strong>Continuar cambios</strong><span>Sin guardar en el servidor</span></button><button className="primary" disabled={busy} onClick={onRecover}><strong>Recuperar guardado V{saved.savedRevision}</strong><span>{saved.savedAt?peruDateTime(new Date(saved.savedAt)):''}</span></button></div><p className="subtle">Al recuperar, conservaremos la copia anterior en Copias del navegador.</p>{error&&<div role="alert" className="saved-report-error"><p>{error}</p><button className="outline" disabled={busy} onClick={onDownload}>Descargar cambios</button></div>}{busy&&<p role="status">Conservando y recuperando la copia…</p>}<div className="modal-actions"><button className="outline" disabled={busy} onClick={onClose}>Cancelar</button></div></div></DialogFrame>;
+}
+
+export function DraftRecoveryHistory({reportId,identity,ot,onClose,onRecover}:{reportId:string;identity:string;ot:string;onClose:()=>void;onRecover:(copyId:string)=>Promise<void>}){
+ const [rows,setRows]=useState<DraftRecoveryInfo[]>([]),[error,setError]=useState(''),[loading,setLoading]=useState(true),[busy,setBusy]=useState(''),[retry,setRetry]=useState(0),[visible,setVisible]=useState(10);
+ const locked=useRef(false);
+ useEffect(()=>{let active=true;setLoading(true);setError('');listDraftRecoveries(reportId).then(data=>{if(active)setRows(data);}).catch(e=>{if(active)setError(e.message);}).finally(()=>{if(active)setLoading(false);});return()=>{active=false;};},[reportId,retry]);
+ const run=async(copyId:string,action:'recover'|'download')=>{if(locked.current)return;locked.current=true;setBusy(copyId);setError('');try{if(action==='recover')await onRecover(copyId);else downloadDraftRecovery([await readDraftRecovery(reportId,copyId)]);}catch(e){setError((e as Error).message);}finally{locked.current=false;setBusy('');}};
+ const close=()=>{if(!locked.current)onClose();};
+ return <DialogFrame label="Copias del navegador" onClose={close}><div className="modal-content draft-recovery-dialog"><div className="section-head"><h2>Copias del navegador</h2><button className="outline" disabled={!!busy} onClick={close}>Cerrar copias</button></div><p>{identity} · OT {ot}</p><p className="subtle">Recuperar conserva también la copia que tienes abierta.</p>{error&&<p role="alert" className="saved-report-error">{error} <button disabled={!!busy} onClick={()=>setRetry(v=>v+1)}>Reintentar</button></p>}{loading?<p role="status">Cargando copias…</p>:!rows.length?<p>Aún no hay copias recuperables de este informe.</p>:<ul className="draft-recovery-list">{rows.slice(0,visible).map(row=><li key={row.id}><div><strong>{peruDateTime(new Date(row.capturedAt))}</strong><span>{row.reason==='saved'?'Antes de recuperar guardado V'+row.targetRevision:'Antes de recuperar una copia'}</span><small>{row.basedOnRevision?'Base V'+row.basedOnRevision:'Sin versión de servidor'}</small></div><div className="draft-recovery-actions"><button className="outline" disabled={!!busy} onClick={()=>void run(row.id,'download')}>Descargar copia</button><button className="primary" disabled={!!busy} onClick={()=>void run(row.id,'recover')}>Recuperar copia</button></div></li>)}</ul>}{rows.length>visible&&<button className="outline" disabled={!!busy} onClick={()=>setVisible(n=>n+10)}>Ver más copias</button>}{busy&&<p role="status">Preparando la copia…</p>}</div></DialogFrame>;
+}
