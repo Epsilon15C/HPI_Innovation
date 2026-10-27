@@ -1139,3 +1139,26 @@ Pedido vigente: implementar1,2,3,5,6,8,9,10,12 y11 con Cotas encender/apagar; fo
 - [x] Checkpoint funcional **83974a7** publicado en codex/flujo-informes-local. PR#2 actualizado/adjunto, OPEN/listo para revisión y MERGEABLE/CLEAN comprobados; HEAD remoto/PR coincidentes. Sin fusionar main. Esta anotación posterior sólo sincroniza seguimiento.
 
 Siguiente acción: retomar recolección/cotejo de informes/fotos antes de ampliar algoritmos. Frente implementado/validado localmente y publicado en rama/PR; objetivo completo activo. Fecha27-10-2026 11:54 America/Lima (UTC−05:00).
+
+## Frente propuesta AWS y subdominio · R174 · 27-10-2026
+
+Pedido vigente: revisar con subagente créditos adicionales y comparar EC2/Lightsail para un futuro despliegue en hpimanufacturing.bmachuca-dev.com. Antecedente R174: fue análisis/preparación. La decisión posterior R175 autoriza EC2 y horario; no se activan solicitudes de créditos ni DNS por ese análisis.
+
+- [x] Skill local hpi-planificar y subagente de créditos aplicados. Cuenta personal237153683941/ontime-pdf verificada, distinta de default/KUIDDA y credenciales del entorno. Saldo actualizadoUS$86,20, actividades API[], sin bonos adicionales prometidos; lectura de detalle/vencimientos IAM pendiente. Créditos FreeTier válidos también en Lightsail según AWS.
+- [x] Instancia personal existente nano512MB confirmada; DNS Cloudflare y subdominio propuesto inexistente en consultaA. Sin acceso administrativo DNS confirmado. Compose/modelo actuales revisados; medición RAM no válida porque sólo worker activo y db detenido, sin reinicio ni diagnóstico atribuido.
+- [x] [Propuesta concreta](docs/PLAN-DESPLIEGUE-AWS.md): Lightsail4GB24USD base para piloto como hipótesis,8GB44USD si pruebas lo requieren. ComparativaEC2 con disco/IPv4 y costes excluidos. Docker/TLS/datos/backup/roles/pruebas/corte y reversión definidos; portafolio separado. No capacidad ni autonomía de créditos garantizada.
+- [x] Decisión respondida en R175: EC2 de2vCPU/4GiB, apagada22:00–06:00 America/Lima. Preparación de aplicación/datos/publicación continúa en R175.
+
+Siguiente acción de este frente: ejecución EC2 y horario en R175; conservar la comparación como antecedente y no cambiar DNS sin preparar la publicación. Los frentes de captura/RAG/recolección continúan con su alcance previo. Fecha27-10-2026 America/Lima (UTC−05:00).
+
+## Frente EC2 y horario nocturno · R175 · 27-10-2026
+
+Pedido vigente: EC2 simple2vCPU/4GiB; corrección posterior de Bryan: apagado diario **22:00–06:00 America/Lima**, sustituyendo01–05. Cuenta personal237153683941/ontime-pdf/us-east-1 verificada por STS, inventario previo EC2 vacío; portafolio Lightsail preservado.
+
+- [x] [SDD039](specs/039-ec2-horario-peru.md) antes del código; skillsSDD/TDD/Docker aplicadas. Tres pruebas nuevas: límites todos los días/UTC, schedules/roles y seguridad/persistencia. Rojo por módulo ausente y verde3/3. Sin cambios de app/BD local ni repetición de pruebas ajenas.
+- [x] [Infraestructura reproducible](infra/aws/README.md): t3a.medium,80GiBgp3 cifrados,CPUstandard,IMDSv2,SSM y cero reglas de entrada pública. Dos roles limitados a nueva instancia/grupo Scheduler, cola de fallos y horarios externos. Template validada por AWS y change set revisado: sólo11 altas nuevas.
+- [x] Stack `hpi-informes-pilot` en CREATE_COMPLETE, protección de eliminación activada. EC2 `i-0fa2da4f23fb64c84`, IP fija `3.212.40.119`. Sin recursos del portafolio en el cambio. Base orientativa30días US$28,05, disco/IP cobrados también durante apagado.
+- [x] Auditor de lectura efectivo: cuenta, tamaño, disco cifrado80GiB, IMDSv2, CPUstandard, cero ingreso público, SSMOnline, cron22/06 y roles restringidos correctos. Bootstrap terminado, Docker enabled/active, America/Lima. Parada normal running→stopped y arranque stopped→running; archivo de prueba con SHA idéntico e IP fija conservada. Portafolio running/nano/IP100.56.49.94 intactos. Primera espera de instalación120s agotada; repetición con300s exitosa. Salida CLI con flecha Unicode corregida a UTF-8, sin cambiar servidor.
+- [ ] Preparar despliegue Docker de aplicación, datos/backups/restauración y DNS/TLS; validar web/trabajadores/clientes. EC2 preparada no equivale a aplicación publicada.
+
+Siguiente acción: despliegue de aplicación con datos acotados, backups/restauración y HTTPS. Horarios activos, futura ejecución por reloj aún no observada; ciclo manual sí comprobado. No hay app ni PostgreSQL desplegados todavía en EC2. Evidencia privada `.local/deploy/aws/hpi-pilot-20261027/`, fuera de Git. Actualizado 27-10-2026 15:52 America/Lima (UTC−05:00).

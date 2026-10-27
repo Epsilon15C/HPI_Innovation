@@ -1,5 +1,10 @@
 # Plan de implementación local
 
+R175,27-10-2026: decisión EC2 t3a.medium2vCPU/4GiB,80GiBgp3 cifrados, apagado diario **22:00–06:00 America/Lima**. Sustituye Lightsail propuesto y horario01–05. Infraestructura separada del portafolio, SSM sin ingreso público, horarios externos de mínimo privilegio; [SDD039](specs/039-ec2-horario-peru.md). Infraestructura creada/SSM/Docker y ciclo manual de parada/arranque con archivo conservado comprobados; horarios activos. Despliegue de aplicación/datos y DNS/TLS pendiente.
+
+R174,27-10-2026: [propuesta AWS y subdominio](docs/PLAN-DESPLIEGUE-AWS.md), con revisión de créditos por subagente. Lightsail4GB/24USD base propuesto para piloto;8GB sujeto a carga, EC2 comparado con almacenamiento/IPv4. DNS/TLS/datos/backups/aceptación por preparar. Cuenta personal ontime-pdf identificada; no usar default/KUIDDA. Antecedente R174 de análisis; decisión posterior R175 autoriza EC2/horario. DNS y solicitudes no activados.
+
+
 R173,27-10-2026: visor cliente detallado con biseles/sellos, acero/cromo, bandas de estado, sombras, selección con contexto, despiece axial, vistas rápidas, puntos con miniatura, recorrido/enfoque y entrada omitible. **Cotas encender/apagar**, sin inventar unidades; lector/plantilla y datos conservados.376 pruebas, OT2323 real y emulación móvil comprobadas. [Hito67](docs/HITO-67-visor-detallado-cliente.md) y [SDD038](specs/038-inspeccion-3d-detallada.md). Sólo web local; después recolección/cotejo de informes y fotos.
 
 R172,27-10-2026: movimiento coordinado de cámara/piezas/flechas, evidencia y pestañas; acabado 3D de estudio local sobre fondo claro.372 pruebas, QA temporal real OT2323, emulación móvil y datos/PDF exactos. [Hito66](docs/HITO-66-movimiento-inspeccion-cliente.md) y [SDD037](specs/037-movimiento-inspeccion-cliente.md). Sólo web local; posterior: recolección/cotejo de informes. Compatibilidad en otros controladores y teléfono físico no verificada.
