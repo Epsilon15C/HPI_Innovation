@@ -136,3 +136,21 @@
 @media(max-width:559px){.assembly-embedded .inspection-mobile-jump{display:inline-flex;font-size:11px;min-height:40px;padding:8px 10px}.assembly-embedded .inspection-return-model{margin-bottom:12px}}
 .inspection-piece-picker{display:none}
 @media(max-width:559px){.assembly-embedded .inspection-piece-picker{display:flex;flex-wrap:wrap;align-items:center;gap:7px;width:100%}.inspection-piece-picker label{display:flex;gap:8px;align-items:center;font-size:11px;min-width:0;flex:1}.inspection-piece-picker select{width:0;min-width:0;flex:1;max-width:100%;font-size:12px;padding:8px;min-height:40px;border-radius:5px}.inspection-piece-picker>button{font-size:11px;padding:8px 10px;min-height:40px}.inspection-picker-points{display:flex;gap:5px;flex-wrap:wrap;width:100%}.inspection-picker-points button{font-size:11px;min-height:34px;padding:6px 10px;border-radius:5px}.inspection-picker-points button[aria-pressed=true]{color:#145b68;background:#e7f3f5;border-color:#83b7c0;font-weight:600}.assembly-embedded .assembly-piece-heading,.assembly-embedded .assembly-piece-group,.assembly-embedded .assembly-piece-group.is-active{display:none}.assembly-embedded .show-piece-options .assembly-piece-heading{display:flex}.assembly-embedded .show-piece-options .assembly-piece-group{display:block}.assembly-embedded .assembly-tools{gap:4px;padding:6px}.assembly-embedded .assembly-tools label{font-size:10px;gap:3px}.assembly-embedded .assembly-tools input[type=range]{width:42px}.assembly-embedded .assembly-tools button{font-size:10px;padding:6px;min-height:38px}.assembly-embedded .assembly-header>div:last-child{gap:8px}}
+/* R172: brief coordinated motion; all information remains visible without animation. */
+.assembly-canvas-host.studio{background:radial-gradient(ellipse at 48% 35%,#fff 0%,#f3f7f8 55%,#e6eef1 100%)}
+.client-inspection-report .client-tabs::after{content:"";position:absolute;left:0;bottom:0;width:var(--tab-width,0px);height:3px;background:#007e91;transform:translateX(var(--tab-left,0px));pointer-events:none}
+.client-inspection-report .client-tabs button[aria-pressed=true]{border-bottom-color:transparent}
+@keyframes inspection-arrive{from{opacity:.45;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes inspection-dialog{from{opacity:.5;transform:translateY(10px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(prefers-reduced-motion:no-preference){
+ .assembly-inline-root{animation:inspection-arrive .42s cubic-bezier(.16,1,.3,1)}
+ .client-inspection-report .client-gallery,.client-inspection-report .client-findings{animation:inspection-arrive .28s cubic-bezier(.16,1,.3,1)}
+ .modal-overlay .client-assembly,.modal-overlay .photo-inspection{animation:inspection-dialog .26s cubic-bezier(.16,1,.3,1)}
+ .client-inspection-report .client-tabs::after{transition:transform .3s cubic-bezier(.16,1,.3,1),width .3s cubic-bezier(.16,1,.3,1)}
+ .assembly-embedded .assembly-piece,.assembly-embedded .assembly-subpoints button,.inspection-picker-points button{transition:background-color .2s,border-color .2s,box-shadow .2s,color .2s}
+ .assembly-embedded .assembly-piece.active{box-shadow:0 0 0 2px #007e9112}
+ .client-inspection-report button,.client-inspection-report a,.client-assembly button{transition:background-color .18s,border-color .18s,box-shadow .18s,color .18s}
+ .client-assembly .assembly-callout{transition:box-shadow .18s,background-color .18s}
+}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){.assembly-embedded .assembly-piece:hover{background:#f0f7f8}.client-inspection-report .primary:hover{box-shadow:0 4px 12px #145b6825}}
+@media(prefers-reduced-motion:reduce){.assembly-inline-root,.client-inspection-report .client-gallery,.client-inspection-report .client-findings,.modal-overlay .client-assembly,.modal-overlay .photo-inspection{animation:none}.client-inspection-report .client-tabs::after{transition:none}}

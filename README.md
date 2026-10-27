@@ -1,5 +1,7 @@
 # HPI · Desarrollo local de informes
 
+R172,27-10-2026: visor cliente con iluminación de estudio local, enfoque y separación suaves, flechas ancladas a las piezas durante el movimiento y transiciones de evidencia/pestañas. Conserva fondo claro y funciones.372 pruebas, OT2323 real y tamaños móviles comprobados; datos y PDF exactos. [Hito66](docs/HITO-66-movimiento-inspeccion-cliente.md), [SDD037](specs/037-movimiento-inspeccion-cliente.md). No es CAD ni una medición de rendimiento.
+
 R171,27-10-2026: entrada cliente en **Inspección**, con piezas/modelo/evidencia juntos sobre fondo claro, recorrido de hallazgos y selección conservada al ampliar o navegar. En celular: selector compacto, Más piezas y accesos entre modelo/evidencia. Conserva resumen, galería, páginas/PDF y datos.369 pruebas, entrega real OT2323 y53tablas/diez secuencias exactas. [Hito65](docs/HITO-65-navegacion-inspeccion-cliente.md) y [SDD036](specs/036-navegacion-inspeccion-cliente.md).
 
 R170,26-10-2026: informe compartido con cabecera compacta, fotografía real protagonista y evidencia al lado del texto; galería filtrada por instancia y visor con presentación propia del cliente. Conserva páginas/PDF/3D/2D y contenido.367 pruebas aisladas, OT2323 y emulación391/320px comprobadas. [Hito64](docs/HITO-64-informe-compartido-profesional.md) y [SDD035](specs/035-informe-cliente-presentacion.md). La recolección/cotejo de informes sigue como prioridad posterior.

@@ -144,17 +144,17 @@ export function assemblyReferences(state:AssemblyView,components:AssemblyCompone
 }
 export type AssemblyCalloutAnchor={id:string;x:number;y:number};
 export type AssemblyCallout={id:string;x:number;y:number;width:number;height:number;anchorX:number;anchorY:number;side:'left'|'right'};
-export function assemblyCurrentCallouts(anchors:AssemblyCalloutAnchor[],references:AssemblyReference[],visible:string[],width:number,height:number,selectedId=''):AssemblyCallout[]{
+export function assemblyCurrentCallouts(anchors:AssemblyCalloutAnchor[],references:AssemblyReference[],visible:string[],width:number,height:number,selectedId='',preferredSides?:Record<string,'left'|'right'>):AssemblyCallout[]{
  const current=new Set(references.filter(reference=>visible.includes(reference.partId)).map(reference=>reference.id));
- return assemblyCalloutLayout(anchors.filter(anchor=>current.has(anchor.id)),width,height,selectedId);
+ return assemblyCalloutLayout(anchors.filter(anchor=>current.has(anchor.id)),width,height,selectedId,preferredSides);
 }
-export function assemblyCalloutLayout(anchors:AssemblyCalloutAnchor[],width:number,height:number,selectedId=''):AssemblyCallout[]{
+export function assemblyCalloutLayout(anchors:AssemblyCalloutAnchor[],width:number,height:number,selectedId='',preferredSides?:Record<string,'left'|'right'>):AssemblyCallout[]{
  if(width<160||height<80)return [];
  const pad=10,gap=8,labelHeight=38,labelWidth=Math.min(140,Math.max(110,width*.27),(width-3*pad)/2),capacity=Math.max(1,Math.floor((height-2*pad+gap)/(labelHeight+gap)));
  const valid=anchors.filter(a=>Number.isFinite(a.x)&&Number.isFinite(a.y)&&a.x>=0&&a.x<=width&&a.y>=0&&a.y<=height);
  const shown=valid.slice(0,capacity*2),selected=valid.find(a=>a.id===selectedId);if(selected&&!shown.some(a=>a.id===selected.id))shown[shown.length-1]=selected;
  const groups:{left:AssemblyCalloutAnchor[];right:AssemblyCalloutAnchor[]}={left:[],right:[]};
- for(const anchor of [...shown].sort((a,b)=>a.y-b.y||a.id.localeCompare(b.id))){let side:'left'|'right'=anchor.x<width/2?'left':'right';if(groups[side].length>=capacity||groups[side].length>groups[side==='left'?'right':'left'].length)side=side==='left'?'right':'left';groups[side].push(anchor);}
+ for(const anchor of [...shown].sort((a,b)=>a.y-b.y||a.id.localeCompare(b.id))){const preferred=preferredSides?.[anchor.id];let side:'left'|'right'=preferred||(anchor.x<width/2?'left':'right');if(groups[side].length>=capacity||(!preferred&&groups[side].length>groups[side==='left'?'right':'left'].length))side=side==='left'?'right':'left';groups[side].push(anchor);}
  const result:AssemblyCallout[]=[];
  for(const side of ['left','right'] as const){const group=groups[side].sort((a,b)=>a.y-b.y);let nextY=pad;
   const items=group.map(anchor=>{const y=Math.max(nextY,Math.min(height-pad-labelHeight,anchor.y-labelHeight/2));nextY=y+labelHeight+gap;return {id:anchor.id,x:side==='left'?pad:width-pad-labelWidth,y,width:labelWidth,height:labelHeight,anchorX:anchor.x,anchorY:anchor.y,side};});

@@ -1,5 +1,7 @@
 # Plan de implementación local
 
+R172,27-10-2026: movimiento coordinado de cámara/piezas/flechas, evidencia y pestañas; acabado 3D de estudio local sobre fondo claro.372 pruebas, QA temporal real OT2323, emulación móvil y datos/PDF exactos. [Hito66](docs/HITO-66-movimiento-inspeccion-cliente.md) y [SDD037](specs/037-movimiento-inspeccion-cliente.md). Sólo web local; posterior: recolección/cotejo de informes. Compatibilidad en otros controladores y teléfono físico no verificada.
+
 R171,27-10-2026: fondo claro y navegación de inspección integrada como entrada del informe cliente. Sustituye la portada editorial R170 como vista inicial; conserva sus capacidades en Resumen. Selección por pieza/punto, recorrido, ampliación sincronizada y adaptación600/391/320px.369 pruebas y entrega real comprobadas sin modificar datos. [Contrato/evidencia](docs/HITO-65-navegacion-inspeccion-cliente.md). Después, continuar recolección/cotejo de informes y fotografías.
 
 R170,26-10-2026: aplicar la crítica visual al informe cliente actual, sin añadir un producto o modificar formato oficial. Cabecera/fotos/retícula, selección por pieza y materialidad3D acotadas al cliente. [Contrato](specs/035-informe-cliente-presentacion.md) y [evidencia](docs/HITO-64-informe-compartido-profesional.md).367 pruebas aisladas y entrega real OT2323 en escritorio/emulación móvil; conservar recolección de datos como siguiente prioridad y los demás frentes abiertos.
