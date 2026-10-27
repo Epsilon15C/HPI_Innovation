@@ -1,4 +1,6 @@
 import importlib.util
+import hashlib
+import io
 import json
 import sys
 import os
@@ -18,6 +20,7 @@ def module(name):
 release = module('release')
 cicd = module('cicd_stack')
 setup = module('setup_host')
+fixture = module('ci_fixture')
 if sys.platform=='linux':
     host = module('deploy_host')
 
@@ -80,8 +83,44 @@ class PrivateHostConfiguration(unittest.TestCase):
             finally:
                 os.umask(previous)
 
+class CiInputIsolation(unittest.TestCase):
+    def test_cannot_target_working_data(self):
+        with tempfile.TemporaryDirectory(dir=release.test_tmp()) as folder:
+            destination=Path(folder)/'data'
+            with self.assertRaises(ValueError):
+                fixture.prepare(destination)
+            self.assertFalse(destination.exists())
+    def test_unowned_seed_is_never_overwritten(self):
+        with tempfile.TemporaryDirectory(dir=release.test_tmp()) as folder:
+            root=Path(folder)/'ci-fixture'
+            (root/'data').mkdir(parents=True)
+            source=root/'data/seed.json'
+            source.write_bytes(b'not our fixture')
+            with self.assertRaises(ValueError):
+                fixture.prepare(root)
+            self.assertEqual(source.read_bytes(),b'not our fixture')
+
 @unittest.skipUnless(sys.platform=='linux','EC2 release controller uses Linux flock/symlinks')
 class HostDeployment(unittest.TestCase):
+    def test_bad_bundle_does_not_extract(self):
+        with tempfile.TemporaryDirectory(dir=release.test_tmp()) as folder:
+            root=Path(folder)
+            bundle=root/'bundle.tar.gz'
+            bundle.write_bytes(b'untrusted archive')
+            with self.assertRaisesRegex(ValueError,'checksum'):
+                host.unpack(bundle,root/'unpacked',{'commit':'b'*40,'runId':'123-1','sha256':'0'*64})
+            self.assertFalse((root/'unpacked').exists())
+    def test_archive_traversal_rejected(self):
+        with tempfile.TemporaryDirectory(dir=release.test_tmp()) as folder:
+            root=Path(folder)
+            bundle=root/'bundle.tar.gz'
+            with tarfile.open(bundle,'w:gz') as archive:
+                member=tarfile.TarInfo('../outside')
+                member.size=4
+                archive.addfile(member,io.BytesIO(b'test'))
+            with self.assertRaisesRegex(ValueError,'members'):
+                host.unpack(bundle,root/'unpacked',{'commit':'b'*40,'runId':'123-1','sha256':hashlib.sha256(bundle.read_bytes()).hexdigest()})
+            self.assertFalse((root/'outside').exists())
     def exercise(self,fail_health):
         with tempfile.TemporaryDirectory(dir=release.test_tmp()) as folder:
             root=Path(folder)

@@ -101,6 +101,9 @@ def main(commit,run_id,digest):
     paths=Paths()
     with (paths.home/'deploy.lock').open('w') as lock:
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        # Refresh even on replay, so a missing local image can be pulled safely.
+        token=run(['aws','ecr','get-login-password','--region',REGION],capture_output=True,text=True).stdout
+        run(['docker','login','--username','AWS','--password-stdin',REGISTRY],input=token,text=True,stdout=subprocess.DEVNULL)
         release_dir=paths.home/'releases'/(commit+'-'+run_id)
         if (release_dir/'SUCCESS.json').exists() and (paths.home/'current').resolve()==release_dir:
             run(compose(paths,release_dir)+['up','-d','--wait','--wait-timeout','900'])
@@ -111,8 +114,6 @@ def main(commit,run_id,digest):
         bundle=incoming/(commit+'-'+run_id+'.tar.gz')
         run(['aws','s3','cp','s3://'+BUCKET+'/releases/'+commit+'/'+run_id+'.tar.gz',str(bundle),'--only-show-errors','--region',REGION])
         manifest=unpack(bundle,release_dir,pointer)
-        token=run(['aws','ecr','get-login-password','--region',REGION],capture_output=True,text=True).stdout
-        run(['docker','login','--username','AWS','--password-stdin',REGISTRY],input=token,text=True,stdout=subprocess.DEVNULL)
         apply_release(paths,release_dir,manifest)
         print(json.dumps({'status':'deployed','commit':commit,'runId':run_id}))
 

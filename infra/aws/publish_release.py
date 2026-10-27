@@ -5,6 +5,7 @@ import subprocess
 import secrets
 from pathlib import Path
 from release import ACCOUNT,REGION,REGISTRY,BUCKET,SERVICES,package
+from ci_fixture import prepare
 
 def run(args,**kwargs):
     return subprocess.run(args,check=True,**kwargs)
@@ -33,12 +34,19 @@ def main():
     override=directory/'test-compose.json'
     override.write_text(json.dumps({'services':{'api':{'image':tagged['api']},'test-db':{'image':tagged['db']}}}))
     test_env={**os.environ,'HPI_DB_PASSWORD':secrets.token_hex(32),'HPI_RAG_ADMIN_KEY':secrets.token_hex(32)}
-    cmd=['docker','compose','-p','hpi-release-tests','-f','compose.yaml','-f',str(override),'--profile','test']
+    fixture=prepare()
+    cmd=['docker','compose','-p','hpi-release-tests','-f','compose.yaml','-f',str(fixture),'-f',str(override),'--profile','test']
     try:
         run(cmd+['up','-d','--wait','test-db'],env=test_env)
         run(cmd+['run','--rm','--no-deps','api','node','tests/run-isolated.mjs'],env=test_env)
     finally:
-        run(cmd+['rm','-s','-f','test-db'],env=test_env)
+        log=Path('.local/validation/release-test-db.log')
+        log.parent.mkdir(parents=True,exist_ok=True)
+        try:
+            with log.open('w') as output:
+                run(cmd+['logs','--no-color','test-db'],env=test_env,stdout=output,stderr=subprocess.STDOUT)
+        finally:
+            run(cmd+['rm','-s','-f','test-db'],env=test_env)
     images={}
     for service,uri in tagged.items():
         run(['docker','push',uri])

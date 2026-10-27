@@ -2,7 +2,7 @@
 
 Pedido de Bryan, 27-10-2026: vincular GitHub Actions con la EC2 y desplegar los cambios de main. Se aplican SDD y TDD. No cambiar datos ni la instancia del portafolio.
 
-- CICD01: CI en los PR a main y en la rama de trabajo. Comprobar infraestructura, contrato de releases, suite PostgreSQL aislada y construcción web. Sólo push/manual de main publica y despliega; nunca pull_request_target ni credenciales AWS en PR.
+- CICD01: CI en los PR a main y en push/manual de main. Evitar duplicar push de rama y PR para el mismo cambio. Comprobar infraestructura, contrato de releases, suite PostgreSQL aislada y construcción web. Sólo main publica y despliega; nunca pull_request_target ni credenciales AWS en PR.
 - CICD02: OIDC con audiencia sts.amazonaws.com y sujeto inmutable exacto obtenido de GitHub: repo:Epsilon15C@164443389/HPI_Innovation@1421378208:ref:refs/heads/main. Sin claves AWS permanentes en GitHub. Acciones oficiales fijadas por SHA. No ampliar la confianza a todas las ramas.
 - CICD03: construir en runner GitHub, publicar cuatro imágenes privadas ECR y desplegar por digest. Paquete S3 limitado a compose y manifiesto, con commit/run/hash. Sin .env, informes, fotografías, corpus o claves en imágenes, archivos de Actions o paquete.
 - CICD04: rol GitHub puede publicar imágenes/paquetes y ejecutar únicamente el documento SSM HPI sobre i-0fa2da4f23fb64c84. No puede arrancar/parar EC2, leer backups o ejecutar AWS-RunShellScript. El rol de la instancia recibe sólo descarga de releases, lectura ECR y escritura de backups HPI.

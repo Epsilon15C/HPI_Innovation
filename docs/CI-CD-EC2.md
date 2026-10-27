@@ -6,7 +6,7 @@ Contrato: [SDD040](../specs/040-github-actions-ec2.md). Cuenta personal 23715368
 
 | Entrada | Resultado |
 |---|---|
-| PR a main / push a codex/** | Tests Python de infraestructura, PostgreSQL de prueba en tmpfs, suite backend, auditor y compilación web. Sin permisos AWS. |
+| PR a main | Tests Python de infraestructura, PostgreSQL de prueba en tmpfs, suite backend, auditor y compilación web. Sin permisos AWS. |
 | Push o ejecución manual de main | CI; construcción en GitHub; prueba de las imágenes exactas API/DB; publicación ECR por digest; paquete/manifiesto S3; despliegue SSM con salud. |
 | Main actualizado fuera de horario | Release guardado como pendiente. No enciende ni retrasa el apagado de la EC2. |
 | Programación diaria 06:15 Perú | Reintenta el último release que pasó CI, sin reconstruir imágenes. GitHub puede retrasar la ejecución programada. |
@@ -44,3 +44,7 @@ La app Docker/portal actual se encuentra en el [PR #2](https://github.com/Epsilo
 Evidencia privada en .local/validation/r176 y .local/deploy/aws/hpi-cicd-20261027, fuera de Git. La primera ejecución real desde main debe cotejar identidad STS, commit/digests y recibo SUCCESS.json del host; después comprobar persistencia y descarga del portal con datos aprobados.
 
 Fuentes: [GitHub OIDC AWS](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws), [sujetos inmutables](https://docs.github.com/en/actions/reference/security/oidc), [SSM e IAM](https://docs.aws.amazon.com/systems-manager/latest/userguide/security_iam_service-with-iam.html).
+
+CI utiliza una fixture sintética determinista en .local/ci-fixture, montada sólo en los contenedores de prueba. No monta la semilla/corpus/auth privados de trabajo y no incluye esa fixture en el release. Mantiene la forma43documentos/286páginas requerida por las comprobaciones heredadas; no demuestra extracción de informes reales. Logs de test-db conservados antes de retirarlo y disponibles como artifact7días sólo si falla el job. No subir logs de la base de trabajo.
+
+Validación previa a integración:13contratos Linux, actionlint oficial y376pruebas backend con fixture sintética verdes. Auditor AWS efectivo y receptor SSM/Compose/secretos verificados. El primer CI remoto detectó la semilla privada ausente; corregido sin subirla. Falta comprobar el nuevo CI y, tras integrar PR#2, OIDC/publicación/despliegue efectivos desde main.

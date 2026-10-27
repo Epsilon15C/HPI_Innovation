@@ -1,7 +1,7 @@
 name: HPI CI-CD
 on:
   push:
-    branches: [main, "codex/**"]
+    branches: [main]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -29,6 +29,14 @@ jobs:
           persist-credentials: false
       - name: Contratos, PostgreSQL aislado y web
         run: bash infra/aws/ci.sh
+      - name: Logs de la base de prueba si falla CI
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ci-test-db-${{ github.run_id }}
+          path: .local/validation/ci-test-db.log
+          retention-days: 7
+          if-no-files-found: ignore
   publish:
     name: Publicar release de main
     needs: verify
@@ -51,6 +59,14 @@ jobs:
           unset-current-credentials: true
       - name: Construir y publicar cuatro imágenes y manifiesto
         run: python3 infra/aws/publish_release.py
+      - name: Logs de la base de prueba si falla la publicación
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-test-db-${{ github.run_id }}
+          path: .local/validation/release-test-db.log
+          retention-days: 7
+          if-no-files-found: ignore
   deploy:
     name: Desplegar en EC2 HPI
     needs: [verify, publish]
