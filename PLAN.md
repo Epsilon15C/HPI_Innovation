@@ -1,6 +1,6 @@
 # Plan de implementación local
 
-R176,27-10-2026: CI/CD main→EC2 con OIDC, ECR por digest, S3 privado, SSM limitado, backup y salud. Respeta22:00–06:00 Perú y reintenta pendientes06:15. Infraestructura/receptor configurados y13pruebas Linux verdes; fixture CI sintética aislada con376/376 pruebas locales. CI remoto final e integraciónPR#2 pendientes. [Guía](docs/CI-CD-EC2.md) y [SDD040](specs/040-github-actions-ec2.md).
+R176,27-10-2026: CI/CD main→EC2 con OIDC, ECR por digest, S3 privado, SSM limitado, backup y salud. Respeta22:00–06:00 Perú y reintenta pendientes06:15. Operativo desde main3556031: PR#2 autorizado/fusionado, CI remoto verde, OIDC/ECR/S3/SSM y cinco servicios/digests/login verificados.13contratos/376pruebas, ciclo real de parada/arranque con53tablas/10secuencias/modelo idénticos. DNS/TLS y datos reales pendientes. [Hito68](docs/HITO-68-ci-cd-ec2.md). [Guía](docs/CI-CD-EC2.md) y [SDD040](specs/040-github-actions-ec2.md).
 
 R175,27-10-2026: decisión EC2 t3a.medium2vCPU/4GiB,80GiBgp3 cifrados, apagado diario **22:00–06:00 America/Lima**. Sustituye Lightsail propuesto y horario01–05. Infraestructura separada del portafolio, SSM sin ingreso público, horarios externos de mínimo privilegio; [SDD039](specs/039-ec2-horario-peru.md). Infraestructura creada/SSM/Docker y ciclo manual de parada/arranque con archivo conservado comprobados; horarios activos. Despliegue de aplicación/datos y DNS/TLS pendiente.
 

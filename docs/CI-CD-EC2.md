@@ -39,12 +39,12 @@ Inicialmente web sólo en127.0.0.1:5183, URL de loopback y sin puertos públicos
 
 ## Estado de activación
 
-La app Docker/portal actual se encuentra en el [PR #2](https://github.com/Epsilon15C/HPI_Innovation/pull/2); main aún no la contiene al preparar este cambio. Primero validar ese PR y su integración. No fusionar todo el producto sólo para probar una credencial OIDC sin una decisión explícita sobre esa integración.
+El [PR #2](https://github.com/Epsilon15C/HPI_Innovation/pull/2) fue autorizado y fusionado tras CI verde. Main y codex/flujo-informes-local quedaron sincronizados en3556031. [Primera ejecución main](https://github.com/Epsilon15C/HPI_Innovation/actions/runs/40586863442) completada con OIDC/publicación/despliegue verdes; commit/digests y salud cotejados directamente en la EC2. Detalle y límites en [Hito68](HITO-68-ci-cd-ec2.md).
 
-Evidencia privada en .local/validation/r176 y .local/deploy/aws/hpi-cicd-20261027, fuera de Git. La primera ejecución real desde main debe cotejar identidad STS, commit/digests y recibo SUCCESS.json del host; después comprobar persistencia y descarga del portal con datos aprobados.
+Evidencia privada en .local/validation/r176 y .local/deploy/aws/hpi-cicd-20261027, fuera de Git. Identidad STS, commit/digests y SUCCESS.json del host cotejados. Ciclo real de parada/arranque:53tablas/10secuencias/modelo idénticos, PostgreSQL con cierre limpio, servicios y login recuperados. Descargas y restauración con datos reales aprobados siguen pendientes.
 
 Fuentes: [GitHub OIDC AWS](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws), [sujetos inmutables](https://docs.github.com/en/actions/reference/security/oidc), [SSM e IAM](https://docs.aws.amazon.com/systems-manager/latest/userguide/security_iam_service-with-iam.html).
 
 CI utiliza una fixture sintética determinista en .local/ci-fixture, montada sólo en los contenedores de prueba. No monta la semilla/corpus/auth privados de trabajo y no incluye esa fixture en el release. Mantiene la forma43documentos/286páginas requerida por las comprobaciones heredadas; no demuestra extracción de informes reales. Logs de test-db conservados antes de retirarlo y disponibles como artifact7días sólo si falla el job. No subir logs de la base de trabajo.
 
-Validación previa a integración:13contratos Linux, actionlint oficial y376pruebas backend con fixture sintética verdes. Auditor AWS efectivo y receptor SSM/Compose/secretos verificados. El primer CI remoto detectó la semilla privada ausente; corregido sin subirla. Falta comprobar el nuevo CI y, tras integrar PR#2, OIDC/publicación/despliegue efectivos desde main.
+Validación previa a integración:13contratos Linux, actionlint oficial y376pruebas backend con fixture sintética verdes. Auditor AWS efectivo y receptor SSM/Compose/secretos verificados. El primer CI remoto detectó la semilla privada ausente; corregido sin subirla. Nuevo CI y OIDC/publicación/despliegue desde main comprobados; el error inicial quedó resuelto. No se migraron informes reales.
