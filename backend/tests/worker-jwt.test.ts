@@ -26,3 +26,11 @@ test('R180 configuración JWT preparada admite admin@ y falla cerrada sin clave 
   await writeFile(join(root,'worker-jwt.json'),JSON.stringify({...next,schemaVersion:2}));await assert.rejects(loadWorkerAuth(join(root,'worker.json'),config.publicBaseUrl));
  }finally{await rm(root,{recursive:true,force:true});}
 });
+
+test('R180 configuración malformada no refleja material privado en el error',async()=>{
+ const root=await mkdtemp(join(tmpdir(),'hpi-jwt-invalid-'));
+ try{
+  await writeFile(join(root,'worker-jwt.json'),'do-not-log-secret');
+  await assert.rejects(loadWorkerAuth(join(root,'worker.json'),config.publicBaseUrl),(error:Error)=>!error.message.includes('do-not-log-secret'));
+ }finally{await rm(root,{recursive:true,force:true});}
+});

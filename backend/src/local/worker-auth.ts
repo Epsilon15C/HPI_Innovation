@@ -8,9 +8,10 @@ export type WorkerAuth={username:string;salt:string;hash:string;publicBaseUrl:st
 export const tokenHash=(token:string)=>createHash('sha256').update(token).digest('hex');
 export const rejectAccess=(message='Acceso no disponible',statusCode=401):never=>{throw Object.assign(new Error(message),{statusCode});};
 export const passwordHash=(password:string,salt:string)=>new Promise<Buffer>((resolve,reject)=>scrypt(password,salt,64,{N:32768,r:8,p:1,maxmem:64*1024*1024},(error,key)=>error?reject(error):resolve(key)));
+async function readAccess(path:string){const raw=await readFile(path,'utf8');try{return JSON.parse(raw);}catch{throw new Error('Configuración de acceso inválida');}}
 export async function loadWorkerAuth(path:string,publicBaseUrl:string):Promise<WorkerAuth>{
  let value:any,staged=false;
- try{value=JSON.parse(await readFile(join(dirname(path),'worker-jwt.json'),'utf8'));staged=true;}catch(error:any){if(error.code!=='ENOENT')throw error;value=JSON.parse(await readFile(path,'utf8'));}
+ try{value=await readAccess(join(dirname(path),'worker-jwt.json'));staged=true;}catch(error:any){if(error.code!=='ENOENT')throw error;value=await readAccess(path);}
  const url=new URL(publicBaseUrl);
  if((staged&&value.schemaVersion!==1)||typeof value.username!=='string'||!/^[a-zA-Z0-9_.@-]{3,80}$/.test(value.username)||typeof value.salt!=='string'||! /^[a-f0-9]{64}$/.test(value.salt)||typeof value.hash!=='string'||! /^[a-f0-9]{128}$/.test(value.hash)||typeof value.jwtKey!=='string'||! /^[a-f0-9]{64}$/.test(value.jwtKey)||(value.role!==undefined&&!['admin','worker'].includes(value.role))||url.username||url.password||url.protocol!=='https:'&&!(url.protocol==='http:'&&['127.0.0.1','localhost','[::1]'].includes(url.hostname)))throw new Error('Configura acceso privado, clave JWT y URL HTTPS o loopback');
  return {...value,role:value.role||'worker',publicBaseUrl:url.origin};

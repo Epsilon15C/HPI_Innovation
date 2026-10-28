@@ -15,8 +15,8 @@ Contraseña aleatoria en archivo privado bajo .local/auth/r180, permisos Windows
 ## Validación previa al PR
 
 - Rojo inicial del módulo JWT ausente; firma/claims/alteración/caducidad/algoritmo none y separación de cliente, más configuración de admin, cubiertos por pruebas.
--383/383pruebas backend en PostgreSQL efímero/tmpfs, incluido login de admin, cookie Secure, token válido sin sesión rechazado, caducidad de sesión y logout/revocación. Base real no utilizada para negativos.
--17/17contratos de infraestructura Linux sin red; rojo real de clave JWT ausente al actualizar configuración antigua, luego verde. Tres entradas web compiladas con login del usuario solicitado. Movimiento3D conserva los9contratos y QA real R178.
+- 384/384 pruebas backend en PostgreSQL efímero/tmpfs, incluido login de admin, cookie Secure, token válido sin sesión rechazado, caducidad de sesión y logout/revocación. Base real no utilizada para negativos.
+- 17/17 contratos de infraestructura Linux sin red; rojo real de clave JWT ausente al actualizar configuración antigua, luego verde. Tres entradas web compiladas con login del usuario solicitado. Movimiento3D conserva los9contratos y QA real R178.
 - Una invocación inicial con WindowsPowerShell5 trató mensajes stderr de Docker como error del script; no se consideró fallo de autenticación. Se detectó además escritura de pruebas en cp1252; se restauró el texto previo UTF-8 y sólo se añadieron dos líneas a la integración. Runner de esa copia se interrumpió/retiró; corrida final en PowerShell7/UTF-8,383/383verde y logs conservados privados.
 
 ## Publicación
@@ -26,3 +26,5 @@ PR10 a main y PR11 a codex/flujo-informes-local. Esperar CI del commit final ant
 Ventana06:00–21:40Perú y EC2 apagada22:00–06:00 conservadas. Si el release termina fuera de ventana, Actions publica la versión probada y la deja pendiente para el reintento06:15. Usuario preparado no equivale a login verificado en nube: comprobar JWT/401/logout/3D en HTTPS después del despliegue efectivo y registrar commit/digests. La cuenta antigua sigue sirviendo hasta ese cambio.
 
 Evidencia privada: .local/validation/r178/jwt-* y .local/deploy/aws/hpi-admin-jwt-20261027. Sin datos, credenciales o tokens en Git. Fuentes técnicas: [RFC8725](https://www.rfc-editor.org/rfc/rfc8725), [JOSE6.2.13](https://github.com/panva/jose/releases/tag/v6.2.13).
+
+Cierre adicional: prueba roja de contenido privado reflejado por JSON.parse y error genérico implementado; corrida final384/384verde. No se reflejan valores de configuración malformada en el error.

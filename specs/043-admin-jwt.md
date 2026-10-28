@@ -10,3 +10,5 @@ R180 ·27-10-2026 ·America/Lima. Bryan solicita un acceso real admin@hpimanufac
 - AUTH06: PR a main/desarrollo y CI/CD conservan la ventana06:00–21:40, apagado22–06Perú y reintento06:15. Si no cabe hoy, publicar release probada y comprobar tras el siguiente despliegue; no cambiar horarios para evitar la espera. Respaldo normal previo al despliegue pertenece al flujo recién autorizado R179, sin repetir el respaldo adicional aislado rechazado R177.
 
 Fuentes primarias consultadas: https://www.rfc-editor.org/rfc/rfc8725 y https://github.com/panva/jose (release6.2.13,20-10-2026). JWT autentica la sesión; los permisos y la revocación se validan en servidor.
+
+Configuración malformada: rechazar con error genérico sin reflejar contenido del archivo en logs; probado con material privado simulado en archivo efímero.
