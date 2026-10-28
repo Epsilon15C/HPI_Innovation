@@ -24,7 +24,7 @@ Recorrido individual real en navegador permitido,1280×900 y391×844. Raíz `f53
 
 La cámara trabajador se contrastó en recortes de la escena estabilizada antes/después; posiciones de etiqueta DOM no son matrices de cámara ni medición CAD. Las muestras inmediatas tras montar Canvas podían preceder el arranque: la aceptación temporal espera el botón Omitir visible y luego oculto. Una comparación inicial de arrays entre contextos produjo un falso negativo de prototipo y se sustituyó por valores primitivos; no se inventó un fallo de producto.
 
-Móvil con scrollWidth376<391 en las lecturas. Consola de errores consultada al final: lista vacía. Capturas de este recorrido emitidas por CUA en la conversación; aún no hay archivos PNG persistidos de esa ronda. Coordinación debe añadir su revisión/capturas propias antes del cierre independiente.
+Móvil con scrollWidth376<391 en las lecturas. Consola de errores consultada al final: lista vacía. Capturas de este recorrido emitidas por CUA en la conversación; aún no hay archivos PNG persistidos de esa ronda. Coordinación aportó posteriormente JPEG/JSON e inventario SHA, revisados para el cierre independiente descrito abajo.
 
 ## Evidencia y contraste de release
 
@@ -32,4 +32,17 @@ Carpeta privada `.local/exportaciones/2026-10-28/visor-sesion/123549/`: `build.l
 
 GitHub conector devolvió404; CLI existente obtuvo en lectura tres archivos del commit inmutable63c606112186ba7476ed5b46549fa161a6e0d22d. Coinciden con el código previo a R181 en08441d1 y difieren de los cambios locales de3e8094d. El recibo cloud anterior de07:40 acredita esa release; no se hizo nueva consulta autenticada o login cloud. No se presenta ese recibo como nueva verificación del runtime actual.
 
-Resultado: harness implementado, artefacto compilado y recorrido individual validado. Producto sin modificar; publicación y persistencia de negocio fuera del alcance. Revisión independiente posterior de coordinación pendiente. Servidor conservado para ella; detener sólo hpi-assembly-session-qa cuando se acuerde.
+Resultado: harness implementado, artefacto compilado y recorrido individual validado. Producto sin modificar; publicación y persistencia de negocio fuera del alcance. Revisión independiente posterior completada y evidencia revisada según el cierre siguiente. Se autoriza detener sólo hpi-assembly-session-qa después de registrar ese recibo.
+
+
+## Revisión independiente y cierre
+
+Coordinación revisó el commit `53ec524` y recorrió el mismo artefacto en una sesión separada: raíz `352a07b4-402c-4863-b996-30c4636c8e9b`, montaje 1, URL 5186 constante y nueve cambios de current. Misma identidad conserva selección, visibilidad, separación 100 %, vista y cotas. Cliente A→B y A10→A11 sintética reinicia separación a 0 %, vista isométrica, todas las piezas visibles y cotas apagadas. Trabajador conserva selección, visibilidad, separación 100 % e interior apagado sólo al pasar de V10 a V11 del mismo informe. El detalle temporal de replay corresponde al recibo individual; coordinación ejercitó el botón y verificó render de despiece, sin atribuirle una segunda medición temporal independiente.
+
+En móvil 391 × 844, document.scrollWidth 376 y escena de 334,4 px; B en 0 %, sin errores/status registrados. La captura muestra el modelo WebGL. El texto alternativo «Vista 3D no disponible» del canvas no se interpreta como fallo si la escena se renderiza correctamente.
+
+Antes de aceptar el cierre se leyó el recibo completo, se revisaron visualmente las capturas de documentoB, trabajador/revisión y móvilB, y se verificaron tamaño/SHA256 de los ocho archivos inventariados. Los diez hashes de fuentes del harness siguen idénticos a source-manifest.json. Evidencia privada en `.local/exportaciones/2026-10-28/visor-sesion/coordinacion-1802/`: siete JPEG, `hpi-independent-review.json`, `inventory.json` y `closure-review.json`. La aceptación anterior de esta ronda no se sustituyó por capturas antiguas.
+
+Criterio R181 de aceptación visual e independiente cumplido. Se conserva el límite de harness aislado, proyecciones guardadas, V11 sintética y trabajador editable sólo en memoria; no acredita guardado ni persistencia de negocio. La release pública `63c606` continúa sin R181; no se hicieron cambios de producto, build nuevo, publicación, login cloud o automatizaciones. Se retira únicamente el contenedor de QA propio; recibo de parada junto a la evidencia.
+
+Parada confirmada el 28-10-2026 13:01 America/Lima: sólo `hpi-assembly-session-qa`, estado `exited`, código0. Contenedor conservado sin eliminar; `stop-receipt.json` documenta identidad/label/estado. Ningún otro contenedor intervenido. Cierre documental sin nueva ronda o modificaciones del producto.
