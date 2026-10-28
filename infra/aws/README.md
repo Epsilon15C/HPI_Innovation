@@ -28,3 +28,22 @@ python infra/aws/audit_pilot.py --aws-binary 'E:\AWS CLI\aws.exe' | Set-Content 
 ```
 
 El auditor falla si la cuenta, el tamaño, el disco, IMDSv2, las reglas públicas, SSM, los horarios o los roles no coinciden. No modifica recursos. Un resultado correcto no prueba todavía las ejecuciones futuras de las22:00/06:00 ni la aplicación.
+
+
+## Publicación HTTPS · 27-10-2026
+
+El pedido posterior autoriza publicar únicamente hpimanufacturing.bmachuca-dev.com. Bryan creó el registro A hacia 3.212.40.119 en Cloudflare. SDD041 define el corte y los datos; el portafolio queda fuera del cambio.
+
+public_https.enable_https aplica sólo el ingreso TCP80/443 a la plantilla existente. Revisar el change set y conservar la política del stack que impide reemplazar/eliminar Instance, PublicIp y SecurityGroup. No generar una infraestructura nueva para abrir el dominio. El cambio aplicado terminó UPDATE_COMPLETE sin reemplazar la EC2.
+
+setup_public_edge.py genera un paquete de código sin datos ni claves. Caddy está fijado por digest, sirve HTTPS con almacenamiento persistente y comparte la red Docker de la app; hpi-edge.service lo recupera después de Docker/HPI. Sólo Caddy publica puertos. El certificado válido y la redirección HTTP se comprueban desde fuera; un 503 de mantenimiento no equivale a una migración terminada. Para pasar a servicio: validar datos/auth/PUBLIC_BASE_URL primero, copiar Caddyfile.active a Caddyfile en /etc/hpi/edge y recargar Caddy. El montaje es de directorio para permitir sustitución atómica. Conservar Caddyfile.maintenance para un cierre reversible.
+
+El auditor mantiene su modo cerrado por defecto. Para el estado publicado usar:
+
+```powershell
+python infra/aws/audit_pilot.py --aws-binary 'E:\AWS CLI\aws.exe' --public-https
+```
+
+Falla ante puertos adicionales, reglas IPv6 no previstas, cambios de disco/instancia o del horario. La importación usa dump, huellas y archivos privados separados; no introducirlos en releases, imágenes ni Actions. La transferencia intermedia a S3 privado está pendiente de autorización explícita tras el bloqueo de la revisión automática. No ejecutar esa transferencia ni ampliar permisos hasta recibirla.
+
+Actualización27-10-2026 21:18America/Lima: el bloqueo inicial descrito arriba quedó resuelto por autorización directa de Bryan. Migración de cuatro artefactos de datos y manifiesto a S3 privado; ninguna autenticación trasladada. Instancia descargó/verificó/restauró antes del corte, permiso temporal de cinco objetos retirado. HTTPS público ya activo con main3556031 y datos reales. Ver HITO-69-publicacion-montaje-repetible.md. La subida de un respaldo adicional posterior a S3 no fue autorizada por revisión automática y no se reintentó; respaldo actualizado queda sólo en EC2, artefactos de migración siguen en S3 privado. No publicar R178 por ese permiso: cambio3D continúa local.

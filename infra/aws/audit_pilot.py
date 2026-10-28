@@ -4,7 +4,7 @@ import json
 import subprocess
 
 
-def audit(aws_binary):
+def audit(aws_binary, public_https=False):
     def aws(*args):
         result = subprocess.run([aws_binary, *args, '--profile','ontime-pdf','--region','us-east-1','--output','json'], check=True, capture_output=True, text=True)
         return json.loads(result.stdout)
@@ -26,7 +26,16 @@ def audit(aws_binary):
     disk = aws('ec2','describe-volumes','--volume-ids',disk_id)['Volumes'][0]
     assert disk['Encrypted'] and disk['VolumeType']=='gp3' and disk['Size']==80
     groups = aws('ec2','describe-security-groups','--group-ids',*[g['GroupId'] for g in ec2['SecurityGroups']])['SecurityGroups']
-    assert all(not group['IpPermissions'] for group in groups)
+    rules=[rule for group in groups for rule in group['IpPermissions']]
+    if public_https:
+        assert len(rules)==2
+        assert {rule['FromPort'] for rule in rules}=={80,443}
+        assert all(rule['IpProtocol']=='tcp' and rule['FromPort']==rule['ToPort']
+                   and [item['CidrIp'] for item in rule.get('IpRanges',[])]==['0.0.0.0/0']
+                   and not rule.get('Ipv6Ranges') and not rule.get('UserIdGroupPairs')
+                   and not rule.get('PrefixListIds') for rule in rules)
+    else:
+        assert not rules
     schedules=[]
     for label, action, hour in [('stop','stopInstances',22),('start','startInstances',6)]:
         schedule = aws('scheduler','get-schedule','--name','hpi-pilot-'+label,'--group-name','hpi-pilot')
@@ -51,11 +60,12 @@ def audit(aws_binary):
     return {'account':identity['Account'],'stack':stack['StackStatus'], 'instance':instance_id,
             'state':ec2['State']['Name'],'type':ec2['InstanceType'],'publicIp':outputs['PublicIp'],
             'volume':disk_id,'encrypted':disk['Encrypted'],'diskGiB':disk['Size'],
-            'inboundRules':0,'ssm':'Online','schedules':schedules}
+            'inboundRules':len(rules),'publicHttps':public_https,'ssm':'Online','schedules':schedules}
 
 
 if __name__ == '__main__':
     parser=argparse.ArgumentParser()
     parser.add_argument('--aws-binary', required=True)
+    parser.add_argument('--public-https', action='store_true')
     args=parser.parse_args()
-    print(json.dumps(audit(args.aws_binary), indent=2))
+    print(json.dumps(audit(args.aws_binary,args.public_https), indent=2))
