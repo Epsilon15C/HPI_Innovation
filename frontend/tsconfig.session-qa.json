@@ -1,0 +1,1 @@
+{"extends":"./tsconfig.json","include":["src","qa","vite.session-qa.config.ts"]}

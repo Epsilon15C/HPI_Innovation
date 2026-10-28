@@ -1,0 +1,19 @@
+import {useEffect,useState} from 'react';
+import {createRoot} from 'react-dom/client';
+import Core from '../src/components/AssemblyViewerCore';
+import type {Evaluation,EvaluationUpdate} from '../src/types/hpi';
+import './assembly-session.css';
+
+type Example='a'|'b'|'a-next';
+let mountCount=0;
+function Harness(){
+ const [rootId]=useState(()=>crypto.randomUUID()),[mountNumber]=useState(()=>++mountCount);
+ const [loaded,setLoaded]=useState<{a:Evaluation;b:Evaluation}|null>(null),[error,setError]=useState('');
+ const [selected,setSelected]=useState<Example>('a'),[worker,setWorker]=useState(false),[changes,setChanges]=useState(0),[current,setCurrent]=useState<Evaluation|null>(null);
+ useEffect(()=>{const abort=new AbortController();Promise.all(['a','b'].map(async key=>{const r=await fetch('/fixtures/'+key+'.json',{signal:abort.signal});if(!r.ok)throw Error('Proyección no disponible');return (await r.json()).report as Evaluation;})).then(([a,b])=>{if(abort.signal.aborted)return;setLoaded({a,b});setCurrent(structuredClone(a));}).catch(e=>{if(!abort.signal.aborted)setError((e as Error).message);});return()=>abort.abort();},[]);
+ function change(example:Example,asWorker=worker){if(!loaded)return;const next=structuredClone(example==='b'?loaded.b:loaded.a);if(example==='a-next'){next.savedRevision=(loaded.a.savedRevision||0)+1;next.revision=(loaded.a.revision||0)+1;}if(asWorker)next.savedEditingStatus='borrador';setSelected(example);setWorker(asWorker);setCurrent(next);setChanges(n=>n+1);}
+ const update: (patch:EvaluationUpdate)=>void=patch=>setCurrent(previous=>previous?{...previous,...(typeof patch==='function'?patch(previous):patch)}:previous);
+ return <main className="qa-session"><section className="qa-controls" aria-label="Controles de aceptación"><h1>Sesión 3D · aceptación local</h1><div className="qa-proof" aria-label="Prueba de raíz estable"><p>Raíz <output data-root-id>{rootId}</output> · Montajes <output data-mount-count>{mountNumber}</output></p><p>Cambios de current <output data-current-changes>{changes}</output> · {current?.documentCode||'Cargando'} · OT {current?.ot} · V{current?.savedRevision}</p></div><div className="qa-row" role="group" aria-label="Documento"><button aria-pressed={selected==='a'} onClick={()=>change('a')}>A · OT2323 · V10 guardada</button><button aria-pressed={selected==='b'} onClick={()=>change('b')}>B · OT2328 · V2 guardada</button><button aria-pressed={selected==='a-next'} onClick={()=>change('a-next')}>A · V11 sintética</button><button onClick={()=>{if(current){setCurrent(structuredClone(current));setChanges(n=>n+1);}}}>Actualizar misma identidad</button></div><div className="qa-row" role="group" aria-label="Modo"><button aria-pressed={!worker} onClick={()=>change('a',false)}>Cliente</button><button aria-pressed={worker} onClick={()=>change('a',true)}>Trabajador · memoria</button></div>{selected==='a-next'&&<p className="qa-synthetic" role="status">V11 sintética: sólo identidad de revisión para QA. Datos de la proyección guardada V10; no es una revisión de negocio.</p>}<p>{worker?'Copia editable en memoria; sin guardar, backend o clasificación.':'Proyecciones guardadas de informes con fuentes reales; exploración temporal.'} URL y raíz permanecen estables; los botones sólo cambian estado React.</p></section>{error&&<p role="alert">{error}</p>}{current&&<Core current={current} embedded presentation={worker?undefined:'client'} onUpdate={worker?update:undefined} assetBase="/original-assets" onClose={()=>{}} renderDetail={detail=><section className="qa-detail" role="dialog" aria-label="Foto de QA"><button onClick={detail.onClose}>Cerrar foto</button><h2>{detail.photo.nombre}</h2><img className="qa-photo" src={detail.photo.dataUrl} alt={detail.photo.nombre}/></section>}/>}</main>;
+}
+const host=document.getElementById('root');if(!host)throw Error('Falta raíz de QA');
+createRoot(host).render(<Harness/>);
