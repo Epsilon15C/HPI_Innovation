@@ -20,3 +20,6 @@
 
 /* R181: control percentage, not a measured mechanical distance. */
 .assembly-separation-value{min-width:3.5ch;text-align:right;font-variant-numeric:tabular-nums;color:#145b68;white-space:nowrap}
+
+/* R182: the visual jump also moves keyboard focus, without another Tab stop. */
+.assembly-inline-root .assembly-stage:focus-visible,.assembly-inline-root .assembly-evidence:focus-visible{outline:3px solid #f2ab26;outline-offset:3px}
