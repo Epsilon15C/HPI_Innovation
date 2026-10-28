@@ -17,7 +17,7 @@ Fuentes: [SDD045](../specs/045-foco-inspeccion.md), AssemblyViewerCore.tsx, insp
 - Runner reproducible harness/test-inspection-focus.mjs: transpila los cuatro módulos fijados con TypeScript ya instalado y ejecuta node:test. Esta prueba con dobles registra llamadas y orden; no es una prueba DOM, validación de Tab, typecheck completo o compilación de las entradas web.
 - Dos ejecuciones efímeras Docker sin red/GPU/puertos, límite1CPU/256MiB y heap192MiB. Misma imagen local hpi-motion-audit:r178, SHA5cc2aed0c6ee07ca1d060d15a447f92aa8531b5cd22ea6f1396703b5d6b556cb. Sin instalaciones, base de datos o servicios persistentes. Contenedor de contrato retirado por --rm.
 
-Artefactos privados: .local/exportaciones/2026-10-28/foco-inspeccion/{red.txt,red-helper.ts,green.txt,receipt.json}. El recibo conserva hashes y límites. No hay QA visual aprobada en este hito todavía.
+Artefactos privados: .local/exportaciones/2026-10-28/foco-inspeccion/{red.txt,red-helper.ts,green.txt,receipt.json}. El recibo conserva hashes y límites de la prueba unitaria. La aceptación DOM posterior se detalla debajo.
 
 ## Aceptación DOM ejecutada, sin WebGL
 
@@ -33,4 +33,15 @@ Escritorio1280×900: botones móviles ocultos; Tab desde Vista3D entró en Reint
 
 Evidencia: .local/exportaciones/2026-10-28/foco-inspeccion/dom-182152, preflight/build/serve, grafo, bundle y dom-receipt.json con hashes de fuentes/artefactos y lecturas DOM. Capturas móvil/modelo/escritorio observadas en CUA; el intento de guardar mobile-model.png fue bloqueado EPERM. No se usó una ruta alternativa; no inventar PNG persistidos. El recibo DOM sí quedó guardado por el canal de archivos autorizado.
 
-Resultado individual: contrato de foco/Tab/contorno cumplido en fixture DOM con UI real. No es aceptación3D integrada, informe guardado, persistencia, semántica mecánica o producción. Producto sigue en77cfdc2 sin nuevos cambios; R181 intacto. Pendiente revisión independiente. Conservar sólo este servidor para el revisor hasta aviso, sin nuevo build/ronda, push o despliegue.
+Resultado individual: contrato de foco/Tab/contorno cumplido en fixture DOM con UI real. No es aceptación3D integrada, informe guardado, persistencia, semántica mecánica o producción. Producto sigue en77cfdc2 sin nuevos cambios; R181 intacto. La revisión independiente y la parada posterior quedan confirmadas en el cierre siguiente.
+
+
+## Cierre independiente y parada · 28-10-2026 18:28 America/Lima
+
+Se leyeron completos los recibos hpi045-static-review.json y hpi045-independent-dom.json de coordinación y se conservaron copias idénticas dentro del proyecto, bajo dom-182152/coordinacion. Revisión estática sin hallazgos: foco antes del scroll/preventScroll, destinos sólo embedded con tabindex-1, región identificada, reduced-motion vigente al activar y ausencia de nuevos controles/temporizadores/acciones de negocio. Sus cuatro hashes de producto/prueba coinciden con los archivos actuales. El hash de SDD corresponde exactamente al commit a7ea81b; el añadido posterior en8d26674 sólo registra la aceptación individual. Ese delta quedó explicitado, sin presentarlo como discrepancia de producto.
+
+Revisión móvil independiente391×844: EnterEvidencia→SECTION/Evidencia del punto/tabindex-1; Tab→Volver; EnterVolver→DIV/region/Escena del conjunto3D/tabindex-1; Tab→Reintentar. Ambos destinos con contorno dorado3px; ancho376<391. Captura observada en memoria por coordinación, no guardada ni reintentada. Escritorio detallado y siete pruebas siguen como evidencia del implementador; no se atribuyen a una repetición independiente. Reduced-motion sólo unidad. Sin WebGL, informe guardado, DB o producción.
+
+Cotejadas además14fuentes del fixture/bundle y13archivos compilados contra el recibo DOM; todos conservan sus SHA. closure-review.json registra comparación, procedencia y límites. Se identificó hpi-inspection-focus-qa por ID8c6b58a8885ba4d67e44bbb01142d2ae8019ec2f3bde8af10fa5336a6fda188b, label inspection-focus, usuario101:101 y límite100663296bytes. Sólo ese contenedor fue detenido: exited/código0/runningfalse a18:28Perú, no eliminado. stop-receipt.json conserva la comprobación. El enlace5187 ya no está activo.
+
+R182 cerrado localmente: implementación, unidad, bundle QA aislado, aceptación DOM individual y móvil independiente completas en su alcance. Sin nueva feature, prueba, build, navegador, publicación o nube en el cierre. Artefactos y contenedor detenido conservados; no quedan acciones pendientes de este incremento. AGENTS y el seguimiento previo de otros frentes permanecen fuera del checkpoint documental.
