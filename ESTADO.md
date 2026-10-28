@@ -1229,3 +1229,15 @@ Pedido directo de Bryan: PR a main y codex/flujo-informes-local con las mejoras3
 - [ ] Verificar Reproducir montaje en nube con entrega real y actualizar evidencia/estado. Mantener horario22:00–06:00 y ventana de despliegue06:00–21:40; después de ella reintento diario06:15, sin encender/forzar EC2.
 
 El despliegue normal incluye el respaldo previo en S3 privado del CI/CD existente; la nueva autorización es para ejecutar ese flujo completo, no para repetir el respaldo adicional aislado rechazado en R177. Fecha27-10-2026 21:25 America/Lima (UTC-05:00).
+
+## Frente administrador JWT · R180 · 27-10-2026
+
+Pedido directo: agregar usuario admin@hpimanufacturing y gestión de entrada JWT, sin demo. Amplía PR10/11 antes de fusionar. SDD043 previo al código, JOSE6.2.13 y RFC8725 consultados; contraseña aleatoria en archivo privado y clave JWT independiente en EC2.
+
+- [x] JWT con firma/claims/rol/ámbito/12h y cookie HttpOnly/Secure/SameSite, hash de sesión PostgreSQL y logout revocable. Accesos cliente opacos separados. Login prellena el identificador solicitado; instaladores preparados y compatibilidad de configuración antigua sin cambiar contraseña.
+- [x] Rojo módulo ausente y configuración antigua sin clave; verde final383/383backend aislado y17/17infra Linux, tres entradas compiladas. Fallo de invocación PowerShell5 y codificación cp1252 en pruebas corregidos; sólo dos líneas añadidas a integración, runner anterior interrumpido sin usar datos reales. Logs privados jwt-*.
+- [x] Admin preparado en /etc/hpi/auth/worker-jwt.json para que sólo lo active el backend nuevo. El archivo antiguo no cambió; acceso actual sigue operativo. Contraseña sólo .local/auth/r180/acceso-admin-nube.txt, ACL restringida, fuera de Git; no imprimir valores. Usuario preparado todavía no es login verificado en nube.
+- [ ] Publicar commit final y CI, fusionar PR10/11 autorizados, comprobar release/main y despliegue real dentro de horario. Ya pasó la ventana21:40: respetar reintento06:15 de28-10Perú si el pipeline deja release pendiente.
+- [ ] Probar el admin por HTTPS: login, JWT/cookies, datos, logout y montaje3D real; actualizar estado privado de acceso sólo tras éxito. Registrar versión/digests, conservar informes y permisos cliente.
+
+Detalle [Hito70](docs/HITO-70-admin-jwt-publicacion-3d.md). Fecha27-10-2026 21:42 America/Lima (UTC-05:00).

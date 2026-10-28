@@ -83,6 +83,20 @@ class PrivateHostConfiguration(unittest.TestCase):
             finally:
                 os.umask(previous)
 
+class JwtHostUpgrade(unittest.TestCase):
+    def test_legacy_identity_is_preserved_when_signing_key_is_added(self):
+        with tempfile.TemporaryDirectory(dir=release.test_tmp()) as folder:
+            root=Path(folder);(root/'auth').mkdir()
+            identity={'username':'existing','salt':'a'*64,'hash':'b'*128}
+            (root/'auth/worker.json').write_text(json.dumps(identity))
+            code=setup.SECRET_SETUP.replace('/etc/hpi',root.as_posix())
+            exec(code,{})
+            upgraded=json.loads((root/'auth/worker.json').read_text())
+            self.assertEqual({k:upgraded[k] for k in identity},identity)
+            self.assertRegex(upgraded['jwtKey'],r'^[a-f0-9]{64}$')
+            before=(root/'auth/worker.json').read_bytes();exec(code,{})
+            self.assertEqual(before,(root/'auth/worker.json').read_bytes())
+
 class CiInputIsolation(unittest.TestCase):
     def test_cannot_target_working_data(self):
         with tempfile.TemporaryDirectory(dir=release.test_tmp()) as folder:
