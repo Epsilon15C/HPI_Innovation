@@ -18,3 +18,8 @@ Antes del cambio funcional, prueba pequeña que registre foco y desplazamiento: 
 Precisión posterior de coordinación: con slot, usar una fixture DOM acotada y explícita, helper/JSX y estilos reales, sin iniciar WebGL/GPU ni exigir informe guardado. Comprobar ambos botones, document.activeElement, continuación de Tab y contorno/ancho móvil. No atribuir ese resultado a QA3D integrada, persistencia o un informe real guardado. Si el aislamiento no permite comprobar una parte, conservar ese límite. Reduced-motion queda cubierto por unidad si el control del navegador no admite emulación; no cambiar preferencias del sistema. No repetir aceptación de raíz estable R181. Capturas/recibos en .local/exportaciones/2026-10-28/foco-inspeccion/.
 
 No hace falta PostgreSQL, modelos, nuevas dependencias o nube. No iniciar build, contenedor o navegador sin slot explícito. Sin publicación, credenciales o escrituras de negocio. Hasta ejecutar la aceptación, registrar la implementación y su validación por separado.
+
+
+## Resultado individual de aceptación DOM
+
+Slot posterior autorizado: fixture de Core/helper/estilos reales y Evaluation sintético, alias QA sólo de AssemblyScene para activar fallback2D del producto. Unidad7/7 y bundle Vite aislado512MiB, sin Three/WebGL; no typecheck completo. Móvil391×844: foco Evidencia→Tab retorno→foco escena→Tab Reintentar, contornos visibles y ancho376. Escritorio: sin nuevas paradas de Tab, ancho1280. Reduced-motion sólo unidad por falta de emulación CUA. Evidencia privada dom-182152; captura persistida bloqueada EPERM, recibo/manifest guardados. Resultado individual cumplido; revisión independiente pendiente. No extender la afirmación a informe real guardado,3D o producción. Detalle y recursos en Hito73.
