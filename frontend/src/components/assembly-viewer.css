@@ -17,3 +17,6 @@
 /* R178: repeatable, explicit client assembly playback. */
 .client-assembly .studio-replay{display:inline-flex;align-items:center;gap:7px;border:1px solid #007e91;background:#007e91;color:white;border-radius:8px;padding:9px 12px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;min-height:38px;box-shadow:0 2px 5px #007e9120}
 .client-assembly .studio-replay:hover{background:#145b68}.client-assembly .studio-replay:disabled{background:#eef4f5;color:#607984;border-color:#c8dadf;box-shadow:none;cursor:default}.client-assembly .studio-replay:focus-visible{outline:3px solid #f2ab26;outline-offset:3px}
+
+/* R181: control percentage, not a measured mechanical distance. */
+.assembly-separation-value{min-width:3.5ch;text-align:right;font-variant-numeric:tabular-nums;color:#145b68;white-space:nowrap}
