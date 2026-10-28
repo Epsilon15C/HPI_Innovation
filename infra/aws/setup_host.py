@@ -36,9 +36,14 @@ auth=Path('/etc/hpi/auth/worker.json')
 if not auth.exists():
     password=secrets.token_urlsafe(30)
     salt=secrets.token_hex(32)
-    value={'username':'hpiadmin','salt':salt,'hash':hashlib.scrypt(password.encode(),salt=salt.encode(),n=32768,r=8,p=1,dklen=64,maxmem=64*1024*1024).hex()}
+    value={'schemaVersion':1,'username':'admin@hpimanufacturing','role':'admin','jwtKey':secrets.token_hex(32),'salt':salt,'hash':hashlib.scrypt(password.encode(),salt=salt.encode(),n=32768,r=8,p=1,dklen=64,maxmem=64*1024*1024).hex()}
     auth.write_text(json.dumps(value))
-    Path('/etc/hpi/worker-credentials.json').write_text(json.dumps({'username':'hpiadmin','password':password}))
+    Path('/etc/hpi/worker-credentials.json').write_text(json.dumps({'username':'admin@hpimanufacturing','password':password}))
+else:
+    value=json.loads(auth.read_text())
+    if not value.get('jwtKey'):
+        value['jwtKey']=secrets.token_hex(32)
+        auth.write_text(json.dumps(value))
 for p in (config,auth,Path('/etc/hpi/worker-credentials.json')):
     if p.exists(): p.chmod(0o600)
 '''

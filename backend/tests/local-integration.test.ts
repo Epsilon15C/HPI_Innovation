@@ -1,3 +1,4 @@
+import {jwtAuthChecks} from './jwt-auth-checks.js';
 import {generationGuardChecks} from './generation-guard-checks.js';
 import {corpusScopeChecks} from './corpus-scope-checks.js';
 import {corpusCoverageChecks} from './corpus-coverage-checks.js';
@@ -47,6 +48,7 @@ test('PostgreSQL real · flujo azul y corpus verde',async t=>{
  await migrate();await seed('/data/seed.json');
  await overviewChecks(t,app);
  await assessmentOverviewChecks(t,app);
+ await jwtAuthChecks(t);
  await clientDeliveryChecks(t,app);
  await clientPortalChecks(t);
  await clientWorkAssessmentChecks(t,app);
