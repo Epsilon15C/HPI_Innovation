@@ -1250,3 +1250,11 @@ Detalle [Hito70](docs/HITO-70-admin-jwt-publicacion-3d.md). Fecha27-10-2026 21:4
 - [ ] Limitación explícita: typecheck frontend completo BLOQUEADO por memoria/salida134; no pasó y no se reintenta con igual configuración. No impide el cierre acotadoUI aceptado ni acredita release completa.
 
 Lote UI local cerrado con esa limitación. Preparar commit local aislado de R188; conservar el resto de WIP y frentes. Siguiente acción automática: ninguna; no nueva ronda, publicación o ampliación del lote. Hito74 y recibo independiente conservan evidencia y límites.
+
+## Cierre acotado escena sintética · R189 · 2026-10-30 11:03 America/Lima
+
+- [x] Buildfixture real56módulos/salida0 y QAWebGLcoordinador de escritorio1280x900/móvil391x844 documentados: selecciónCamisa/puntos1y2/referenciasA/B, separación0/100, front/side rápido, replaydoble/interiorfalse. Canvas1068x440/backing1335x550 y móvil344x440/document376; no errores/alertas. No repetir navegador ni R188.
+- [x] Recibos exactos copiados y cotejados en cierre-ux-pendiente/visual-independent; fuentes/bundle porSHA coinciden con build. Consola0ERROR/1WARNClockdeprecated; AXfallbacktext no contradice WebGLreal observado. Capturasinline sinPNG. Coordinador cerrótab/restauróviewport y servidor salió0/Jobvacío/afinidadrestaurada; proceso21388ausente.
+- [ ] Limitación conservada: fulltypecheck192/4y248/2 fallaron134 porheapV8; final443,59MiBRSS/308,44MiBJob/7,828s. Sin resultado completo, sin másajustes/retry ni aprobación de tipos/release. No FPS/GPU/latencia/reducedmotionemulado/touchfísico/zoom200/fullClientdocswap/informesreales/PDF/auth/persistencia/publicación.
+
+SDD050/Hito75 reescritos alrededor del resultado final; closure-visual-result.json registra procedencia/límites. Lote local cerrado con la limitación de tipos explícita. Preparar commit aislado sólo de fixture/docsR189; preservarWIPclasificación/auth/entrega/escena anteriores. Ninguna nueva ejecución o feature en este cierre; siguiente acción automática ninguna.
