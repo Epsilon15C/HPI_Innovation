@@ -10,7 +10,6 @@ import type {PhotoDetailProps} from '../components/AssemblyViewerCore';
 import {photoDisplayRotation,photoImageFrame} from '../../../shared/photo-presentation';
 import {ClientDashboard} from './ClientDashboard';
 import {deferredComponent,DeferredNotice} from '../components/DeferredFeature';
-import {useElementMotion,useTabMotion} from '../components/useReportMotion';
 import './client-portal.css';
 const Assembly=deferredComponent<ComponentProps<typeof import('../components/AssemblyViewerCore').default>>(()=>import('../components/AssemblyViewerCore'),(props,failed,retry)=><div className={props.embedded?'client-inspection-loading':undefined}><DeferredNotice name="el visor 3D" failed={failed} retry={retry} onClose={props.embedded?undefined:props.onClose}/></div>);
 function backQuery(){const params=new URLSearchParams(location.search);params.delete('modo');return params.size?'?'+params:'';}
@@ -28,9 +27,7 @@ export function ClientReport({portalId,deliveryId:portalDeliveryId}:{portalId?:s
  const [data,setData]=useState<Package|null>(null),[error,setError]=useState(''),[tab,setTab]=useState('inspeccion'),[open3d,setOpen3d]=useState(new URLSearchParams(location.search).get('modo')==='3d'),[photo,setPhoto]=useState<PhotoItem|null>(null),[page,setPage]=useState(0),[photoGroup,setPhotoGroup]=useState('');
  const [inspectionFocus,setInspectionFocus]=useState({componentId:'',pointId:''});
  const rememberInspection=useCallback((componentId:string,pointId:string)=>setInspectionFocus(old=>old.componentId===componentId&&old.pointId===pointId?old:{componentId,pointId}),[]);
- const galleryHeading=useRef<HTMLHeadingElement>(null),tabRef=useRef<HTMLElement>(null),paperRef=useRef<HTMLDivElement>(null);
- useTabMotion(tabRef,tab+':'+(data?.delivery.revision||''));
- useElementMotion(paperRef,tab+':'+page);
+ const galleryHeading=useRef<HTMLHeadingElement>(null);
  useEffect(()=>{const abort=new AbortController();(async()=>{try{
   const token=new URLSearchParams(location.hash.slice(1)).get('entrega'),preview=new URLSearchParams(location.search).get('vista');let deliveryId=location.pathname.match(/^\/cliente\/([a-f0-9-]{36})\/?$/)?.[1];
   if(token){const session=await json(await fetch('/api/client/session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token}),signal:abort.signal}));deliveryId=session.deliveryId;history.replaceState(null,'','/cliente/'+deliveryId+'/');}
@@ -57,7 +54,7 @@ export function ClientReport({portalId,deliveryId:portalDeliveryId}:{portalId?:s
      {tab==='resumen'&&data?.delivery.createdAt&&<p className="client-date">Entregado el {peruDateTime(new Date(data.delivery.createdAt))}</p>}
     </div>{tab==='resumen'&&cover&&<ReportPhoto entry={cover} onOpen={setPhoto} cover/>}
    </section>
-   <nav ref={tabRef} className="client-tabs" aria-label="Vista del informe">{[['inspeccion','Inspección'],['resumen','Resumen'],['fotos',`Fotos (${photos.length})`],['paginas',`Informe (${pages.length})`]].map(([id,label])=><button key={id} aria-pressed={tab===id} onClick={()=>setTab(id)}>{label}</button>)}</nav>
+   <nav className="client-tabs" aria-label="Vista del informe">{[['inspeccion','Inspección'],['resumen','Resumen'],['fotos',`Fotos (${photos.length})`],['paginas',`Informe (${pages.length})`]].map(([id,label])=><button key={id} aria-pressed={tab===id} onClick={()=>setTab(id)}>{label}</button>)}</nav>
    {tab==='inspeccion'&&<Assembly current={report} assetBase={data!.assetBase} embedded presentation="client" initialComponentId={inspectionFocus.componentId||undefined} initialPointId={inspectionFocus.pointId||undefined} onSelectionChange={rememberInspection} onExpand={()=>setOpen3d(true)} onPhotos={openPhotos} renderDetail={renderDetail} onClose={()=>setTab('resumen')}/>}
    {tab==='resumen'&&<><section className="client-findings" aria-labelledby="client-findings-title"><div className="client-section-heading"><h2 id="client-findings-title">Componentes evaluados</h2><span>{report.componentesEvaluados.length} {report.componentesEvaluados.length===1?'componente':'componentes'}</span></div>
      {report.componentesEvaluados.map((component,index)=>{const entries=selectClientPhotos(photos,component.id);return <article key={component.id} className={'client-component'+(!entries.length?' without-photo':'')}>
@@ -69,7 +66,7 @@ export function ClientReport({portalId,deliveryId:portalDeliveryId}:{portalId?:s
        </div></article>;})}
     </section>{report.conclusiones.some(line=>line.trim())&&<section className="client-conclusions"><h2>Conclusiones</h2><ul>{report.conclusiones.filter(line=>line.trim()).map((line,i)=><li key={i}>{line}</li>)}</ul></section>}</>}
    {tab==='fotos'&&<section className="client-gallery"><div className="client-gallery-heading"><h2 ref={galleryHeading} tabIndex={-1}>Fotografías</h2><label>Pieza<select aria-label="Filtrar fotografías por pieza" value={photoGroup} onChange={e=>setPhotoGroup(e.target.value)}><option value="">Todas las fotografías</option>{groups.map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label></div><p className="client-photo-count" role="status">{shownPhotos.length} {shownPhotos.length===1?'fotografía':'fotografías'}{photoGroup?' · '+groups.find(([id])=>id===photoGroup)?.[1]:''}</p><div className="client-photo-grid">{shownPhotos.map(entry=><ReportPhoto key={entry.key} entry={entry} onOpen={setPhoto}/>)}</div></section>}
-   {tab==='paginas'&&template&&<section className="client-pages"><PageNavigator pages={pages} selectedId={pages[page]?.id||pages[0].id} label="Página del informe del cliente" onSelect={id=>setPage(Math.max(0,pages.findIndex(p=>p.id===id)))}/><div ref={paperRef} className="client-paper" style={{'--paper-width':'100%'} as CSSProperties}><OriginalReportPaper page={pages[page]||pages[0]} report={report} template={template}/></div></section>}
+   {tab==='paginas'&&template&&<section className="client-pages"><PageNavigator pages={pages} selectedId={pages[page]?.id||pages[0].id} label="Página del informe del cliente" onSelect={id=>setPage(Math.max(0,pages.findIndex(p=>p.id===id)))}/><div className="client-paper" style={{'--paper-width':'100%'} as CSSProperties}><OriginalReportPaper page={pages[page]||pages[0]} report={report} template={template}/></div></section>}
   </main>}
   {open3d&&report&&<Assembly current={report} assetBase={data!.assetBase} presentation="client" initialComponentId={inspectionFocus.componentId||undefined} initialPointId={inspectionFocus.pointId||undefined} onSelectionChange={rememberInspection} renderDetail={renderDetail} onClose={()=>setOpen3d(false)}/>}
   {photo&&<ClientPhotoDetail detailKey={photo.id} photo={photo} onClose={()=>setPhoto(null)}/>}

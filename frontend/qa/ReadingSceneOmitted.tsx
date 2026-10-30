@@ -1,0 +1,2 @@
+/** QA-only replacement for the complete viewer. No Core, Canvas, Three or source report. */
+export default function ReadingSceneOmitted(){return <section aria-label="Visor omitido en QA DOM"><p>Escena 3D excluida de esta prueba de navegación.</p></section>;}

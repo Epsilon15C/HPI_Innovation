@@ -1241,3 +1241,12 @@ Pedido directo: agregar usuario admin@hpimanufacturing y gestión de entrada JWT
 - [ ] Probar el admin por HTTPS: login, JWT/cookies, datos, logout y montaje3D real; actualizar estado privado de acceso sólo tras éxito. Registrar versión/digests, conservar informes y permisos cliente.
 
 Detalle [Hito70](docs/HITO-70-admin-jwt-publicacion-3d.md). Fecha27-10-2026 21:42 America/Lima (UTC-05:00).
+
+## Cierre independiente del lote UI · R188 · 2026-10-29 19:12 America/Lima
+
+- [x] Navegación estable implementada en dos fuentes; rojo6fallos y verde9/9desktop+9/9móvil emulado. Teclado/foco comprobados. SDD049/Hito74 documentan fixture sintético sinWebGL/API/BD/PDF y reduced-motion sólo estático.
+- [x] Revisión independiente aceptada sin hallazgos materiales;60hashes/20copias de recibos cotejados,10Jobs cerrados/vacíos y afinidad restaurada. Recibo exacto copiado/cotejado en lectura-estable-ui/r188-final-evidence-review.json; SHA256 3930625f5413008fe469fcf91ed076f37e834b3a875d02e1204f677bb6736c79. Dos fuentes congeladas intactas; CSS normalizadoCRLF/LF coincide.
+- [x] Servidor propio cerrado, navegador liberado/viewport restaurado. Sin nueva ejecución, push/deploy o cambio en clasificación/auth/modelos/datos. Resultados y presupuestoR187 conservados.
+- [ ] Limitación explícita: typecheck frontend completo BLOQUEADO por memoria/salida134; no pasó y no se reintenta con igual configuración. No impide el cierre acotadoUI aceptado ni acredita release completa.
+
+Lote UI local cerrado con esa limitación. Preparar commit local aislado de R188; conservar el resto de WIP y frentes. Siguiente acción automática: ninguna; no nueva ronda, publicación o ampliación del lote. Hito74 y recibo independiente conservan evidencia y límites.
