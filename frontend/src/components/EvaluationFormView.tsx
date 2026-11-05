@@ -290,7 +290,14 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
           <button className="back" onClick={() => onNavigate('evaluaciones')}>
             ← Volver a evaluaciones
           </button>
-          <h1>{identity||current.documentCode||current.ev}</h1>
+          <h1>
+            {current.documentCode || identity || current.ev}
+            {!current.documentCode && !identity?.startsWith('INF-') && (
+              <span className="counter status-draft" style={{ marginLeft: '12px', fontSize: '12px', fontWeight: 600, verticalAlign: 'middle' }}>
+                Borrador local no persistido
+              </span>
+            )}
+          </h1>
           <p>
             {current.ot ? `OT ${normalizeOt(current.ot)}` : 'Sin OT asignada'} · Revisión R
             {String(current.revision).padStart(2, '0')} · {current.tipoCilindro || 'Clasificación pendiente'}
@@ -341,9 +348,6 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
               <div className="section form-section">
                 <div className="section-head">
                   <h2>1. Datos generales</h2>
-                  <span className="counter" style={{ background: '#f0fdf4', color: '#166534', border: '1px solid #bbf7d0', fontWeight: 600 }}>
-                    Referencia de evaluación: {current.ev}
-                  </span>
                 </div>
 
                 <WorkOrderPicker current={current} onUpdate={onUpdate}/>
