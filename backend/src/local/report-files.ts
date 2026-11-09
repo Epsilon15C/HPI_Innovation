@@ -7,7 +7,7 @@ const keySchema={type:'object',required:['key'],additionalProperties:false,prope
 const fileParams={type:'object',required:['id'],additionalProperties:false,properties:{id:{type:'string',pattern:'^[0-9a-f-]{36}$'}}};
 const metadata='id,code,report_id AS "reportId",revision,format,filename,sha256,size,created_at AS "createdAt"';
 const slug=(value:string)=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9_-]/g,'_').slice(0,50)||'pendiente';
-const simpleName=(content:any,revision:number,format:string,ordinal:number)=>`Informe_OT-${slug(content.ot||'')}_${slug(content.documentCode||content.id||'')}_V${revision}${ordinal>1?' ('+ordinal+')':''}.${format}`;
+const simpleName=(content:any,revision:number,format:string,ordinal:number)=>`Informe_OT-${slug(content.ot||'')}_${slug(content.ev||content.documentCode||content.id||'')}_V${revision}${ordinal>1?' ('+ordinal+')':''}.${format}`;
 // Download aliases use the archived version, so editing the report never renames its old files.
 const namedMetadata=`${metadata},
  (SELECT jsonb_build_object('ot',v.content->>'ot','ev',v.content->>'ev') FROM local_hpi.saved_evaluation_versions v WHERE v.id=report_files.report_id AND v.revision=report_files.revision) AS naming,

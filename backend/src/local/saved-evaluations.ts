@@ -22,7 +22,7 @@ function validate(content:any,key:string){
  for(const component of content.componentesEvaluados){try{validateWorkAssessments(component);}catch(error){reject((error as Error).message);}}
  if(content.workClassificationRunId!==undefined&&(typeof content.workClassificationRunId!=='string'||!/^[-a-f0-9]{36}$/.test(content.workClassificationRunId)))reject('Referencia de clasificación inválida');
  validateAssemblyReferences(content);
- const clean={...content};delete clean.savedRevision;delete clean.savedAt;delete clean.savedEditingStatus;delete clean.documentCode;delete clean.formatCode;delete clean.formatDate;delete clean.nombreOt;delete clean.workOrderNameGenerated;delete clean.ev;return clean;
+ const clean={...content};delete clean.savedRevision;delete clean.savedAt;delete clean.savedEditingStatus;delete clean.documentCode;delete clean.formatCode;delete clean.formatDate;delete clean.nombreOt;delete clean.workOrderNameGenerated;return clean;
 }
 export function registerSavedEvaluations(app:FastifyInstance){
  app.get('/api/local/saved-evaluations/:key/versions',{schema:{params:keySchema}},async req=>{const key=(req.params as any).key,state=(await pool.query('SELECT deleted_at AS "deletedAt" FROM local_hpi.saved_evaluations WHERE id=$1',[key])).rows[0];if(state?.deletedAt)reject('Informe guardado no encontrado',404);return (await pool.query(`SELECT id,revision,sha256,saved_at AS "savedAt",editing_status AS "editingStatus" FROM local_hpi.saved_evaluation_versions WHERE id=$1 ORDER BY revision DESC`,[key])).rows;});
