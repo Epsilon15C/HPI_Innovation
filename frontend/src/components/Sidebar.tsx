@@ -2,10 +2,8 @@ import React from 'react';
 import {
   LayoutDashboard,
   ClipboardList,
-  FileText,
   Users,
   Database,
-
   History
 } from 'lucide-react';
 import { PageId } from '../types/hpi';
@@ -19,7 +17,6 @@ interface SidebarProps {
 export const navigationItems = [
   { id: 'inicio' as PageId, label: 'Resumen', icon: LayoutDashboard },
   { id: 'evaluaciones' as PageId, label: 'Evaluaciones', icon: ClipboardList },
-  { id: 'documentos' as PageId, label: 'Informes guardados', icon: FileText },
   { id: 'maestros' as PageId, label: 'Gestión de datos', icon: Users },
   { id: 'rag' as PageId, label: 'Administración', icon: Database },
   { id: 'historial' as PageId, label: 'Historial', icon: History }
@@ -49,21 +46,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
           return (
             <button
               key={item.id}
-              className={`nav-item ${isActive ? 'nav-active' : ''}`}
+              className={`nav-item ${isActive ? 'active' : ''}`}
               onClick={() => onNavigate(item.id)}
             >
               <Icon size={18} />
-              {item.label}
+              <span>{item.label}</span>
             </button>
           );
         })}
       </nav>
-
-
-      <div className="side-bottom">
-        <div className="demo-dot" /> HPI Manufacturing
-        <small>Informes técnicos</small>
-      </div>
     </aside>
   );
 };

@@ -4,9 +4,9 @@ import {workOrderFields,type WorkOrder} from '../../../shared/work-order';
 import {localJson,saveCustomer} from '../services/customers';
 import {QuickCreateDialog} from './QuickCreateDialog';
 
-export function CustomerCreateDialog({onClose,onCreated}:{onClose:()=>void;onCreated:(customer:Customer)=>void}){
+export function CustomerCreateDialog({onClose,onCreated,initialName=''}:{onClose:()=>void;onCreated:(customer:Customer)=>void;initialName?:string}){
  const [id]=useState(()=>crypto.randomUUID());
- return <QuickCreateDialog title="Agregar cliente" onClose={onClose} description="Sólo el nombre es obligatorio." fields={[{key:'name',label:'Razón social o nombre',required:true,maxLength:300},{key:'ruc',label:'RUC',pattern:'[0-9]{11}',maxLength:11},{key:'address',label:'Dirección',maxLength:500}]} onSave={async values=>{const customer=await saveCustomer(id,0,{name:values.name,ruc:values.ruc,address:values.address,contacts:[]});onCreated(customer);}}/>;
+ return <QuickCreateDialog title="Agregar cliente" onClose={onClose} description="Sólo el nombre es obligatorio." fields={[{key:'name',label:'Razón social o nombre',value:initialName,required:true,maxLength:300},{key:'ruc',label:'RUC',pattern:'[0-9]{11}',maxLength:11},{key:'address',label:'Dirección',maxLength:500}]} onSave={async values=>{const customer=await saveCustomer(id,0,{name:values.name,ruc:values.ruc,address:values.address,contacts:[]});onCreated(customer);}}/>;
 }
 export function ContactCreateDialog({customer,onClose,onCreated}:{customer?:Customer;onClose:()=>void;onCreated:(contact:Contact,customer?:Customer)=>void}){
  const [id]=useState(()=>crypto.randomUUID());

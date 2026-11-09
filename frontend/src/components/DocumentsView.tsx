@@ -56,7 +56,7 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
           <button className="back" onClick={() => onNavigate('evaluaciones')}>
             ← Volver a evaluaciones
           </button>
-          <h1>{current.ev} · Maquetación Documental</h1>
+          <h1>{current.documentCode || "Informe"} · Maquetación Documental</h1>
           <p>
             {current.ot ? `OT ${normalizeOt(current.ot)}` : 'Sin OT asignada'} · Revisión R
             {String(current.revision).padStart(2, '0')} · {current.tipoCilindro || 'Cilindro simple'}

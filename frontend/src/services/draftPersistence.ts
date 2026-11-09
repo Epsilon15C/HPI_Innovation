@@ -15,4 +15,7 @@ export class DraftPersistence{
  recover(operation:()=>Promise<Evaluation>,commit:(records:Evaluation[])=>void){
   return this.enqueue(async()=>{await this.flushLatest();const snapshot=this.latest,recovered=await operation(),next=this.latest.map(r=>r.id===recovered.id?recovered:r);this.saved=this.latest===snapshot?next:null;this.latest=next;commit(next);});
  }
+ remove(id:string,operation:()=>Promise<void>,commit:(records:Evaluation[])=>void){
+  return this.enqueue(async()=>{await operation();const wasDurable=this.saved===this.latest,next=this.latest.filter(r=>r.id!==id);this.view=next;this.latest=next;this.saved=wasDurable?next:null;commit(next);if(!wasDurable)await this.flushLatest();});
+ }
 }

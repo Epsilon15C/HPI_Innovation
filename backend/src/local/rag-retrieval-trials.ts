@@ -8,7 +8,7 @@ const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/u;
 async function selectedReport(id:string){
  const row=(await pool.query(`SELECT s.id,s.document_code AS "documentCode",s.revision,s.sha256,s.editing_status AS "editingStatus",coalesce(s.content->>'ot','') AS ot,s.content->>'sourceId' AS "sourceId",(SELECT filename FROM local_hpi.sources original WHERE original.id::text=s.content->>'sourceId') AS "sourceFilename",s.content->'conclusiones' AS conclusions,s.content->'trabajos' AS works,
   (SELECT coalesce(jsonb_agg(jsonb_build_object('id',piece->>'id','component',piece->>'tipo','observation',piece->>'comentario','recommendation',piece->>'recomendacion') ORDER BY ordinal),'[]'::jsonb) FROM jsonb_array_elements(s.content->'componentesEvaluados') WITH ORDINALITY AS p(piece,ordinal)) AS components
-  FROM local_hpi.saved_evaluations s WHERE s.id=$1`,[id])).rows[0];
+  FROM local_hpi.saved_evaluations s WHERE s.id=$1 AND s.deleted_at IS NULL`,[id])).rows[0];
  if(!row)fail('Informe no encontrado',404);
  if(row.components.length>100||Buffer.byteLength(JSON.stringify(row),'utf8')>512*1024)fail('La ficha supera el tamaño de esta prueba. Delimita sus textos antes de consultar.',422);
  return row;
@@ -16,7 +16,7 @@ async function selectedReport(id:string){
 export function registerRagRetrievalTrials(app:FastifyInstance,options:{admin:(req:FastifyRequest,reply:FastifyReply)=>Promise<unknown>;prepare:(input:ContextInput,snapshot:RetrievalSnapshot)=>Promise<unknown>}){
  app.get(base,{preHandler:options.admin,schema:{querystring:{type:'object',additionalProperties:false,properties:{query:{type:'string',maxLength:100,default:''}}}}},async req=>{
   const query=(req.query as any).query.trim().replace(/[\\%_]/g,(v:string)=>'\\'+v);
-  const rows=(await pool.query(`SELECT id,document_code AS "documentCode",revision,coalesce(content->>'ot','') AS ot FROM local_hpi.saved_evaluations WHERE document_code ILIKE $1 OR coalesce(content->>'ot','') ILIKE $1 ORDER BY saved_at DESC,id LIMIT 51`,['%'+query+'%'])).rows;
+  const rows=(await pool.query(`SELECT id,document_code AS "documentCode",revision,coalesce(content->>'ot','') AS ot FROM local_hpi.saved_evaluations WHERE deleted_at IS NULL AND (document_code ILIKE $1 OR coalesce(content->>'ot','') ILIKE $1) ORDER BY saved_at DESC,id LIMIT 51`,['%'+query+'%'])).rows;
   return {items:rows.slice(0,50),hasMore:rows.length>50};
  });
  app.get(base+'/:id',{preHandler:options.admin,schema:{params}},async req=>selectedReport((req.params as any).id));

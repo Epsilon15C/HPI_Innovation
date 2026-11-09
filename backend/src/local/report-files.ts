@@ -7,7 +7,7 @@ const keySchema={type:'object',required:['key'],additionalProperties:false,prope
 const fileParams={type:'object',required:['id'],additionalProperties:false,properties:{id:{type:'string',pattern:'^[0-9a-f-]{36}$'}}};
 const metadata='id,code,report_id AS "reportId",revision,format,filename,sha256,size,created_at AS "createdAt"';
 const slug=(value:string)=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9_-]/g,'_').slice(0,50)||'pendiente';
-const simpleName=(content:any,revision:number,format:string,ordinal:number)=>`Informe_OT-${slug(content.ot||'')}_${slug(content.ev||'')}_V${revision}${ordinal>1?' ('+ordinal+')':''}.${format}`;
+const simpleName=(content:any,revision:number,format:string,ordinal:number)=>`Informe_OT-${slug(content.ot||'')}_${slug(content.documentCode||content.id||'')}_V${revision}${ordinal>1?' ('+ordinal+')':''}.${format}`;
 // Download aliases use the archived version, so editing the report never renames its old files.
 const namedMetadata=`${metadata},
  (SELECT jsonb_build_object('ot',v.content->>'ot','ev',v.content->>'ev') FROM local_hpi.saved_evaluation_versions v WHERE v.id=report_files.report_id AND v.revision=report_files.revision) AS naming,
@@ -15,7 +15,7 @@ const namedMetadata=`${metadata},
 function present(file:any){const {naming,ordinal,...data}=file;return {...data,filename:simpleName(naming,data.revision,data.format,ordinal)};}
 export function registerReportFiles(app:FastifyInstance){
  app.get('/api/local/saved-evaluations/:key/files',{schema:{params:keySchema}},async req=>{
-  const key=(req.params as any).key;if(!(await pool.query('SELECT 1 FROM local_hpi.saved_evaluations WHERE id=$1',[key])).rowCount)reject('Informe guardado no encontrado',404);
+  const key=(req.params as any).key;if(!(await pool.query('SELECT 1 FROM local_hpi.saved_evaluations WHERE id=$1 AND deleted_at IS NULL',[key])).rowCount)reject('Informe guardado no encontrado',404);
   return (await pool.query(`SELECT ${namedMetadata} FROM local_hpi.report_files WHERE report_id=$1 ORDER BY created_at DESC,id`,[key])).rows.map(present);
  });
  app.post('/api/local/saved-evaluations/:key/files',{bodyLimit:43*1024*1024,schema:{params:keySchema,body:{type:'object',additionalProperties:false,required:['expectedRevision','format','base64'],properties:{expectedRevision:{type:'integer',minimum:1},format:{enum:['docx','pdf']},base64:{type:'string',minLength:4,maxLength:41943040}}}}},async req=>{
@@ -26,7 +26,7 @@ export function registerReportFiles(app:FastifyInstance){
   const sha256=createHash('sha256').update(bytes).digest('hex');
   return transaction(async c=>{
    await c.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',['saved-evaluation:'+key]);
-   const report=(await c.query('SELECT revision,document_code,content FROM local_hpi.saved_evaluations WHERE id=$1 FOR SHARE',[key])).rows[0];if(!report)reject('Informe no encontrado',404);if(report.revision!==b.expectedRevision)reject('El informe cambió. Abre la versión guardada antes de archivar.',409);
+   const report=(await c.query('SELECT revision,document_code,content FROM local_hpi.saved_evaluations WHERE id=$1 AND deleted_at IS NULL FOR SHARE',[key])).rows[0];if(!report)reject('Informe no encontrado',404);if(report.revision!==b.expectedRevision)reject('El informe cambió. Abre la versión guardada antes de archivar.',409);
    const previous=(await c.query(`SELECT ${namedMetadata} FROM local_hpi.report_files WHERE report_id=$1 AND revision=$2 AND format=$3 AND sha256=$4`,[key,b.expectedRevision,b.format,sha256])).rows[0];if(previous){await c.query('SELECT local_hpi.capture_learning_file($1)',[previous.id]);return present(previous);}
    const number=String((await c.query("SELECT nextval(pg_get_serial_sequence('local_hpi.report_files','number')) AS number")).rows[0].number);
    const ordinal=Number((await c.query('SELECT count(*) AS n FROM local_hpi.report_files WHERE report_id=$1 AND revision=$2 AND format=$3',[key,b.expectedRevision,b.format])).rows[0].n)+1;

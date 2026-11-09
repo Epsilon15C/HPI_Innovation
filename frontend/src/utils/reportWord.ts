@@ -79,7 +79,7 @@ export async function generateHpiDocxClient(report:Evaluation,templateUrl='/HPI-
   const dc='http://purl.org/dc/elements/1.1/';
   const setProperty=(key:string,value:string)=>{let node=core.getElementsByTagNameNS(dc,key)[0];if(!node){node=core.createElementNS(dc,'dc:'+key);core.documentElement.appendChild(node);}node.textContent=value;};
   const version=report.savedAt&&report.savedRevision?'V'+String(report.savedRevision).padStart(4,'0'):'SIN-GUARDAR';
-  const identity=[report.documentCode||report.ev,version,'OT '+report.ot,report.ev].join(' · ');
+  const identity=[report.documentCode||'Informe',version,'OT '+report.ot].join(' · ');
   setProperty('title','Informe técnico '+identity);setProperty('identifier',identity);setProperty('subject',identity);setProperty('creator','HPI Manufacturing');
   zip.file('docProps/core.xml',serialize.serializeToString(core));
  }

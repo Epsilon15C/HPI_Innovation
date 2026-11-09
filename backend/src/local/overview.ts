@@ -4,7 +4,7 @@ import {buildReportOverview,buildAssessmentOverview,type AssessmentQuery,type Ov
 // One PostgreSQL statement projects only metadata; image bytes/text/recipes never enter this response pipeline.
 const projection=`SELECT statement_timestamp() AS "asOf",COALESCE(jsonb_agg(r ORDER BY r."savedAt" DESC,r.id),'[]') AS reports FROM (
  SELECT s.id,s.document_code AS "documentCode",s.revision,s.saved_at AS "savedAt",s.editing_status AS "editingStatus",
- COALESCE(s.content->>'ev','') ev,COALESCE(s.content->>'ot','') ot,COALESCE(s.content->>'cliente','') cliente,COALESCE(NULLIF(s.content->>'nombreOt',''),s.content->>'descripcion','') title,
+ COALESCE(s.content->>'ot','') ot,COALESCE(s.content->>'cliente','') cliente,COALESCE(s.content->>'descripcion','') title,
  CASE WHEN s.content->'recepcionFoto' IS NOT NULL AND s.content->'recepcionFoto'<>'null'::jsonb THEN 1 ELSE 0 END AS "arrivalPhotos",
  jsonb_array_length(COALESCE(s.content#>'{assemblyView,points}','[]'::jsonb)) AS points,
  s.content->>'workClassificationRunId' AS "legacyRunId",
@@ -13,7 +13,7 @@ const projection=`SELECT statement_timestamp() AS "asOf",COALESCE(jsonb_agg(r OR
  'photoCount',jsonb_array_length(c->'fotos'),'hasObservation',length(btrim(COALESCE(c->>'comentario','')))>0,'hasRecommendation',length(btrim(COALESCE(c->>'recomendacion','')))>0,
  'assessment',c->>'workAssessment','levels',c->'workAssessments','source',c->'workAssessmentSource','stale',COALESCE(c#>>'{workAssessmentSource,status}'='stale',false)) ORDER BY n)
  FROM jsonb_array_elements(s.content->'componentesEvaluados') WITH ORDINALITY AS items(c,n)),'[]'::jsonb) components
- FROM local_hpi.saved_evaluations s
+ FROM local_hpi.saved_evaluations s WHERE s.deleted_at IS NULL
 ) r`;
 export function registerOverview(app:FastifyInstance){
  app.get('/api/local/overview/assessments',{schema:{querystring:{type:'object',additionalProperties:false,properties:{q:{type:'string',maxLength:160},page:{type:'integer',minimum:1,maximum:100000},kind:{enum:['component','point']},state:{enum:['current','stale','unclassified']},origin:{enum:['manual','classification','legacy','none']},bucket:{enum:['good','minor','work','mixed','pending']}}}}},async(req,reply)=>{

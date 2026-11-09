@@ -17,5 +17,10 @@ export function useDraftStorage(records:Evaluation[],initialError='',commit?:(re
   catch(e){if(mounted.current){setStatus(coordinator.current!.isDurable()?'saved':'error');setError(coordinator.current!.isDurable()?'':(e as Error).message);}throw e;}
  }
  useEffect(()=>{if(coordinator.current!.isDurable())return;setStatus('saving');const timer=window.setTimeout(()=>{void flush().catch(()=>{});},350);return()=>window.clearTimeout(timer);},[records]);
- return {status,error,flush,recover,isDurable:()=>coordinator.current!.isDurable()};
+ async function remove(id:string,operation:()=>Promise<void>){
+  if(!commit)throw Error('La eliminación del navegador no está disponible.');if(mounted.current){setStatus('saving');setError('');}
+  try{await coordinator.current!.remove(id,operation,commit);if(mounted.current)setStatus(coordinator.current!.isDurable()?'saved':'saving');}
+  catch(e){if(mounted.current){setStatus(coordinator.current!.isDurable()?'saved':'error');setError(coordinator.current!.isDurable()?'':(e as Error).message);}throw e;}
+ }
+ return {status,error,flush,recover,remove,isDurable:()=>coordinator.current!.isDurable()};
 }

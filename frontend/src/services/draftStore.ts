@@ -123,5 +123,36 @@ export class DraftStore{
    const result=migrateDraft(data);this.rows.set(value.id,written!);this.baseline.set(value.id,result);return result;
   });this.queue=operation.then(()=>{},()=>{});return operation;
  }
+ deleteDraft(id:string):Promise<void>{
+  const operation=this.queue.catch(()=>{}).then(async()=>{
+   await this.initialize();
+   const db=await this.db();
+   await new Promise<void>((resolve,reject)=>{
+    const tx=db.transaction(['drafts','meta'],'readwrite'),drafts=tx.objectStore('drafts'),meta=tx.objectStore('meta');let failure:unknown;
+    const abort=(e:unknown)=>{failure=e;try{tx.abort();}catch{/* Already aborted. */}};
+    tx.oncomplete=()=>resolve();tx.onabort=()=>reject(storageError(failure||tx.error));tx.onerror=()=>{};
+    try{
+     drafts.delete(id);
+     const indexKey='draftRecoveryIndex:'+id,prefix='draftRecovery:'+id+':';
+     const indexReq=meta.get(indexKey);
+     indexReq.onsuccess=()=>{
+      try{
+       for(const copy of Array.isArray(indexReq.result?.copies)?indexReq.result.copies:[]){
+        if(copy&&typeof copy.id==='string')meta.delete(prefix+copy.id);
+       }
+       meta.delete(indexKey);
+      }catch(e){abort(e);}
+     };
+     const keysReq=meta.getAllKeys();
+     keysReq.onsuccess=()=>{
+      try{for(const key of keysReq.result)if(typeof key==='string'&&key.startsWith(prefix))meta.delete(key);}catch(e){abort(e);}
+     };
+    }catch(e){abort(e);}
+   });
+   this.rows.delete(id);this.baseline.delete(id);
+  });
+  this.queue=operation.then(()=>{},()=>{});
+  return operation;
+ }
  close(){this.connection?.then(db=>db.close()).catch(()=>{});this.connection=undefined;}
 }

@@ -66,3 +66,15 @@ test('R150: comparar fotos grandes no serializa ni duplica su contenido',()=>{
  const workspace=new ReportWorkspace([before]),stringify=JSON.stringify;JSON.stringify=()=>{throw Error('No serializar fotos para calcular cambios');};
  try{workspace.update([{...before,componentesEvaluados:before.componentesEvaluados.map((c:any)=>({...c,fotos:c.fotos.map((p:any)=>({...p}))}))}]);assert.equal(workspace.hasUnsaved(),false);workspace.update(latest=>latest.map(r=>({...r,cliente:'Otro'})));assert.equal(workspace.hasUnsaved(),true);}finally{JSON.stringify=stringify;}
 });
+
+test('R181: remove limpia fila y baseline sin ensuciar los demás informes',()=>{
+ const first=fixture(),second={...fixture(),id:'r2',documentCode:'INF-000031'},workspace=new ReportWorkspace([first,second]);
+ workspace.update([{...first,cliente:'Editado'},second]);
+ assert.equal(workspace.isDirtyId('r'),true);
+ assert.equal(workspace.isDirtyId('r2'),false);
+ const next=(workspace as any).remove('r');
+ assert.deepEqual(next.map((r:any)=>r.id),['r2']);
+ assert.equal(workspace.hasUnsaved(),false);
+ assert.equal(workspace.isDirtyId('r'),false);
+ assert.equal(workspace.records[0].savedAt,second.savedAt);
+});

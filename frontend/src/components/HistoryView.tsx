@@ -39,7 +39,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
           >
             {records.map(r => (
               <option key={r.id} value={r.id}>
-                {r.ev} · {r.ot || 'Sin OT'} (R{r.revision})
+                {r.documentCode || "Informe"} · {r.ot || 'Sin OT'} (R{r.revision})
               </option>
             ))}
           </select>

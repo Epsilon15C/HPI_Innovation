@@ -8,3 +8,4 @@ export const listDraftRecoveries=(reportId:string)=>store.listRecoveries(reportI
 export const readDraftRecovery=(reportId:string,copyId:string)=>store.readRecovery(reportId,copyId);
 export const recoverSavedDraft=(saved:Evaluation,expected:Evaluation)=>store.recoverSaved(saved,expected);
 export const recoverDraftCopy=(reportId:string,copyId:string,expected:Evaluation,server:Evaluation)=>store.recoverCopy(reportId,copyId,expected,server);
+export const deleteEvaluationDraft=(id:string):Promise<void>=>store.deleteDraft(id);

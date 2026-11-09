@@ -3,7 +3,7 @@ import type {Evaluation} from '../types/hpi';
 async function dataUrl(blob:Blob):Promise<string>{return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(new Error('No se pudo leer una imagen'));reader.readAsDataURL(blob);});}
 export async function createPreviewPdf(elements:SVGSVGElement[],report:Evaluation,onProgress:(value:string)=>void,signal:AbortSignal){
  const {PDFDocument}=await import('pdf-lib'),pdf=await PDFDocument.create(),assets=new Map<string,string>();
- pdf.setTitle(`Informe ${report.ev} · OT ${report.ot}`);pdf.setAuthor('HPI Manufacturing');pdf.setSubject('Borrador técnico; la descarga no constituye aprobación.');
+ pdf.setTitle(`Informe ${report.documentCode || report.ot || "HPI"} · OT ${report.ot}`);pdf.setAuthor('HPI Manufacturing');pdf.setSubject('Borrador técnico; la descarga no constituye aprobación.');
  for(const [index,element] of elements.entries()){
    signal.throwIfAborted();onProgress(`Preparando PDF ${index+1}/${elements.length}…`);
    const copy=element.cloneNode(true) as SVGSVGElement;copy.setAttribute('width','1785');copy.setAttribute('height','2526');copy.setAttribute('style','font-family:Arial,sans-serif;fill:#000;background:white');

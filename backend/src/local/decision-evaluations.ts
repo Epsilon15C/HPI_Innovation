@@ -17,7 +17,7 @@ export function registerDecisionEvaluations(app:FastifyInstance,options:{admin:(
   const row=(await pool.query(`SELECT id,document_code AS "documentCode",revision,
    (SELECT jsonb_agg(jsonb_build_object('id',piece->>'id','name',concat_ws(' · ',nullif(piece->>'tipo',''),nullif(piece->>'posicion',''))) ORDER BY ordinal)
     FROM jsonb_array_elements(content->'componentesEvaluados') WITH ORDINALITY AS pieces(piece,ordinal)) AS components
-   FROM local_hpi.saved_evaluations WHERE id=$1`,[(req.params as any).id])).rows[0];if(!row)fail('Informe no encontrado',404);
+   FROM local_hpi.saved_evaluations WHERE id=$1 AND deleted_at IS NULL`,[(req.params as any).id])).rows[0];if(!row)fail('Informe no encontrado',404);
   return {...row,components:row.components||[]};
  });
  app.get(base+'/:id',{preHandler:admin,schema:{params:{type:'object',additionalProperties:false,required:['id'],properties:{id:uuid}}}},async req=>{
@@ -27,7 +27,7 @@ export function registerDecisionEvaluations(app:FastifyInstance,options:{admin:(
   const saved=(await pool.query(`SELECT s.document_code AS "documentCode",
    (SELECT jsonb_build_object('id',piece->>'id','tipo',piece->>'tipo','comentario',piece->>'comentario','recomendacion',piece->>'recomendacion')
     FROM jsonb_array_elements(v.content->'componentesEvaluados') AS pieces(piece) WHERE piece->>'id'=$3 LIMIT 1) AS component
-   FROM local_hpi.saved_evaluation_versions v JOIN local_hpi.saved_evaluations s ON s.id=v.id WHERE v.id=$1 AND v.revision=$2`,[body.reportId,body.revision,body.componentId])).rows[0];if(!saved)fail('Versión guardada no encontrada',404);
+   FROM local_hpi.saved_evaluation_versions v JOIN local_hpi.saved_evaluations s ON s.id=v.id WHERE v.id=$1 AND v.revision=$2 AND s.deleted_at IS NULL`,[body.reportId,body.revision,body.componentId])).rows[0];if(!saved)fail('Versión guardada no encontrada',404);
   const component=saved.component;if(!component)fail('La pieza no pertenece a esta versión',404);
   const config=(await pool.query(configVersion?'SELECT version,data FROM local_hpi.work_classification_configs WHERE version=$1':'SELECT version,data FROM local_hpi.work_classification_configs WHERE active',configVersion?[configVersion]:[])).rows[0];if(!config)fail('Falta configuración del clasificador',503);
   const input={reportId:body.reportId,components:[{id:component.id,observation:component.comentario,recommendation:component.recomendacion}],points:[]};

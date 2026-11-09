@@ -23,7 +23,7 @@ export function registerClientPortals(app:FastifyInstance,options:{publicBaseUrl
  async function delivered(req:FastifyRequest){
   const portal=await access(req),id=(req.params as any).deliveryId;if(!new RegExp(uuid).test(id||''))missing();
   const row=(await pool.query(`SELECT d.*,f.bytes,f.filename FROM local_hpi.client_portal_deliveries m
-   JOIN local_hpi.client_deliveries d ON d.id=m.delivery_id JOIN local_hpi.report_files f ON f.id=d.pdf_id
+   JOIN local_hpi.client_deliveries d ON d.id=m.delivery_id JOIN local_hpi.saved_evaluations ev ON ev.id=d.report_id AND ev.deleted_at IS NULL JOIN local_hpi.report_files f ON f.id=d.pdf_id
    WHERE m.portal_id=$1 AND d.id=$2 AND d.revoked_at IS NULL`,[portal.id,id])).rows[0];
   if(!row)missing();return row;
  }
@@ -71,7 +71,7 @@ export function registerClientPortals(app:FastifyInstance,options:{publicBaseUrl
   const result=(await pool.query(`WITH entries AS (
    SELECT DISTINCT ON(d.report_id,d.revision) d.id,d.revision,d.created_at AS "createdAt",
    d.projection->>'ot' AS ot,d.projection->>'documentCode' AS "documentCode",d.projection->>'descripcion' AS description
-   FROM local_hpi.client_portal_deliveries m JOIN local_hpi.client_deliveries d ON d.id=m.delivery_id
+   FROM local_hpi.client_portal_deliveries m JOIN local_hpi.client_deliveries d ON d.id=m.delivery_id JOIN local_hpi.saved_evaluations ev ON ev.id=d.report_id AND ev.deleted_at IS NULL
    WHERE m.portal_id=$1 AND d.revoked_at IS NULL ORDER BY d.report_id,d.revision,d.created_at DESC,d.id DESC
   ), filtered AS (SELECT * FROM entries WHERE strpos(lower(regexp_replace(coalesce(ot,''),'[^a-zA-Z0-9]','','g')),$2)>0)
   SELECT (SELECT count(*)::int FROM filtered) AS total,coalesce((SELECT jsonb_agg(p) FROM

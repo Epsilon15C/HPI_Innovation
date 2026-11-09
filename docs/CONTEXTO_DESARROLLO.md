@@ -98,7 +98,7 @@ El proyecto opera como un **monorepo modular** que desacopla la SPA de trabajado
 ## 4. Flujo Principal y Ciclo de Vida del Informe
 
 ### 1. Creación y Estado Borrador (*Draft*)
-* Cada informe nace con un identificador único soberano e inmutable (ej. `EV-0001`), independiente del número de OT.
+* Cada informe nace con un identificador único oficial e inmutable (código soberano `INF-XXXXXX`), generado de forma atómica por PostgreSQL cuando el usuario confirma la acción "Iniciar Borrador" en el modal de nueva evaluación. El código provisional `EV-` se conserva únicamente como referencia histórica en informes antiguos, no mostrándose en nuevas evaluaciones.
 * Los borradores pueden guardarse incompletos en cualquier etapa del proceso.
 
 ### 2. Estrategia de Persistencia de Doble Capa

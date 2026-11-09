@@ -11,5 +11,5 @@ const searchable=(value:string)=>value.normalize('NFD').replace(/[\u0300-\u036f]
 export function filterWorkOrders(rows:WorkOrder[],query:string){const terms=searchable(query).trim().split(/\s+/).filter(Boolean);return rows.filter(row=>{const text=searchable([row.code,row.name,...Object.values(row.header)].join(' '));return terms.every(term=>text.includes(term));});}
 export function workOrderPatch(row:WorkOrder,evaluationDate?:string){
  const header=Object.fromEntries(workOrderFields.map(key=>[key,row.header[key]??''])) as WorkOrderHeader;
- return {...header,fecha:evaluationDate??header.fecha,ot:row.code,nombreOt:row.name,workOrderId:row.id,workOrderOrigin:row.origin,workOrderNameGenerated:row.nameGenerated,customerId:row.customerId||undefined,customerSnapshot:undefined,contactSnapshot:undefined,workOrderBulletins:row.bulletins||[],machineEquipmentId:undefined,componentEquipmentId:undefined,machineEquipmentSnapshot:undefined,componentEquipmentSnapshot:undefined};
+ return {...header,fecha:evaluationDate??header.fecha,ot:row.code,workOrderId:row.id,workOrderOrigin:row.origin,customerId:row.customerId||undefined,customerSnapshot:undefined,contactSnapshot:undefined,workOrderBulletins:row.bulletins||[],machineEquipmentId:undefined,componentEquipmentId:undefined,machineEquipmentSnapshot:undefined,componentEquipmentSnapshot:undefined};
 }

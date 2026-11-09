@@ -2,15 +2,23 @@ import React, { useState } from 'react';
 import { Plus, Search, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react';
 import { Evaluation } from '../types/hpi';
 import { EvaluationsTable } from './EvaluationsTable';
+import { ReportFilesDialog } from './ReportFilesDialog';
+import { ShareReportDialog } from './ShareReportDialog';
 import './page-navigator.css';
-import {reportListStatus,type ReportIdentity} from '../services/reportIdentity';
+import { reportListStatus, type ReportIdentity } from '../services/reportIdentity';
 
 interface EvaluationsListViewProps {
   records: Evaluation[];
-  identities?:Map<string,ReportIdentity>;
+  identities?: Map<string, ReportIdentity>;
   onCreate: () => void;
   onOpen: (id: string) => void;
   onClone?: (evaluation: Evaluation) => void;
+  onView?: (evaluation: Evaluation) => void;
+  onDelete?: (evaluation: Evaluation) => void;
+  onStateChange?: (
+    item: { id: string; documentCode?: string; ot: string; revision: number },
+    target: 'borrador' | 'finalizado'
+  ) => void;
 }
 
 function getPageNumbers(current: number, total: number): (number | '...')[] {
@@ -31,12 +39,17 @@ export const EvaluationsListView: React.FC<EvaluationsListViewProps> = ({
   identities,
   onCreate,
   onOpen,
-  onClone
+  onClone,
+  onView,
+  onDelete,
+  onStateChange,
 }) => {
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('Todos');
   const [pageSize, setPageSize] = useState<number>(10);
   const [currentPage, setCurrentPage] = useState<number>(1);
+  const [filesFor, setFilesFor] = useState<Evaluation | null>(null);
+  const [shareFor, setShareFor] = useState<Evaluation | null>(null);
 
   const handleQueryChange = (val: string) => {
     setQuery(val);
@@ -54,8 +67,8 @@ export const EvaluationsListView: React.FC<EvaluationsListViewProps> = ({
   };
 
   const filtered = records.filter(r => {
-    const matchesFilter = statusFilter === 'Todos' || reportListStatus(r,identities?.get(r.id)) === statusFilter;
-    const searchTarget = [r.ot, r.cil, r.ev, r.cliente,r.nombreOt,identities?.get(r.id)?.primary].join(' ').toLowerCase();
+    const matchesFilter = statusFilter === 'Todos' || reportListStatus(r, identities?.get(r.id)) === statusFilter;
+    const searchTarget = [r.ot, r.cil, r.documentCode, r.cliente, identities?.get(r.id)?.primary].join(' ').toLowerCase();
     const matchesQuery = searchTarget.includes(query.toLowerCase().trim());
     return matchesFilter && matchesQuery;
   });
@@ -104,7 +117,17 @@ export const EvaluationsListView: React.FC<EvaluationsListViewProps> = ({
           </select>
         </div>
 
-        <EvaluationsTable rows={paginatedRows} identities={identities} onOpen={onOpen} onClone={onClone} />
+        <EvaluationsTable
+          rows={paginatedRows}
+          identities={identities}
+          onOpen={onOpen}
+          onClone={onClone}
+          onView={onView}
+          onFiles={setFilesFor}
+          onShare={setShareFor}
+          onDelete={onDelete}
+          onStateChange={onStateChange}
+        />
 
         <div className="pagination-bar">
           <div className="pagination-info">
@@ -156,14 +179,14 @@ export const EvaluationsListView: React.FC<EvaluationsListViewProps> = ({
 
                 {getPageNumbers(safePage, totalPages).map((pageNum, idx) => (
                   pageNum === '...' ? (
-                    <span key={`ellipsis-${idx}`} className="page-ellipsis">…</span>
+                    <span key={'ellipsis-' + idx} className="page-ellipsis">…</span>
                   ) : (
                     <button
                       key={pageNum}
                       type="button"
                       className={`page-btn ${safePage === pageNum ? 'page-btn-active' : ''}`}
-                      aria-label={'Página '+pageNum}
-                      aria-current={safePage===pageNum?'page':undefined}
+                      aria-label={'Página ' + pageNum}
+                      aria-current={safePage === pageNum ? 'page' : undefined}
                       onClick={() => setCurrentPage(Number(pageNum))}
                     >
                       {pageNum}
@@ -195,6 +218,13 @@ export const EvaluationsListView: React.FC<EvaluationsListViewProps> = ({
           </div>
         </div>
       </div>
+
+      {filesFor && (
+        <ReportFilesDialog report={filesFor} onClose={() => setFilesFor(null)} />
+      )}
+      {shareFor && (
+        <ShareReportDialog row={shareFor} onClose={() => setShareFor(null)} />
+      )}
     </>
   );
 };

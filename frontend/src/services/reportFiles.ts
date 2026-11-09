@@ -11,6 +11,6 @@ export async function prepareReportDownload(report:Evaluation,blob:Blob,format:'
   return {url:reportFileUrl(file.id),name:file.filename,code:file.code,archived:true};
  }
  const slug=(value:string)=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9_-]/g,'_').slice(0,40)||'pendiente';
- return {url:URL.createObjectURL(blob),name:`Informe_OT-${slug(report.ot)}_${slug(report.ev||report.id)}_sin-guardar.${format}`,code:'',archived:false};
+ return {url:URL.createObjectURL(blob),name:`Informe_OT-${slug(report.ot)}_${slug(report.documentCode||report.id)}_sin-guardar.${format}`,code:'',archived:false};
 }
 export function triggerReportDownload(url:string,name:string){const link=document.createElement('a');link.href=url;link.download=name;document.body.appendChild(link);link.click();link.remove();}

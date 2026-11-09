@@ -81,3 +81,30 @@ test('R133: escribir una edición no vuelve a escribir los demás informes ni us
  try{IDBObjectStore.prototype.put=function(...args:any[]){if(this.name==='drafts')writes.push(args[0].id);return (put as any).apply(this,args);};await store.save(rows.map(r=>structuredClone(r)));assert.deepEqual(writes,[],'Abrir sin editar no genera una revisión');await store.save([{...rows[0],atencion:'Edición breve'},rows[1]]);await store.save(await store.load());assert.deepEqual(writes,[rows[0].id]);}
  finally{IDBObjectStore.prototype.put=put;store.close();}
 });
+
+test('R181: deleteDraft elimina el borrador y sus copias de recuperación en IndexedDB sin afectar otros informes',async()=>{
+ const factory=new IDBFactory(),legacy={getItem:()=>null},store=new DraftStore({factory,legacy});
+ await store.load();
+ await store.save([fixture('one'),fixture('two')]);
+ const local=(await store.load()).find(r=>r.id==='one')!;
+ const saved={...local,atencion:'Servidor',savedAt:'2026-10-25T08:00:00Z',savedRevision:2,savedEditingStatus:'borrador' as const,documentCode:'INF-000010'};
+ await store.recoverSaved(saved,local);
+ assert.equal((await store.listRecoveries('one')).length,1);
+
+ await (store as any).deleteDraft('one');
+ const afterDelete=await store.load();
+ assert.deepEqual(afterDelete.map(r=>r.id),['two']);
+ assert.deepEqual(await store.listRecoveries('one'),[]);
+
+ store.close();
+ const reader=new DraftStore({factory,legacy});
+ const reloaded=await reader.load();
+ assert.deepEqual(reloaded.map(r=>r.id),['two']);
+ assert.deepEqual(await reader.listRecoveries('one'),[]);
+ const db=await new Promise<IDBDatabase>((resolve,reject)=>{const r=factory.open('hpi-worker-drafts-v1',1);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});
+ const metaKeys=await new Promise<IDBValidKey[]>((resolve,reject)=>{const tx=db.transaction('meta','readonly'),r=tx.objectStore('meta').getAllKeys();r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});
+ assert.ok(!metaKeys.some(k=>String(k).includes(':one')));
+ db.close();
+ await reader.save([{...reloaded[0],atencion:'Sigue editable'}]);
+ reader.close();
+});
