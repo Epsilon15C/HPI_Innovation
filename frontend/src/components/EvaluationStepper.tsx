@@ -20,7 +20,7 @@ export const EvaluationStepper: React.FC<EvaluationStepperProps> = ({
 }) => {
   const missingReqs = getDetailedMissingRequirements(current);
 
-  const missingGenerales = missingReqs.filter(m => m.tab === 'generales' || m.tab === 'equipo').length;
+  const missingGenerales = missingReqs.filter(m => m.tab === 'generales').length;
   const missingComponentes = missingReqs.filter(m => m.tab === 'componentes').length;
   const missingRepuestos = missingReqs.filter(m => m.tab === 'repuestos').length;
 
@@ -36,8 +36,8 @@ export const EvaluationStepper: React.FC<EvaluationStepperProps> = ({
     {
       id: 'datos',
       stepTag: 'PASO 1',
-      title: 'Datos Generales',
-      label: 'PASO 1 · Datos Generales',
+      title: 'Información General',
+      label: 'PASO 1 · Información General',
       shortLabel: 'PASO 1',
       description: missingGenerales === 0 ? 'Identificación completa' : `${missingGenerales} campos pendientes`,
       status: missingGenerales === 0

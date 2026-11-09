@@ -32,7 +32,7 @@ export const UnsavedChangesModal: React.FC<UnsavedChangesModalProps> = ({
               <AlertTriangle size={22} />
             </div>
             <div>
-              <h3 style={{ margin: 0, fontSize: '16px', color: '#0f172a' }}>
+              <h3 style={{ margin: 0, fontSize: '15px', color: '#0f172a' }}>
                 Cambios pendientes de guardar
               </h3>
               <small style={{ color: '#64748b' }}>

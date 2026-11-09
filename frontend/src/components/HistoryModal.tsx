@@ -31,11 +31,11 @@ export const HistoryModal: React.FC<HistoryModalProps> = ({
               <History size={22} />
             </div>
             <div>
-              <h3 style={{ margin: 0, fontSize: '16px', color: '#0f172a' }}>
+              <h3 style={{ margin: 0, fontSize: '15px', color: '#0f172a' }}>
                 Historial y Trazabilidad de la Orden
               </h3>
               <small style={{ color: '#64748b' }}>
-                {evaluation.ev} · {evaluation.ot ? `OT ${normalizeOt(evaluation.ot)}` : 'Sin OT asignada'} · Revisión R{String(evaluation.revision).padStart(2, '0')}
+                {evaluation.documentCode || "Informe"} · {evaluation.ot ? `OT ${normalizeOt(evaluation.ot)}` : 'Sin OT asignada'} · Revisión R{String(evaluation.revision).padStart(2, '0')}
               </small>
             </div>
           </div>

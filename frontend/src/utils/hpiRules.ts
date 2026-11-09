@@ -278,27 +278,15 @@ export function createEmptyComponents(): Record<string, ComponentInfo> {
 /**
  * Crea un borrador con UUID y una referencia EV correlativa dentro de esta copia local.
  */
-export function createEmptyEvaluation(existingRecords: Evaluation[] = []): Evaluation {
+export function createEmptyEvaluation(_existingRecords: Evaluation[] = []): Evaluation {
   const tipoCilindro: TipoCilindro = 'Cilindro hidráulico simple';
   const numeroEtapas = 1;
   const componentesEvaluados = generarPresetComponentes(tipoCilindro, numeroEtapas);
 
-  // EV no garantiza unicidad entre navegadores; el servidor asigna un INF al guardar.
-  let nextNum = 1;
-  if (existingRecords && existingRecords.length > 0) {
-    for (const r of existingRecords) {
-      const match = (r.ev || '').match(/(\d+)/);
-      if (match) {
-        const num = parseInt(match[1], 10);
-        if (num >= nextNum) nextNum = num + 1;
-      }
-    }
-  }
-  const ev = `EV-${String(nextNum).padStart(4, '0')}`;
+  // El código oficial INF es generado por la base de datos.
 
   return {
     id: typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : 'eval-' + Date.now(),
-    ev,
     ot: '',
     cliente: '',
     fecha: localDateISO(),
@@ -351,22 +339,21 @@ export function createEmptyEvaluation(existingRecords: Evaluation[] = []): Evalu
  * - 9. Conclusiones: al menos 1
  */
 export function generalStepProgress(r: Evaluation): {complete:boolean;missing:string[];filled:number;total:number} {
-  const missing=getMissingRequirements(r).filter(item=>/^[14]\./.test(item));
-  return {complete:missing.length===0,missing,filled:4-missing.length,total:4};
+  const missing=getMissingRequirements(r).filter(item=>/^[1-3]\./.test(item));
+  return {complete:missing.length===0,missing,filled:11-missing.length,total:11};
 }
 
 export function formStepProgress(r:Evaluation,step:string):{complete:boolean;missing:string[];next:string|null;automatic:boolean}{
   const all=getMissingRequirements(r);
-  const missing=step==='generales'?generalStepProgress(r).missing:step==='equipo'?all.filter(item=>/^[23]\./.test(item)):step==='componentes'?all.filter(item=>/^5\./.test(item)||item.includes('(#')):step==='repuestos'?all.filter(item=>/^[7-9]\./.test(item)):[];
-  const next:Record<string,string>={generales:'equipo',equipo:'componentes',componentes:'dimensiones',dimensiones:'repuestos'};
+  const missing=step==='generales'?generalStepProgress(r).missing:step==='componentes'?all.filter(item=>/^[45]\./.test(item)||item.includes('(#')):step==='repuestos'?all.filter(item=>/^[7-9]\./.test(item)):[];
+  const next:Record<string,string>={generales:'componentes',componentes:'dimensiones',dimensiones:'repuestos'};
   return {complete:missing.length===0,missing,next:next[step]||null,automatic:false};
 }
 
 export function formStepSummary(r:Evaluation,step:string):string[]{
  const comps=r.componentesEvaluados||[];
- if(step==='generales')return [r.ot?`OT ${r.ot}`:'OT pendiente',r.cliente||'Cliente pendiente',r.recepcionFoto?.dataUrl?'Foto de llegada cargada':'Foto de llegada pendiente'];
- if(step==='equipo')return [[r.descripcion,r.marca,r.modelo].filter(Boolean).join(' · ')||'Componente pendiente',[r.maquinaDescripcion,r.maquinaModelo].filter(Boolean).join(' · ')||'Máquina pendiente'];
- if(step==='componentes')return [`${comps.length} componentes`,`${comps.reduce((n,c)=>n+c.fotos.length,0)} fotografías`];
+ if(step==='generales')return [r.ot?`OT ${r.ot}`:'OT pendiente',r.cliente||'Cliente pendiente',[r.descripcion,r.marca,r.modelo].filter(Boolean).join(' · ')||'Componente pendiente',[r.maquinaDescripcion,r.maquinaModelo].filter(Boolean).join(' · ')||'Máquina pendiente'];
+ if(step==='componentes')return [r.recepcionFoto?.dataUrl?'Foto de llegada cargada':'Foto de llegada pendiente',`${comps.length} componentes`,`${comps.reduce((n,c)=>n+c.fotos.length,0)} fotografías`];
  if(step==='dimensiones'){const readings=Object.values(r.dimensiones||{}).flatMap(rows=>Object.values(rows)).filter(value=>String(value).trim());return [readings.length?`${readings.length} lecturas registradas`:'Sin lecturas registradas','Unidades según ingreso manual'];}
  if(step==='repuestos'){const count=(n:number,one:string,many:string)=>`${n} ${n===1?one:many}`;return [count(r.repuestos.filter(s=>s.descripcion.trim()).length,'repuesto','repuestos'),count(r.trabajos.filter(t=>t.trim()).length,'trabajo','trabajos'),count(r.conclusiones.filter(t=>t.trim()).length,'conclusión','conclusiones')];}
  const missing=getMissingRequirements(r);return [missing.length?`${missing.length} requisitos pendientes`:'Requisitos mínimos completos','Pendiente de revisión técnica'];
@@ -451,13 +438,13 @@ export function findDuplicateEvaluation(
   return undefined;
 }
 
-// Compatibility for the retained main document/stepper views; editor has five capture tabs.
+// Compatibility for the retained main document/stepper views; editor has four capture tabs.
 export function getDetailedMissingRequirements(report:Evaluation):import('../types/hpi').MissingRequirementItem[]{
- return (['generales','equipo','componentes','dimensiones','repuestos'] as const).flatMap(tab=>formStepProgress(report,tab).missing.map((label,index)=>({id:tab+'-'+index,label,sectionTitle:tab,tab})));
+ return (['generales','componentes','dimensiones','repuestos'] as const).flatMap(tab=>formStepProgress(report,tab).missing.map((label,index)=>({id:tab+'-'+index,label,sectionTitle:tab,tab})));
 }
 export function cloneEvaluationAsTwin(source:Evaluation,records:Evaluation[],newOt?:string):Evaluation{
  const fresh=createEmptyEvaluation(records);
- return {...fresh,ot:newOt??source.ot,nombreOt:source.nombreOt,cliente:source.cliente,atencion:source.atencion,descripcion:source.descripcion,modelo:source.modelo,marca:source.marca,tipoCilindro:source.tipoCilindro,numeroEtapas:source.numeroEtapas,maquinaDescripcion:source.maquinaDescripcion,maquinaMarca:source.maquinaMarca,maquinaModelo:source.maquinaModelo,
+ return {...fresh,ot:newOt??source.ot,cliente:source.cliente,atencion:source.atencion,descripcion:source.descripcion,modelo:source.modelo,marca:source.marca,tipoCilindro:source.tipoCilindro,numeroEtapas:source.numeroEtapas,maquinaDescripcion:source.maquinaDescripcion,maquinaMarca:source.maquinaMarca,maquinaModelo:source.maquinaModelo,
  customerId:source.customerId,customerSnapshot:source.customerSnapshot,contactSnapshot:source.contactSnapshot,
  ...(newOt&&newOt!==source.ot?{}:{workOrderId:source.workOrderId,workOrderOrigin:source.workOrderOrigin,workOrderBulletins:source.workOrderBulletins}),
  componentesEvaluados:source.componentesEvaluados.map(c=>({...crearComponenteEvaluado(c.tipo,c.categoria),posicion:c.posicion}))};

@@ -17,3 +17,39 @@ test('R140: fallos de persistencia o recuperación conservan el borrador y no co
  await assert.rejects(session.recover(async()=>{operations++;return {id:'one'} as any;},()=>{commits++;}),/Sin espacio/);assert.equal(operations,0);assert.equal(commits,0);assert.equal(session.isDurable(),false);
  fail=false;await assert.rejects(session.recover(async()=>{operations++;throw Error('Conflicto');},()=>{commits++;}),/Conflicto/);assert.equal(writes,2);assert.equal(commits,0);assert.equal(session.isDurable(),true);await session.flush();assert.equal(writes,2);
 });
+
+test('R181: remove serializa con flush pendiente, limpia el registro y no repone el borrador eliminado',async()=>{
+ const initial:any[]=[{id:'one',atencion:'A1'},{id:'two',atencion:'B1'}];
+ const dirtyOne:any[]=[{id:'one',atencion:'A2'},{id:'two',atencion:'B1'}];
+ const dirtyBoth:any[]=[{id:'one',atencion:'A2'},{id:'two',atencion:'B2'}];
+ const writes:string[][]=[],deleted:string[]=[];
+ let releaseFlush!:()=>void,enteredFlush!:()=>void;
+ let blockFirst=true;
+ const flushBlocked=new Promise<void>(resolve=>{releaseFlush=resolve;});
+ const flushEntered=new Promise<void>(resolve=>{enteredFlush=resolve;});
+
+ let committed:any[]=[];
+ const session=new DraftPersistence(initial,async rows=>{
+  if(blockFirst){blockFirst=false;enteredFlush();await flushBlocked;}
+  writes.push(rows.map(r=>r.id+':'+r.atencion));
+ });
+
+ session.accept(dirtyOne);
+ const pendingFlush=session.flush();
+ await flushEntered;
+ const removing=(session as any).remove('one',async()=>{deleted.push('one');},rows=>{committed=rows;});
+ releaseFlush();
+ await Promise.all([pendingFlush,removing]);
+
+ assert.deepEqual(deleted,['one']);
+ assert.deepEqual(committed.map(r=>r.id),['two']);
+ assert.equal(session.isDurable(),true);
+ assert.deepEqual(writes,[['one:A2','two:B1']]);
+
+ session.accept(dirtyBoth);
+ let committedTwo:any[]=[];
+ await (session as any).remove('one',async()=>{deleted.push('one-again');},rows=>{committedTwo=rows;});
+ assert.deepEqual(committedTwo.map(r=>r.id),['two']);
+ assert.equal(session.isDurable(),true);
+ assert.deepEqual(writes[1],['two:B2']);
+});

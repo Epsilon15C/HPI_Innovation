@@ -1,6 +1,6 @@
 import type {ReportOverview,OverviewReason,AssessmentOverview,AssessmentQuery} from '../../../backend/src/local/report-overview';
-export async function fetchReportOverview(input:{query:string;reason:OverviewReason|'';page:number;signal:AbortSignal},fetcher:typeof fetch=globalThis.fetch):Promise<ReportOverview>{
- const params=new URLSearchParams();if(input.query.trim())params.set('q',input.query.trim());if(input.reason)params.set('reason',input.reason);params.set('page',String(input.page));
+export async function fetchReportOverview(input:{query?:string;reason?:OverviewReason|'';page?:number;signal:AbortSignal},fetcher:typeof fetch=globalThis.fetch):Promise<ReportOverview>{
+ const params=new URLSearchParams();if(input.query?.trim())params.set('q',input.query.trim());if(input.reason)params.set('reason',input.reason);params.set('page',String(input.page||1));
  const result=await readOverview('/api/local/overview?'+params,input.signal,fetcher,'resumen');
  const keys=['reports','drafts','finalized','components','photos','points','pendingComponents','withoutComponents'];
  if(!result.counts||!keys.every(key=>Number.isSafeInteger(result.counts[key])&&result.counts[key]>=0)||!Array.isArray(result.recent)||!Array.isArray(result.pending)||!Number.isSafeInteger(result.pendingPage)||result.pendingPage<1||!Number.isSafeInteger(result.pendingPages)||result.pendingPages<result.pendingPage)throw unavailable('resumen');

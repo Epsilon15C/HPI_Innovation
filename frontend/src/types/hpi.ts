@@ -110,8 +110,6 @@ export interface Evaluation {
   workClassificationRunId?:string;
   assemblyView?:import('../../../shared/cylinder-viewer').AssemblyView;
   documentCode?:string;
-  formatCode?:string;
-  formatDate?:string;
   machineEquipmentId?:string;
   componentEquipmentId?:string;
   machineEquipmentSnapshot?:import('../../../shared/equipment').EquipmentData;
@@ -120,16 +118,14 @@ export interface Evaluation {
   savedRevision?: number;
   savedAt?: string;
   id: string;
-  ev: string;
+  ev?: string;
   ot: string;
-  nombreOt?: string;
   workOrderId?: string;
   workOrderOrigin?: 'informes_historicos'|'prueba_local'|'manual_local';
   customerId?:string;
   customerSnapshot?:Omit<import('../../../shared/customer').CustomerData,'contacts'>;
   contactSnapshot?:import('../../../shared/customer').Contact;
   workOrderBulletins?:import('../../../shared/customer').Bulletin[];
-  workOrderNameGenerated?: boolean;
   numeroCotizacion?: string;
   cil?: string;
   cliente: string;
@@ -188,7 +184,7 @@ export interface Evaluation {
 
 export type PageId = 'inicio' | 'evaluaciones' | 'formulario' | 'documentos' | 'revision' | 'historial' | 'maestros' | 'rag';
 
-export type FormTab = 'generales' | 'equipo' | 'componentes' | 'dimensiones' | 'repuestos';
+export type FormTab = 'generales' | 'componentes' | 'dimensiones' | 'repuestos';
 export type PlantillaDimensional='camisa'|'vastago'|'cuerpo_intermedio'|'tapa'|'piston';
 export interface ComponenteDimensional {id:string;nombre:string;plantilla:PlantillaDimensional;medidas:Record<string,string>}
 export interface MissingRequirementItem {id:string;label:string;sectionTitle:string;tab:FormTab;targetId?:string;compIndex?:number;compId?:string}

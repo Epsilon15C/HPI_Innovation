@@ -235,7 +235,7 @@ export const DimensionalControlView: React.FC<DimensionalControlViewProps> = ({
             background: '#ffffff', borderRadius: '10px', width: '100%', maxWidth: '520px', overflow: 'hidden', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.3)'
           }}>
             <div style={{ padding: '16px 20px', background: '#0284c7', color: '#ffffff', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <h3 style={{ margin: 0, fontSize: '16px', color: '#ffffff', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <h3 style={{ margin: 0, fontSize: '15px', color: '#ffffff', display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <Plus size={18} /> Añadir Componente al Control Dimensional
               </h3>
               <button onClick={() => setShowAddModal(false)} style={{ background: 'transparent', border: 'none', color: '#ffffff', cursor: 'pointer' }}>

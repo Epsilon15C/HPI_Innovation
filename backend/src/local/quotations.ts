@@ -12,7 +12,9 @@ export function registerQuotations(app:FastifyInstance){
   else if(b.contactId)reject('Selecciona el cliente del contacto');
   if(b.workOrderId){const ot=(await c.query('SELECT customer_id FROM local_hpi.work_orders WHERE id=$1',[b.workOrderId])).rows[0];if(!ot)reject('OT no encontrada');if(ot.customer_id&&b.customerId&&ot.customer_id!==b.customerId)reject('La OT está vinculada a otro cliente');}
   const linked=['workOrderId','customerId','contactId'].some(key=>key in b);
-  const closed=(await c.query('SELECT editing_status FROM local_hpi.saved_evaluations WHERE id=$1',[reportKey])).rows[0]?.editing_status==='finalizado';
+  const reportState=(await c.query('SELECT editing_status,deleted_at FROM local_hpi.saved_evaluations WHERE id=$1',[reportKey])).rows[0];
+  if(reportState?.deleted_at)reject('El informe fue eliminado y ya no está disponible.',404);
+  const closed=reportState?.editing_status==='finalizado';
   let row=(await c.query('SELECT number,work_order_id,customer_id,contact_snapshot FROM local_hpi.quotation_numbers WHERE report_key=$1',[reportKey])).rows[0];
   if(closed&&(!row||linked&&(row.work_order_id!==(b.workOrderId||null)||row.customer_id!==(b.customerId||null)||(row.contact_snapshot?.id||null)!==(b.contactId||null))))reject('El informe está finalizado. Usa Volver a editar.',423);
   if(!row)row=(await c.query('INSERT INTO local_hpi.quotation_numbers(report_key) VALUES($1) RETURNING number,work_order_id,customer_id,contact_snapshot',[reportKey])).rows[0];

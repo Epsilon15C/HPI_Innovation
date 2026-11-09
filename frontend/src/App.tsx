@@ -11,6 +11,7 @@ import {
   listDraftRecoveries,
   recoverSavedDraft,
   recoverDraftCopy,
+  deleteEvaluationDraft,
 } from "./utils/storage";
 import { useDraftStorage } from "./components/useDraftStorage";
 import {
@@ -27,7 +28,15 @@ import {
   saveReport,
   readSavedReport,
   changeSavedReportState,
+  fetchNextDocumentCode,
+  deleteSavedReport,
+  SavedReportApiError,
 } from "./services/savedReports";
+import {
+  DeleteEvaluationModal,
+  type DeleteEvaluationTarget,
+} from "./components/DeleteEvaluationModal";
+import { reportIdentity } from "./services/reportIdentity";
 import {
   SavedReportStateDialog,
   type SavedStateItem,
@@ -166,7 +175,12 @@ const WorkspaceApp: React.FC<{
     [historyOpen, setHistoryOpen] = useState(false),
     [navigationError, setNavigationError] = useState("");
   const [newEvaluationOpen, setNewEvaluationOpen] = useState(false),
-    [cloneSource, setCloneSource] = useState<Evaluation | null>(null);
+    [createEvaluationBusy, setCreateEvaluationBusy] = useState(false),
+    [createEvaluationError, setCreateEvaluationError] = useState(""),
+    [nextDocumentCode, setNextDocumentCode] = useState(""),
+    [loadingNextCode, setLoadingNextCode] = useState(false),
+    [cloneSource, setCloneSource] = useState<Evaluation | null>(null),
+    [deleteTarget, setDeleteTarget] = useState<Evaluation | null>(null);
   const [selectedId, setSelectedId] = useState<string>(
     () => records[0]?.id || "",
   );
@@ -225,7 +239,7 @@ const WorkspaceApp: React.FC<{
 
   const current = records.find((r) => r.id === selectedId) || records[0];
   const currentTitle = current
-    ? identities.values.get(current.id)?.primary || current.ev
+    ? identities.values.get(current.id)?.primary || current.documentCode || "Informe"
     : "";
   useEffect(() => {
     let active = true;
@@ -340,14 +354,45 @@ const WorkspaceApp: React.FC<{
     handleNavigate("formulario");
   };
 
-  const handleCreateNew = () => setNewEvaluationOpen(true);
-  const confirmCreateNew = () => {
-    setNewEvaluationOpen(false);
-    const newEval = createEmptyEvaluation(records);
-    setRecords((prev) => [newEval, ...prev]);
-    setSelectedId(newEval.id);
-    handleNavigate("formulario");
-    showToast(`Nuevo borrador creado (${newEval.ev}).`);
+  const handleCreateNew = () => {
+    setCreateEvaluationError("");
+    setNextDocumentCode("");
+    setLoadingNextCode(true);
+    setNewEvaluationOpen(true);
+    fetchNextDocumentCode()
+      .then((code) => {
+        setNextDocumentCode(code);
+      })
+      .catch((err) => {
+        setNextDocumentCode("");
+        setCreateEvaluationError(
+          "No se pudo consultar el correlativo: " + (err as Error).message,
+        );
+      })
+      .finally(() => {
+        setLoadingNextCode(false);
+      });
+  };
+  const confirmCreateNew = async () => {
+    if (createEvaluationBusy) return;
+    setCreateEvaluationBusy(true);
+    setCreateEvaluationError("");
+    try {
+      const newEval = createEmptyEvaluation(records);
+      const receipt = await persistReport(newEval);
+      setNewEvaluationOpen(false);
+      setSelectedId(receipt.id);
+      setSavedRefresh((n) => n + 1);
+      handleNavigate("formulario");
+      showToast(`Nuevo borrador creado (${receipt.documentCode}).`);
+    } catch (error) {
+      setCreateEvaluationError(
+        "No se pudo crear el borrador en la base de datos: " +
+          (error as Error).message,
+      );
+    } finally {
+      setCreateEvaluationBusy(false);
+    }
   };
 
   const handleSaveDraft = async () => {
@@ -367,6 +412,7 @@ const WorkspaceApp: React.FC<{
       setViewerReport((previous) =>
         previous?.id === report.id ? accepted.saved : previous,
       );
+    setSavedRefresh((n) => n + 1);
     return receipt;
   };
   const openSavedForEdit = (report: Evaluation) => {
@@ -468,9 +514,7 @@ const WorkspaceApp: React.FC<{
       copy: Evaluation = {
         ...copyWithoutClassification(JSON.parse(JSON.stringify(report))),
         id: next.id,
-        ev: next.ev,
-        nombreOt:
-          (report.nombreOt || report.descripcion || "Informe") + " · Copia",
+        descripcion: (report.descripcion || "Informe") + " · Copia",
         documentCode: undefined,
         savedRevision: undefined,
         savedAt: undefined,
@@ -530,6 +574,82 @@ const WorkspaceApp: React.FC<{
       );
       showToast("Informe finalizado. Edición bloqueada.");
     }
+  };
+
+  const deleteModalTarget: DeleteEvaluationTarget | null = deleteTarget
+    ? (() => {
+        const evaluation =
+          records.find((row) => row.id === deleteTarget.id) || deleteTarget;
+        const identity =
+          identities.values.get(evaluation.id) || reportIdentity(evaluation);
+        const revision = Math.max(
+          evaluation.savedRevision || 0,
+          identities.revisions.get(evaluation.id) || 0,
+        );
+        return { evaluation, identity, revision };
+      })()
+    : null;
+
+  const confirmDeleteEvaluation = async (target: DeleteEvaluationTarget) => {
+    const row = target.evaluation;
+    const persisted = !!(
+      target.identity.persisted ||
+      row.documentCode ||
+      (row.savedRevision || 0) > 0
+    );
+    let alreadyMissingOnServer = false;
+
+    if (!persisted && identities.error) {
+      throw new Error(
+        "No se pudo verificar si este informe existe en la base de datos. Reintenta conexión antes de eliminar.",
+      );
+    }
+
+    if (persisted) {
+      if (target.revision < 1) {
+        identities.reload();
+        throw new Error(
+          "No se pudo determinar la versión actual del informe. Actualiza e intenta de nuevo.",
+        );
+      }
+      try {
+        await deleteSavedReport({ id: row.id, revision: target.revision });
+      } catch (error) {
+        if (error instanceof SavedReportApiError && error.status === 404) {
+          alreadyMissingOnServer = true;
+        } else {
+          if (error instanceof SavedReportApiError && error.status === 409) {
+            identities.reload();
+            setSavedRefresh((n) => n + 1);
+          }
+          throw error;
+        }
+      }
+    }
+
+    await localDraft.remove(row.id, () => deleteEvaluationDraft(row.id));
+    workspace.current!.forget(row.id);
+
+    setSelectedId((prev) =>
+      prev === row.id
+        ? workspace.current!.records.find((r) => r.id !== row.id)?.id || ""
+        : prev,
+    );
+    setViewerReport((prev) => (prev?.id === row.id ? null : prev));
+    setSavedChoice((prev) => (prev?.id === row.id ? null : prev));
+    setCloneSource((prev) => (prev?.id === row.id ? null : prev));
+    setSavedTransition((prev) => (prev?.item.id === row.id ? null : prev));
+    setDeleteTarget(null);
+    setSavedRefresh((n) => n + 1);
+
+    const label = target.identity.persisted
+      ? target.identity.primary
+      : row.documentCode || "Borrador";
+    showToast(
+      alreadyMissingOnServer
+        ? `El informe (${label}) ya no figuraba en el servidor; se retiró de este navegador.`
+        : `Informe eliminado (${label}).`,
+    );
   };
 
   const handleSubmitToReview = () => {
@@ -658,7 +778,7 @@ const WorkspaceApp: React.FC<{
               onCreate={handleCreateNew}
               onView={setViewerReport}
               onEdit={openSavedForEdit}
-              onViewAll={() => handleNavigate("documentos")}
+              onViewAll={() => handleNavigate("evaluaciones")}
               onViewLocal={() => handleNavigate("evaluaciones")}
               refreshKey={savedRefresh}
             />
@@ -671,6 +791,9 @@ const WorkspaceApp: React.FC<{
               onCreate={handleCreateNew}
               onOpen={handleOpenEvaluation}
               onClone={setCloneSource}
+              onDelete={setDeleteTarget}
+              onView={setViewerReport}
+              onStateChange={requestSavedState}
             />
           )}
 
@@ -692,7 +815,7 @@ const WorkspaceApp: React.FC<{
                       requestSavedState(
                         {
                           id: current.id,
-                          ev: current.ev,
+                          documentCode: current.documentCode,
                           ot: current.ot,
                           revision: current.savedRevision || 1,
                         },
@@ -800,7 +923,7 @@ const WorkspaceApp: React.FC<{
           identity={
             identities.values.get(savedChoice.id)?.primary ||
             savedChoice.documentCode ||
-            savedChoice.ev
+            savedChoice.documentCode || "Informe"
           }
           busy={recoveryBusy}
           error={recoveryError}
@@ -894,7 +1017,7 @@ const WorkspaceApp: React.FC<{
               ? requestSavedState(
                   {
                     id: viewerReport.id,
-                    ev: viewerReport.ev,
+                    documentCode: viewerReport.documentCode,
                     ot: viewerReport.ot,
                     revision: viewerReport.savedRevision || 1,
                   },
@@ -915,7 +1038,7 @@ const WorkspaceApp: React.FC<{
             ev:
               identities.values.get(savedTransition.item.id)?.primary ||
               savedTransition.item.documentCode ||
-              savedTransition.item.ev,
+              savedTransition.item.documentCode || "Informe",
           }}
           target={savedTransition.target}
           saveDraft={!!savedTransition.draft}
@@ -926,9 +1049,17 @@ const WorkspaceApp: React.FC<{
 
       <NewEvaluationModal
         isOpen={newEvaluationOpen}
-        onClose={() => setNewEvaluationOpen(false)}
+        nextCode={nextDocumentCode}
+        isLoadingCode={loadingNextCode}
+        busy={createEvaluationBusy}
+        error={createEvaluationError}
+        onClose={() => {
+          if (!createEvaluationBusy) {
+            setNewEvaluationOpen(false);
+            setCreateEvaluationError("");
+          }
+        }}
         onConfirm={confirmCreateNew}
-        nextEv={createEmptyEvaluation(records).ev}
       />
       <CloneEvaluationModal
         isOpen={!!cloneSource}
@@ -949,6 +1080,12 @@ const WorkspaceApp: React.FC<{
             "Nueva evaluación creada sin fotografías ni observaciones anteriores.",
           );
         }}
+      />
+      <DeleteEvaluationModal
+        isOpen={!!deleteModalTarget}
+        target={deleteModalTarget}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={confirmDeleteEvaluation}
       />
       <ReopenModal
         isOpen={isReopenModalOpen}

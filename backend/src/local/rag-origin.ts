@@ -4,7 +4,7 @@ import {pool} from './store.js';
 export type OriginExclusion={policy:'document-origin-v1';reportId:string;documents:{id:string;sha256:string}[];missingSourceIds:string[];unresolvedStoredSource:boolean};
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/u;
 export async function resolveRagOrigin(c:Pick<PoolClient,'query'>,reportId:string,declared?:string):Promise<OriginExclusion>{
- const stored=(await c.query('SELECT content->>\'sourceId\' AS source FROM local_hpi.saved_evaluations WHERE id=$1',[reportId])).rows[0]?.source;
+ const stored=(await c.query('SELECT content->>\'sourceId\' AS source FROM local_hpi.saved_evaluations WHERE id=$1 AND deleted_at IS NULL',[reportId])).rows[0]?.source;
  const ids=[...new Set([stored,declared].filter((v):v is string=>typeof v==='string'&&uuid.test(v)))].sort();
  const documents=ids.length?(await c.query('SELECT id::text AS id,sha256 FROM local_hpi.sources WHERE id::text=ANY($1::text[]) ORDER BY id',[ids])).rows:[];
  const missingSourceIds=ids.filter(id=>!documents.some(d=>d.id===id));

@@ -45,7 +45,7 @@ export const CloneEvaluationModal: React.FC<CloneEvaluationModalProps> = ({
               <Copy size={22} />
             </div>
             <div>
-              <h3 style={{ margin: 0, fontSize: '16px', color: '#0f172a' }}>
+              <h3 style={{ margin: 0, fontSize: '15px', color: '#0f172a' }}>
                 Duplicar como Cilindro Gemelo
               </h3>
               <small style={{ color: '#64748b' }}>
@@ -76,7 +76,7 @@ export const CloneEvaluationModal: React.FC<CloneEvaluationModalProps> = ({
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '6px' }}>
             <span style={{ fontWeight: 700, fontSize: '14px', color: '#0f172a' }}>
-              {sourceTitle||sourceEvaluation.documentCode||sourceEvaluation.ev} {sourceEvaluation.ot ? `(OT ${normalizeOt(sourceEvaluation.ot)})` : ''}
+              {sourceTitle||sourceEvaluation.documentCode||"Informe"} {sourceEvaluation.ot ? `(OT ${normalizeOt(sourceEvaluation.ot)})` : ''}
             </span>
             <span style={{ fontSize: '12px', background: '#e0f2fe', color: '#0369a1', padding: '2px 8px', borderRadius: '4px', fontWeight: 600 }}>
               {sourceEvaluation.tipoCilindro || 'Cilindro simple'}

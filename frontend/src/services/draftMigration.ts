@@ -1,7 +1,7 @@
 import type {Evaluation,ComponenteEvaluado} from '../types/hpi';
 import {generarPresetComponentes,syncLegacyComponentsMap} from '../utils/hpiRules';
 export function migrateDraft(item:any):Evaluation{
- if(!item||typeof item!=='object'||typeof item.id!=='string'||!item.id||typeof item.ev!=='string'||typeof item.ot!=='string'||typeof item.cliente!=='string')throw Error('La copia anterior del navegador no se puede leer. Conserva sus datos y abre los informes guardados.');
+ if(!item||typeof item!=='object'||typeof item.id!=='string'||!item.id||typeof item.ot!=='string'||typeof item.cliente!=='string')throw Error('La copia anterior del navegador no se puede leer. Conserva sus datos y abre los informes guardados.');
  const tipoCilindro=item.tipoCilindro??'Cilindro hidráulico simple',numeroEtapas=item.numeroEtapas??1;
  let comps:ComponenteEvaluado[];
  if(Array.isArray(item.componentesEvaluados))comps=item.componentesEvaluados.map((c:any)=>{

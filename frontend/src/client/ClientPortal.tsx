@@ -44,7 +44,7 @@ export function ClientReport({portalId,deliveryId:portalDeliveryId}:{portalId?:s
  const template:OriginalTemplate|null=report?{schemaVersion:1,template:'hpi-original',sourceSha256:'',content:report,assetsBase:data!.assetBase}:null;
  const renderDetail=(detail:PhotoDetailProps)=><ClientPhotoDetail key={detail.detailKey} {...detail}/>;
  function openPhotos(componentId:string){setPhotoGroup(componentId);setTab('fotos');requestAnimationFrame(()=>galleryHeading.current?.focus());}
- const title=report?.descripcion||report?.nombreOt||'Informe de evaluación';
+ const title=report?.descripcion||'Informe de evaluación';
  const facts=report?[['Cliente',report.cliente],['Marca / modelo',[report.marca,report.modelo].filter(Boolean).join(' · ')],['Evaluación',report.fecha?.split('-').reverse().join('/')]].filter(([,value])=>value):[];
  return <div className={'client-portal client-report client-inspection-report'+(tab!=='resumen'?' is-inspecting':'')}>
   <header className="client-header"><img src="/cliente/brand/hpi-logo.png" alt="HPI Manufacturing"/><div><span>Informes técnicos</span><strong>{data?.delivery.clientName||'Portal de clientes'}</strong></div>{portalId&&<a className="client-back outline" href={'/cliente/panel/'+portalId+'/'+backQuery()}>Mis informes</a>}{data?.preview&&<span className="client-preview-badge">Vista previa</span>}</header>

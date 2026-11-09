@@ -4,7 +4,7 @@ export const overviewReasonLabels:Record<OverviewReason,string>={components:'Sin
 export type DecisionSource={type:'manual'|'classification';runId?:string;status?:'current'|'stale'};
 export type DecisionProjection={assessment?:string;levels?:string[];stale?:boolean;independent?:boolean;source?:DecisionSource|null};
 export type OverviewComponent=DecisionProjection&{id:string;label:string;photoCount:number;hasObservation:boolean;hasRecommendation:boolean;stale:boolean};
-export type OverviewReport={id:string;documentCode:string;revision:number;savedAt:string;editingStatus:'borrador'|'finalizado';ev:string;ot:string;cliente:string;title:string};
+export type OverviewReport={id:string;documentCode:string;revision:number;savedAt:string;editingStatus:'borrador'|'finalizado';ot:string;cliente:string;title:string};
 export type OverviewPoint=DecisionProjection&{id:string;number:number;componentId:string|null;photoCount:number};
 export type OverviewProjection=OverviewReport&{components:OverviewComponent[];arrivalPhotos:number;points:number;pointDetails?:OverviewPoint[];legacyRunId?:string|null};
 export type OverviewPending=OverviewReport&{componentId:string|null;label:string;reasons:OverviewReason[];photoCount:number};
@@ -30,7 +30,7 @@ export function buildReportOverview(rows:OverviewProjection[],asOf:string,query=
  return {asOf,counts,recent:reports.filter(r=>matchedReports.has(r.id)).slice(0,8),pending:matching.slice(start,start+8),pendingTotal:pending.length,pendingMatching:matching.length,pendingPage,pendingPages,limits:{recent:8,pending:8}};
 }
 
-function reportMetadata(row:OverviewReport):OverviewReport{return {id:row.id,documentCode:row.documentCode,revision:row.revision,savedAt:row.savedAt,editingStatus:row.editingStatus,ev:row.ev,ot:row.ot,cliente:row.cliente,title:row.title};}
+function reportMetadata(row:OverviewReport):OverviewReport{return {id:row.id,documentCode:row.documentCode,revision:row.revision,savedAt:row.savedAt,editingStatus:row.editingStatus,ot:row.ot,cliente:row.cliente,title:row.title};}
 const normalized=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLocaleLowerCase('es');
 export function compactPieceLabel(label:string){const chunks=label.split(' · ').map(s=>s.trim()).filter(Boolean);return chunks.filter((value,index)=>!chunks.slice(0,index).some(previous=>previous.split('/').some(alias=>normalized(alias)===normalized(value)))).join(' · ');}
 export type AssessmentKind='component'|'point';

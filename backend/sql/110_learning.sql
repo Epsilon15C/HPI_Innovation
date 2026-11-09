@@ -45,7 +45,7 @@ END $$;
 CREATE OR REPLACE FUNCTION local_hpi.capture_learning_sample(report_key text,version_number integer) RETURNS void LANGUAGE plpgsql AS $$
 BEGIN
  INSERT INTO local_hpi.report_learning_samples(report_id,revision,document_code,ot,ev,customer_name,source_sha256,source_saved_at,editing_status,reported_status,values_json)
- SELECT v.id,v.revision,r.document_code,v.content->>'ot',v.content->>'ev',v.content->>'cliente',v.sha256,v.saved_at,v.editing_status,v.content->>'estado',local_hpi.learning_values(v.content)
+ SELECT v.id,v.revision,r.document_code,v.content->>'ot',COALESCE(v.content->>'ev',r.document_code,''),v.content->>'cliente',v.sha256,v.saved_at,v.editing_status,v.content->>'estado',local_hpi.learning_values(v.content)
  FROM local_hpi.saved_evaluation_versions v JOIN local_hpi.saved_evaluations r ON r.id=v.id
  WHERE v.id=report_key AND v.revision=version_number
  ON CONFLICT(report_id,revision) DO NOTHING;

@@ -54,6 +54,8 @@ export class ReportWorkspace{
   this.rows=prepared.every((report,index)=>report===next[index])?next:prepared;
   return this.rows;
  }
+ forget(id:string){this.baselines.delete(id);}
+ remove(id:string):Evaluation[]{this.baselines.delete(id);return this.update(latest=>latest.filter(row=>row.id!==id));}
  acceptSaved(snapshot:Evaluation,receipt:SaveReceipt):{records:Evaluation[];saved:Evaluation|null}{
   const saved={...snapshot,documentCode:receipt.documentCode,savedRevision:receipt.revision,savedAt:receipt.savedAt,savedEditingStatus:receipt.editingStatus};
   if(receipt.id!==snapshot.id||!persisted(saved)||(snapshot.savedRevision||0)>receipt.revision)throw Error('El recibo no corresponde a este informe y su versión. Conserva el borrador.');
