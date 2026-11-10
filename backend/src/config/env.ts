@@ -14,8 +14,5 @@ export const config = {
   port: parseInt(process.env.PORT || '3000', 10),
   host: process.env.HOST || '0.0.0.0',
   databaseUrl: process.env.DATABASE_URL || 'postgresql://postgres:postgres@localhost:5432/hpi_db',
-  corsOrigin: process.env.CORS_ORIGIN || '*',
-  // Desactivado por decisión de Bryan (19-10-2026). Ignorar cualquier clave heredada.
-  geminiEnabled: false,
-  geminiApiKey: ''
+  corsOrigin: process.env.CORS_ORIGIN || '*'
 };

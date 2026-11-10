@@ -3,7 +3,6 @@ import cors from "@fastify/cors";
 import multipart from "@fastify/multipart";
 import { config } from "./config/env.js";
 import { evaluationRoutes } from "./routes/evaluationRoutes.js";
-import { aiRoutes } from "./routes/aiRoutes.js";
 import { pool } from "./db/index.js";
 
 const fastify = Fastify({
@@ -52,7 +51,6 @@ async function main() {
 
     // 3. Registrar rutas de negocio HPI
     await fastify.register(evaluationRoutes);
-    await fastify.register(aiRoutes);
 
     // 4. Iniciar servidor HTTP
     await fastify.listen({ port: config.port, host: config.host });

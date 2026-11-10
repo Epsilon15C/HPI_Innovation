@@ -1294,3 +1294,31 @@ Pedido directo del usuario: dado que el árbol de recomendaciones ASD-STE100 cub
   - **Harness y especificaciones:** Eliminados 7 scripts de `harness/` (`setup-rag.ps1`, `verify-rag.ps1`, `build_rag_details.py`, etc.) y 3 especificaciones obsoletas (`specs/006-rag-admin.md`, `rag-details.md`, `rag-details.schema.json`).
   - **Pruebas de regresión:** Eliminados 11 archivos de pruebas exclusivos de RAG en `backend/tests/`.
 - [x] **Verificación completa:** Frontend (`npm run build` y `build:local`) y Backend (`npm run build`) compilan con 0 errores; los contenedores Docker en ejecución (`api`, `web`, `db`) están saludables, los endpoints de salud responden `200 OK` y la suite TDD STE100 aprueba `4/4` casos.
+
+## Frente Eliminación Definitiva de Gemini y Modelos Externos · R186 · 10-11-2026
+
+Pedido directo del usuario: retirar definitivamente del sistema todo lo relativo a Google Gemini, ChatGPT y llamadas a APIs de modelos externos, consolidando una arquitectura 100% autónoma, privada y local basada en el árbol de recomendaciones ASD-STE100 y edición pericial humana.
+
+- [x] **Backend Fastify:**
+  - Desregistrada e importada la ruta `aiRoutes` de `backend/src/server.ts`.
+  - Eliminado el archivo `backend/src/routes/aiRoutes.ts` (rutas `/api/ai/suggest-recommendations` y `/api/ai/classify-photos`).
+  - Eliminado el servicio `backend/src/services/aiService.ts` (llamadas a modelos Gemini Flash y fallbacks de matriz).
+  - Eliminado el directorio `backend/src/ai/` completo (`hpiMasterMatrix.ts`, `hpiPromptBuilder.ts`, `hpiVisionBuilder.ts`).
+  - Eliminada la variable obsoleta `geminiEnabled` y `geminiApiKey` de `backend/src/config/env.ts`.
+  - Eliminada la prueba heredada `backend/tests/gemini-disabled.test.ts`.
+  - Retirada la dependencia `@google/genai` de `backend/package.json` y de `allowScripts`.
+- [x] **Frontend React:**
+  - Eliminado el componente huérfano `frontend/src/components/ComponentAutomationAssistant.tsx`.
+  - Eliminadas las utilidades obsoletas no referenciadas `frontend/src/utils/automationEngine.ts` y `frontend/src/data/hpiMasterMatrix.ts`.
+  - Retiradas las funciones `suggestAiRecommendationsApi`, `classifyPhotosApi` e interfaces asociadas (`AiSuggestionResponse`, `AiRecomendacionSugerida`, `ContextoCilindro`, `ClassifyPhotosResponse`, etc.) de `frontend/src/services/api.ts`.
+  - Limpiado `PhotoHubManager.tsx` eliminando la referencia no utilizada a `ContextoCilindro` y comentarios heredados.
+  - Actualizados los textos de interfaz en `ImageEditor.tsx` y `main.tsx` para reflejar el modo 100% local y autónomo.
+- [x] **Docker e Infraestructura:**
+  - Ajustado `backend/Dockerfile.local` eliminando instrucciones `COPY` de archivos de matriz/asistente removidos.
+  - Reconstruidos los contenedores `api` y `web` con `docker compose up -d --build --wait api web`; los 3 contenedores (`db`, `api`, `web`) se encuentran en estado `Healthy`.
+- [x] **Verificación y Calidad:**
+  - Backend `tsc` (`npm --prefix backend run build`): 0 errores.
+  - Frontend producción (`npm --prefix frontend run build`): compilado con éxito.
+  - Frontend local (`npm --prefix frontend run build:local`): compilado con éxito en 820ms.
+  - Suite TDD STE100 (`ste100-recommendations.test.ts`): 4/4 pruebas aprobadas.
+  - Endpoint de salud HTTP `/api/local/health`: responde `200 OK` con `{ status: 'ok', database: 'connected', mode: 'local', ai: 'disabled' }`.

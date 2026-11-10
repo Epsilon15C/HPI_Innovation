@@ -13,13 +13,11 @@ import {
 } from 'lucide-react';
 import { EvaluatedPhotoItem, ComponenteEvaluado, PhotoItem } from '../types/hpi';
 import { processImageFile } from '../utils/imageUtils';
-import { ContextoCilindro } from '../services/api';
 
 interface PhotoHubManagerProps {
   galeriaFotos: EvaluatedPhotoItem[];
   componentes: ComponenteEvaluado[];
   recepcionFoto: PhotoItem | null;
-  contextoCilindro?: ContextoCilindro;
   onUpdateGaleria: (fotos: EvaluatedPhotoItem[]) => void;
   onUpdateComponenteFotos: (componenteId: string, fotos: PhotoItem[]) => void;
   onSetRecepcionFoto: (foto: PhotoItem | null) => void;
@@ -411,7 +409,7 @@ export const PhotoHubManager: React.FC<PhotoHubManagerProps> = ({
                       />
                     </div>
 
-                    {/* Ficha técnica detectada por Gemini */}
+                    {/* Ficha técnica del componente */}
                     <div style={{ padding: '8px', display: 'flex', flexDirection: 'column', gap: '4px', flex: 1, fontSize: '11px' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                         <span style={{ fontWeight: 700, color: '#0369a1' }}>
