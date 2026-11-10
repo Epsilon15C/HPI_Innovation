@@ -87,15 +87,6 @@ const EvaluationFormView = deferredComponent<
     <DeferredNotice name="el formulario" failed={failed} retry={retry} />
   ),
 );
-const RagAdminView = deferredComponent<Record<string, never>>(
-  () =>
-    import("./components/RagAdminView").then((m) => ({
-      default: m.RagAdminView,
-    })),
-  (_props, failed, retry) => (
-    <DeferredNotice name="la administración" failed={failed} retry={retry} />
-  ),
-);
 const FullReportViewer = deferredComponent<
   React.ComponentProps<
     typeof import("./components/FullReportViewer").FullReportViewer
@@ -772,7 +763,6 @@ const WorkspaceApp: React.FC<{
             </p>
           )}
           {activePage === "maestros" && <MasterDataView />}
-          {activePage === "rag" && <RagAdminView />}
           {activePage === "inicio" && (
             <DashboardView
               onCreate={handleCreateNew}

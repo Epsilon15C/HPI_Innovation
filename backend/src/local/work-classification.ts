@@ -2,7 +2,7 @@ import type {FastifyInstance} from 'fastify';
 import type {PoolClient} from 'pg';
 import {pool} from './store.js';
 import {snapshotHash} from './domain.js';
-import {LocalEmbeddings,validateVector,type EmbeddingClient} from './rag-embeddings.js';
+import {LocalEmbeddings,validateVector,type EmbeddingClient} from './embedding-client.js';
 import {assessTextSafety,type TextSafety} from './text-safety.js';
 
 type Level='good'|'minor'|'work';
