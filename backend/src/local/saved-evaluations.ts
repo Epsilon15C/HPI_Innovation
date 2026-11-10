@@ -1,5 +1,14 @@
 import {linkWorkClassification} from './work-classification.js';
-import {linkRagProposals,reportSuggestionsSchema,validateRawReportSuggestions} from './rag-proposals.js';
+
+const reportSuggestionsSchema = { type: 'array' } as const;
+function validateRawReportSuggestions(content: any) {
+ if (content?.appliedReportSuggestions && !Array.isArray(content.appliedReportSuggestions)) {
+  throw Object.assign(new Error('Formato de sugerencias inválido'), { statusCode: 400 });
+ }
+}
+async function linkRagProposals(_c: any, _content: any, _previous?: any) {
+ // RAG retirado; compatibilidad de persistencia
+}
 import type {FastifyInstance} from 'fastify';
 import type {PoolClient} from 'pg';
 import {pool,transaction} from './store.js';

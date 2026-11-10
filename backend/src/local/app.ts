@@ -17,7 +17,6 @@ import {registerReportFiles} from './report-files.js';
 import {registerLearning} from './learning.js';
 import {registerPurchaseRequests} from './purchase-requests.js';
 import {registerSupplierOffers} from './supplier-offers.js';
-import {registerRag,type RagOptions} from './rag.js';
 import {registerInspectionCases} from './inspection-cases.js';
 import {registerWorkerAuth,type WorkerAuth} from './worker-auth.js';
 import {registerClientDeliveries} from './client-deliveries.js';
@@ -29,7 +28,7 @@ const validRevision={type:'integer',minimum:1} as const;
 function fail(message:string,statusCode=400):never{throw Object.assign(new Error(message),{statusCode});}
 const dataRoot=resolve(process.env.DATA_DIR||'.local/data');
 async function bytes(path:string){const full=resolve(dataRoot,path);if(!full.startsWith(dataRoot+sep))fail('Ruta inválida');return readFile(full);}
-export function buildApp(options:{rag?:RagOptions;auth?:WorkerAuth}={}){
+export function buildApp(options:{rag?:any;auth?:WorkerAuth}={}){
  const app=Fastify({logger:false,bodyLimit:5*1024*1024,trustProxy:true});
  if(options.auth)registerWorkerAuth(app,options.auth);
  registerClientDeliveries(app,{publicBaseUrl:options.auth?.publicBaseUrl||'http://127.0.0.1:5183',dataRoot});
@@ -44,7 +43,6 @@ export function buildApp(options:{rag?:RagOptions;auth?:WorkerAuth}={}){
  registerLearning(app);
  registerPurchaseRequests(app);
  registerSupplierOffers(app);
- registerRag(app,options.rag);
  registerInspectionCases(app,{root:resolve(dataRoot,'inspection-cases/v1')});
  app.get('/api/local/text-library',async()=>buildTextLibrary((await pool.query('SELECT id,source_id,page,payload FROM local_hpi.corpus_chunks ORDER BY source_id,page,id')).rows));
  app.register(multipart,{limits:{files:1,fileSize:15*1024*1024}});

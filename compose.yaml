@@ -28,13 +28,9 @@ services:
       WORKER_AUTH_FILE: /run/hpi-auth/worker.json
       PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://127.0.0.1:5183}
       TZ: America/Lima
-      HPI_RAG_ADMIN_KEY: ${HPI_RAG_ADMIN_KEY:?Ejecutar harness/setup-rag.ps1}
-      RAG_EMBEDDING_URL: http://vectorizer:3001
-      RAG_IMPORTS_DIR: /rag-imports
     volumes:
       - ./.local/data:/data
       - ./.local/auth:/run/hpi-auth:ro
-      - ./.local/imports/darwin-2026-10-21/source-files/docs/grounding_gemini:/rag-imports:ro
     depends_on:
       db:
         condition: service_healthy
@@ -43,39 +39,6 @@ services:
       interval: 5s
       timeout: 3s
       retries: 30
-  vectorizer:
-    image: hpi-informes-local-vectorizer
-    build:
-      context: .
-      dockerfile: vectorizer/Dockerfile
-    environment:
-      MODEL_CACHE: /models
-    volumes:
-      - ./.local/rag/models:/models
-    healthcheck:
-      test: [CMD, node, -e, "fetch('http://127.0.0.1:3001/health').then(r=>r.json()).then(d=>{if(!d.ready)process.exit(1)}).catch(()=>process.exit(1))"]
-      interval: 10s
-      timeout: 5s
-      start_period: 180s
-      retries: 30
-  rag-worker:
-    image: hpi-informes-local-api
-    command: [node, dist/local/rag-worker.js]
-    environment:
-      DATABASE_URL: postgresql://hpi_local:${HPI_DB_PASSWORD}@db:5432/hpi_local
-      DATA_DIR: /data
-      TZ: America/Lima
-      RAG_EMBEDDING_URL: http://vectorizer:3001
-      RAG_IMPORTS_DIR: /rag-imports
-    volumes:
-      - ./.local/data:/data
-      - ./.local/imports/darwin-2026-10-21/source-files/docs/grounding_gemini:/rag-imports:ro
-    depends_on:
-      api:
-        condition: service_healthy
-      vectorizer:
-        condition: service_healthy
-    restart: unless-stopped
   auth-setup:
     profiles: [tools]
     image: hpi-informes-local-api
