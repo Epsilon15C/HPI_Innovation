@@ -3,6 +3,7 @@ import {
   LayoutDashboard,
   ClipboardList,
   Users,
+  Database,
   History
 } from 'lucide-react';
 import { PageId } from '../types/hpi';
@@ -17,6 +18,7 @@ export const navigationItems = [
   { id: 'inicio' as PageId, label: 'Resumen', icon: LayoutDashboard },
   { id: 'evaluaciones' as PageId, label: 'Evaluaciones', icon: ClipboardList },
   { id: 'maestros' as PageId, label: 'Gestión de datos', icon: Users },
+  { id: 'rag' as PageId, label: 'Administración', icon: Database },
   { id: 'historial' as PageId, label: 'Historial', icon: History }
 ];
 

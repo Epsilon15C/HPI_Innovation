@@ -2,6 +2,8 @@ import React, { useEffect, useState } from "react";
 import { ClassificationReview } from "./ClassificationReview";
 import { ClassificationActions } from "./ClassificationActions";
 import { clearCopiedAssessment } from "../services/classificationState";
+import { otherReportComponents } from "../services/sectionContext";
+import { SectionReferences } from "./SectionReferences";
 import type { SuggestionUndo } from "../services/suggestionUndo";
 import {
   Save,
@@ -61,6 +63,7 @@ import { orientPhoto } from "../utils/photoOrientation";
 import { QuickTextPicker, useFrequentTexts } from "./QuickTextPicker";
 import { catalogBindings } from "../../../shared/reference-catalog";
 import { ReportConsolidation } from "./ReportConsolidation";
+import { ConclusionReferences, WorkReferences } from "./ConclusionReferences";
 import { Ste100RecommendationAssistant } from "./Ste100RecommendationAssistant";
 
 interface EvaluationFormViewProps {
@@ -73,7 +76,7 @@ interface EvaluationFormViewProps {
       | Partial<Evaluation>
       | ((latest: Evaluation) => Partial<Evaluation>),
   ) => void;
-  onRestoreSuggestion?: (token: SuggestionUndo) => void;
+  onRestoreSuggestion: (token: SuggestionUndo) => void;
   onSave: () => void;
   onViewReport: () => void;
   onNavigate: (page: PageId) => void;
@@ -99,7 +102,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
   showPreview,
   onTogglePreview,
   onUpdate,
-  onRestoreSuggestion: _onRestoreSuggestion,
+  onRestoreSuggestion,
   onSave,
   onViewReport,
   onNavigate,
@@ -1769,6 +1772,20 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                                 />
                               </div>
                             </div>
+                            <SectionReferences
+                              report={current}
+                              documentSourceId={current.sourceId}
+                              reportId={current.id}
+                              component={c}
+                              excludeComponents={otherReportComponents(
+                                current,
+                                c,
+                              )}
+                              onChange={(patch) =>
+                                updateComponenteEvaluado(c.id, patch)
+                              }
+                              onRestore={onRestoreSuggestion}
+                            />
                             <ClassificationReview
                               report={current}
                               kind="component"
@@ -1936,6 +1953,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                         onUpdate({ trabajos: value });
                       }}
                     />
+                    <WorkReferences report={current} onUpdate={onUpdate} />
                     <button
                       className="add-line"
                       onClick={() =>
@@ -1977,6 +1995,10 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                         setPreviewComponentId("conclusiones");
                         onUpdate({ conclusiones: value });
                       }}
+                    />
+                    <ConclusionReferences
+                      report={current}
+                      onUpdate={onUpdate}
                     />
                     <button
                       className="add-line"

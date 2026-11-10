@@ -8,7 +8,7 @@ await migrate();
 const path=process.env.SEED_PATH||'/data/seed.json';
 if(existsSync(path))await seed(path);
 const providers=await loadProviderSettings();
-const app=buildApp({auth});
+const app=buildApp({auth,rag:{decisionSettings:providers.decisions,generationSettings:providers.generation}});
 if(providers.configuration.source==='invalid')console.warn('Configuración de proveedores inválida; funciones externas deshabilitadas.');
 await app.listen({host:'0.0.0.0',port:3000});
 console.log('HPI local listo; ERP externo desactivado. Clasificadores sujetos a configuración explícita.');
