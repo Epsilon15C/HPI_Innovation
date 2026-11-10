@@ -64,6 +64,7 @@ import { QuickTextPicker, useFrequentTexts } from "./QuickTextPicker";
 import { catalogBindings } from "../../../shared/reference-catalog";
 import { ReportConsolidation } from "./ReportConsolidation";
 import { ConclusionReferences, WorkReferences } from "./ConclusionReferences";
+import { Ste100RecommendationAssistant } from "./Ste100RecommendationAssistant";
 
 interface EvaluationFormViewProps {
   identity?: string;
@@ -1733,6 +1734,15 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                                 }
                               />
                             </div>
+                            <Ste100RecommendationAssistant
+                              componentType={c.tipo}
+                              value={c.recomendacion}
+                              onChange={(newVal) =>
+                                updateComponenteEvaluado(c.id, {
+                                  recomendacion: newVal,
+                                })
+                              }
+                            />
                             <div className="text-with-suggestions">
                               <label className="field">
                                 <span>Recomendaciones técnicas</span>
