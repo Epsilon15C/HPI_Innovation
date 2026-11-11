@@ -14,7 +14,7 @@ REGISTRY=ACCOUNT+'.dkr.ecr.'+REGION+'.amazonaws.com'
 BUCKET='hpi-informes-releases-'+ACCOUNT+'-'+REGION
 INSTANCE='i-0fa2da4f23fb64c84'
 DOCUMENT='HpiDeployMain'
-SERVICES=('db','api','web','vectorizer')
+SERVICES=('db','api','web')
 
 def test_tmp():
     path=Path(__file__).resolve().parents[2]/'.local/validation/r176'

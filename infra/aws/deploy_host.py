@@ -56,7 +56,7 @@ def apply_release(paths,directory,manifest,execute=run):
     try:
         if previous:
             old=compose(paths,previous)
-            execute(old+['stop','-t','120','web','api','rag-worker'])
+            execute(old+['stop','-t','120','web','api'])
             execute(old+['up','-d','--wait','--wait-timeout','120','db'])
             stamp=datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%fZ')
             backup=paths.backups/stamp
@@ -67,8 +67,8 @@ def apply_release(paths,directory,manifest,execute=run):
             (backup/'receipt.json').write_text(json.dumps({'previous':previous.name,'next':directory.name,'commit':manifest['commit']}))
             execute(['aws','s3','cp',str(backup),'s3://'+BUCKET+'/backups/'+stamp+'/',
                      '--recursive','--sse','AES256','--only-show-errors','--region',REGION])
-        # Web is stopped until backend, migrations and the embedding service are healthy.
-        execute(candidate+['up','-d','--wait','--wait-timeout','900','db','api','vectorizer','rag-worker'])
+        # Web is stopped until backend and migrations are healthy.
+        execute(candidate+['up','-d','--wait','--wait-timeout','900','--remove-orphans','db','api'])
         execute(candidate+['exec','-T','api','node','-e',
             "fetch('http://127.0.0.1:3000/api/local/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"])
         execute(candidate+['up','-d','--wait','--wait-timeout','120','web'])
@@ -83,7 +83,7 @@ def apply_release(paths,directory,manifest,execute=run):
     except Exception:
         # Do not drop a DB or silently reverse an unknown migration.
         try:
-            execute(candidate+['stop','-t','120','web','api','rag-worker'])
+            execute(candidate+['stop','-t','120','web','api'])
         finally:
             if changed:
                 current.unlink(missing_ok=True)

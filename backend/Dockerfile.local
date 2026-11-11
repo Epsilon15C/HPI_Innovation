@@ -11,6 +11,7 @@ COPY shared /shared
 COPY backend/src/local/text-safety.ts /backend/src/local/text-safety.ts
 COPY frontend/src/types /frontend/src/types
 COPY frontend/src/utils/hpiRules.ts /frontend/src/utils/hpiRules.ts
+COPY frontend/src/utils/photoOrientation.ts /frontend/src/utils/photoOrientation.ts
 COPY frontend/src/utils/imageUtils.ts /frontend/src/utils/imageUtils.ts
 COPY frontend/src/utils/storage.ts /frontend/src/utils/storage.ts
 COPY frontend/src/services /frontend/src/services

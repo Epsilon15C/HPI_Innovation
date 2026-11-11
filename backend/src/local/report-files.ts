@@ -7,10 +7,10 @@ const keySchema={type:'object',required:['key'],additionalProperties:false,prope
 const fileParams={type:'object',required:['id'],additionalProperties:false,properties:{id:{type:'string',pattern:'^[0-9a-f-]{36}$'}}};
 const metadata='id,code,report_id AS "reportId",revision,format,filename,sha256,size,created_at AS "createdAt"';
 const slug=(value:string)=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9_-]/g,'_').slice(0,50)||'pendiente';
-const simpleName=(content:any,revision:number,format:string,ordinal:number)=>`Informe_OT-${slug(content.ot||'')}_${slug(content.ev||content.documentCode||content.id||'')}_V${revision}${ordinal>1?' ('+ordinal+')':''}.${format}`;
+const simpleName=(content:any,revision:number,format:string,ordinal:number)=>`Informe_OT-${slug(content.ot||'')}_${slug(content.documentCode||content.ev||content.id||'')}_V${revision}${ordinal>1?' ('+ordinal+')':''}.${format}`;
 // Download aliases use the archived version, so editing the report never renames its old files.
 const namedMetadata=`${metadata},
- (SELECT jsonb_build_object('ot',v.content->>'ot','ev',v.content->>'ev') FROM local_hpi.saved_evaluation_versions v WHERE v.id=report_files.report_id AND v.revision=report_files.revision) AS naming,
+ (SELECT jsonb_build_object('ot',v.content->>'ot','ev',v.content->>'ev','documentCode',s.document_code,'id',v.id) FROM local_hpi.saved_evaluation_versions v JOIN local_hpi.saved_evaluations s ON s.id=v.id WHERE v.id=report_files.report_id AND v.revision=report_files.revision) AS naming,
  (SELECT count(*)::integer FROM local_hpi.report_files sibling WHERE sibling.report_id=report_files.report_id AND sibling.revision=report_files.revision AND sibling.format=report_files.format AND sibling.number<=report_files.number) AS ordinal`;
 function present(file:any){const {naming,ordinal,...data}=file;return {...data,filename:simpleName(naming,data.revision,data.format,ordinal)};}
 export function registerReportFiles(app:FastifyInstance){
@@ -30,7 +30,7 @@ export function registerReportFiles(app:FastifyInstance){
    const previous=(await c.query(`SELECT ${namedMetadata} FROM local_hpi.report_files WHERE report_id=$1 AND revision=$2 AND format=$3 AND sha256=$4`,[key,b.expectedRevision,b.format,sha256])).rows[0];if(previous){await c.query('SELECT local_hpi.capture_learning_file($1)',[previous.id]);return present(previous);}
    const number=String((await c.query("SELECT nextval(pg_get_serial_sequence('local_hpi.report_files','number')) AS number")).rows[0].number);
    const ordinal=Number((await c.query('SELECT count(*) AS n FROM local_hpi.report_files WHERE report_id=$1 AND revision=$2 AND format=$3',[key,b.expectedRevision,b.format])).rows[0].n)+1;
-   const filename=simpleName(report.content,b.expectedRevision,b.format,ordinal);
+   const filename=simpleName({...report.content,documentCode:report.document_code},b.expectedRevision,b.format,ordinal);
    return (await c.query(`INSERT INTO local_hpi.report_files(number,report_id,revision,format,filename,sha256,size,bytes) OVERRIDING SYSTEM VALUE VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING ${metadata}`,[number,key,b.expectedRevision,b.format,filename,sha256,bytes.length,bytes])).rows[0];
   });
  });

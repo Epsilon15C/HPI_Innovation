@@ -22,7 +22,7 @@ def main():
     password=run(['aws','ecr','get-login-password','--region',REGION],capture_output=True,text=True).stdout
     run(['docker','login','--username','AWS','--password-stdin',REGISTRY],input=password,text=True)
     dockerfiles={'db':'backend/Dockerfile.db','api':'backend/Dockerfile.local',
-                 'web':'frontend/Dockerfile.local','vectorizer':'vectorizer/Dockerfile'}
+                 'web':'frontend/Dockerfile.local'}
     tagged={}
     for service in SERVICES:
         uri=REGISTRY+'/hpi/'+service+':'+tag

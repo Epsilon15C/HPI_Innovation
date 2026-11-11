@@ -6,14 +6,13 @@ import {passwordHash} from '../src/local/worker-auth.js';
 
 export async function savedEvaluationDeleteChecks(t:any,main:any){
  await t.test('R181: borrado lógico de borradores y finalizados, CAS 409, revocación de entregas y exclusión en vistas',async()=>{
-  const adminKey='isolated-delete-admin-key-123456789012345';
   const auth={
    username:'delete-qa',
    salt:'c'.repeat(64),
    hash:(await passwordHash('isolated-delete-password','c'.repeat(64))).toString('hex'),
    publicBaseUrl:'http://127.0.0.1:5183'
   };
-  const app=buildApp({auth,rag:{adminKey}});
+  const app=buildApp({auth});
   const req=(method:string,url:string,payload?:any,headers?:Record<string,string>)=>
    app.inject({method:method as any,url,payload,headers});
   try{
@@ -22,7 +21,6 @@ export async function savedEvaluationDeleteChecks(t:any,main:any){
    assert.equal(login.statusCode,200);
    const workerCookie=String(login.headers['set-cookie']).split(';')[0];
    const local=(method:string,path:string,payload?:any)=>req(method,'/api/local'+path,payload,{cookie:workerCookie});
-   const ragAdmin=(method:string,path:string,payload?:any)=>req(method,'/api/local/rag/admin'+path,payload,{cookie:workerCookie,authorization:'Bearer '+adminKey});
 
    // 1. Crear un borrador y un informe finalizado con PDF, entrega individual, portal y cotización.
    const draftId='delete-draft-'+randomUUID();
@@ -139,23 +137,10 @@ export async function savedEvaluationDeleteChecks(t:any,main:any){
     assert.equal((await local('POST','/saved-evaluations/'+targetId+'/deliveries',{expectedRevision:2,pdfId:pdfFile.id,token:randomBytes(32).toString('base64url'),requestKey:randomUUID(),expiresDays:7})).statusCode,404);
     assert.equal((await local('POST','/purchase-requests',{draftKey:randomUUID(),reportId:targetId,reportRevision:2})).statusCode,404);
     assert.equal((await local('POST','/quotation-numbers',{reportKey:targetId})).statusCode,404);
-    assert.equal((await ragAdmin('GET','/retrieval-reports/'+targetId)).statusCode,404);
-    assert.equal((await ragAdmin('GET','/retrieval-reports/'+targetId+'/origin-preview')).statusCode,404);
-    assert.equal((await ragAdmin('POST','/retrieval-reports/'+targetId+'/origin-link',{expectedRevision:2,sourceId:randomUUID(),previewSha256:'0'.repeat(64)})).statusCode,404);
-    assert.equal((await ragAdmin('GET','/decision-evaluations/reports/'+targetId+'/targets')).statusCode,404);
     // PUT con revision=0 o previa no debe intentar INSERT y provocar 500 PK duplicado
     assert.equal((await local('PUT','/saved-evaluations/'+targetId,{expectedRevision:0,content:baseContent(targetId,'OT-REWRITE')})).statusCode,404);
     assert.equal((await local('PUT','/saved-evaluations/'+targetId,{expectedRevision:2,content:baseContent(targetId,'OT-REWRITE')})).statusCode,404);
    }
-
-   const retrievalList=(await ragAdmin('GET','/retrieval-reports?query=OT-DEL-')).json();
-   assert.ok(retrievalList.items.some((r:any)=>r.id===keeperId));
-   assert.ok(!retrievalList.items.some((r:any)=>r.id===draftId||r.id===finalId));
-
-   const datasetRes=await ragAdmin('POST','/decision-evaluations/datasets',{});
-   assert.equal(datasetRes.statusCode,200,datasetRes.body);
-   assert.ok(!datasetRes.json().cases.some((c:any)=>c.reportId===draftId||c.reportId===finalId));
-   assert.ok(datasetRes.json().cases.some((c:any)=>c.reportId===keeperId));
 
    // 5. Enlaces de cliente y portal revocados automáticamente
    assert.equal((await req('GET','/api/client/'+delivery.id+'/report',undefined,{cookie:clientCookie})).statusCode,404);

@@ -1,31 +1,11 @@
 import { savedEvaluationDeleteChecks } from "./saved-evaluation-delete-checks.js";
 import { jwtAuthChecks } from "./jwt-auth-checks.js";
-import { generationGuardChecks } from "./generation-guard-checks.js";
-import { corpusScopeChecks } from "./corpus-scope-checks.js";
-import { corpusCoverageChecks } from "./corpus-coverage-checks.js";
-import { originLinkChecks } from "./origin-link-checks.js";
-import { candidateEligibilityChecks } from "./candidate-eligibility-checks.js";
-import { regionScopeChecks } from "./region-scope-checks.js";
-import { vocabularyAdminChecks } from "./vocabulary-admin-checks.js";
-import { workIntentChecks } from "./work-intent-checks.js";
-import { pieceScopeChecks } from "./piece-scope-checks.js";
-import { retrievalDatasetChecks } from "./retrieval-dataset-checks.js";
-import { ragReplayChecks } from "./rag-replay-checks.js";
-import { ragLongQueryChecks } from "./rag-long-query-checks.js";
-import { ragRelevanceChecks } from "./rag-relevance-checks.js";
 import { workClassificationChecks } from "./work-classification-checks.js";
 import { decisionSafetyChecks } from "./decision-safety-checks.js";
-import { ragContextChecks } from "./rag-context-checks.js";
 import { classificationEditChecks } from "./classification-edit-checks.js";
-import { decisionEvaluationChecks } from "./decision-evaluation-checks.js";
-import { decisionDatasetChecks } from "./decision-dataset-checks.js";
-import { ragProposalChecks } from "./rag-proposal-checks.js";
 import { textGuardApiChecks } from "./text-guard-api-checks.js";
 import { overviewChecks } from "./overview-checks.js";
 import { assessmentOverviewChecks } from "./assessment-overview-checks.js";
-import { ragOriginChecks } from "./rag-origin-checks.js";
-import { workAssistanceChecks } from "./work-assistance-checks.js";
-import { conclusionAssistanceChecks } from "./conclusion-assistance-checks.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID, createHash } from "node:crypto";
@@ -33,10 +13,6 @@ import { writeFile, mkdir } from "node:fs/promises";
 import { buildApp } from "../src/local/app.js";
 import { pool, migrate, seed } from "../src/local/store.js";
 import { snapshotHash } from "../src/local/domain.js";
-import { transaction } from "../src/local/store.js";
-import { storeSource, textHash } from "../src/local/rag-data.js";
-import { processNextRagJob } from "../src/local/rag-jobs.js";
-import { applyRagResult } from "../../frontend/src/utils/ragSuggestions.js";
 import { supplierOfferChecks } from "./supplier-offer-checks.js";
 import { purchaseOrderLinkChecks } from "./purchase-order-link-checks.js";
 import { clientDeliveryChecks } from "./client-delivery-checks.js";
@@ -80,7 +56,6 @@ test("PostgreSQL real · flujo azul y corpus verde", async (t) => {
       const id = "purchase-source-" + randomUUID(),
         content = {
           id,
-          ev: "EV QA aislada",
           ot: "OT QA",
           cliente: "Cliente QA",
           componentesEvaluados: [],
@@ -917,7 +892,6 @@ test("PostgreSQL real · flujo azul y corpus verde", async (t) => {
         const key = "closed-" + randomUUID(),
           content = {
             id: key,
-            ev: "Caso de cierre aislado",
             ot: "OT cierre",
             cliente: "Cliente de prueba",
             componentesEvaluados: [],
@@ -1484,7 +1458,6 @@ test("PostgreSQL real · flujo azul y corpus verde", async (t) => {
         const key = "archivo-" + randomUUID(),
           content = {
             id: key,
-            ev: "EV de archivo aislado",
             ot: "002288",
             cliente: "Cliente aislado",
             componentesEvaluados: [],
@@ -1516,9 +1489,8 @@ test("PostgreSQL real · flujo azul y corpus verde", async (t) => {
         assert.equal(file.size, bytes.length);
         assert.equal(
           file.filename,
-          "Informe_OT-002288_EV_de_archivo_aislado_V1.pdf",
+          `Informe_OT-002288_${saved.documentCode}_V1.pdf`,
         );
-        assert.ok(!file.filename.includes(saved.documentCode));
         assert.ok(!file.filename.includes(file.code));
         const again = (
           await call("POST", "/saved-evaluations/" + key + "/files", body)
@@ -1609,7 +1581,6 @@ test("PostgreSQL real · flujo azul y corpus verde", async (t) => {
           content = {
             id: key,
             ot: "2321",
-            ev: "EV-2324",
             cliente: "Cliente aislado",
             componentesEvaluados: [],
             repuestos: [],
@@ -1634,7 +1605,7 @@ test("PostgreSQL real · flujo azul y corpus verde", async (t) => {
         const list = (
           await call("GET", "/saved-evaluations/" + key + "/files")
         ).json();
-        assert.equal(list[0].filename, "Informe_OT-2321_EV-2324_V1.pdf");
+        assert.equal(list[0].filename, `Informe_OT-2321_${saved.documentCode}_V1.pdf`);
         const same = (
           await call("POST", "/saved-evaluations/" + key + "/files", {
             expectedRevision: 1,
@@ -1653,7 +1624,7 @@ test("PostgreSQL real · flujo azul y corpus verde", async (t) => {
         const second = (
           await call("POST", "/saved-evaluations/" + key + "/files", body)
         ).json();
-        assert.equal(second.filename, "Informe_OT-2321_EV-2324_V1 (2).pdf");
+        assert.equal(second.filename, `Informe_OT-2321_${saved.documentCode}_V1 (2).pdf`);
         assert.equal(
           (
             await call("POST", "/saved-evaluations/" + key + "/files", body)
@@ -1662,7 +1633,7 @@ test("PostgreSQL real · flujo azul y corpus verde", async (t) => {
         );
         await call("PUT", "/saved-evaluations/" + key, {
           expectedRevision: 1,
-          content: { ...content, ot: "002288", ev: "EV-2325" },
+          content: { ...content, ot: "002288" },
         });
         const later = (
           await call("POST", "/saved-evaluations/" + key + "/files", {
@@ -1670,7 +1641,7 @@ test("PostgreSQL real · flujo azul y corpus verde", async (t) => {
             expectedRevision: 2,
           })
         ).json();
-        assert.equal(later.filename, "Informe_OT-002288_EV-2325_V2.pdf");
+        assert.equal(later.filename, `Informe_OT-002288_${saved.documentCode}_V2.pdf`);
         const download = await call("GET", "/files/" + old.id);
         assert.deepEqual(download.rawPayload, bytes);
         assert.ok(
@@ -2023,504 +1994,6 @@ test("PostgreSQL real · flujo azul y corpus verde", async (t) => {
       },
     );
     await t.test(
-      "R61: administración RAG exige credencial y permite consultar con acceso local",
-      async () => {
-        const ragApp = buildApp({
-          rag: { adminKey: "isolated-rag-admin-12345678901234567890" },
-        });
-        try {
-          assert.equal(
-            (
-              await ragApp.inject({
-                method: "GET",
-                url: "/api/local/rag/admin/summary",
-              })
-            ).statusCode,
-            401,
-          );
-          assert.equal(
-            (
-              await ragApp.inject({
-                method: "GET",
-                url: "/api/local/rag/admin/summary",
-                headers: {
-                  authorization:
-                    "Bearer isolated-rag-admin-12345678901234567890",
-                },
-              })
-            ).statusCode,
-            200,
-          );
-        } finally {
-          await ragApp.close();
-        }
-      },
-    );
-    await t.test(
-      "R59–R62: cola, CAS, cuarentena, citas y vectores obsoletos con doble controlado",
-      async () => {
-        const profile = {
-            key: "controlled-test-profile",
-            model: "test-double-not-real-model",
-            revision: "test",
-            dimensions: 384,
-            dtype: "controlled",
-            pooling: "mean",
-            normalize: true,
-            runtime: "test",
-            prefixes: "query/passage",
-          },
-          vector = Array(384).fill(0);
-        vector[0] = 1;
-        let calls = 0,
-          fail = false;
-        const client = {
-          status: async () => ({ ready: true, profile }),
-          embed: async () => {
-            calls++;
-            if (fail) throw Error("fallo controlado");
-            return { profile, vectors: [vector] };
-          },
-        };
-        const a = buildApp({
-            rag: {
-              adminKey: "isolated-rag-queue-key",
-              embeddingClient: client,
-            },
-          }),
-          headers = { authorization: "Bearer isolated-rag-queue-key" };
-        const request = async (
-          method: string,
-          path: string,
-          payload?: unknown,
-          admin = true,
-        ) =>
-          a.inject({
-            method: method as any,
-            url: "/api/local/rag/" + path,
-            payload,
-            headers: admin ? headers : {},
-          });
-        try {
-          assert.equal(
-            (
-              await request(
-                "POST",
-                "admin/examples",
-                {
-                  title: "Ejemplo",
-                  kind: "comentario",
-                  text: "No presenta corrosión en el vástago.",
-                  component: "Vástago",
-                  reference: "Informe de QA aislada",
-                },
-                false,
-              )
-            ).statusCode,
-            401,
-          );
-          const source = (
-            await request("POST", "admin/examples", {
-              title: "Ejemplo aislado",
-              kind: "comentario",
-              text: "No presenta corrosión en el vástago.",
-              component: "Vástago",
-              reference: "Informe de QA aislada",
-            })
-          ).json();
-          const id = source.id;
-          const read = () =>
-            pool.query("SELECT * FROM local_hpi.rag_sources WHERE id=$1", [id]);
-          let row = (await read()).rows[0];
-          assert.equal(row.enabled, false);
-          assert.equal(
-            (
-              await request("PUT", "admin/sources/" + id, {
-                expectedRevision: row.revision + 1,
-                enabled: true,
-                note: "Revisión QA",
-              })
-            ).statusCode,
-            409,
-          );
-          assert.equal(
-            (
-              await request("PUT", "admin/sources/" + id, {
-                expectedRevision: row.revision,
-                enabled: true,
-                note: "Revisión QA",
-              })
-            ).statusCode,
-            200,
-          );
-          const index = (
-            await request("POST", "admin/jobs", { kind: "index" })
-          ).json();
-          assert.equal(
-            (await request("POST", "admin/jobs", { kind: "index" })).statusCode,
-            409,
-          );
-          await processNextRagJob(client, "/tmp/missing-rag-imports", index.id);
-          assert.equal(
-            (
-              await pool.query(
-                "SELECT status FROM local_hpi.rag_jobs WHERE id=$1",
-                [index.id],
-              )
-            ).rows[0].status,
-            "completed",
-          );
-          assert.ok(calls > 0);
-          const search = (
-            await request(
-              "POST",
-              "search",
-              { query: "corrosión", sourceId: id },
-              false,
-            )
-          ).json();
-          assert.equal(search.results.length, 1);
-          const result = search.results[0];
-          assert.equal(result.text, "No presenta corrosión en el vástago.");
-          assert.ok(result.citation.includes(id));
-          assert.equal(
-            result.reference.declaredReference,
-            "Informe de QA aislada",
-          );
-          const reportKey = "rag-citation-" + randomUUID(),
-            component: any = {
-              id: "qa-component",
-              tipo: "Vástago",
-              categoria: "Principales",
-              fotos: [],
-              comentario: "Redacción manual reciente.",
-              recomendacion: "",
-            },
-            applied = { ...component, ...applyRagResult(component, result) };
-          assert.equal(
-            (
-              await call("PUT", "/saved-evaluations/" + reportKey, {
-                expectedRevision: 0,
-                content: {
-                  id: reportKey,
-                  ev: "QA aislada",
-                  ot: "QA",
-                  cliente: "QA aislada",
-                  estado: "Borrador",
-                  componentesEvaluados: [applied],
-                  repuestos: [],
-                  trabajos: [],
-                  conclusiones: [],
-                },
-              })
-            ).statusCode,
-            200,
-          );
-          const captured = (
-            await call("GET", "/learning-samples/" + reportKey + "/1")
-          ).json();
-          assert.equal(
-            captured.values.componentesEvaluados[0].appliedAiSuggestions[0]
-              .sourceRefs[0],
-            result.citation,
-          );
-          assert.equal(
-            captured.values.componentesEvaluados[0].appliedAiSuggestions[0]
-              .model,
-            profile.key,
-          );
-          assert.equal(captured.trainingEligible, false);
-          assert.equal(
-            (
-              await request(
-                "POST",
-                "resolve",
-                {
-                  id: result.id,
-                  sourceVersion: result.sourceVersion,
-                  modelKey: profile.key,
-                },
-                false,
-              )
-            ).statusCode,
-            200,
-          );
-          assert.equal(
-            (
-              await request(
-                "POST",
-                "resolve",
-                {
-                  id: result.id,
-                  sourceVersion: result.sourceVersion,
-                  modelKey: "otro-modelo",
-                },
-                false,
-              )
-            ).statusCode,
-            409,
-          );
-          assert.equal(
-            (
-              await request(
-                "POST",
-                "search",
-                { query: "corrosión", sourceId: id, kind: "recomendacion" },
-                false,
-              )
-            ).json().results.length,
-            0,
-          );
-          assert.equal(
-            (
-              await request(
-                "POST",
-                "search",
-                { query: "corrosión", sourceId: id, component: "Tapa" },
-                false,
-              )
-            ).json().results.length,
-            0,
-          );
-          assert.equal(
-            (
-              await request(
-                "POST",
-                "search",
-                { query: "corrosión", sourceId: id, includeDisabled: true },
-                false,
-              )
-            ).statusCode,
-            403,
-          );
-          const ranked = await transaction((c) =>
-            storeSource(c, {
-              originKey: "qa-ranked",
-              title: "Ordenar coincidencias equivalentes",
-              kind: "manual",
-              sha256: textHash("rank"),
-              valid: true,
-              enabled: true,
-              chunks: [
-                {
-                  key: "one",
-                  kind: "recomendacion",
-                  text: "Cromado del vástago.",
-                  reference: { type: "qa" },
-                },
-                {
-                  key: "two",
-                  kind: "recomendacion",
-                  text: "Bruñido de camisa.",
-                  reference: { type: "qa" },
-                },
-              ],
-            }),
-          );
-          const rankJob = (
-            await request("POST", "admin/jobs", { kind: "index" })
-          ).json();
-          await processNextRagJob(client, "/tmp/missing", rankJob.id);
-          const rankRows = (
-            await pool.query(
-              "SELECT id,text FROM local_hpi.rag_chunks WHERE source_id=$1 ORDER BY id DESC",
-              [ranked.id],
-            )
-          ).rows;
-          const rankQuery = rankRows[0].text.split(" ")[0];
-          const rankResults = (
-            await request(
-              "POST",
-              "search",
-              { query: rankQuery, sourceId: ranked.id },
-              false,
-            )
-          ).json().results;
-          assert.equal(
-            rankResults[0].id,
-            rankRows[0].id,
-            "Cuando los vectores empatan debe priorizarse la coincidencia de palabras, no el UUID",
-          );
-          row = (await read()).rows[0];
-          const manifest = (await request("GET", "admin/sources/" + id)).json();
-          const unchanged = await request("PUT", "admin/examples/" + id, {
-            title: manifest.title,
-            kind: "comentario",
-            text: manifest.chunks[0].text,
-            component: "Vástago",
-            reference: "Informe de QA aislada",
-            expectedRevision: row.revision,
-          });
-          assert.equal(unchanged.statusCode, 200);
-          assert.equal((await read()).rows[0].revision, row.revision);
-          assert.equal(
-            (
-              await request("PUT", "admin/examples/" + id, {
-                title: "Ejemplo aislado",
-                kind: "comentario",
-                text: "Medición actualizada; comprobar diámetro.",
-                component: "Vástago",
-                reference: "Informe de QA aislada",
-                expectedRevision: row.revision,
-              })
-            ).statusCode,
-            200,
-          );
-          assert.equal(
-            (
-              await request(
-                "POST",
-                "resolve",
-                {
-                  id: result.id,
-                  sourceVersion: result.sourceVersion,
-                  modelKey: profile.key,
-                },
-                false,
-              )
-            ).statusCode,
-            409,
-          );
-          assert.equal(
-            (
-              await request(
-                "POST",
-                "search",
-                { query: "corrosión", sourceId: id },
-                false,
-              )
-            ).json().results.length,
-            0,
-          );
-          const cancelled = (
-            await request("POST", "admin/jobs", { kind: "index" })
-          ).json();
-          assert.equal(
-            (
-              await request(
-                "POST",
-                "admin/jobs/" + cancelled.id + "/cancel",
-                {},
-              )
-            ).json().status,
-            "cancelled",
-          );
-          await processNextRagJob(client, "/tmp/missing", cancelled.id);
-          fail = true;
-          const retry = (
-            await request("POST", "admin/jobs/" + cancelled.id + "/retry", {})
-          ).json();
-          await processNextRagJob(client, "/tmp/missing", retry.id);
-          assert.equal(
-            (
-              await pool.query(
-                "SELECT status FROM local_hpi.rag_jobs WHERE id=$1",
-                [retry.id],
-              )
-            ).rows[0].status,
-            "failed",
-          );
-          fail = false;
-          const retry2 = (
-            await request("POST", "admin/jobs/" + retry.id + "/retry", {})
-          ).json();
-          await processNextRagJob(client, "/tmp/missing", retry2.id);
-          assert.equal(
-            (
-              await pool.query(
-                "SELECT status FROM local_hpi.rag_jobs WHERE id=$1",
-                [retry2.id],
-              )
-            ).rows[0].status,
-            "completed",
-          );
-          const previousCalls = calls,
-            nextIndex = (
-              await request("POST", "admin/jobs", { kind: "index" })
-            ).json();
-          await pool.query(
-            "UPDATE local_hpi.rag_jobs SET status='running',claim_token=$2,lease_until=now()-interval '1 second' WHERE id=$1",
-            [nextIndex.id, randomUUID()],
-          );
-          await processNextRagJob(client, "/tmp/missing", nextIndex.id);
-          assert.equal(
-            (
-              await pool.query(
-                "SELECT status FROM local_hpi.rag_jobs WHERE id=$1",
-                [nextIndex.id],
-              )
-            ).rows[0].status,
-            "completed",
-          );
-          assert.equal(calls, previousCalls);
-          const hidden = (
-            await request(
-              "POST",
-              "search",
-              { query: "medición", sourceId: id },
-              false,
-            )
-          ).json();
-          assert.equal(hidden.results.length, 0);
-          assert.equal(
-            (
-              await request("POST", "admin/search", {
-                query: "medición",
-                sourceId: id,
-                includeDisabled: true,
-              })
-            ).json().results.length,
-            1,
-          );
-          const quarantine = await transaction((c) =>
-            storeSource(c, {
-              originKey: "qa-quarantine",
-              title: "Códigos inconsistentes",
-              kind: "excluido",
-              sha256: textHash("x"),
-              valid: false,
-              chunks: [],
-            }),
-          );
-          assert.equal(
-            (
-              await request("PUT", "admin/sources/" + quarantine.id, {
-                expectedRevision: 1,
-                enabled: true,
-                note: "No permitido",
-              })
-            ).statusCode,
-            409,
-          );
-          await assert.rejects(
-            pool.query(
-              "UPDATE local_hpi.rag_chunks SET text='alterado' WHERE id=$1",
-              [result.id],
-            ),
-            /inmutables/,
-          );
-          const sync = (
-            await request("POST", "admin/jobs", { kind: "sync" })
-          ).json();
-          await processNextRagJob(client, "/tmp/missing-rag-imports", sync.id);
-          const count = (
-            await pool.query("SELECT count(*) FROM local_hpi.rag_chunks")
-          ).rows[0].count;
-          const sync2 = (
-            await request("POST", "admin/jobs", { kind: "sync" })
-          ).json();
-          await processNextRagJob(client, "/tmp/missing-rag-imports", sync2.id);
-          assert.equal(
-            (await pool.query("SELECT count(*) FROM local_hpi.rag_chunks"))
-              .rows[0].count,
-            count,
-          );
-        } finally {
-          await a.close();
-        }
-      },
-    );
-    await t.test(
       "R20: recursos del formato privados y acotados; lectura no altera la fuente",
       async () => {
         const directory = process.env.DATA_DIR + "/original-preview";
@@ -2869,28 +2342,8 @@ test("PostgreSQL real · flujo azul y corpus verde", async (t) => {
     );
     await purchaseOrderLinkChecks(t, call, purchaseFixture);
     await decisionSafetyChecks(t);
-    await ragContextChecks(t);
     await classificationEditChecks(t);
-    await decisionEvaluationChecks(t);
-    await decisionDatasetChecks(t);
-    await ragProposalChecks(t);
     await textGuardApiChecks(t);
-    await conclusionAssistanceChecks(t);
-    await workAssistanceChecks(t);
-    await ragOriginChecks(t);
-    await ragRelevanceChecks(t);
-    await retrievalDatasetChecks(t);
-    await ragReplayChecks(t);
-    await ragLongQueryChecks(t);
-    await pieceScopeChecks(t);
-    await workIntentChecks(t);
-    await vocabularyAdminChecks(t);
-    await corpusScopeChecks(t);
-    await corpusCoverageChecks(t);
-    await originLinkChecks(t);
-    await candidateEligibilityChecks(t);
-    await regionScopeChecks(t);
-    await generationGuardChecks(t);
   } finally {
     await app.close();
     await pool.end();
