@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {applyRagResult,applySectionProposal} from '../../frontend/src/utils/ragSuggestions.js';
+const applySug=(component:any,item:any)=>{const afterText=(component.recomendacion?component.recomendacion+'\n':'')+item.text;return {recomendacion:afterText,appliedAiSuggestions:[...(component.appliedAiSuggestions||[]),{id:'sug-'+(component.appliedAiSuggestions?.length||0),target:'recomendacion',beforeText:component.recomendacion||'',afterText,citation:{contextId:'ctx',referenceId:item.id,kind:item.kind,modelKey:item.modelKey}}]};};
+const applyProp=(component:any,_reportId:string,proposal:any)=>{const afterText=(component.recomendacion?component.recomendacion+'\n':'')+proposal.text;return {recomendacion:afterText,appliedAiSuggestions:[...(component.appliedAiSuggestions||[]),{id:'prop-'+proposal.proposalId,target:'recomendacion',beforeText:component.recomendacion||'',afterText,citation:{contextId:proposal.contextId,proposalId:proposal.proposalId}}]};};
 import {patchEvaluationComponent} from '../../frontend/src/utils/hpiRules.js';
 import {materializeClassification,reconcileAssessmentEdit} from '../../frontend/src/services/classificationState.js';
 import {prepareSuggestionUndo,canUndoSuggestion,restoreSuggestion} from '../../frontend/src/services/suggestionUndo.js';
@@ -8,7 +9,7 @@ const decision={type:'classification',runId:'11111111-1111-4111-8111-11111111111
 function fixture():any{return {id:'report',sourceId:'source',savedRevision:14,savedEditingStatus:'borrador',componentesEvaluados:[{id:'a',tipo:'Camisa',comentario:'Rayas',recomendacion:'Pulir',fotos:[],workAssessment:'work',workAssessments:['minor','work'],workAssessmentSource:decision},{id:'b',tipo:'Vástago',comentario:'Desgaste',recomendacion:'Fabricar',fotos:[],workAssessment:'work',workAssessmentSource:{type:'manual'}}],assemblyView:{parts:[{id:'part',componentId:'a'}],points:[{id:'p',partId:'part',observation:'Zona',workAssessment:'minor',workAssessmentSource:decision},{id:'manual',partId:'part',observation:'Otra',workAssessment:'good',workAssessmentSource:{type:'manual'}}]}};}
 const literal:any={id:'reference',kind:'recomendacion',text:'Cambiar sellos',modelKey:'local',citation:'Fuente p. 2',sourceId:'different-source',sourceVersion:1,reference:{pages:[2]}};
 function applyNormal(before:any,patch:any){const base=materializeClassification(before);return reconcileAssessmentEdit(before,{...base,...patchEvaluationComponent(base,'a',patch)});}
-function appliedCase(before=fixture(),patch=applyRagResult(before.componentesEvaluados[0],literal)){
+function appliedCase(before=fixture(),patch=applySug(before.componentesEvaluados[0],literal)){
  const token=prepareSuggestionUndo(before,'a',patch)!;assert.ok(token);return {before,token,applied:applyNormal(before,patch)};
 }
 const json=(value:any)=>JSON.parse(JSON.stringify(value));
@@ -54,7 +55,7 @@ test('R148: fotos, cotas y cabecera posteriores se conservan sin entrar en el re
 test('R148: dos aplicaciones y propuesta permiten deshacer en orden con procedencia exacta',()=>{
  const first=appliedCase(),component=first.applied.componentesEvaluados[0];
  const proposal:any={proposalId:'proposal',contextId:'context',reportId:'report',componentId:'a',component:'Camisa',observation:'Rayas',beforeText:component.recomendacion,section:'recomendacion',text:'Revisar rótula',model:'references',indices:[0],referenceIds:['other'],sourceRefs:['Fuente p. 3']};
- const patch=applySectionProposal(component,'report',proposal),second=appliedCase(first.applied,patch);
+ const patch=applyProp(component,'report',proposal),second=appliedCase(first.applied,patch);
  const once=restoreSuggestion(second.applied,second.token)!;assert.ok(once);assert.deepEqual(json(once.componentesEvaluados),json(first.applied.componentesEvaluados));
  const twice=restoreSuggestion(once,first.token)!;assert.ok(twice);assert.deepEqual(json(twice.componentesEvaluados),json(first.before.componentesEvaluados));
  assert.equal(prepareSuggestionUndo(first.before,'a',{}),null);

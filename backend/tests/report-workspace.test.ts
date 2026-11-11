@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {applyRagResult} from '../../frontend/src/utils/ragSuggestions.js';
+
 import {prepareSuggestionUndo,restoreSuggestion} from '../../frontend/src/services/suggestionUndo.js';
 import {materializeClassification,reconcileAssessmentEdit} from '../../frontend/src/services/classificationState.js';
 import {patchEvaluationComponent} from '../../frontend/src/utils/hpiRules.js';
@@ -8,7 +8,7 @@ import {ReportWorkspace,sameReportContent} from '../../frontend/src/services/rep
 const fixture=():any=>({id:'r',savedRevision:14,savedAt:'2026-10-25T05:52:51-05:00',savedEditingStatus:'borrador',documentCode:'INF-000030',cliente:'Cliente',ot:'2325',componentesEvaluados:[{id:'a',tipo:'Camisa',comentario:'Rayas',recomendacion:'Pulir',fotos:[{id:'photo',dataUrl:'data:image/png;base64,AAAA',rotation:0}],workAssessment:'minor',workAssessmentSource:{type:'classification',runId:'11111111-1111-4111-8111-111111111111',status:'current'}}]});
 const receipt=(revision:number):any=>({id:'r',documentCode:'INF-000030',revision,savedAt:'2026-10-25T07:30:00-05:00',editingStatus:'borrador',sha256:'a'.repeat(64)});
 test('R150: aplicar y Deshacer recupera la marca del guardado si el contenido vuelve al original',()=>{
- const before=fixture(),workspace=new ReportWorkspace([before]),patch=applyRagResult(before.componentesEvaluados[0],{id:'ref',kind:'recomendacion',text:'Revisar rótula',modelKey:'local'} as any),token=prepareSuggestionUndo(before,'a',patch)!;
+ const before=fixture(),workspace=new ReportWorkspace([before]),patch={recomendacion:'Pulir\nRevisar rótula',appliedAiSuggestions:[{id:'sug-1',target:'recomendacion' as const,beforeText:'Pulir',afterText:'Pulir\nRevisar rótula',citation:{kind:'recomendacion',referenceId:'ref',modelKey:'local'}}]} as any,token=prepareSuggestionUndo(before,'a',patch)!;
  workspace.update(latest=>latest.map(report=>{const base=materializeClassification(report);return reconcileAssessmentEdit(report,{...base,...patchEvaluationComponent(base,'a',patch)});}));
  assert.equal(workspace.records[0].savedAt,undefined);assert.equal(workspace.isDirtyId('r'),true);
  workspace.update(latest=>latest.map(report=>restoreSuggestion(report,token)!));
