@@ -57,7 +57,7 @@ jobs:
           allowed-account-ids: ${{ env.AWS_ACCOUNT_ID }}
           role-session-name: hpi-publish-${{ github.run_id }}
           unset-current-credentials: true
-      - name: Construir y publicar cuatro imágenes y manifiesto
+      - name: Construir y publicar tres imágenes y manifiesto
         run: python3 infra/aws/publish_release.py
       - name: Logs de la base de prueba si falla la publicación
         if: failure()
