@@ -45,7 +45,7 @@ import { getStatusClass } from "./EvaluationsTable";
 import { ReportPagesPreview } from "./ReportPagesPreview";
 import { DimensionalControl } from "./DimensionalControl";
 import { GeneralHeaderFields } from "./GeneralHeaderFields";
-import { EquipmentPicker } from "./EquipmentPicker";
+import { ComponentDescriptionField } from "./ComponentDescriptionField";
 import { DialogFrame } from "./DialogFrame";
 import { AdaptiveTextarea } from "./AdaptiveTextarea";
 import { CylinderViewerButton } from "./CylinderViewerButton";
@@ -113,21 +113,11 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
       id: string;
       text: string;
     } | null>(null);
-  const [closedSections, setClosedSections] = useState<
-    Partial<Record<FormTab, boolean>>
-  >({});
   const [previewComponentId, setPreviewComponentId] = useState("");
   const sectionProgress = formStepProgress(current, tab);
-  const sectionTitles: Record<FormTab, string> = {
-    generales: "1. Información general",
-    componentes: "2. Componentes evaluados",
-    dimensiones: "3. Control dimensional",
-    repuestos: "4. Repuestos y cierre",
-  };
   const advanceSection = () => {
     if (!sectionProgress.complete || !sectionProgress.next) return;
     const next = sectionProgress.next as FormTab;
-    setClosedSections((prev) => ({ ...prev, [tab]: true, [next]: false }));
     setPreviewComponentId("");
     setTab(next);
     requestAnimationFrame(() =>
@@ -139,7 +129,6 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
   useEffect(() => {
     setConsolidationOpen(false);
     setTab("generales");
-    setClosedSections({});
     setPreviewComponentId("");
     setExpandedCompIds(
       Object.fromEntries(
@@ -569,7 +558,6 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                 onClick={() => {
                   setPreviewComponentId("");
                   setTab(id as FormTab);
-                  setClosedSections((prev) => ({ ...prev, [id]: false }));
                 }}
               >
                 {label}
@@ -577,54 +565,45 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
             ))}
           </div>
 
-          <section className="general-step">
-            <button
-              className={
-                "general-step-summary" +
-                (sectionProgress.complete && tab !== "dimensiones"
-                  ? " complete"
-                  : "")
-              }
-              aria-expanded={!closedSections[tab]}
-              onClick={() =>
-                setClosedSections((prev) => ({ ...prev, [tab]: !prev[tab] }))
-              }
-            >
-              <span>{sectionTitles[tab]}</span>
-              <small>
-                {tab === "dimensiones"
-                  ? "Opcional"
-                  : sectionProgress.complete
-                    ? "Obligatorios completos ✓"
-                    : sectionProgress.missing.length +
-                      (sectionProgress.missing.length === 1
-                        ? " pendiente"
-                        : " pendientes")}
-              </small>
-              <ChevronDown size={18} />
-            </button>
-            {closedSections[tab] && (
-              <p className="step-mini-summary">
-                {formStepSummary(current, tab).join(" · ")}
-              </p>
-            )}
-            <div hidden={!!closedSections[tab]}>
-              {/* Pestaña 1: Información General (Cabecera, Componente hidráulico y Máquina) */}
-              {tab === "generales" && (
+          {(() => {
+            const sectionNext = sectionProgress.next && (
+              <div className="section-next">
+                <div>
+                  <small>Resumen</small>
+                  <p>{formStepSummary(current, tab).join(" · ")}</p>
+                  {!sectionProgress.complete && (
+                    <span>
+                      {sectionProgress.missing.length} obligatorios pendientes
+                    </span>
+                  )}
+                </div>
+                <button
+                  className="outline"
+                  disabled={!sectionProgress.complete}
+                  onClick={advanceSection}
+                >
+                  Siguiente <ChevronRight size={16} />
+                </button>
+              </div>
+            );
+
+            if (tab === "generales") {
+              return (
                 <>
+                  {/* Pestaña 1: 1. Datos generales, 2. Datos del componente hidráulico y 3. Datos de la máquina / equipo */}
                   <div className="section form-section">
+                    <h2>1. Datos generales</h2>
                     <GeneralHeaderFields
                       current={current}
                       onUpdate={onUpdate}
                     />
                   </div>
 
-                  <EquipmentPicker current={current} onUpdate={onUpdate} />
-                  {/* Bloque 3: Datos del Componente Principal y Clasificación Multi-etapa */}
+                  {/* Bloque 2: Datos del Componente Principal y Clasificación Multi-etapa */}
                   <div className="section form-section">
-                    <h2>Datos del componente hidráulico</h2>
+                    <h2>2. Datos del componente hidráulico</h2>
                     <p className="subtle">
-                      Identifica el componente y el tipo de cilindro.
+                      Identifica el tipo de cilindro y sus componentes.
                     </p>
 
                     <div className="form-grid" style={{ marginBottom: "16px" }}>
@@ -762,11 +741,10 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                     </div>
 
                     <div className="form-grid">
-                      {renderTextField(
-                        "Descripción del componente",
-                        "descripcion",
-                        "Ej: Cilindro telescópico de volteo",
-                      )}
+                      <ComponentDescriptionField
+                        current={current}
+                        onUpdate={(patch) => onUpdate(patch)}
+                      />
                       {renderTextField(
                         "Marca",
                         "marca",
@@ -797,7 +775,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                   </div>
 
                   <div className="section form-section">
-                    <h2>Datos de la máquina / equipo</h2>
+                    <h2>3. Datos de la máquina / equipo</h2>
                     <div className="form-grid">
                       {renderTextField(
                         "Descripción de la máquina",
@@ -833,1196 +811,1195 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                       {photoError}
                     </p>
                   )}
-
+                  {sectionNext}
                 </>
-              )}
+              );
+            }
 
-              {/* Pestaña 2: Componentes Evaluados Dinámicos */}
-              {tab === "componentes" && (
-                <>
-                  {photoProgress && <p role="status">{photoProgress}</p>}
-                  {photoError && (
-                    <p role="alert" className="saved-report-error">
-                      {photoError}
-                    </p>
-                  )}
-                  {/* Sección 4: Recepción (Decisión D-HPI-028) */}
-                  <div className="section form-section">
-                    <div className="section-head">
-                      <h2>Imagen de llegada</h2>
-                      <span
-                        className={`counter ${current.recepcionFoto ? "status-approved" : ""}`}
-                      >
-                        {current.recepcionFoto
-                          ? "Fotografía cargada"
-                          : "Obligatorio"}
-                      </span>
-                    </div>
-                    <p className="subtle">
-                      Registra el ingreso del equipo y adjunta su fotografía de
-                      llegada.
-                    </p>
-                    <label className="field">
-                      <span>Comentario de llegada</span>
-                      <input
-                        value={current.recepcionComentario || ""}
-                        onFocus={() => setPreviewComponentId("recepcion")}
-                        onChange={(e) => {
-                          setPreviewComponentId("recepcion");
-                          onUpdate({ recepcionComentario: e.target.value });
-                        }}
-                        placeholder="Texto observado al recibir el componente"
-                      />
-                    </label>
-
-                    <div className="reception-container">
-                      {current.recepcionFoto ? (
-                        <div className="reception-preview-box">
-                          <PhotoPresentation
-                            photo={current.recepcionFoto}
-                            onChange={(patch) =>
-                              onUpdate((latest) => ({
-                                recepcionFoto: latest.recepcionFoto
-                                  ? { ...latest.recepcionFoto, ...patch }
-                                  : null,
-                              }))
-                            }
-                          />
-                          <div className="reception-actions">
-                            <label className="upload-button">
-                              <Upload size={15} /> Cambiar fotografía
-                              <input
-                                type="file"
-                                accept="image/*"
-                                onChange={handleUploadReceptionPhoto}
-                                disabled={processingPhoto}
-                              />
-                            </label>
-                            <button
-                              className="outline"
-                              onClick={() => onUpdate({ recepcionFoto: null })}
-                              title="Eliminar foto de recepción"
-                            >
-                              <Trash2 size={15} /> Quitar
-                            </button>
-                          </div>
-                        </div>
-                      ) : (
-                        <label
-                          className="photo-add-label"
-                          style={{ minHeight: "160px" }}
+            return (
+              <>
+                {/* Pestaña 2: Componentes Evaluados Dinámicos */}
+                {tab === "componentes" && (
+                  <>
+                    {photoProgress && <p role="status">{photoProgress}</p>}
+                    {photoError && (
+                      <p role="alert" className="saved-report-error">
+                        {photoError}
+                      </p>
+                    )}
+                    {/* Sección 4: Recepción (Decisión D-HPI-028) */}
+                    <div className="section form-section">
+                      <div className="section-head">
+                        <h2>4. Recepción</h2>
+                        <span
+                          className={`counter ${current.recepcionFoto ? "status-approved" : ""}`}
                         >
-                          <ImageIcon size={32} />
-                          <span>Subir imagen de llegada</span>
-                          <small style={{ color: "#829da6" }}>
-                            Haz clic aquí para seleccionar una imagen (JPG /
-                            PNG)
-                          </small>
-                          <input
-                            type="file"
-                            accept="image/*"
-                            onChange={handleUploadReceptionPhoto}
-                            disabled={processingPhoto}
-                          />
-                        </label>
-                      )}
-                    </div>
-                  </div>
-                  {/* Barra de cabecera de Componentes Dinámicos */}
-                  <div
-                    style={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "center",
-                      flexWrap: "wrap",
-                      gap: "12px",
-                      marginBottom: "16px",
-                      padding: "12px 16px",
-                      background: "#f8fafc",
-                      borderRadius: "8px",
-                      border: "1px solid #e2e8f0",
-                    }}
-                  >
-                    <div>
-                      <h2
-                        style={{
-                          margin: 0,
-                          fontSize: "17px",
-                          color: "#0f172a",
-                          display: "flex",
-                          alignItems: "center",
-                          gap: "8px",
-                        }}
-                      >
-                        <Boxes size={20} color="#0284c7" />
-                        Componentes evaluados ({comps.length})
-                      </h2>
-                      <small style={{ color: "#64748b" }}>
-                        Arquitectura:{" "}
-                        {current.tipoCilindro || "Pendiente de clasificar"} ·
-                        Lista dinámica de piezas inspeccionadas
-                      </small>
-                    </div>
+                          {current.recepcionFoto
+                            ? "Fotografía cargada"
+                            : "Obligatorio"}
+                        </span>
+                      </div>
+                      <p className="subtle">
+                        Registra el ingreso del equipo y adjunta su fotografía
+                        de llegada.
+                      </p>
+                      <label className="field">
+                        <span>Comentario de llegada</span>
+                        <input
+                          value={current.recepcionComentario || ""}
+                          onFocus={() => setPreviewComponentId("recepcion")}
+                          onChange={(e) => {
+                            setPreviewComponentId("recepcion");
+                            onUpdate({ recepcionComentario: e.target.value });
+                          }}
+                          placeholder="Texto observado al recibir el componente"
+                        />
+                      </label>
 
+                      <div className="reception-container">
+                        {current.recepcionFoto ? (
+                          <div className="reception-preview-box">
+                            <PhotoPresentation
+                              photo={current.recepcionFoto}
+                              onChange={(patch) =>
+                                onUpdate((latest) => ({
+                                  recepcionFoto: latest.recepcionFoto
+                                    ? { ...latest.recepcionFoto, ...patch }
+                                    : null,
+                                }))
+                              }
+                            />
+                            <div className="reception-actions">
+                              <label className="upload-button">
+                                <Upload size={15} /> Cambiar fotografía
+                                <input
+                                  type="file"
+                                  accept="image/*"
+                                  onChange={handleUploadReceptionPhoto}
+                                  disabled={processingPhoto}
+                                />
+                              </label>
+                              <button
+                                className="outline"
+                                onClick={() =>
+                                  onUpdate({ recepcionFoto: null })
+                                }
+                                title="Eliminar foto de recepción"
+                              >
+                                <Trash2 size={15} /> Quitar
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          <label
+                            className="photo-add-label"
+                            style={{ minHeight: "160px" }}
+                          >
+                            <ImageIcon size={32} />
+                            <span>Subir imagen de llegada</span>
+                            <small style={{ color: "#829da6" }}>
+                              Haz clic aquí para seleccionar una imagen (JPG /
+                              PNG)
+                            </small>
+                            <input
+                              type="file"
+                              accept="image/*"
+                              onChange={handleUploadReceptionPhoto}
+                              disabled={processingPhoto}
+                            />
+                          </label>
+                        )}
+                      </div>
+                    </div>
+                    {/* Barra de cabecera de Componentes Dinámicos */}
                     <div
                       style={{
                         display: "flex",
+                        justifyContent: "space-between",
                         alignItems: "center",
-                        gap: "8px",
                         flexWrap: "wrap",
-                        minWidth: 0,
+                        gap: "12px",
+                        marginBottom: "16px",
+                        padding: "12px 16px",
+                        background: "#f8fafc",
+                        borderRadius: "8px",
+                        border: "1px solid #e2e8f0",
                       }}
                     >
-                      <CylinderViewerButton
-                        current={current}
-                        onUpdate={onUpdate}
-                      />
-                      <ClassificationActions
-                        report={current}
-                        onUpdate={onUpdate}
-                      />
-                      <button
-                        type="button"
-                        className="outline"
-                        style={{ fontSize: "12px", padding: "6px 10px" }}
-                        onClick={expandAll}
-                        title="Desplegar todos"
-                      >
-                        <Maximize2 size={14} /> Expandir todos
-                      </button>
-                      <button
-                        type="button"
-                        className="outline"
-                        style={{ fontSize: "12px", padding: "6px 10px" }}
-                        onClick={collapseAll}
-                        title="Plegar todos"
-                      >
-                        <Minimize2 size={14} /> Plegar todos
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setShowAddModal(true)}
+                      <div>
+                        <h2
+                          style={{
+                            margin: 0,
+                            fontSize: "17px",
+                            color: "#0f172a",
+                            display: "flex",
+                            alignItems: "center",
+                            gap: "8px",
+                          }}
+                        >
+                          <Boxes size={20} color="#0284c7" />
+                          Componentes evaluados ({comps.length})
+                        </h2>
+                        <small style={{ color: "#64748b" }}>
+                          Arquitectura:{" "}
+                          {current.tipoCilindro || "Pendiente de clasificar"} ·
+                          Lista dinámica de piezas inspeccionadas
+                        </small>
+                      </div>
+
+                      <div
                         style={{
-                          background: "#0284c7",
-                          color: "#ffffff",
-                          border: "none",
-                          padding: "8px 14px",
-                          borderRadius: "6px",
-                          fontWeight: 600,
-                          fontSize: "12px",
-                          cursor: "pointer",
                           display: "flex",
                           alignItems: "center",
-                          gap: "6px",
+                          gap: "8px",
+                          flexWrap: "wrap",
+                          minWidth: 0,
                         }}
                       >
-                        <Plus size={16} /> Agregar componente del catálogo
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Modal de selección de componente del catálogo */}
-                  {showAddModal && (
-                    <DialogFrame
-                      label="Agregar componente"
-                      onClose={() => setShowAddModal(false)}
-                    >
-                      <div
-                        className="modal-content"
-                        style={{
-                          maxWidth: 800,
-                          background: "#ffffff",
-                          border: "2px solid #0284c7",
-                          borderRadius: "8px",
-                          padding: "20px",
-                          marginBottom: "20px",
-                          boxShadow: "0 4px 16px rgba(0,0,0,0.1)",
-                        }}
-                      >
-                        <div
-                          style={{
-                            display: "flex",
-                            justifyContent: "space-between",
-                            alignItems: "center",
-                            marginBottom: "12px",
-                          }}
+                        <CylinderViewerButton
+                          current={current}
+                          onUpdate={onUpdate}
+                        />
+                        <ClassificationActions
+                          report={current}
+                          onUpdate={onUpdate}
+                        />
+                        <button
+                          type="button"
+                          className="outline"
+                          style={{ fontSize: "12px", padding: "6px 10px" }}
+                          onClick={expandAll}
+                          title="Desplegar todos"
                         >
-                          <h3
-                            style={{
-                              margin: 0,
-                              color: "#0369a1",
-                              display: "flex",
-                              alignItems: "center",
-                              gap: "8px",
-                            }}
-                          >
-                            <Plus size={18} /> Seleccionar Componente del
-                            Catálogo Maestro
-                          </h3>
-                          <button
-                            type="button"
-                            className="outline"
-                            onClick={() => setShowAddModal(false)}
-                            aria-label="Cancelar selección de componente"
-                            style={{ padding: "4px 8px" }}
-                          >
-                            <X size={16} />
-                          </button>
-                        </div>
-
-                        <p
-                          style={{
-                            margin: "0 0 12px 0",
-                            fontSize: "13px",
-                            color: "#64748b",
-                          }}
+                          <Maximize2 size={14} /> Expandir todos
+                        </button>
+                        <button
+                          type="button"
+                          className="outline"
+                          style={{ fontSize: "12px", padding: "6px 10px" }}
+                          onClick={collapseAll}
+                          title="Plegar todos"
                         >
-                          Selecciona la pieza que vas a evaluar:
-                        </p>
-                        <div className="reference-actions">
-                          <label className="field">
-                            <span>Agregar pieza nueva</span>
-                            <input
-                              aria-label="Nombre de la nueva pieza"
-                              value={customPiece}
-                              onChange={(e) => setCustomPiece(e.target.value)}
-                              maxLength={250}
-                            />
-                          </label>
-                          <button
-                            type="button"
-                            disabled={!customPiece.trim()}
-                            onClick={() => {
-                              handleAddComponente(customPiece.trim(), "Otros");
-                              setCustomPiece("");
-                            }}
-                          >
-                            Agregar y usar
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              handleAddComponente(
-                                "Otra pieza / Sin especificar",
-                                "Otros",
-                              )
-                            }
-                          >
-                            Otra pieza / Sin especificar
-                          </button>
-                        </div>
-
-                        {/* Filtro por categoría */}
-                        <div
+                          <Minimize2 size={14} /> Plegar todos
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setShowAddModal(true)}
                           style={{
-                            display: "flex",
-                            gap: "8px",
-                            flexWrap: "wrap",
-                            marginBottom: "16px",
-                          }}
-                        >
-                          {[
-                            "Todos",
-                            "Principales",
-                            "Intermedios",
-                            "Mecánicos",
-                            "Conexiones",
-                            "Sellado",
-                          ].map((cat) => (
-                            <button
-                              key={cat}
-                              type="button"
-                              className={
-                                selectedCatFilter === cat
-                                  ? "tab-active"
-                                  : "outline"
-                              }
-                              onClick={() => setSelectedCatFilter(cat)}
-                              style={{
-                                fontSize: "12px",
-                                padding: "4px 10px",
-                                borderRadius: "16px",
-                              }}
-                            >
-                              {cat}
-                            </button>
-                          ))}
-                        </div>
-
-                        {/* Posición / Etapa opcional previa */}
-                        <div
-                          style={{
-                            marginBottom: "16px",
-                            display: "flex",
-                            flexWrap: "wrap",
-                            gap: "10px",
-                            alignItems: "center",
-                          }}
-                        >
-                          <span
-                            style={{
-                              fontSize: "12px",
-                              fontWeight: 600,
-                              color: "#334155",
-                            }}
-                          >
-                            Posición / Etapa opcional:
-                          </span>
-                          <input
-                            type="text"
-                            placeholder="Ej: Etapa 2, Posterior, Horquilla delantera..."
-                            value={customPosicion}
-                            onChange={(e) => setCustomPosicion(e.target.value)}
-                            style={{
-                              fontSize: "12px",
-                              padding: "6px 10px",
-                              width: "260px",
-                              maxWidth: "100%",
-                            }}
-                          />
-                        </div>
-
-                        {/* Grid de opciones del catálogo */}
-                        <div
-                          style={{
-                            display: "grid",
-                            gridTemplateColumns:
-                              "repeat(auto-fill, minmax(220px, 1fr))",
-                            gap: "10px",
-                            maxHeight: "280px",
-                            overflowY: "auto",
-                          }}
-                        >
-                          {CATALOGO_COMPONENTES_DISPONIBLES.filter(
-                            (c) =>
-                              selectedCatFilter === "Todos" ||
-                              c.categoria === selectedCatFilter,
-                          ).map((catItem) => (
-                            <button
-                              type="button"
-                              key={catItem.tipo}
-                              onClick={() =>
-                                handleAddComponente(
-                                  catItem.tipo,
-                                  catItem.categoria,
-                                )
-                              }
-                              style={{
-                                padding: "10px 12px",
-                                border: "1px solid #cbd5e1",
-                                borderRadius: "6px",
-                                cursor: "pointer",
-                                background: "#f8fafc",
-                                transition: "all 0.2s",
-                              }}
-                              onMouseEnter={(e) =>
-                                (e.currentTarget.style.borderColor = "#0284c7")
-                              }
-                              onMouseLeave={(e) =>
-                                (e.currentTarget.style.borderColor = "#cbd5e1")
-                              }
-                            >
-                              <div
-                                style={{
-                                  fontWeight: 600,
-                                  fontSize: "13px",
-                                  color: "#0f172a",
-                                }}
-                              >
-                                {catItem.tipo}
-                              </div>
-                              <div
-                                style={{
-                                  fontSize: "11px",
-                                  color: "#0369a1",
-                                  marginTop: "2px",
-                                  fontWeight: 600,
-                                }}
-                              >
-                                {catItem.categoria}
-                              </div>
-                              <div
-                                style={{
-                                  fontSize: "11px",
-                                  color: "#64748b",
-                                  marginTop: "4px",
-                                }}
-                              >
-                                {catItem.descripcion}
-                              </div>
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    </DialogFrame>
-                  )}
-
-                  {/* R97: bandeja masiva oculta; la galería existente se conserva. */}
-
-                  {/* Lista Dinámica con Acordeón */}
-                  {comps.map((c, i) => {
-                    const isExpanded = !!expandedCompIds[c.id];
-                    const hasValidPhotos = c.fotos.length >= 2;
-
-                    return (
-                      <div
-                        className="section form-section"
-                        key={c.id}
-                        style={{
-                          border: "1px solid #cbd5e1",
-                          borderRadius: "8px",
-                          marginBottom: "16px",
-                        }}
-                      >
-                        {/* Header del acordeón */}
-                        <div
-                          onClick={() => toggleExpand(c.id)}
-                          style={{
-                            display: "flex",
-                            justifyContent: "space-between",
-                            alignItems: "center",
+                            background: "#0284c7",
+                            color: "#ffffff",
+                            border: "none",
+                            padding: "8px 14px",
+                            borderRadius: "6px",
+                            fontWeight: 600,
+                            fontSize: "12px",
                             cursor: "pointer",
-                            userSelect: "none",
-                            paddingBottom: isExpanded ? "12px" : "0",
-                            borderBottom: isExpanded
-                              ? "1px solid #e2e8f0"
-                              : "none",
+                            display: "flex",
+                            alignItems: "center",
+                            gap: "6px",
+                          }}
+                        >
+                          <Plus size={16} /> Agregar componente del catálogo
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Modal de selección de componente del catálogo */}
+                    {showAddModal && (
+                      <DialogFrame
+                        label="Agregar componente"
+                        onClose={() => setShowAddModal(false)}
+                      >
+                        <div
+                          className="modal-content"
+                          style={{
+                            maxWidth: 800,
+                            background: "#ffffff",
+                            border: "2px solid #0284c7",
+                            borderRadius: "8px",
+                            padding: "20px",
+                            marginBottom: "20px",
+                            boxShadow: "0 4px 16px rgba(0,0,0,0.1)",
                           }}
                         >
                           <div
                             style={{
                               display: "flex",
+                              justifyContent: "space-between",
                               alignItems: "center",
-                              gap: "10px",
+                              marginBottom: "12px",
                             }}
                           >
-                            {isExpanded ? (
-                              <ChevronDown size={20} color="#0284c7" />
-                            ) : (
-                              <ChevronRight size={20} color="#64748b" />
-                            )}
-                            <div>
-                              <h3
+                            <h3
+                              style={{
+                                margin: 0,
+                                color: "#0369a1",
+                                display: "flex",
+                                alignItems: "center",
+                                gap: "8px",
+                              }}
+                            >
+                              <Plus size={18} /> Seleccionar Componente del
+                              Catálogo Maestro
+                            </h3>
+                            <button
+                              type="button"
+                              className="outline"
+                              onClick={() => setShowAddModal(false)}
+                              aria-label="Cancelar selección de componente"
+                              style={{ padding: "4px 8px" }}
+                            >
+                              <X size={16} />
+                            </button>
+                          </div>
+
+                          <p
+                            style={{
+                              margin: "0 0 12px 0",
+                              fontSize: "13px",
+                              color: "#64748b",
+                            }}
+                          >
+                            Selecciona la pieza que vas a evaluar:
+                          </p>
+                          <div className="reference-actions">
+                            <label className="field">
+                              <span>Agregar pieza nueva</span>
+                              <input
+                                aria-label="Nombre de la nueva pieza"
+                                value={customPiece}
+                                onChange={(e) => setCustomPiece(e.target.value)}
+                                maxLength={250}
+                              />
+                            </label>
+                            <button
+                              type="button"
+                              disabled={!customPiece.trim()}
+                              onClick={() => {
+                                handleAddComponente(
+                                  customPiece.trim(),
+                                  "Otros",
+                                );
+                                setCustomPiece("");
+                              }}
+                            >
+                              Agregar y usar
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleAddComponente(
+                                  "Otra pieza / Sin especificar",
+                                  "Otros",
+                                )
+                              }
+                            >
+                              Otra pieza / Sin especificar
+                            </button>
+                          </div>
+
+                          {/* Filtro por categoría */}
+                          <div
+                            style={{
+                              display: "flex",
+                              gap: "8px",
+                              flexWrap: "wrap",
+                              marginBottom: "16px",
+                            }}
+                          >
+                            {[
+                              "Todos",
+                              "Principales",
+                              "Intermedios",
+                              "Mecánicos",
+                              "Conexiones",
+                              "Sellado",
+                            ].map((cat) => (
+                              <button
+                                key={cat}
+                                type="button"
+                                className={
+                                  selectedCatFilter === cat
+                                    ? "tab-active"
+                                    : "outline"
+                                }
+                                onClick={() => setSelectedCatFilter(cat)}
                                 style={{
-                                  margin: 0,
-                                  fontSize: "15px",
-                                  color: "#0f172a",
+                                  fontSize: "12px",
+                                  padding: "4px 10px",
+                                  borderRadius: "16px",
                                 }}
                               >
-                                3.{i + 1} {c.tipo}{" "}
-                                {c.posicion ? `· ${c.posicion}` : ""}
-                              </h3>
-                              <div
+                                {cat}
+                              </button>
+                            ))}
+                          </div>
+
+                          {/* Posición / Etapa opcional previa */}
+                          <div
+                            style={{
+                              marginBottom: "16px",
+                              display: "flex",
+                              flexWrap: "wrap",
+                              gap: "10px",
+                              alignItems: "center",
+                            }}
+                          >
+                            <span
+                              style={{
+                                fontSize: "12px",
+                                fontWeight: 600,
+                                color: "#334155",
+                              }}
+                            >
+                              Posición / Etapa opcional:
+                            </span>
+                            <input
+                              type="text"
+                              placeholder="Ej: Etapa 2, Posterior, Horquilla delantera..."
+                              value={customPosicion}
+                              onChange={(e) =>
+                                setCustomPosicion(e.target.value)
+                              }
+                              style={{
+                                fontSize: "12px",
+                                padding: "6px 10px",
+                                width: "260px",
+                                maxWidth: "100%",
+                              }}
+                            />
+                          </div>
+
+                          {/* Grid de opciones del catálogo */}
+                          <div
+                            style={{
+                              display: "grid",
+                              gridTemplateColumns:
+                                "repeat(auto-fill, minmax(220px, 1fr))",
+                              gap: "10px",
+                              maxHeight: "280px",
+                              overflowY: "auto",
+                            }}
+                          >
+                            {CATALOGO_COMPONENTES_DISPONIBLES.filter(
+                              (c) =>
+                                selectedCatFilter === "Todos" ||
+                                c.categoria === selectedCatFilter,
+                            ).map((catItem) => (
+                              <button
+                                type="button"
+                                key={catItem.tipo}
+                                onClick={() =>
+                                  handleAddComponente(
+                                    catItem.tipo,
+                                    catItem.categoria,
+                                  )
+                                }
                                 style={{
-                                  display: "flex",
-                                  gap: "8px",
-                                  alignItems: "center",
-                                  marginTop: "4px",
+                                  padding: "10px 12px",
+                                  border: "1px solid #cbd5e1",
+                                  borderRadius: "6px",
+                                  cursor: "pointer",
+                                  background: "#f8fafc",
+                                  transition: "all 0.2s",
                                 }}
+                                onMouseEnter={(e) =>
+                                  (e.currentTarget.style.borderColor =
+                                    "#0284c7")
+                                }
+                                onMouseLeave={(e) =>
+                                  (e.currentTarget.style.borderColor =
+                                    "#cbd5e1")
+                                }
                               >
-                                <span
+                                <div
                                   style={{
-                                    fontSize: "11px",
-                                    background: "#f1f5f9",
-                                    color: "#475569",
-                                    padding: "2px 6px",
-                                    borderRadius: "4px",
+                                    fontWeight: 600,
+                                    fontSize: "13px",
+                                    color: "#0f172a",
                                   }}
                                 >
-                                  {c.categoria}
-                                </span>
+                                  {catItem.tipo}
+                                </div>
+                                <div
+                                  style={{
+                                    fontSize: "11px",
+                                    color: "#0369a1",
+                                    marginTop: "2px",
+                                    fontWeight: 600,
+                                  }}
+                                >
+                                  {catItem.categoria}
+                                </div>
+                                <div
+                                  style={{
+                                    fontSize: "11px",
+                                    color: "#64748b",
+                                    marginTop: "4px",
+                                  }}
+                                >
+                                  {catItem.descripcion}
+                                </div>
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      </DialogFrame>
+                    )}
+
+                    {/* R97: bandeja masiva oculta; la galería existente se conserva. */}
+
+                    {/* Lista Dinámica con Acordeón */}
+                    {comps.map((c, i) => {
+                      const isExpanded = !!expandedCompIds[c.id];
+                      const hasValidPhotos = c.fotos.length >= 2;
+
+                      return (
+                        <div
+                          className="section form-section"
+                          key={c.id}
+                          style={{
+                            border: "1px solid #cbd5e1",
+                            borderRadius: "8px",
+                            marginBottom: "16px",
+                          }}
+                        >
+                          {/* Header del acordeón */}
+                          <div
+                            onClick={() => toggleExpand(c.id)}
+                            style={{
+                              display: "flex",
+                              justifyContent: "space-between",
+                              alignItems: "center",
+                              cursor: "pointer",
+                              userSelect: "none",
+                              paddingBottom: isExpanded ? "12px" : "0",
+                              borderBottom: isExpanded
+                                ? "1px solid #e2e8f0"
+                                : "none",
+                            }}
+                          >
+                            <div
+                              style={{
+                                display: "flex",
+                                alignItems: "center",
+                                gap: "10px",
+                              }}
+                            >
+                              {isExpanded ? (
+                                <ChevronDown size={20} color="#0284c7" />
+                              ) : (
+                                <ChevronRight size={20} color="#64748b" />
+                              )}
+                              <div>
+                                <h3
+                                  style={{
+                                    margin: 0,
+                                    fontSize: "15px",
+                                    color: "#0f172a",
+                                  }}
+                                >
+                                  3.{i + 1} {c.tipo}{" "}
+                                  {c.posicion ? `· ${c.posicion}` : ""}
+                                </h3>
+                                <div
+                                  style={{
+                                    display: "flex",
+                                    gap: "8px",
+                                    alignItems: "center",
+                                    marginTop: "4px",
+                                  }}
+                                >
+                                  <span
+                                    style={{
+                                      fontSize: "11px",
+                                      background: "#f1f5f9",
+                                      color: "#475569",
+                                      padding: "2px 6px",
+                                      borderRadius: "4px",
+                                    }}
+                                  >
+                                    {c.categoria}
+                                  </span>
+                                </div>
                               </div>
+                            </div>
+
+                            <div
+                              style={{
+                                display: "flex",
+                                alignItems: "center",
+                                gap: "12px",
+                              }}
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <span
+                                className={`counter ${hasValidPhotos ? "status-approved" : ""}`}
+                              >
+                                {c.fotos.length} fotos{" "}
+                                {hasValidPhotos ? "✓" : "(Mín. 2)"}
+                              </span>
+                              <button
+                                type="button"
+                                className="outline"
+                                style={{ padding: "4px 8px", fontSize: "12px" }}
+                                onClick={() => handleDuplicateComponente(c)}
+                                title="Duplicar componente"
+                              >
+                                <Copy size={13} />
+                              </button>
+                              <button
+                                type="button"
+                                className="outline"
+                                style={{
+                                  padding: "4px 8px",
+                                  fontSize: "12px",
+                                  color: "#dc2626",
+                                }}
+                                onClick={() =>
+                                  handleRemoveComponente(
+                                    c.id,
+                                    `${c.tipo} ${c.posicion || ""}`,
+                                  )
+                                }
+                                title="Eliminar componente"
+                              >
+                                <Trash2 size={13} />
+                              </button>
                             </div>
                           </div>
 
-                          <div
-                            style={{
-                              display: "flex",
-                              alignItems: "center",
-                              gap: "12px",
-                            }}
-                            onClick={(e) => e.stopPropagation()}
-                          >
-                            <span
-                              className={`counter ${hasValidPhotos ? "status-approved" : ""}`}
-                            >
-                              {c.fotos.length} fotos{" "}
-                              {hasValidPhotos ? "✓" : "(Mín. 2)"}
-                            </span>
-                            <button
-                              type="button"
-                              className="outline"
-                              style={{ padding: "4px 8px", fontSize: "12px" }}
-                              onClick={() => handleDuplicateComponente(c)}
-                              title="Duplicar componente"
-                            >
-                              <Copy size={13} />
-                            </button>
-                            <button
-                              type="button"
-                              className="outline"
-                              style={{
-                                padding: "4px 8px",
-                                fontSize: "12px",
-                                color: "#dc2626",
-                              }}
-                              onClick={() =>
-                                handleRemoveComponente(
-                                  c.id,
-                                  `${c.tipo} ${c.posicion || ""}`,
-                                )
-                              }
-                              title="Eliminar componente"
-                            >
-                              <Trash2 size={13} />
-                            </button>
-                          </div>
-                        </div>
-
-                        {/* Cuerpo expandido del componente */}
-                        {isExpanded && (
-                          <div style={{ marginTop: "16px" }}>
-                            {cylinderFamily(c.tipo) && (
-                              <div style={{ marginBottom: 12 }}>
-                                <CylinderViewerButton
-                                  current={current}
-                                  initialPiece={cylinderFamily(c.tipo)!}
-                                  initialComponentId={c.id}
-                                  onUpdate={onUpdate}
-                                />
-                              </div>
-                            )}
-                            {/* Cuadrícula de Fotografías */}
-                            <div style={{ marginBottom: "16px" }}>
-                              <span
-                                style={{
-                                  fontSize: "13px",
-                                  fontWeight: 600,
-                                  color: "#334155",
-                                }}
-                              >
-                                Evidencia fotográfica (Mínimo 2 fotografías;
-                                filas de 2 columnas y páginas automáticas):
-                              </span>
-                              <div className="photo-arrange">
-                                <button
-                                  type="button"
-                                  className="outline"
-                                  disabled={!c.fotos.length || !!arrangingId}
-                                  onClick={() => arrangePhotos(c)}
+                          {/* Cuerpo expandido del componente */}
+                          {isExpanded && (
+                            <div style={{ marginTop: "16px" }}>
+                              {cylinderFamily(c.tipo) && (
+                                <div style={{ marginBottom: 12 }}>
+                                  <CylinderViewerButton
+                                    current={current}
+                                    initialPiece={cylinderFamily(c.tipo)!}
+                                    initialComponentId={c.id}
+                                    onUpdate={onUpdate}
+                                  />
+                                </div>
+                              )}
+                              {/* Cuadrícula de Fotografías */}
+                              <div style={{ marginBottom: "16px" }}>
+                                <span
+                                  style={{
+                                    fontSize: "13px",
+                                    fontWeight: 600,
+                                    color: "#334155",
+                                  }}
                                 >
-                                  {arrangingId === c.id
-                                    ? "Acomodando…"
-                                    : "Acomodar fotos"}
-                                </button>
-                                <small>
-                                  {arrangement?.id === c.id
-                                    ? arrangement.text
-                                    : "Máximo 8 por hoja · gira las fotos que ganan espacio"}
-                                </small>
-                              </div>
-                              <div
-                                className="photo-grid"
-                                style={{ marginTop: "8px" }}
-                              >
-                                {c.fotos.map((f: PhotoItem, index: number) => (
-                                  <div
-                                    className="photo-cell photo-card"
-                                    key={f.id || index}
+                                  Evidencia fotográfica (Mínimo 2 fotografías;
+                                  filas de 2 columnas y páginas automáticas):
+                                </span>
+                                <div className="photo-arrange">
+                                  <button
+                                    type="button"
+                                    className="outline"
+                                    disabled={!c.fotos.length || !!arrangingId}
+                                    onClick={() => arrangePhotos(c)}
                                   >
-                                    <PhotoPresentation
-                                      photo={f}
-                                      onChange={(patch) =>
-                                        updatePhoto(c.id, f.id, patch)
-                                      }
-                                    />
-                                    <button
-                                      className="delete-btn"
-                                      title="Eliminar fotografía"
-                                      onClick={() =>
-                                        updateComponenteEvaluado(c.id, {
-                                          fotos: c.fotos.filter(
-                                            (_, j) => j !== index,
-                                          ),
-                                        })
-                                      }
+                                    {arrangingId === c.id
+                                      ? "Acomodando…"
+                                      : "Acomodar fotos"}
+                                  </button>
+                                  <small>
+                                    {arrangement?.id === c.id
+                                      ? arrangement.text
+                                      : "Máximo 8 por hoja · gira las fotos que ganan espacio"}
+                                  </small>
+                                </div>
+                                <div
+                                  className="photo-grid"
+                                  style={{ marginTop: "8px" }}
+                                >
+                                  {c.fotos.map(
+                                    (f: PhotoItem, index: number) => (
+                                      <div
+                                        className="photo-cell photo-card"
+                                        key={f.id || index}
+                                      >
+                                        <PhotoPresentation
+                                          photo={f}
+                                          onChange={(patch) =>
+                                            updatePhoto(c.id, f.id, patch)
+                                          }
+                                        />
+                                        <button
+                                          className="delete-btn"
+                                          title="Eliminar fotografía"
+                                          onClick={() =>
+                                            updateComponenteEvaluado(c.id, {
+                                              fotos: c.fotos.filter(
+                                                (_, j) => j !== index,
+                                              ),
+                                            })
+                                          }
+                                        >
+                                          <X size={14} />
+                                        </button>
+                                      </div>
+                                    ),
+                                  )}
+
+                                  {
+                                    <>
+                                      <label className="photo-add-label">
+                                        <Plus size={24} />
+                                        <span>Añadir fotografías</span>
+                                        <small style={{ color: "#88a3ac" }}>
+                                          Subir imagen local
+                                        </small>
+                                        <input
+                                          type="file"
+                                          accept="image/*"
+                                          multiple
+                                          onChange={(e) =>
+                                            handleUploadComponentPhoto(c, e)
+                                          }
+                                          disabled={processingPhoto}
+                                        />
+                                      </label>
+
+                                      {current.galeriaFotos &&
+                                        current.galeriaFotos.length > 0 && (
+                                          <div
+                                            className="photo-add-label"
+                                            onClick={() =>
+                                              setActiveGalleryModalCompId(c.id)
+                                            }
+                                            style={{
+                                              cursor: "pointer",
+                                              background: "#f0f9ff",
+                                              borderColor: "#7dd3fc",
+                                            }}
+                                            title="Seleccionar entre las fotos cargadas de la orden"
+                                          >
+                                            <ImageIcon
+                                              size={24}
+                                              color="#0284c7"
+                                            />
+                                            <span
+                                              style={{
+                                                color: "#0369a1",
+                                                fontWeight: 600,
+                                              }}
+                                            >
+                                              Elegir de Bandeja
+                                            </span>
+                                            <small style={{ color: "#0284c7" }}>
+                                              Fotos WhatsApp (
+                                              {current.galeriaFotos.length})
+                                            </small>
+                                          </div>
+                                        )}
+                                    </>
+                                  }
+                                </div>
+
+                                {/* Fotos sugeridas en la Bandeja de WhatsApp para este componente */}
+                                {(() => {
+                                  const galeria = current.galeriaFotos || [];
+                                  const tipoComp = c.tipo.toLowerCase();
+                                  const sugeridas = galeria.filter((f) => {
+                                    if (c.fotos.some((cf) => cf.id === f.id))
+                                      return false;
+                                    const compSug = (
+                                      f.componenteSugerido || ""
+                                    ).toLowerCase();
+                                    if (
+                                      tipoComp.includes("camisa") ||
+                                      tipoComp.includes("cilindro")
+                                    )
+                                      return (
+                                        compSug.includes("camisa") ||
+                                        compSug.includes("cilindro")
+                                      );
+                                    if (
+                                      tipoComp.includes("vástago") ||
+                                      tipoComp.includes("vastago")
+                                    )
+                                      return (
+                                        compSug.includes("vástago") ||
+                                        compSug.includes("vastago")
+                                      );
+                                    if (tipoComp.includes("tapa"))
+                                      return compSug.includes("tapa");
+                                    if (
+                                      tipoComp.includes("pistón") ||
+                                      tipoComp.includes("piston")
+                                    )
+                                      return (
+                                        compSug.includes("pistón") ||
+                                        compSug.includes("piston")
+                                      );
+                                    if (tipoComp.includes("bocina"))
+                                      return compSug.includes("bocina");
+                                    if (
+                                      tipoComp.includes("rótula") ||
+                                      tipoComp.includes("rotula")
+                                    )
+                                      return (
+                                        compSug.includes("rótula") ||
+                                        compSug.includes("rotula")
+                                      );
+                                    if (tipoComp.includes("cuerpo intermedio"))
+                                      return compSug.includes("intermedio");
+                                    return false;
+                                  });
+
+                                  if (sugeridas.length === 0) return null;
+
+                                  return (
+                                    <div
+                                      style={{
+                                        marginTop: "10px",
+                                        background: "#f8fafc",
+                                        border: "1px dashed #7dd3fc",
+                                        borderRadius: "6px",
+                                        padding: "10px 12px",
+                                      }}
                                     >
-                                      <X size={14} />
-                                    </button>
-                                  </div>
-                                ))}
-
-                                {
-                                  <>
-                                    <label className="photo-add-label">
-                                      <Plus size={24} />
-                                      <span>Añadir fotografías</span>
-                                      <small style={{ color: "#88a3ac" }}>
-                                        Subir imagen local
-                                      </small>
-                                      <input
-                                        type="file"
-                                        accept="image/*"
-                                        multiple
-                                        onChange={(e) =>
-                                          handleUploadComponentPhoto(c, e)
-                                        }
-                                        disabled={processingPhoto}
-                                      />
-                                    </label>
-
-                                    {current.galeriaFotos &&
-                                      current.galeriaFotos.length > 0 && (
-                                        <div
-                                          className="photo-add-label"
+                                      <div
+                                        style={{
+                                          display: "flex",
+                                          justifyContent: "space-between",
+                                          alignItems: "center",
+                                          marginBottom: "8px",
+                                        }}
+                                      >
+                                        <span
+                                          style={{
+                                            fontSize: "12px",
+                                            fontWeight: 700,
+                                            color: "#0369a1",
+                                            display: "flex",
+                                            alignItems: "center",
+                                            gap: "6px",
+                                          }}
+                                        >
+                                          <Sparkles size={14} /> Fotos sugeridas
+                                          en la bandeja de la orden (
+                                          {sugeridas.length}):
+                                        </span>
+                                        <button
+                                          type="button"
+                                          className="outline"
+                                          style={{
+                                            fontSize: "11px",
+                                            padding: "2px 8px",
+                                          }}
                                           onClick={() =>
                                             setActiveGalleryModalCompId(c.id)
                                           }
-                                          style={{
-                                            cursor: "pointer",
-                                            background: "#f0f9ff",
-                                            borderColor: "#7dd3fc",
-                                          }}
-                                          title="Seleccionar entre las fotos cargadas de la orden"
                                         >
-                                          <ImageIcon
-                                            size={24}
-                                            color="#0284c7"
-                                          />
-                                          <span
+                                          Ver todas las fotos ({galeria.length})
+                                        </button>
+                                      </div>
+
+                                      <div
+                                        style={{
+                                          display: "flex",
+                                          gap: "8px",
+                                          overflowX: "auto",
+                                          paddingBottom: "6px",
+                                        }}
+                                      >
+                                        {sugeridas.map((f) => (
+                                          <div
+                                            key={f.id}
                                             style={{
-                                              color: "#0369a1",
-                                              fontWeight: 600,
+                                              display: "flex",
+                                              flexDirection: "column",
+                                              alignItems: "center",
+                                              background: "#ffffff",
+                                              border: f.esEvidenciaDeHallazgo
+                                                ? "2px solid #0284c7"
+                                                : "1px solid #cbd5e1",
+                                              borderRadius: "6px",
+                                              padding: "4px",
+                                              width: "110px",
+                                              flexShrink: 0,
                                             }}
                                           >
-                                            Elegir de Bandeja
-                                          </span>
-                                          <small style={{ color: "#0284c7" }}>
-                                            Fotos WhatsApp (
-                                            {current.galeriaFotos.length})
-                                          </small>
-                                        </div>
-                                      )}
-                                  </>
-                                }
-                              </div>
-
-                              {/* Fotos sugeridas en la Bandeja de WhatsApp para este componente */}
-                              {(() => {
-                                const galeria = current.galeriaFotos || [];
-                                const tipoComp = c.tipo.toLowerCase();
-                                const sugeridas = galeria.filter((f) => {
-                                  if (c.fotos.some((cf) => cf.id === f.id))
-                                    return false;
-                                  const compSug = (
-                                    f.componenteSugerido || ""
-                                  ).toLowerCase();
-                                  if (
-                                    tipoComp.includes("camisa") ||
-                                    tipoComp.includes("cilindro")
-                                  )
-                                    return (
-                                      compSug.includes("camisa") ||
-                                      compSug.includes("cilindro")
-                                    );
-                                  if (
-                                    tipoComp.includes("vástago") ||
-                                    tipoComp.includes("vastago")
-                                  )
-                                    return (
-                                      compSug.includes("vástago") ||
-                                      compSug.includes("vastago")
-                                    );
-                                  if (tipoComp.includes("tapa"))
-                                    return compSug.includes("tapa");
-                                  if (
-                                    tipoComp.includes("pistón") ||
-                                    tipoComp.includes("piston")
-                                  )
-                                    return (
-                                      compSug.includes("pistón") ||
-                                      compSug.includes("piston")
-                                    );
-                                  if (tipoComp.includes("bocina"))
-                                    return compSug.includes("bocina");
-                                  if (
-                                    tipoComp.includes("rótula") ||
-                                    tipoComp.includes("rotula")
-                                  )
-                                    return (
-                                      compSug.includes("rótula") ||
-                                      compSug.includes("rotula")
-                                    );
-                                  if (tipoComp.includes("cuerpo intermedio"))
-                                    return compSug.includes("intermedio");
-                                  return false;
-                                });
-
-                                if (sugeridas.length === 0) return null;
-
-                                return (
-                                  <div
-                                    style={{
-                                      marginTop: "10px",
-                                      background: "#f8fafc",
-                                      border: "1px dashed #7dd3fc",
-                                      borderRadius: "6px",
-                                      padding: "10px 12px",
-                                    }}
-                                  >
-                                    <div
-                                      style={{
-                                        display: "flex",
-                                        justifyContent: "space-between",
-                                        alignItems: "center",
-                                        marginBottom: "8px",
-                                      }}
-                                    >
-                                      <span
-                                        style={{
-                                          fontSize: "12px",
-                                          fontWeight: 700,
-                                          color: "#0369a1",
-                                          display: "flex",
-                                          alignItems: "center",
-                                          gap: "6px",
-                                        }}
-                                      >
-                                        <Sparkles size={14} /> Fotos sugeridas
-                                        en la bandeja de la orden (
-                                        {sugeridas.length}):
-                                      </span>
-                                      <button
-                                        type="button"
-                                        className="outline"
-                                        style={{
-                                          fontSize: "11px",
-                                          padding: "2px 8px",
-                                        }}
-                                        onClick={() =>
-                                          setActiveGalleryModalCompId(c.id)
-                                        }
-                                      >
-                                        Ver todas las fotos ({galeria.length})
-                                      </button>
-                                    </div>
-
-                                    <div
-                                      style={{
-                                        display: "flex",
-                                        gap: "8px",
-                                        overflowX: "auto",
-                                        paddingBottom: "6px",
-                                      }}
-                                    >
-                                      {sugeridas.map((f) => (
-                                        <div
-                                          key={f.id}
-                                          style={{
-                                            display: "flex",
-                                            flexDirection: "column",
-                                            alignItems: "center",
-                                            background: "#ffffff",
-                                            border: f.esEvidenciaDeHallazgo
-                                              ? "2px solid #0284c7"
-                                              : "1px solid #cbd5e1",
-                                            borderRadius: "6px",
-                                            padding: "4px",
-                                            width: "110px",
-                                            flexShrink: 0,
-                                          }}
-                                        >
-                                          <img
-                                            src={f.dataUrl}
-                                            alt={f.nombre}
-                                            style={{
-                                              width: "102px",
-                                              height: "70px",
-                                              objectFit: "cover",
-                                              borderRadius: "4px",
-                                            }}
-                                          />
-                                          {f.esEvidenciaDeHallazgo && (
+                                            <img
+                                              src={f.dataUrl}
+                                              alt={f.nombre}
+                                              style={{
+                                                width: "102px",
+                                                height: "70px",
+                                                objectFit: "cover",
+                                                borderRadius: "4px",
+                                              }}
+                                            />
+                                            {f.esEvidenciaDeHallazgo && (
+                                              <span
+                                                style={{
+                                                  fontSize: "9px",
+                                                  background: "#0284c7",
+                                                  color: "#ffffff",
+                                                  padding: "1px 4px",
+                                                  borderRadius: "3px",
+                                                  marginTop: "3px",
+                                                  fontWeight: 700,
+                                                }}
+                                              >
+                                                🎯 Evidencia
+                                              </span>
+                                            )}
                                             <span
                                               style={{
-                                                fontSize: "9px",
+                                                fontSize: "10px",
+                                                color: "#475569",
+                                                textOverflow: "ellipsis",
+                                                overflow: "hidden",
+                                                whiteSpace: "nowrap",
+                                                width: "100px",
+                                                textAlign: "center",
+                                                marginTop: "2px",
+                                              }}
+                                              title={
+                                                f.zonaDetectada || f.nombre
+                                              }
+                                            >
+                                              {f.zonaDetectada || f.nombre}
+                                            </span>
+                                            <button
+                                              type="button"
+                                              onClick={() =>
+                                                handleAddFotoFromGaleria(
+                                                  c.id,
+                                                  f,
+                                                )
+                                              }
+                                              style={{
+                                                marginTop: "4px",
+                                                fontSize: "10px",
+                                                padding: "2px 6px",
+                                                width: "100%",
                                                 background: "#0284c7",
                                                 color: "#ffffff",
-                                                padding: "1px 4px",
-                                                borderRadius: "3px",
-                                                marginTop: "3px",
-                                                fontWeight: 700,
+                                                border: "none",
+                                                borderRadius: "4px",
+                                                cursor: "pointer",
+                                                fontWeight: 600,
                                               }}
                                             >
-                                              🎯 Evidencia
-                                            </span>
-                                          )}
-                                          <span
-                                            style={{
-                                              fontSize: "10px",
-                                              color: "#475569",
-                                              textOverflow: "ellipsis",
-                                              overflow: "hidden",
-                                              whiteSpace: "nowrap",
-                                              width: "100px",
-                                              textAlign: "center",
-                                              marginTop: "2px",
-                                            }}
-                                            title={f.zonaDetectada || f.nombre}
-                                          >
-                                            {f.zonaDetectada || f.nombre}
-                                          </span>
-                                          <button
-                                            type="button"
-                                            onClick={() =>
-                                              handleAddFotoFromGaleria(c.id, f)
-                                            }
-                                            style={{
-                                              marginTop: "4px",
-                                              fontSize: "10px",
-                                              padding: "2px 6px",
-                                              width: "100%",
-                                              background: "#0284c7",
-                                              color: "#ffffff",
-                                              border: "none",
-                                              borderRadius: "4px",
-                                              cursor: "pointer",
-                                              fontWeight: 600,
-                                            }}
-                                          >
-                                            + Usar foto
-                                          </button>
-                                        </div>
-                                      ))}
+                                              + Usar foto
+                                            </button>
+                                          </div>
+                                        ))}
+                                      </div>
                                     </div>
-                                  </div>
-                                );
-                              })()}
-                            </div>
+                                  );
+                                })()}
+                              </div>
 
-                            {/* Textos editables por el técnico */}
-                            <div className="text-with-suggestions">
-                              <label className="field">
-                                <span>
-                                  Comentarios / Observaciones técnicas
-                                </span>
-                                <AdaptiveTextarea
-                                  value={c.comentario}
-                                  onChange={(e) =>
-                                    updateComponenteEvaluado(c.id, {
-                                      comentario: e.target.value,
-                                    })
-                                  }
-                                  placeholder="Describa el estado visual, rayas, melladuras, picaduras o desgaste detectado..."
-                                  rows={3}
-                                />
-                              </label>
+                              {/* Textos editables por el técnico */}
+                              <div className="text-with-suggestions">
+                                <label className="field">
+                                  <span>
+                                    Comentarios / Observaciones técnicas
+                                  </span>
+                                  <AdaptiveTextarea
+                                    value={c.comentario}
+                                    onChange={(e) =>
+                                      updateComponenteEvaluado(c.id, {
+                                        comentario: e.target.value,
+                                      })
+                                    }
+                                    placeholder="Describa el estado visual, rayas, melladuras, picaduras o desgaste detectado..."
+                                    rows={3}
+                                  />
+                                </label>
 
-                              <QuickTextPicker
-                                beside
-                                kind="comentario"
-                                label="comentarios"
-                                value={c.comentario}
-                                library={frequentTexts}
-                                onChange={(value) =>
-                                  updateComponenteEvaluado(c.id, {
-                                    comentario: value,
-                                  })
-                                }
-                              />
-                            </div>
-                            <Ste100RecommendationAssistant
-                              componentType={c.tipo}
-                              value={c.recomendacion}
-                              onChange={(newVal) =>
-                                updateComponenteEvaluado(c.id, {
-                                  recomendacion: newVal,
-                                })
-                              }
-                            />
-                            <div className="text-with-suggestions">
-                              <label className="field">
-                                <span>Recomendaciones técnicas</span>
-                                <AdaptiveTextarea
-                                  value={c.recomendacion}
-                                  onChange={(e) =>
-                                    updateComponenteEvaluado(c.id, {
-                                      recomendacion: e.target.value,
-                                    })
-                                  }
-                                  placeholder="Acciones requeridas (cambio, pulido, rectificado, bruñido, etc.)..."
-                                  rows={3}
-                                />
-                              </label>
-                              <div>
                                 <QuickTextPicker
                                   beside
-                                  kind="recomendacion"
-                                  label="recomendaciones"
-                                  value={c.recomendacion}
+                                  kind="comentario"
+                                  label="comentarios"
+                                  value={c.comentario}
                                   library={frequentTexts}
                                   onChange={(value) =>
                                     updateComponenteEvaluado(c.id, {
-                                      recomendacion: value,
+                                      comentario: value,
                                     })
                                   }
                                 />
                               </div>
+                              <Ste100RecommendationAssistant
+                                componentType={c.tipo}
+                                value={c.recomendacion}
+                                onChange={(newVal) =>
+                                  updateComponenteEvaluado(c.id, {
+                                    recomendacion: newVal,
+                                  })
+                                }
+                              />
+                              <div className="text-with-suggestions">
+                                <label className="field">
+                                  <span>Recomendaciones técnicas</span>
+                                  <AdaptiveTextarea
+                                    value={c.recomendacion}
+                                    onChange={(e) =>
+                                      updateComponenteEvaluado(c.id, {
+                                        recomendacion: e.target.value,
+                                      })
+                                    }
+                                    placeholder="Acciones requeridas (cambio, pulido, rectificado, bruñido, etc.)..."
+                                    rows={3}
+                                  />
+                                </label>
+                                <div>
+                                  <QuickTextPicker
+                                    beside
+                                    kind="recomendacion"
+                                    label="recomendaciones"
+                                    value={c.recomendacion}
+                                    library={frequentTexts}
+                                    onChange={(value) =>
+                                      updateComponenteEvaluado(c.id, {
+                                        recomendacion: value,
+                                      })
+                                    }
+                                  />
+                                </div>
+                              </div>
+                              <ClassificationReview
+                                report={current}
+                                kind="component"
+                                id={c.id}
+                                onUpdate={onUpdate}
+                              />
                             </div>
-                            <ClassificationReview
-                              report={current}
-                              kind="component"
-                              id={c.id}
-                              onUpdate={onUpdate}
-                            />
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
+                          )}
+                        </div>
+                      );
+                    })}
 
-                  <div className="consolidation-shortcut">
-                    <button
-                      className="outline"
-                      onClick={() => {
-                        setClosedSections((previous) => ({
-                          ...previous,
-                          repuestos: false,
-                        }));
-                        setTab("repuestos");
-                        setConsolidationOpen(true);
-                      }}
-                    >
-                      Preparar trabajos y conclusiones
-                    </button>
-                  </div>
-                </>
-              )}
-
-              {/* Pestaña 3: Control dimensional dinámico */}
-              {tab === "dimensiones" && (
-                <DimensionalControl
-                  current={current}
-                  onUpdate={onUpdate}
-                  onPieceChange={setPreviewComponentId}
-                />
-              )}
-
-              <div hidden={tab !== "repuestos"}>
-                <ReportConsolidation
-                  current={current}
-                  open={consolidationOpen}
-                  onOpen={() => setConsolidationOpen(true)}
-                  onClose={() => setConsolidationOpen(false)}
-                  onUpdate={onUpdate}
-                />
-              </div>
-              {/* Pestaña 4: Repuestos y Cierre (Decisión D-HPI-029) */}
-              {tab === "repuestos" && (
-                <>
-                  <div className="section form-section">
-                    <h2>7. Listado de repuestos requeridos</h2>
-                    <p className="subtle">
-                      Registra la descripción, el número de parte y la cantidad
-                      de cada repuesto.
-                    </p>
-                    <div className="spare-head">
-                      <span>ÍTEM</span>
-                      <span>DESCRIPCIÓN</span>
-                      <span>N/P</span>
-                      <span>CANT.</span>
+                    <div className="consolidation-shortcut">
+                      <button
+                        className="outline"
+                        onClick={() => {
+                          setTab("repuestos");
+                          setConsolidationOpen(true);
+                        }}
+                      >
+                        Preparar trabajos y conclusiones
+                      </button>
                     </div>
+                  </>
+                )}
 
-                    {current.repuestos.map((s, i) => (
-                      <div
-                        className="spare-row"
-                        key={i}
-                        onFocusCapture={() =>
-                          setPreviewComponentId("repuestos")
+                {/* Pestaña 3: Control dimensional dinámico */}
+                {tab === "dimensiones" && (
+                  <DimensionalControl
+                    current={current}
+                    onUpdate={onUpdate}
+                    onPieceChange={setPreviewComponentId}
+                  />
+                )}
+
+                <div hidden={tab !== "repuestos"}>
+                  <ReportConsolidation
+                    current={current}
+                    open={consolidationOpen}
+                    onOpen={() => setConsolidationOpen(true)}
+                    onClose={() => setConsolidationOpen(false)}
+                    onUpdate={onUpdate}
+                  />
+                </div>
+                {/* Pestaña 4: Repuestos y Cierre (Decisión D-HPI-029) */}
+                {tab === "repuestos" && (
+                  <>
+                    <div className="section form-section">
+                      <h2>7. Listado de repuestos requeridos</h2>
+                      <p className="subtle">
+                        Registra la descripción, el número de parte y la
+                        cantidad de cada repuesto.
+                      </p>
+                      <div className="spare-head">
+                        <span>ÍTEM</span>
+                        <span>DESCRIPCIÓN</span>
+                        <span>N/P</span>
+                        <span>CANT.</span>
+                      </div>
+
+                      {current.repuestos.map((s, i) => (
+                        <div
+                          className="spare-row"
+                          key={i}
+                          onFocusCapture={() =>
+                            setPreviewComponentId("repuestos")
+                          }
+                        >
+                          <b>{i + 1}</b>
+                          <input
+                            placeholder="Descripción del repuesto"
+                            value={s.descripcion}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              onUpdate({
+                                repuestos: current.repuestos.map((row, j) =>
+                                  j === i ? { ...row, descripcion: val } : row,
+                                ),
+                              });
+                            }}
+                          />
+                          <input
+                            placeholder="N° de parte"
+                            value={s.np}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              onUpdate({
+                                repuestos: current.repuestos.map((row, j) =>
+                                  j === i ? { ...row, np: val } : row,
+                                ),
+                              });
+                            }}
+                          />
+                          <input
+                            placeholder="Cantidad"
+                            value={s.cantidad}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              onUpdate({
+                                repuestos: current.repuestos.map((row, j) =>
+                                  j === i ? { ...row, cantidad: val } : row,
+                                ),
+                              });
+                            }}
+                          />
+                        </div>
+                      ))}
+
+                      <button
+                        className="add-line"
+                        onClick={() =>
+                          onUpdate({
+                            repuestos: [
+                              ...current.repuestos,
+                              {
+                                item: current.repuestos.length + 1,
+                                descripcion: "",
+                                np: "",
+                                cantidad: "1",
+                              },
+                            ],
+                          })
                         }
                       >
-                        <b>{i + 1}</b>
-                        <input
-                          placeholder="Descripción del repuesto"
-                          value={s.descripcion}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            onUpdate({
-                              repuestos: current.repuestos.map((row, j) =>
-                                j === i ? { ...row, descripcion: val } : row,
-                              ),
-                            });
-                          }}
-                        />
-                        <input
-                          placeholder="N° de parte"
-                          value={s.np}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            onUpdate({
-                              repuestos: current.repuestos.map((row, j) =>
-                                j === i ? { ...row, np: val } : row,
-                              ),
-                            });
-                          }}
-                        />
-                        <input
-                          placeholder="Cantidad"
-                          value={s.cantidad}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            onUpdate({
-                              repuestos: current.repuestos.map((row, j) =>
-                                j === i ? { ...row, cantidad: val } : row,
-                              ),
-                            });
-                          }}
-                        />
+                        <Plus size={15} /> Agregar repuesto
+                      </button>
+                    </div>
+
+                    <div className="section form-section">
+                      <h2>8. Maquinados y recuperaciones</h2>
+                      <p className="subtle">
+                        Detalle de trabajos mecánicos en taller.
+                      </p>
+                      <div className="compact-text-items">
+                        {current.trabajos.map((w, i) => (
+                          <AdaptiveTextarea
+                            className="fulltext"
+                            key={i}
+                            value={w}
+                            onFocus={() => setPreviewComponentId("trabajos")}
+                            placeholder="Descripción del trabajo..."
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              onUpdate({
+                                trabajos: current.trabajos.map((v, j) =>
+                                  i === j ? val : v,
+                                ),
+                              });
+                            }}
+                            rows={2}
+                          />
+                        ))}
                       </div>
-                    ))}
-
-                    <button
-                      className="add-line"
-                      onClick={() =>
-                        onUpdate({
-                          repuestos: [
-                            ...current.repuestos,
-                            {
-                              item: current.repuestos.length + 1,
-                              descripcion: "",
-                              np: "",
-                              cantidad: "1",
-                            },
-                          ],
-                        })
-                      }
-                    >
-                      <Plus size={15} /> Agregar repuesto
-                    </button>
-                  </div>
-
-                  <div className="section form-section">
-                    <h2>8. Maquinados y recuperaciones</h2>
-                    <p className="subtle">
-                      Detalle de trabajos mecánicos en taller.
-                    </p>
-                    <div className="compact-text-items">
-                      {current.trabajos.map((w, i) => (
-                        <AdaptiveTextarea
-                          className="fulltext"
-                          key={i}
-                          value={w}
-                          onFocus={() => setPreviewComponentId("trabajos")}
-                          placeholder="Descripción del trabajo..."
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            onUpdate({
-                              trabajos: current.trabajos.map((v, j) =>
-                                i === j ? val : v,
-                              ),
-                            });
-                          }}
-                          rows={2}
-                        />
-                      ))}
+                      <QuickTextPicker
+                        kind="trabajo"
+                        label="trabajos"
+                        value={current.trabajos}
+                        library={frequentTexts}
+                        onChange={(value) => {
+                          setPreviewComponentId("trabajos");
+                          onUpdate({ trabajos: value });
+                        }}
+                      />
+                      <button
+                        className="add-line"
+                        onClick={() =>
+                          onUpdate({ trabajos: [...current.trabajos, ""] })
+                        }
+                      >
+                        <Plus size={15} /> Agregar trabajo
+                      </button>
                     </div>
-                    <QuickTextPicker
-                      kind="trabajo"
-                      label="trabajos"
-                      value={current.trabajos}
-                      library={frequentTexts}
-                      onChange={(value) => {
-                        setPreviewComponentId("trabajos");
-                        onUpdate({ trabajos: value });
-                      }}
-                    />
-                    <button
-                      className="add-line"
-                      onClick={() =>
-                        onUpdate({ trabajos: [...current.trabajos, ""] })
-                      }
-                    >
-                      <Plus size={15} /> Agregar trabajo
-                    </button>
-                  </div>
 
-                  <div className="section form-section">
-                    <h2>9. Conclusiones técnicas</h2>
-                    <div className="compact-text-items">
-                      {current.conclusiones.map((v, i) => (
-                        <AdaptiveTextarea
-                          className="fulltext"
-                          key={i}
-                          value={v}
-                          onFocus={() => setPreviewComponentId("conclusiones")}
-                          placeholder="Conclusión diagnóstica..."
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            onUpdate({
-                              conclusiones: current.conclusiones.map((w, j) =>
-                                i === j ? val : w,
-                              ),
-                            });
-                          }}
-                          rows={2}
-                        />
-                      ))}
+                    <div className="section form-section">
+                      <h2>9. Conclusiones técnicas</h2>
+                      <div className="compact-text-items">
+                        {current.conclusiones.map((v, i) => (
+                          <AdaptiveTextarea
+                            className="fulltext"
+                            key={i}
+                            value={v}
+                            onFocus={() =>
+                              setPreviewComponentId("conclusiones")
+                            }
+                            placeholder="Conclusión diagnóstica..."
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              onUpdate({
+                                conclusiones: current.conclusiones.map(
+                                  (w, j) => (i === j ? val : w),
+                                ),
+                              });
+                            }}
+                            rows={2}
+                          />
+                        ))}
+                      </div>
+                      <QuickTextPicker
+                        kind="conclusion"
+                        label="conclusiones"
+                        value={current.conclusiones}
+                        library={frequentTexts}
+                        onChange={(value) => {
+                          setPreviewComponentId("conclusiones");
+                          onUpdate({ conclusiones: value });
+                        }}
+                      />
+                      <button
+                        className="add-line"
+                        onClick={() =>
+                          onUpdate({
+                            conclusiones: [...current.conclusiones, ""],
+                          })
+                        }
+                      >
+                        <Plus size={15} /> Agregar conclusión
+                      </button>
                     </div>
-                    <QuickTextPicker
-                      kind="conclusion"
-                      label="conclusiones"
-                      value={current.conclusiones}
-                      library={frequentTexts}
-                      onChange={(value) => {
-                        setPreviewComponentId("conclusiones");
-                        onUpdate({ conclusiones: value });
-                      }}
-                    />
-                    <button
-                      className="add-line"
-                      onClick={() =>
-                        onUpdate({
-                          conclusiones: [...current.conclusiones, ""],
-                        })
-                      }
-                    >
-                      <Plus size={15} /> Agregar conclusión
-                    </button>
-                  </div>
-                </>
-              )}
+                  </>
+                )}
 
-              {tab === "repuestos" && (
-                <div className="report-finish-action">
-                  <p>{formStepSummary(current, tab).join(" · ")}</p>
-                  <button className="primary" onClick={onViewReport}>
-                    <ImageIcon size={17} />
-                    Ver reporte completo
-                  </button>
-                </div>
-              )}
-              {sectionProgress.next && (
-                <div className="section-next">
-                  <div>
-                    <small>Resumen</small>
+                {tab === "repuestos" && (
+                  <div className="report-finish-action">
                     <p>{formStepSummary(current, tab).join(" · ")}</p>
-                    {!sectionProgress.complete && (
-                      <span>
-                        {sectionProgress.missing.length} obligatorios pendientes
-                      </span>
-                    )}
+                    <button className="primary" onClick={onViewReport}>
+                      <ImageIcon size={17} />
+                      Ver reporte completo
+                    </button>
                   </div>
-                  <button
-                    className="outline"
-                    disabled={!sectionProgress.complete}
-                    onClick={advanceSection}
-                  >
-                    Siguiente <ChevronRight size={16} />
-                  </button>
-                </div>
-              )}
-            </div>
-          </section>
+                )}
+                {sectionNext}
+              </>
+            );
+          })()}
         </div>
 
         {showPreview && (
