@@ -158,7 +158,7 @@ test('R183: cuatro pestañas con 1. Información general; llegada al inicio de 2
  const componentesBlock=formSource.slice(compStart,dimStart);
  const idxInfoTitle=generalesBlock.indexOf('<h2>1. Datos generales</h2>');
  const idxHeader=generalesBlock.indexOf('<GeneralHeaderFields');
- const idxCompData=generalesBlock.indexOf('<h2>2. Datos del componente hidráulico</h2>');
+ const idxCompData=generalesBlock.indexOf('<h2>2. Datos del componente</h2>');
  const idxMachine=generalesBlock.indexOf('<h2>3. Datos de la máquina / equipo</h2>');
  assert.ok(idxInfoTitle>0&&idxHeader>idxInfoTitle&&idxCompData>idxHeader&&idxMachine>idxCompData);
  assert.equal(formSource.indexOf('EquipmentPicker'),-1);

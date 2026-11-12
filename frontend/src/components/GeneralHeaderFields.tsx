@@ -2,12 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import type { Evaluation } from "../types/hpi";
 import type { Customer } from "../../../shared/customer";
 import { listCustomers } from "../services/customers";
-import {
-  CustomerCreateDialog,
-  ContactCreateDialog,
-} from "./ReferenceCreateDialogs";
+import { CustomerCreateDialog } from "./ReferenceCreateDialogs";
 import { DatePickerField } from "./DatePickerField";
-import { ChevronDown, Plus, UserPlus } from "lucide-react";
+import { ChevronDown, Plus } from "lucide-react";
 
 interface GeneralHeaderFieldsProps {
   current: Evaluation;
@@ -20,7 +17,7 @@ export function GeneralHeaderFields({
 }: GeneralHeaderFieldsProps) {
   const [rows, setRows] = useState<Customer[]>([]);
   const [dropdownOpen, setDropdownOpen] = useState(false);
-  const [creating, setCreating] = useState<"cliente" | "contacto" | null>(null);
+  const [creatingCustomer, setCreatingCustomer] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -52,14 +49,6 @@ export function GeneralHeaderFields({
       document.removeEventListener("pointerdown", handleClickOutside);
   }, [dropdownOpen]);
 
-  const selectedCustomer =
-    rows.find((r) => r.id === current.customerId) ||
-    rows.find(
-      (r) =>
-        r.data.name.trim().toLowerCase() ===
-        (current.cliente || "").trim().toLowerCase(),
-    );
-
   const chooseCustomer = (customer?: Customer) => {
     if (!customer) {
       onUpdate({
@@ -69,16 +58,18 @@ export function GeneralHeaderFields({
       });
       return;
     }
+    const defaultAttention =
+      customer.data.atencion || customer.data.contacts?.[0]?.name || "";
     onUpdate({
       cliente: customer.data.name,
       customerId: customer.id,
       customerSnapshot: {
         name: customer.data.name,
-        ruc: customer.data.ruc,
-        address: customer.data.address,
+        ruc: customer.data.ruc || "",
+        address: customer.data.address || "",
       },
       contactSnapshot: undefined,
-      atencion: customer.data.contacts?.[0]?.name || current.atencion || "",
+      atencion: defaultAttention || current.atencion || "",
     });
     setDropdownOpen(false);
   };
@@ -110,14 +101,14 @@ export function GeneralHeaderFields({
   // Filtrado dinámico en tiempo real según lo que escribe el usuario
   const searchTerm = (current.cliente || "").trim().toLowerCase();
   const filteredCustomers = searchTerm
-    ? rows.filter(
-        (c) =>
+    ? rows.filter((c) => {
+        const atencion = c.data.atencion || c.data.contacts?.[0]?.name || "";
+        return (
           c.data.name.toLowerCase().includes(searchTerm) ||
-          (c.data.ruc && c.data.ruc.includes(searchTerm)),
-      )
+          atencion.toLowerCase().includes(searchTerm)
+        );
+      })
     : rows;
-
-  const contacts = selectedCustomer?.data.contacts || [];
 
   const filledCustomer = Boolean(current.cliente?.trim());
   const customerState = filledCustomer ? "green" : "red";
@@ -171,7 +162,7 @@ export function GeneralHeaderFields({
                 padding: "0 4px",
                 fontWeight: 600,
               }}
-              onClick={() => setCreating("cliente")}
+              onClick={() => setCreatingCustomer(true)}
             >
               <Plus size={14} /> Agregar nuevo cliente
             </button>
@@ -280,9 +271,10 @@ export function GeneralHeaderFields({
                       }
                     >
                       <div style={{ fontWeight: 600 }}>{c.data.name}</div>
-                      {c.data.ruc && (
+                      {(c.data.atencion || c.data.contacts?.[0]?.name) && (
                         <small style={{ color: "#64748b", fontSize: "11px" }}>
-                          RUC: {c.data.ruc}
+                          Atención Sr.:{" "}
+                          {c.data.atencion || c.data.contacts?.[0]?.name}
                         </small>
                       )}
                     </button>
@@ -323,7 +315,7 @@ export function GeneralHeaderFields({
                   }}
                   onClick={() => {
                     setDropdownOpen(false);
-                    setCreating("cliente");
+                    setCreatingCustomer(true);
                   }}
                 >
                   <Plus size={14} />
@@ -353,76 +345,19 @@ export function GeneralHeaderFields({
         </label>
 
         {/* Fila 2 - Columna Izquierda: Atención Sr. */}
-        <div className={`field field-${contactState}`}>
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-            }}
-          >
-            <span>
-              Atención Sr.
-              <small className="field-state">
-                {filledContact ? "✓" : "Opcional"}
-              </small>
-            </span>
-            <button
-              type="button"
-              className="text-link"
-              style={{
-                fontSize: "12px",
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "3px",
-                border: "none",
-                background: "transparent",
-                color: "#0284c7",
-                cursor: "pointer",
-                padding: "0 4px",
-                fontWeight: 600,
-              }}
-              onClick={() => setCreating("contacto")}
-            >
-              <UserPlus size={14} /> Contacto
-            </button>
-          </div>
-
-          {contacts.length > 0 ? (
-            <div style={{ display: "flex", gap: "6px" }}>
-              <input
-                value={current.atencion || ""}
-                placeholder="Contacto o responsable"
-                onChange={(e) => onUpdate({ atencion: e.target.value })}
-                style={{ flex: 1 }}
-              />
-              <select
-                value={current.contactSnapshot?.id || ""}
-                onChange={(e) => {
-                  const found = contacts.find((c) => c.id === e.target.value);
-                  if (found) {
-                    onUpdate({ atencion: found.name, contactSnapshot: found });
-                  }
-                }}
-                style={{ width: "auto", maxWidth: "140px", fontSize: "12px" }}
-                title="Seleccionar contacto registrado"
-              >
-                <option value="">Contactos...</option>
-                {contacts.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          ) : (
-            <input
-              value={current.atencion || ""}
-              placeholder="Contacto o responsable"
-              onChange={(e) => onUpdate({ atencion: e.target.value })}
-            />
-          )}
-        </div>
+        <label className={`field field-${contactState}`}>
+          <span>
+            Atención Sr.
+            <small className="field-state">
+              {filledContact ? "✓" : "Opcional"}
+            </small>
+          </span>
+          <input
+            value={current.atencion || ""}
+            placeholder="Contacto o responsable"
+            onChange={(e) => onUpdate({ atencion: e.target.value })}
+          />
+        </label>
 
         {/* Fila 2 - Columna Derecha: Fecha de evaluación */}
         <DatePickerField
@@ -462,34 +397,19 @@ export function GeneralHeaderFields({
         </label>
       </div>
 
-      {/* Diálogos modales para Cliente y Contacto */}
-      {creating === "cliente" && (
+      {/* Diálogo modal para Cliente */}
+      {creatingCustomer && (
         <CustomerCreateDialog
           initialName={current.cliente || ""}
-          onClose={() => setCreating(null)}
+          initialAtencion={current.atencion || ""}
+          onClose={() => setCreatingCustomer(false)}
           onCreated={(row) => {
             setRows((prev) => [
               row,
               ...prev.filter((item) => item.id !== row.id),
             ]);
             chooseCustomer(row);
-            setCreating(null);
-          }}
-        />
-      )}
-      {creating === "contacto" && (
-        <ContactCreateDialog
-          customer={selectedCustomer}
-          onClose={() => setCreating(null)}
-          onCreated={(contact, customer) => {
-            if (customer) {
-              setRows((prev) => [
-                customer,
-                ...prev.filter((item) => item.id !== customer.id),
-              ]);
-            }
-            onUpdate({ contactSnapshot: contact, atencion: contact.name });
-            setCreating(null);
+            setCreatingCustomer(false);
           }}
         />
       )}

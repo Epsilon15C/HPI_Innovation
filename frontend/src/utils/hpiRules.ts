@@ -308,6 +308,7 @@ export function createEmptyEvaluation(_existingRecords: Evaluation[] = []): Eval
     maquinaModelo: '',
     maquinaMarca: '',
     maquinaSerie: '',
+    maquinaReferencia: '',
     horometro: '',
     estado: 'Borrador',
     revision: 1,

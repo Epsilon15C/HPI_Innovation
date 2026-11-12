@@ -21,7 +21,7 @@ export function ComponentCatalogCreateDialog({
 }) {
   return (
     <QuickCreateDialog
-      title="Registrar componente hidráulico"
+      title="Registrar componente"
       description="Guarda esta ficha para reutilizar descripción, marca, modelo, N° de parte y aplicación en futuros informes. El N° de serie se llena manualmente en cada evaluación."
       fields={[
         {
@@ -35,24 +35,28 @@ export function ComponentCatalogCreateDialog({
           key: "marca",
           label: "Marca",
           value: initial?.marca || "",
+          required: true,
           maxLength: 250,
         },
         {
           key: "modelo",
           label: "Modelo",
           value: initial?.modelo || "",
+          required: true,
           maxLength: 250,
         },
         {
           key: "parte",
           label: "N° de parte",
           value: initial?.parte || "",
+          required: true,
           maxLength: 250,
         },
         {
           key: "aplicacion",
           label: "Aplicación del componente",
           value: initial?.aplicacion || "",
+          required: true,
           maxLength: 300,
         },
       ]}
@@ -63,7 +67,9 @@ export function ComponentCatalogCreateDialog({
         onSaved(saved);
       }}
       onUseLocal={
-        onUseLocal ? (values) => onUseLocal(cleanComponentData(values)) : undefined
+        onUseLocal
+          ? (values) => onUseLocal(cleanComponentData(values))
+          : undefined
       }
     />
   );
@@ -108,8 +114,8 @@ export function ComponentCatalogEditorDialog({
       onSave={save}
     >
       <p className="management-note">
-        Los cambios aplican a futuros informes. Los informes anteriores conservan sus
-        propios datos y cada N° de serie se registra manualmente.
+        Los cambios aplican a futuros informes. Los informes anteriores
+        conservan sus propios datos y cada N° de serie se registra manualmente.
       </p>
       <div className="management-fields">
         <ManagementField
@@ -122,24 +128,28 @@ export function ComponentCatalogEditorDialog({
         <ManagementField
           label="Marca"
           value={data.marca}
+          required
           maxLength={250}
           onChange={(marca) => setData({ ...data, marca })}
         />
         <ManagementField
           label="Modelo"
           value={data.modelo}
+          required
           maxLength={250}
           onChange={(modelo) => setData({ ...data, modelo })}
         />
         <ManagementField
           label="N° de parte"
           value={data.parte}
+          required
           maxLength={250}
           onChange={(parte) => setData({ ...data, parte })}
         />
         <ManagementField
           label="Aplicación del componente"
           value={data.aplicacion}
+          required
           maxLength={300}
           onChange={(aplicacion) => setData({ ...data, aplicacion })}
         />

@@ -19,6 +19,7 @@ import { clientDeliveryChecks } from "./client-delivery-checks.js";
 import { clientPortalChecks } from "./client-portal-checks.js";
 import { clientWorkAssessmentChecks } from "./client-work-assessment-checks.js";
 import { componentCatalogChecks } from "./component-catalog-checks.js";
+import { machineCatalogChecks } from "./machine-catalog-checks.js";
 test("PostgreSQL real · flujo azul y corpus verde", async (t) => {
   assert.ok(
     process.env.DATABASE_URL?.endsWith("/hpi_test"),
@@ -1090,6 +1091,7 @@ test("PostgreSQL real · flujo azul y corpus verde", async (t) => {
           };
         const data = {
           name: "Cliente de integración aislada",
+          atencion: "Contacto Principal",
           ruc: "",
           address: "",
           contacts: [
@@ -1108,6 +1110,66 @@ test("PostgreSQL real · flujo azul y corpus verde", async (t) => {
         });
         assert.equal(created.statusCode, 200);
         assert.equal(created.json().revision, 1);
+        const simpleId = randomUUID();
+        const simpleRes = await call("PUT", "/customers/" + simpleId, {
+          expectedRevision: 0,
+          data: {
+            name: "CLIENTE SIN RUC",
+            ruc: "",
+            address: "",
+            atencion: "  JHOJAN CASAS  ",
+            contacts: [],
+            extraField: "no-permitido",
+          },
+        });
+        assert.equal(simpleRes.statusCode, 200);
+        assert.equal(simpleRes.json().data.atencion, "JHOJAN CASAS");
+        assert.equal("extraField" in simpleRes.json().data, false);
+        assert.equal(
+          (
+            await call("PUT", "/customers/" + randomUUID(), {
+              expectedRevision: 0,
+              data: {
+                name: "  cliente   sin ruc ",
+                ruc: "",
+                address: "",
+                atencion: "jhoján casas",
+                contacts: [],
+              },
+            })
+          ).statusCode,
+          409,
+        );
+        assert.equal(
+          (
+            await call("PUT", "/customers/" + randomUUID(), {
+              expectedRevision: 0,
+              data: {
+                name: "-",
+                ruc: "",
+                address: "",
+                atencion: "Juan Pérez",
+                contacts: [],
+              },
+            })
+          ).statusCode,
+          400,
+        );
+        assert.equal(
+          (
+            await call("PUT", "/customers/" + randomUUID(), {
+              expectedRevision: 0,
+              data: {
+                name: "CLIENTE SIN ATENCION",
+                ruc: "",
+                address: "",
+                atencion: "",
+                contacts: [],
+              },
+            })
+          ).statusCode,
+          400,
+        );
         assert.equal(
           (
             await call("PUT", "/customers/" + id, {
@@ -1308,6 +1370,7 @@ test("PostgreSQL real · flujo azul y corpus verde", async (t) => {
         const id = randomUUID(),
           data = {
             name: "Cliente de gestión aislada",
+            atencion: "Ing. Prueba",
             ruc: "",
             address: "",
             contacts: [],
@@ -2288,6 +2351,7 @@ test("PostgreSQL real · flujo azul y corpus verde", async (t) => {
     await classificationEditChecks(t);
     await textGuardApiChecks(t);
     await componentCatalogChecks(t, call);
+    await machineCatalogChecks(t, call);
   } finally {
     await app.close();
     await pool.end();

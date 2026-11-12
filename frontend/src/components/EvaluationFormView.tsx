@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { ClassificationReview } from "./ClassificationReview";
-import { ClassificationActions } from "./ClassificationActions";
+import { MachineDescriptionField } from "./MachineDescriptionField";
 import { clearCopiedAssessment } from "../services/classificationState";
 import type { SuggestionUndo } from "../services/suggestionUndo";
 import {
@@ -54,12 +53,9 @@ import {
   intermediateControls,
   multistageCylinder,
 } from "../../../shared/dimension-reference";
-import { CatalogField } from "./CatalogField";
-import { useReferenceCatalog } from "./useReferenceCatalog";
 import { PhotoPresentation } from "./PhotoPresentation";
 import { orientPhoto } from "../utils/photoOrientation";
 import { QuickTextPicker, useFrequentTexts } from "./QuickTextPicker";
-import { catalogBindings } from "../../../shared/reference-catalog";
 import { ReportConsolidation } from "./ReportConsolidation";
 import { Ste100RecommendationAssistant } from "./Ste100RecommendationAssistant";
 
@@ -106,7 +102,6 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
   onLoadOriginal,
 }) => {
   const [tab, setTab] = useState<FormTab>("generales");
-  const catalog = useReferenceCatalog();
   const frequentTexts = useFrequentTexts();
   const [arrangingId, setArrangingId] = useState(""),
     [arrangement, setArrangement] = useState<{
@@ -439,30 +434,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
   ) => {
     const filled = String(current[key] ?? "").trim().length > 0;
     const state = filled ? "green" : requiredFields.has(key) ? "red" : "yellow";
-    const wide = [
-      "cliente",
-      "descripcion",
-      "aplicacion",
-      "maquinaDescripcion",
-    ].includes(key);
-    const binding = catalogBindings[key];
-    if (binding)
-      return (
-        <CatalogField
-          key={String(key)}
-          label={label}
-          kind={binding.kind}
-          brand={
-            binding.brandField ? String(current[binding.brandField] || "") : ""
-          }
-          value={String(current[key] ?? "")}
-          placeholder={placeholder}
-          required={requiredFields.has(key)}
-          wide={wide}
-          onChange={(value) => handleFieldChange(key, value)}
-          catalog={catalog}
-        />
-      );
+    const wide = ["cliente"].includes(key);
     return (
       <label
         className={"field field-" + state + (wide ? " field-wide" : "")}
@@ -601,7 +573,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
 
                   {/* Bloque 2: Datos del Componente Principal y Clasificación Multi-etapa */}
                   <div className="section form-section">
-                    <h2>2. Datos del componente hidráulico</h2>
+                    <h2>2. Datos del componente</h2>
                     <p className="subtle">
                       Identifica el tipo de cilindro y sus componentes.
                     </p>
@@ -740,7 +712,10 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                       </div>
                     </div>
 
-                    <div className="form-grid">
+                    <div
+                      className="grid-2 general-header-grid"
+                      style={{ gap: "20px 14px" }}
+                    >
                       <ComponentDescriptionField
                         current={current}
                         onUpdate={(patch) => onUpdate(patch)}
@@ -776,29 +751,36 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
 
                   <div className="section form-section">
                     <h2>3. Datos de la máquina / equipo</h2>
-                    <div className="form-grid">
+                    <div
+                      className="grid-2 general-header-grid"
+                      style={{ gap: "20px 14px" }}
+                    >
+                      <MachineDescriptionField
+                        current={current}
+                        onUpdate={onUpdate}
+                      />
                       {renderTextField(
-                        "Descripción de la máquina",
-                        "maquinaDescripcion",
-                        "Ej: Camión tolva",
-                      )}
-                      {renderTextField(
-                        "Marca de la máquina",
+                        "Marca",
                         "maquinaMarca",
                         "Ej: Caterpillar",
                       )}
                       {renderTextField(
-                        "Modelo de la máquina",
+                        "Modelo",
                         "maquinaModelo",
                         "Ej: 777D",
                       )}
                       {renderTextField(
-                        "N° de serie de la máquina",
+                        "N° de serie",
                         "maquinaSerie",
                         "Serie del chasis",
                       )}
                       {renderTextField(
-                        "Horómetro del equipo",
+                        "Referencia del cliente",
+                        "maquinaReferencia",
+                        "Referencia o código interno del equipo",
+                      )}
+                      {renderTextField(
+                        "Horómetro",
                         "horometro",
                         "Lectura de horómetro",
                       )}
@@ -958,10 +940,6 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                       >
                         <CylinderViewerButton
                           current={current}
-                          onUpdate={onUpdate}
-                        />
-                        <ClassificationActions
-                          report={current}
                           onUpdate={onUpdate}
                         />
                         <button
@@ -1766,12 +1744,6 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                                   />
                                 </div>
                               </div>
-                              <ClassificationReview
-                                report={current}
-                                kind="component"
-                                id={c.id}
-                                onUpdate={onUpdate}
-                              />
                             </div>
                           )}
                         </div>

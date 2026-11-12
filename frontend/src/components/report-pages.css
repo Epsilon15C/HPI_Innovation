@@ -651,9 +651,27 @@
   gap: 12px 14px;
   align-items: start;
 }
+.general-header-grid .field {
+  margin-top: 0;
+}
+.general-header-grid .field > span,
+.general-header-grid .field > div:first-child {
+  min-height: 40px;
+  box-sizing: border-box;
+}
+.general-header-grid .field > span {
+  font-size: 14px;
+  line-height: 1.4;
+  font-weight: 600;
+  color: #1e293b;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
 .form-grid .field {
   min-width: 0;
   gap: 6px;
+  margin-top: 0;
 }
 .form-grid .field-wide {
   grid-column: 1 / -1;

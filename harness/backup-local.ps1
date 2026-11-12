@@ -22,6 +22,7 @@ try{
 SELECT jsonb_object_agg(name,fingerprint ORDER BY name) FROM (
  SELECT 'customers' name,md5(coalesce(string_agg(row_to_json(t)::text,'|' ORDER BY id),'')) fingerprint FROM local_hpi.customers t
  UNION ALL SELECT 'component_catalog',md5(coalesce(string_agg(row_to_json(t)::text,'|' ORDER BY id),'')) FROM local_hpi.component_catalog t
+ UNION ALL SELECT 'machine_catalog',md5(coalesce(string_agg(row_to_json(t)::text,'|' ORDER BY id),'')) FROM local_hpi.machine_catalog t
  UNION ALL SELECT 'work_orders',md5(coalesce(string_agg(row_to_json(t)::text,'|' ORDER BY id),'')) FROM local_hpi.work_orders t
  UNION ALL SELECT 'saved_evaluations',md5(coalesce(string_agg(row_to_json(t)::text,'|' ORDER BY id),'')) FROM local_hpi.saved_evaluations t
  UNION ALL SELECT 'saved_versions',md5(coalesce(string_agg(row_to_json(t)::text,'|' ORDER BY id,revision),'')) FROM local_hpi.saved_evaluation_versions t

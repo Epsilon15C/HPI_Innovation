@@ -145,6 +145,7 @@ export interface Evaluation {
   maquinaModelo: string;
   maquinaMarca: string;
   maquinaSerie: string;
+  maquinaReferencia?: string;
   horometro: string;
   estado: Status;
   revision: number;

@@ -35,7 +35,7 @@ export async function generateHpiDocxClient(report:Evaluation,templateUrl='/HPI-
   // A template signature or person's name is not proof of review of this report.
   for(const r of [4,5,6])for(const c of [1,3])set(0,r,c,'');
   [[1,1,report.descripcion],[1,3,report.marca],[2,1,report.modelo],[2,3,report.serie],[3,1,report.parte],[3,3,report.horas],[4,1,report.aplicacion]].forEach(([r,c,v])=>set(1,Number(r),Number(c),v));
-  [[1,1,report.maquinaDescripcion],[1,3,report.maquinaMarca],[2,1,report.maquinaModelo],[2,3,report.maquinaSerie],[3,1,report.referencia],[3,3,report.horometro]].forEach(([r,c,v])=>set(2,Number(r),Number(c),v));
+  [[1,1,report.maquinaDescripcion],[1,3,report.maquinaMarca],[2,1,report.maquinaModelo],[2,3,report.maquinaSerie],[3,1,report.maquinaReferencia||report.referencia],[3,3,report.horometro]].forEach(([r,c,v])=>set(2,Number(r),Number(c),v));
   return tables.map(el=>serialize.serializeToString(el)).join('')+(report.recepcionFoto?.dataUrl?.trim()?p('4. RECEPCIÓN O LLEGADA DEL COMPONENTE',true,20):'');
  };
  const margins=section.getElementsByTagNameNS(W,'pgMar')[0];if(margins)for(const [key,value] of Object.entries({top:'1300',bottom:'1300',left:'500',right:'500'}))margins.setAttributeNS(W,'w:'+key,value);
