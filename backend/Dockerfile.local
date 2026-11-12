@@ -17,6 +17,7 @@ COPY frontend/src/utils/storage.ts /frontend/src/utils/storage.ts
 COPY frontend/src/services /frontend/src/services
 RUN npm run build
 COPY frontend/src/components/EvaluationFormView.tsx /frontend/src/components/EvaluationFormView.tsx
+COPY frontend/src/components/DimensionalControl.tsx /frontend/src/components/DimensionalControl.tsx
 ENV NODE_ENV=production DATA_DIR=/data
 EXPOSE 3000
 CMD ["node","dist/local/server.js"]

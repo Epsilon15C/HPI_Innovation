@@ -18,6 +18,7 @@ import { purchaseOrderLinkChecks } from "./purchase-order-link-checks.js";
 import { clientDeliveryChecks } from "./client-delivery-checks.js";
 import { clientPortalChecks } from "./client-portal-checks.js";
 import { clientWorkAssessmentChecks } from "./client-work-assessment-checks.js";
+import { componentCatalogChecks } from "./component-catalog-checks.js";
 test("PostgreSQL real · flujo azul y corpus verde", async (t) => {
   assert.ok(
     process.env.DATABASE_URL?.endsWith("/hpi_test"),
@@ -1302,7 +1303,7 @@ test("PostgreSQL real · flujo azul y corpus verde", async (t) => {
       },
     );
     await t.test(
-      "R55: gestión personalizable conserva campos, equipos independientes y revisiones",
+      "R55: gestión personalizable conserva campos, catálogo y revisiones sin módulo de equipos",
       async () => {
         const id = randomUUID(),
           data = {
@@ -1322,78 +1323,20 @@ test("PostgreSQL real · flujo azul y corpus verde", async (t) => {
         });
         assert.equal(customer.statusCode, 200, customer.body);
         assert.match(customer.json().code, /^CLI-\d{6,}$/);
-        const equipmentId = randomUUID(),
-          equipment = {
-            kind: "maquina",
-            name: "Equipo de integración aislada",
-            customerId: id,
-            brand: "Marca literal",
-            model: "Modelo literal",
-            serial: "",
-            partNumber: "",
-            application: "",
-            customerTag: "0001",
-            notes: "Pendiente de identificar",
-            customFields: [{ label: "Ubicación", value: "Texto literal" }],
-            sourceOt: "",
-          };
-        const created = await call("PUT", "/equipment/" + equipmentId, {
-          expectedRevision: 0,
-          data: equipment,
-        });
-        assert.equal(created.statusCode, 200, created.body);
-        assert.match(created.json().code, /^EQ-\d{6,}$/);
-        const changed = await call("PUT", "/equipment/" + equipmentId, {
-          expectedRevision: 1,
-          data: { ...equipment, name: "Nombre corregido" },
-        });
-        assert.equal(changed.statusCode, 200);
-        assert.equal(changed.json().code, created.json().code);
-        assert.equal(changed.json().revision, 2);
-        assert.equal(
-          (
-            await call("PUT", "/equipment/" + equipmentId, {
-              expectedRevision: 1,
-              data: equipment,
-            })
-          ).statusCode,
-          409,
-        );
-        const read = (await call("GET", "/equipment"))
-          .json()
-          .find((r: any) => r.id === equipmentId);
-        assert.equal(read.data.name, "Nombre corregido");
-        assert.equal(read.data.customFields[0].value, "Texto literal");
+        assert.equal((await call("GET", "/equipment")).statusCode, 404);
         assert.equal(
           (
             await call("PUT", "/equipment/" + randomUUID(), {
               expectedRevision: 0,
-              data: { ...equipment, customerId: randomUUID() },
+              data: { kind: "maquina", name: "Inactivo" },
             })
           ).statusCode,
-          400,
+          404,
         );
-        assert.equal(
-          (
-            await call("PUT", "/equipment/" + randomUUID(), {
-              expectedRevision: 0,
-              data: {
-                ...equipment,
-                customFields: [
-                  { label: "Uso", value: "1" },
-                  { label: " uso ", value: "2" },
-                ],
-              },
-            })
-          ).statusCode,
-          400,
+        const eqTable = await pool.query(
+          "SELECT to_regclass('local_hpi.equipment') AS tbl",
         );
-        const independent = await call("PUT", "/equipment/" + randomUUID(), {
-          expectedRevision: 0,
-          data: equipment,
-        });
-        assert.equal(independent.statusCode, 200);
-        assert.notEqual(independent.json().code, created.json().code);
+        assert.equal(eqTable.rows[0].tbl, null);
         const client = (await call("GET", "/customers"))
           .json()
           .find((r: any) => r.id === id);
@@ -2344,6 +2287,7 @@ test("PostgreSQL real · flujo azul y corpus verde", async (t) => {
     await decisionSafetyChecks(t);
     await classificationEditChecks(t);
     await textGuardApiChecks(t);
+    await componentCatalogChecks(t, call);
   } finally {
     await app.close();
     await pool.end();

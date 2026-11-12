@@ -12,19 +12,16 @@ export function validateCustomFields(data:any){
 const uuid='^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$';
 const params={type:'object',required:['id'],additionalProperties:false,properties:{id:{type:'string',pattern:uuid}}};
 const str=(maxLength=300)=>({type:'string',maxLength});
-const equipment={type:'object',additionalProperties:false,required:['kind','name'],properties:{kind:{enum:['maquina','componente']},name:{type:'string',minLength:1,maxLength:300},customerId:{type:['string','null'],pattern:uuid},brand:str(),model:str(),serial:str(),partNumber:str(),application:str(500),customerTag:str(),notes:str(4000),sourceOt:str(100),customFields:customFieldsSchema}};
-const columns='id,code,revision,data,updated_at AS "updatedAt"';
+const componentFields='id,code,revision,data,updated_at AS "updatedAt"';
+const componentSchema={type:'object',additionalProperties:false,required:['descripcion','marca','modelo','parte','aplicacion'],properties:{descripcion:{type:'string',minLength:1,maxLength:300},marca:str(250),modelo:str(250),parte:str(250),aplicacion:str(300)}};
 export function registerManagement(app:FastifyInstance){
- app.get('/api/local/equipment',async()=> (await pool.query(`SELECT ${columns} FROM local_hpi.equipment ORDER BY data->>'name',id`)).rows);
- app.put('/api/local/equipment/:id',{schema:{params,body:{type:'object',additionalProperties:false,required:['expectedRevision','data'],properties:{expectedRevision:{type:'integer',minimum:0},data:equipment}}}},async req=>{
-  const {id}=req.params as {id:string},b=req.body as any,d=b.data;d.name=d.name.trim();if(!d.name)reject('Falta nombre del equipo');validateCustomFields(d);
-  return transaction(async c=>{
-   await c.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',['equipment:'+id]);
-   if(d.customerId&&!(await c.query('SELECT 1 FROM local_hpi.customers WHERE id=$1',[d.customerId])).rowCount)reject('Cliente no encontrado');
-   if(d.sourceOt&&!(await c.query('SELECT 1 FROM local_hpi.work_orders WHERE code=$1',[d.sourceOt])).rowCount)reject('OT de procedencia no encontrada');
-   const old=(await c.query('SELECT revision FROM local_hpi.equipment WHERE id=$1 FOR UPDATE',[id])).rows[0];if((old?.revision||0)!==b.expectedRevision)reject('El equipo cambió. Actualiza el listado antes de guardar.',409);
-   return (await c.query(`INSERT INTO local_hpi.equipment(id,data,customer_id) VALUES($1,$2,$3) ON CONFLICT(id) DO UPDATE SET data=EXCLUDED.data,customer_id=EXCLUDED.customer_id,revision=equipment.revision+1,updated_at=now() RETURNING ${columns}`,[id,d,d.customerId||null])).rows[0];
-  });
+ app.get('/api/local/component-catalog',async()=> (await pool.query(`SELECT ${componentFields} FROM local_hpi.component_catalog ORDER BY data->>'descripcion',data->>'marca',data->>'modelo',id`)).rows);
+ app.put('/api/local/component-catalog/:id',{schema:{params,body:{type:'object',additionalProperties:false,required:['expectedRevision','data'],properties:{expectedRevision:{type:'integer',minimum:0},data:componentSchema}}}},async req=>{
+  const {id}=req.params as {id:string},b=req.body as any,raw=b.data;
+  const data={descripcion:cleanCatalog(raw.descripcion),marca:cleanCatalog(raw.marca),modelo:cleanCatalog(raw.modelo),parte:cleanCatalog(raw.parte),aplicacion:cleanCatalog(raw.aplicacion)};
+  if(!usableCatalog(data.descripcion))reject('Introduce una descripción válida para el componente');
+  const signature=[normalizeCatalog(data.descripcion),normalizeCatalog(data.marca),normalizeCatalog(data.modelo),normalizeCatalog(data.parte),normalizeCatalog(data.aplicacion)].join('|');
+  try{return await transaction(async c=>{await c.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',['component-catalog:'+id]);const old=(await c.query('SELECT revision FROM local_hpi.component_catalog WHERE id=$1 FOR UPDATE',[id])).rows[0];if((old?.revision||0)!==b.expectedRevision)reject('El componente cambió. Actualiza antes de guardar.',409);return (await c.query(`INSERT INTO local_hpi.component_catalog(id,revision,signature,data) VALUES($1,1,$2,$3) ON CONFLICT(id) DO UPDATE SET revision=component_catalog.revision+1,signature=EXCLUDED.signature,data=EXCLUDED.data,updated_at=now() RETURNING ${componentFields}`,[id,signature,data])).rows[0];});}catch(e:any){if(e.code==='23505')reject('Ya existe un componente con los mismos datos en el catálogo.',409);throw e;}
  });
  app.put('/api/local/catalog/:id',{schema:{params,body:{type:'object',additionalProperties:false,required:['expectedRevision','value','brand'],properties:{expectedRevision:{type:'integer',minimum:1},value:{type:'string',minLength:1,maxLength:250},brand:str(250)}}}},async req=>{
   const {id}=req.params as {id:string},b=req.body as any,value=cleanCatalog(b.value);if(!usableCatalog(value))reject('Introduce un valor válido');

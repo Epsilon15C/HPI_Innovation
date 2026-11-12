@@ -110,10 +110,6 @@ export interface Evaluation {
   workClassificationRunId?:string;
   assemblyView?:import('../../../shared/cylinder-viewer').AssemblyView;
   documentCode?:string;
-  machineEquipmentId?:string;
-  componentEquipmentId?:string;
-  machineEquipmentSnapshot?:import('../../../shared/equipment').EquipmentData;
-  componentEquipmentSnapshot?:import('../../../shared/equipment').EquipmentData;
   savedEditingStatus?: 'borrador'|'finalizado';
   savedRevision?: number;
   savedAt?: string;
