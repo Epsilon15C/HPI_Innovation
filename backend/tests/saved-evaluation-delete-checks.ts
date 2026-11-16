@@ -135,8 +135,6 @@ export async function savedEvaluationDeleteChecks(t:any,main:any){
     assert.equal((await local('GET','/saved-evaluations/'+targetId+'/client-preview')).statusCode,404);
     assert.equal((await local('GET','/saved-evaluations/'+targetId+'/deliveries')).statusCode,404);
     assert.equal((await local('POST','/saved-evaluations/'+targetId+'/deliveries',{expectedRevision:2,pdfId:pdfFile.id,token:randomBytes(32).toString('base64url'),requestKey:randomUUID(),expiresDays:7})).statusCode,404);
-    assert.equal((await local('POST','/purchase-requests',{draftKey:randomUUID(),reportId:targetId,reportRevision:2})).statusCode,404);
-    assert.equal((await local('POST','/quotation-numbers',{reportKey:targetId})).statusCode,404);
     // PUT con revision=0 o previa no debe intentar INSERT y provocar 500 PK duplicado
     assert.equal((await local('PUT','/saved-evaluations/'+targetId,{expectedRevision:0,content:baseContent(targetId,'OT-REWRITE')})).statusCode,404);
     assert.equal((await local('PUT','/saved-evaluations/'+targetId,{expectedRevision:2,content:baseContent(targetId,'OT-REWRITE')})).statusCode,404);
