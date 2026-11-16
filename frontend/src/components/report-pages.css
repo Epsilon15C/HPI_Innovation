@@ -488,7 +488,9 @@
 
 /* The editing panel shows only the page. Review/tools stay collapsed in Ampliar. */
 .form-layout.without-report-preview {
-  grid-template-columns: minmax(0, 1fr);
+  display: flex;
+  justify-content: center;
+  width: 100%;
 }
 .form-layout:has(.report-pages-panel) {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);

@@ -60,7 +60,13 @@ export async function generateHpiDocxClient(report:Evaluation,templateUrl='/HPI-
   if(page.arrivalCaption)parts.push(p(page.arrivalCaption));
   if(page.wordDimensions)parts.push(await wordDimensionsXml(page.wordDimensions,(block,width,height)=>photo({id:'diagram-'+block.family,nombre:'Esquema original de '+block.name,dataUrl:'/api/local/report-template/ot2321/assets/'+block.image,orientationMode:'manual',rotation:0},width,height)));
   if(page.dimensionTable){
-   if(page.dimensionTable.image)parts.push(await photo({id:'diagram-intermedio',nombre:'Esquema de cuerpo intermedio',dataUrl:'/api/local/report-template/ot2321/assets/diagram-intermedio.jpeg',orientationMode:'manual',rotation:0},480,174));
+   if(page.dimensionTable.image){
+    const isTapa=page.dimensionTable.family==='tapa'||/tapa|sobre/i.test(page.dimensionTable.name);
+    const imgId=isTapa?'diagram-sobre-tapa':'diagram-intermedio';
+    const imgName=isTapa?'Esquema de sobre tapa':'Esquema de cuerpo intermedio';
+    const imgUrl=page.dimensionTable.imageSrc||(isTapa?'/control-dim/SOBRE TAPA.png':'/control-dim/CUERPO INTERMEDIO.png');
+    parts.push(await photo({id:imgId,nombre:imgName,dataUrl:imgUrl,orientationMode:'manual',rotation:0},isTapa?340:480,isTapa?190:174));
+   }
    parts.push(table([row(['Cota','Valor','Unidad'].map((v,i)=>cell(p(v,true,22),[5700,3100,1560][i]))),...page.dimensionTable.rows.map(reading=>row(reading.lines.map((lines,i)=>cell(p(lines.join(''),false,22),[5700,3100,1560][i]))))]));
   }
   if(page.rows.length)parts.push(table([row(['ITEM','DESCRIPCIÓN','N° PARTE','CANT.'].map(v=>cell(p(v,true,20),2600))),...page.rows.map(r=>row(r.lines.map(lines=>cell(p(lines.join(''),false,20),2600))))]));

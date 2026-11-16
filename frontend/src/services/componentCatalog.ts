@@ -13,3 +13,8 @@ export const saveComponentCatalog = (
   data: HydraulicComponentData,
 ): Promise<HydraulicComponent> =>
   localJson("component-catalog/" + id, { expectedRevision, data }, "PUT");
+
+export const deleteComponentCatalog = (
+  id: string,
+): Promise<{ ok: boolean; id: string; code: string }> =>
+  localJson("component-catalog/" + id, undefined, "DELETE");

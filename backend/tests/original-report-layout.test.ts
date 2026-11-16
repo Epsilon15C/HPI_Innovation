@@ -55,6 +55,38 @@ test('R83: cuerpo intermedio sólo se muestra en multietapa y según N menos una
  assert.equal(JSON.stringify({values:r.dimensiones,units:r.dimensionUnits}),before);
 });
 
+test('R83: multietapa de 3 etapas duplica subtablas de cuerpo intermedio y sobre-tapa por cada etapa intermedia',()=>{
+ const r=fixture();
+ r.tipoCilindro='Cilindro hidráulico telescópico / multietapa';
+ r.numeroEtapas=3;
+ r.componentesEvaluados=[
+  {id:'ci1',tipo:'Cuerpo intermedio',posicion:'Etapa 1',fotos:[],comentario:'',recomendacion:''},
+  {id:'tc1',tipo:'Tapa de cuerpo',posicion:'Tapa etapa 1',fotos:[],comentario:'',recomendacion:''},
+  {id:'ci2',tipo:'Cuerpo intermedio',posicion:'Etapa 2',fotos:[],comentario:'',recomendacion:''},
+  {id:'tc2',tipo:'Tapa de cuerpo',posicion:'Tapa etapa 2',fotos:[],comentario:'',recomendacion:''},
+ ];
+ r.dimensiones={
+  'Cuerpo intermedio 1 - Etapa 1':{A:'150',B:'120'},
+  'Tapa de cuerpo 1 - Etapa 1':{A:'160',B:'130'},
+  'Cuerpo intermedio 2 - Etapa 2':{A:'110',B:'90'},
+  'Tapa de cuerpo 2 - Etapa 2':{A:'120',B:'100'},
+ };
+ const pages=originalReportPages(r),tables=pages.filter(p=>p.dimensionTable).map(p=>p.dimensionTable!);
+ assert.deepEqual(tables.map(t=>t.name),[
+  'Cuerpo intermedio 1 - Etapa 1',
+  'Tapa de cuerpo 1 - Etapa 1',
+  'Cuerpo intermedio 2 - Etapa 2',
+  'Tapa de cuerpo 2 - Etapa 2'
+ ]);
+ assert.equal(tables[0].family,'intermedio');
+ assert.equal(tables[1].family,'tapa');
+ assert.equal(tables[2].family,'intermedio');
+ assert.equal(tables[3].family,'tapa');
+ assert.ok(tables[1].imageSrc?.includes('SOBRE TAPA'));
+ assert.ok(tables[3].imageSrc?.includes('SOBRE TAPA'));
+ assert.ok(!pages.some(p=>p.title.includes('valores completos y unidades')));
+});
+
 test('R76: componer páginas no recorre galería, mapas heredados ni exportaciones; conserva snapshots',()=>{
  const r=fixture(),expected=originalReportPages(r);
  for(const key of ['galeriaFotos','componentes','emitidos','assemblyView'])Object.defineProperty(r,key,{enumerable:true,get(){throw new Error('No recorrer '+key);}});

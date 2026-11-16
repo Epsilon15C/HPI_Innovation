@@ -177,7 +177,6 @@ const WorkspaceApp: React.FC<{
   );
   const [notice, setNotice] = useState<string>("");
   const [sidebarOpen, setSidebarOpen] = useState(() => window.innerWidth > 780);
-  const [showPreview, setShowPreview] = useState(() => window.innerWidth > 900);
   const [viewerReport, setViewerReport] = useState<Evaluation | null>(null);
   const [isReopenModalOpen, setIsReopenModalOpen] = useState<boolean>(false);
   const [savedRefresh, setSavedRefresh] = useState(0),
@@ -199,18 +198,7 @@ const WorkspaceApp: React.FC<{
   localDraftRef.current = localDraft;
   const identities = useReportIdentities(records, savedRefresh);
   useEffect(() => {
-    const compact = window.matchMedia("(max-width:900px)"),
-      mobile = window.matchMedia("(max-width:780px)");
-    const closePreview = (event: MediaQueryListEvent) => {
-      if (event.matches) {
-        const focused = document
-          .getElementById("report-preview-panel")
-          ?.contains(document.activeElement);
-        setShowPreview(false);
-        if (focused)
-          document.querySelector<HTMLButtonElement>(".preview-toggle")?.focus();
-      }
-    };
+    const mobile = window.matchMedia("(max-width:780px)");
     const closeSidebar = (event: MediaQueryListEvent) => {
       if (event.matches) {
         const focused = document
@@ -220,10 +208,8 @@ const WorkspaceApp: React.FC<{
         if (focused) document.getElementById("show-workspace-sidebar")?.focus();
       }
     };
-    compact.addEventListener("change", closePreview);
     mobile.addEventListener("change", closeSidebar);
     return () => {
-      compact.removeEventListener("change", closePreview);
       mobile.removeEventListener("change", closeSidebar);
     };
   }, []);
@@ -824,8 +810,6 @@ const WorkspaceApp: React.FC<{
               <EvaluationFormView
                 identity={identities.values.get(current.id)?.primary}
                 current={current}
-                showPreview={showPreview}
-                onTogglePreview={() => setShowPreview((value) => !value)}
                 onUpdate={handleUpdate}
                 onRestoreSuggestion={handleRestoreSuggestion}
                 onSave={handleSaveDraft}

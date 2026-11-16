@@ -11,12 +11,9 @@ import {registerSavedEvaluations} from './saved-evaluations.js';
 import {registerOverview} from './overview.js';
 import {buildTextLibrary} from './text-library.js';
 import {registerCustomers} from './customers.js';
-import {registerQuotations} from './quotations.js';
 import {registerManagement} from './management.js';
 import {registerReportFiles} from './report-files.js';
 import {registerLearning} from './learning.js';
-import {registerPurchaseRequests} from './purchase-requests.js';
-import {registerSupplierOffers} from './supplier-offers.js';
 import {registerInspectionCases} from './inspection-cases.js';
 import {registerWorkerAuth,type WorkerAuth} from './worker-auth.js';
 import {registerClientDeliveries} from './client-deliveries.js';
@@ -37,12 +34,9 @@ export function buildApp(options:{rag?:any;auth?:WorkerAuth}={}){
  registerOverview(app);
  registerWorkClassification(app,options.rag?.embeddingClient);
  registerCustomers(app);
- registerQuotations(app);
  registerManagement(app);
  registerReportFiles(app);
  registerLearning(app);
- registerPurchaseRequests(app);
- registerSupplierOffers(app);
  registerInspectionCases(app,{root:resolve(dataRoot,'inspection-cases/v1')});
  app.get('/api/local/text-library',async()=>buildTextLibrary((await pool.query('SELECT id,source_id,page,payload FROM local_hpi.corpus_chunks ORDER BY source_id,page,id')).rows));
  app.register(multipart,{limits:{files:1,fileSize:15*1024*1024}});
@@ -53,7 +47,6 @@ export function buildApp(options:{rag?:any;auth?:WorkerAuth}={}){
    const b=req.body as {kind:string;value:string;brand?:string},value=cleanCatalog(b.value);if(!usableCatalog(value))fail('Introduce un valor válido');const rawBrand=b.kind.startsWith('modelo_')?cleanCatalog(b.brand||''):'',brand=usableCatalog(rawBrand)?rawBrand:'';
    return (await pool.query(`INSERT INTO local_hpi.field_dictionary AS d(kind,value,normalized,brand,brand_key,origin) VALUES($1,$2,$3,$4,$5,'manual') ON CONFLICT(kind,normalized,brand_key) DO UPDATE SET value=d.value RETURNING `+catalogColumns,[b.kind,value,normalizeCatalog(value),brand,normalizeCatalog(brand)])).rows[0];
  });
- app.get('/api/local/work-orders',async()=> (await pool.query('SELECT id,code,name,revision,bulletins,customer_id AS "customerId",name_generated AS "nameGenerated",origin,review_status AS "reviewStatus",header,source_ids AS "sourceIds",header_sources AS "headerSources" FROM local_hpi.work_orders ORDER BY code,name,id')).rows);
  app.get('/api/local/report-template/ot2321',async(_req,reply)=>{
    try{return reply.type('application/json').send(await bytes('original-preview/manifest.json'));}
    catch(error:any){if(error.code==='ENOENT')fail('Preparar primero los recursos privados del formato original',503);throw error;}

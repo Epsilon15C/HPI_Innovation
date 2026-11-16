@@ -44,6 +44,30 @@ test('R139: las etapas conservan sus propias tablas editables sin duplicar la ho
  const pages=wordReportPlan(report),base=pages.filter(p=>p.wordDimensions),intermediate=pages.filter(p=>p.dimensionTable);
  assert.equal(base.length,1);assert.equal(intermediate.length,2);assert.ok(intermediate[0].dimensionTable!.rows.some(r=>r.value==='125'&&r.unit==='mm'));assert.ok(intermediate[1].dimensionTable!.rows.some(r=>r.value==='100'&&r.unit==='pulg'));assert.ok(!intermediate.some(p=>p.dimensionTable!.rows.some(r=>r.value==='75')));assert.ok(!pages.some(p=>p.title==='Cuerpo intermedio 3'));
 });
+
+test('R139: Word plan duplica esquemas y subtablas para cada etapa intermedia de cilindro telescópico',()=>{
+ const report=createEmptyEvaluation([]);report.tipoCilindro='Cilindro hidráulico telescópico / multietapa';report.numeroEtapas=3;
+ report.componentesEvaluados=[
+  {id:'ci1',tipo:'Cuerpo intermedio',posicion:'Etapa 1',fotos:[],comentario:'',recomendacion:''},
+  {id:'tc1',tipo:'Tapa de cuerpo',posicion:'Tapa etapa 1',fotos:[],comentario:'',recomendacion:''},
+  {id:'ci2',tipo:'Cuerpo intermedio',posicion:'Etapa 2',fotos:[],comentario:'',recomendacion:''},
+  {id:'tc2',tipo:'Tapa de cuerpo',posicion:'Tapa etapa 2',fotos:[],comentario:'',recomendacion:''},
+ ];
+ report.dimensiones={
+  'Cuerpo intermedio 1 - Etapa 1':{A:'150'},
+  'Tapa de cuerpo 1 - Etapa 1':{A:'160'},
+  'Cuerpo intermedio 2 - Etapa 2':{A:'110'},
+  'Tapa de cuerpo 2 - Etapa 2':{A:'120'},
+ };
+ const pages=wordReportPlan(report),intermediate=pages.filter(p=>p.dimensionTable);
+ assert.equal(intermediate.length,4);
+ assert.deepEqual(intermediate.map(p=>p.dimensionTable!.name),[
+  'Cuerpo intermedio 1 - Etapa 1',
+  'Tapa de cuerpo 1 - Etapa 1',
+  'Cuerpo intermedio 2 - Etapa 2',
+  'Tapa de cuerpo 2 - Etapa 2'
+ ]);
+});
 test('R49: Word conserva todas las fotos por hojas, orientación y texto largo sin cambiar el informe',()=>{
  const report=createEmptyEvaluation([]),photos=Array.from({length:24},(_,i)=>({id:'p'+i,nombre:'p'+i,dataUrl:'data:image/png;base64,AA==',rotation:90 as const,orientationMode:'manual' as const}));
  report.componentesEvaluados=[{id:'c',tipo:'Pieza adicional',categoria:'Principales',fotos:photos,comentario:'Texto literal con negación: no presenta daño.\n'.repeat(90),recomendacion:'Conservar condición.'}];

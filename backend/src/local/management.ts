@@ -44,4 +44,26 @@ export function registerManagement(app:FastifyInstance){
    return (await c.query(`UPDATE local_hpi.field_dictionary SET value=$2,normalized=$3,brand=$4,brand_key=$5,revision=revision+1 WHERE id=$1 RETURNING id,kind,value,normalized,brand,brand_key AS "brandKey",revision,occurrences,source_ots AS "sourceOts",origin`,[id,value,normalizeCatalog(value),brand,normalizeCatalog(brand)])).rows[0];
   });}catch(e:any){if(e.code==='23505')reject('Ese valor ya existe en el diccionario',409);throw e;}
  });
-}
+  app.delete('/api/local/component-catalog/:id',{schema:{params}},async req=>{
+   const {id}=(req.params as {id:string});
+   try{
+    const res=await pool.query('DELETE FROM local_hpi.component_catalog WHERE id=$1 RETURNING id,code',[id]);
+    if(!res.rowCount)reject('Componente no encontrado',404);
+    return {ok:true,id:res.rows[0].id,code:res.rows[0].code};
+   }catch(e:any){
+    if(e.code==='23503')reject('No se puede eliminar el componente porque tiene registros vinculados.',409);
+    throw e;
+   }
+  });
+  app.delete('/api/local/machine-catalog/:id',{schema:{params}},async req=>{
+   const {id}=(req.params as {id:string});
+   try{
+    const res=await pool.query('DELETE FROM local_hpi.machine_catalog WHERE id=$1 RETURNING id,code',[id]);
+    if(!res.rowCount)reject('Equipo no encontrado',404);
+    return {ok:true,id:res.rows[0].id,code:res.rows[0].code};
+   }catch(e:any){
+    if(e.code==='23503')reject('No se puede eliminar el equipo porque tiene registros vinculados.',409);
+    throw e;
+   }
+  });
+ }

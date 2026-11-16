@@ -28,7 +28,7 @@ export function OriginalReportPaper({page,report,template,sourceUnchanged=false}
      <rect data-content-frame="true" x="18.6" y={page.kind==='component'?123.7:110.3} width="558" height={page.frameHeight} fill="none" stroke="black" strokeWidth=".5"/>
      {page.dimensionTable&&<g data-dimension-table={page.dimensionTable.name}>
        <text x="34" y="139" fontSize="12" fontWeight="bold">{page.dimensionTable.name.toLocaleUpperCase('es-PE')}</text>
-       {page.dimensionTable.image&&<image href={base+'diagram-intermedio.jpeg'} x="42" y="151" width="510" height="175" preserveAspectRatio="xMidYMid meet"/>}
+       {page.dimensionTable.image&&<image href={page.dimensionTable.imageSrc || (base+'diagram-intermedio.jpeg')} x="42" y="151" width="510" height="175" preserveAspectRatio="xMidYMid meet"/>}
        {['Cota','Valor','Unidad'].map((label,col)=>{const x=38+dimensionTableWidths.slice(0,col).reduce((a,b)=>a+b,0),y=126+(page.dimensionTable!.image?200:28);return <g key={label}><rect x={x} y={y} width={dimensionTableWidths[col]} height="20" fill="#1a7082" stroke="black" strokeWidth=".5"/><text x={x+6} y={y+14} fontSize="11" fontWeight="bold" fill="white">{label}</text></g>;})}
        {page.dimensionTable.rows.map((row,index)=><g key={index} data-dimension-reading={row.key}>{dimensionTableWidths.map((width,col)=>{const x=38+dimensionTableWidths.slice(0,col).reduce((a,b)=>a+b,0),y=126+row.y;return <g key={col}><rect x={x} y={y} width={width} height={row.height} fill={index%2?'#f5f8f9':'white'} stroke="#9baeb4" strokeWidth=".4"/>{textLines(row.lines[col],x+6,y+16,11,15)}</g>;})}</g>)}
      </g>}

@@ -1,6 +1,6 @@
 import {reportHeader} from './report-header';
 import geometry from './hpi-report-template.json';
-import {dimensionGroups,intermediateControls,isIntermediate} from './dimension-reference';
+import {dimensionGroups,intermediateControls,isIntermediate,multistageCylinder,type DimensionFamily} from './dimension-reference';
 type PhotoItem={id:string;nombre:string;dataUrl:string;rotation?:0|90|180|270;orientationMode?:'auto'|'manual';naturalWidth?:number;naturalHeight?:number};
 type Spare={item:number;descripcion:string;np:string;cantidad:string};
 type LayoutInput={formatDate?:string;formatCode?:string;cliente:string;ot:string;fecha:string;atencion:string;referencia:string;guia:string;descripcion:string;modelo:string;marca:string;aplicacion:string;serie:string;parte:string;horas:string;maquinaDescripcion:string;maquinaModelo:string;maquinaMarca:string;maquinaSerie:string;maquinaReferencia?:string;horometro:string;recepcionFoto:PhotoItem|null;recepcionComentario?:string;tipoCilindro:string;numeroEtapas:number;componentesEvaluados:{id:string;tipo:string;posicion?:string;fotos:PhotoItem[];comentario:string;recomendacion:string;numeroParte?:string;mediciones?:Record<string,string>}[];dimensiones?:Record<string,Record<string,string>>;dimensionUnits?:Record<string,Record<string,string>>;repuestos:Spare[];trabajos:string[];conclusiones:string[]};
@@ -9,7 +9,7 @@ const layoutFields=['formatDate','formatCode','cliente','ot','fecha','atencion',
 export type ReportBlock={key:string;label:string;lines:string[];y:number;fontSize:number;lineHeight:number;heading?:boolean};
 export type ReportRow=Spare&{lines:string[][];y:number;height:number;continuation?:boolean};
 export type DimensionTableRow={key:string;label:string;value:string;unit:string;lines:string[][];y:number;height:number};
-export type DimensionTable={name:string;image:boolean;rows:DimensionTableRow[]};
+export type DimensionTable={name:string;image:boolean;rows:DimensionTableRow[];imageSrc?:string;family?:DimensionFamily};
 export const dimensionTableWidths=[285,155,78];
 export type OriginalPage={header:ReturnType<typeof reportHeader>;showArrival?:boolean;sections?:('work'|'conclusions')[];dimensionTable?:DimensionTable;id:string;title:string;kind:'cover'|'component'|'dimensions'|'spares'|'work'|'conclusions';componentId?:string;continuation:number;photos:PhotoItem[];photoRowHeight:number;blocks:ReportBlock[];rows:ReportRow[];payload:unknown;usedHeight:number;contentHeight:number;frameHeight:number};
 export const spareTable={x:93,widths:[54,163,137,54]};
@@ -88,13 +88,87 @@ export function originalReportPages(input:LayoutInput):OriginalPage[]{
  }
  const dimensionPayload={values:r.dimensiones||{},units:r.dimensionUnits||{}};
  add('dimensions','Control dimensional',dimensionPayload).usedHeight=HEIGHT;
- // Each optional intermediate body has its own page/table; no overlapping the original four.
- for(const name of intermediateControls(r).names){
-   const values=r.dimensiones?.[name]||{},units=r.dimensionUnits?.[name]||{};
+ // Multistage telescopic intermediate pieces (cuerpos intermedios y sobre-tapas / tapas de cuerpo por etapa)
+ const isMultistage=r.tipoCilindro===multistageCylinder;
+ const stages=Math.min(8,Math.max(2,Math.trunc(Number(r.numeroEtapas))||2));
+ const capacity=isMultistage?stages-1:0;
+ const allDimKeys=new Set([...Object.keys(r.dimensiones||{}),...Object.keys(r.dimensionUnits||{})]);
+ const isStagePiece=(name:string)=>isIntermediate(name)||/cuerpo\s*intermedio/i.test(name)||/tapa\s*de\s*cuerpo|sobre\s*tapa|sobretapa/i.test(name);
+
+ const stagePieces:{name:string;family:DimensionFamily;imageSrc:string}[]=[];
+ if(isMultistage){
+   const compTypes=(r.componentesEvaluados||[]).map(c=>({
+     tipo:(c.tipo||'').toLowerCase(),
+     pos:(c.posicion||''),
+     stage:(c.posicion||'').match(/\d+/)?.[0]||'1'
+   }));
+
+   for(let k=1;k<=capacity;k++){
+     const kStr=String(k);
+     // 1. Cuerpo intermedio
+     let cuerpoName=Array.from(allDimKeys).find(key=>
+       /cuerpo\s*intermedio/i.test(key)&&
+       (key.includes(`Etapa ${k}`)||(k===1&&!key.match(/\d+/))||key.endsWith(` ${k}`))
+     );
+     if(!cuerpoName){
+       const foundInComp=compTypes.find(c=>c.tipo.includes('cuerpo intermedio')&&c.stage===kStr);
+       if(foundInComp){
+         cuerpoName=`Cuerpo intermedio ${k} - Etapa ${k}`;
+       }else if(k<=intermediateControls(r).names.length){
+         cuerpoName=intermediateControls(r).names[k-1];
+       }
+     }
+     if(cuerpoName){
+       stagePieces.push({
+         name:cuerpoName,
+         family:'intermedio',
+         imageSrc:'/control-dim/CUERPO INTERMEDIO.png'
+       });
+     }
+
+     // 2. Tapa de cuerpo / sobre-tapa
+     let tapaName=Array.from(allDimKeys).find(key=>
+       (/tapa\s*de\s*cuerpo/i.test(key)||/sobre\s*tapa/i.test(key)||/sobretapa/i.test(key))&&
+       (key.includes(`Etapa ${k}`)||key.endsWith(` ${k}`))
+     );
+     if(!tapaName){
+       const foundInComp=compTypes.find(c=>
+         (c.tipo.includes('tapa de cuerpo')||c.tipo.includes('sobre tapa')||c.tipo.includes('sobretapa'))&&
+         c.stage===kStr
+       );
+       if(foundInComp){
+         tapaName=`Tapa de cuerpo ${k} - Etapa ${k}`;
+       }
+     }
+     if(tapaName){
+       stagePieces.push({
+         name:tapaName,
+         family:'tapa',
+         imageSrc:'/control-dim/SOBRE TAPA.png'
+       });
+     }
+   }
+ }
+
+ for(const piece of stagePieces){
+   const values=r.dimensiones?.[piece.name]||{},units=r.dimensionUnits?.[piece.name]||{};
    let part=0;
-   const start=(image:boolean)=>{const page=add('dimensions',name,{name,values,units});page.id='dimensions:'+name+':'+part;page.continuation=part++;page.dimensionTable={name,image,rows:[]};page.usedHeight=image?220:48;return page;};
+   const start=(image:boolean)=>{
+     const page=add('dimensions',piece.name,{name:piece.name,values,units});
+     page.id='dimensions:'+piece.name+':'+part;
+     page.continuation=part++;
+     page.dimensionTable={
+       name:piece.name,
+       image,
+       imageSrc:piece.imageSrc,
+       family:piece.family,
+       rows:[]
+     };
+     page.usedHeight=image?220:48;
+     return page;
+   };
    let page=start(true);
-   for(const reading of dimensionGroups('intermedio',values,units).flatMap(group=>group.readings)){
+   for(const reading of dimensionGroups(piece.family,values,units).flatMap(group=>group.readings)){
      const label=reading.key.length<=2?reading.label:((reading.symbol?reading.symbol+' ':'')+reading.name);
      const cells=[label,reading.value,reading.unit].map((v,i)=>reportLines(v,dimensionTableWidths[i]-12,11));
      let remaining=Math.max(1,...cells.map(lines=>lines.length)),offset=0;
@@ -108,7 +182,7 @@ export function originalReportPages(input:LayoutInput):OriginalPage[]{
    }
  }
  let dimensionExtra:OriginalPage|undefined;
- for(const component of new Set([...Object.keys(r.dimensiones||{}),...Object.keys(r.dimensionUnits||{})])){if(isIntermediate(component))continue;const rows=r.dimensiones?.[component]||{},units=r.dimensionUnits?.[component]||{};for(const key of new Set([...Object.keys(rows),...Object.keys(units)])){const value=rows[key]||'';
+ for(const component of new Set([...Object.keys(r.dimensiones||{}),...Object.keys(r.dimensionUnits||{})])){if(isStagePiece(component))continue;const rows=r.dimensiones?.[component]||{},units=r.dimensionUnits?.[component]||{};for(const key of new Set([...Object.keys(rows),...Object.keys(units)])){const value=rows[key]||'';
    const standard=['Camisa','Vástago'].includes(component)?['A1','A2','A3','A4','B1','C','D','E','F','G','H','I']:['Tapa principal','Pistón'].includes(component)?['A','B','C','D']:[];
    const unit=r.dimensionUnits?.[component]?.[key]||'';
    const field=geometry.dimensionFields.find(f=>f.component===component&&f.key===key),overflow=!!field&&dimensionCell(value,field.rect[2]).overflow;
