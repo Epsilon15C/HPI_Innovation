@@ -1,0 +1,14 @@
+.modal-overlay .inspection-setup { max-width: 740px; display: grid; gap: 14px; }
+.inspection-setup h2, .inspection-setup p { margin: 0; }
+.inspection-setup header, .inspection-setup footer { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.inspection-setup-selects { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.inspection-setup label { min-width: 0; display: grid; gap: 5px; }
+.inspection-setup select { width: 100%; min-height: 44px; }
+.inspection-setup-photos { min-width: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(125px, 100%), 1fr)); gap: 8px; }
+.inspection-setup-photos label { padding: 8px; border: 1px solid #ccdfe4; border-radius: 8px; overflow-wrap: anywhere; cursor: pointer; }
+.inspection-setup-photos label:has(input:checked) { background: #e9f6f8; border-color: #007e91; }
+.inspection-setup-photos img { width: 100%; height: 72px; object-fit: contain; }
+.inspection-setup-groups { margin: 0; padding-left: 20px; }
+.inspection-setup-status { font-size: .82rem; color: #145b68; }
+.inspection-setup button { min-height: 44px; }
+@media(max-width: 520px) { .inspection-setup-selects { grid-template-columns: 1fr; } }

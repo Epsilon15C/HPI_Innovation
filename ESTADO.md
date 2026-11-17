@@ -1224,9 +1224,11 @@ Nota final de verificación R178/R177 ·27-10-2026 21:20 America/Lima: después 
 Pedido directo de Bryan: PR a main y codex/flujo-informes-local con las mejoras3D; tras CI verde, desplegar para probar desde la nube. Esta autorización sustituye la restricción de publicación de código de R178. Se reutilizan PR10/11 y rama codex/cicd-ec2-cierre; no se incluyen datos ni autenticación.
 
 - [x] Estado/plan/skillsSDD-TDD-Docker, diferencias y referencias remotas revisados; main/desarrollo3556031 y PR10/11 con mismo HEAD02a2d46 antes de actualizar.16contratos Linux y9movimiento verdes, aislados/sin red; fuente local sin escritores conservada.
-- [ ] Publicar checkpoint revisado y actualizar los dos PR con comportamiento y evidencia de R178 y cierre documental/reproducible de HTTPS R177.
-- [ ] Esperar CI de PR exacto, fusionar main/desarrollo autorizados y verificar publicación/despliegue por Actions, digest/versión efectiva y conservación de informes/archivos.
-- [ ] Verificar Reproducir montaje en nube con entrega real y actualizar evidencia/estado. Mantener horario22:00–06:00 y ventana de despliegue06:00–21:40; después de ella reintento diario06:15, sin encender/forzar EC2.
+- [x] Checkpoint funcional08441d1 publicado; PR10/11 actualizados con montaje3D, cierre HTTPS y ampliación JWT R180, sin datos ni credenciales privadas.
+- [x] CI final40623226936 verde sobre08441d1. PR10 fusionado normalmente en main63c606112186ba7476ed5b46549fa161a6e0d22d y PR11 en desarrollo bf86c8c1c6eee59c89b3646391119eb76493251f; ambos a las21:54Perú, sin bypass.
+- [x] Pipeline main40623595287 SUCCESS: pruebas/build, cuatro imágenes probadas/publicadas y latest.json de S3 con commit63c606112186ba7476ed5b46549fa161a6e0d22d, run40623595287-1, SHA724682a76f84630cf7f5f06228124f76706804030a1b5d0b605154252f8248ce. Log del job122605228460 confirma Release pendiente/reintento06:15, sin envío SSM ni encender EC2.
+- [x] Despliegue efectivo comprobado: workflow programado40679103386 SUCCESS, ejecución SSM a8d5a132-0f4a-404c-af4b-ee5abd3d5359 terminó28-10-2026 06:23:36Perú. Manifiesto/SUCCESS activos63c606112186ba7476ed5b46549fa161a6e0d22d, release40623595287-1; cinco servicios running, cuatro healthchecks healthy y digests exactos. Cuenta personal237153683941/ontime-pdf/instancia i-0fa2da4f23fb64c84 confirmadas. La comparación del verificador para rag-worker se normalizó a imagen api; sin fallo ni cambio del runtime.
+- [x] QA HTTPS real OT2323/INF000010V10: despiece100, replay activo→final0, Omitir, lateral, giro real por arrastre, punto2/foto Vástago y Original/Detalle; escritorio1280×900 y móvil391×844 sin desbordamiento (scrollWidth376), navegación Evidencia/Volver al modelo. Sin cambiar horarios, encender EC2, desplegar manualmente o generar datos/enlaces/exportaciones. R181 permanece sólo local, fuera de la release comprobada.
 
 El despliegue normal incluye el respaldo previo en S3 privado del CI/CD existente; la nueva autorización es para ejecutar ese flujo completo, no para repetir el respaldo adicional aislado rechazado en R177. Fecha27-10-2026 21:25 America/Lima (UTC-05:00).
 
@@ -1235,13 +1237,206 @@ El despliegue normal incluye el respaldo previo en S3 privado del CI/CD existent
 Pedido directo: agregar usuario admin@hpimanufacturing y gestión de entrada JWT, sin demo. Amplía PR10/11 antes de fusionar. SDD043 previo al código, JOSE6.2.13 y RFC8725 consultados; contraseña aleatoria en archivo privado y clave JWT independiente en EC2.
 
 - [x] JWT con firma/claims/rol/ámbito/12h y cookie HttpOnly/Secure/SameSite, hash de sesión PostgreSQL y logout revocable. Accesos cliente opacos separados. Login prellena el identificador solicitado; instaladores preparados y compatibilidad de configuración antigua sin cambiar contraseña.
-- [x] Rojo módulo ausente y configuración antigua sin clave; verde final383/383backend aislado y17/17infra Linux, tres entradas compiladas. Fallo de invocación PowerShell5 y codificación cp1252 en pruebas corregidos; sólo dos líneas añadidas a integración, runner anterior interrumpido sin usar datos reales. Logs privados jwt-*.
+- [x] Rojo módulo ausente, configuración antigua sin clave y reflejo de configuración privada malformada; verde final384/384backend aislado y17/17infra Linux, tres entradas compiladas. Fallo de invocación PowerShell5 y codificación cp1252 en pruebas corregidos; sólo dos líneas añadidas a integración, runner anterior interrumpido sin usar datos reales. Logs privados jwt-*.
 - [x] Admin preparado en /etc/hpi/auth/worker-jwt.json para que sólo lo active el backend nuevo. El archivo antiguo no cambió; acceso actual sigue operativo. Contraseña sólo .local/auth/r180/acceso-admin-nube.txt, ACL restringida, fuera de Git; no imprimir valores. Usuario preparado todavía no es login verificado en nube.
-- [ ] Publicar commit final y CI, fusionar PR10/11 autorizados, comprobar release/main y despliegue real dentro de horario. Ya pasó la ventana21:40: respetar reintento06:15 de28-10Perú si el pipeline deja release pendiente.
-- [ ] Probar el admin por HTTPS: login, JWT/cookies, datos, logout y montaje3D real; actualizar estado privado de acceso sólo tras éxito. Registrar versión/digests, conservar informes y permisos cliente.
+- [x] Commit final08441d1, CI40623226936 verde y PR10/11 fusionados; detalles R179.
+- [x] Release/main y runtime efectivo verificados tras el workflow matutino; detalle R179 y runtime-proof.json. No se alteró el horario ni se ejecutó un despliegue manual.
+- [x] Admin HTTPS verificado por formulario y API: rol admin/identificador solicitado, JWT3segmentos en cookie Secure/HttpOnly/SameSiteStrict/43200s, acceso200, sin sesión401, logout200 y token revocado401. Logout del navegador confirmado y acceso posterior a informe denegado. Archivo privado marcado activo sin cambiar contraseña; 16guardados visibles y sin escrituras de informes/permisos.
 
 Detalle [Hito70](docs/HITO-70-admin-jwt-publicacion-3d.md). Fecha27-10-2026 21:42 America/Lima (UTC-05:00).
 
+Cierre de validación local R179/R180 ·27-10-2026 21:59 America/Lima: entrada GUI como admin y cierre de sesión comprobados contra tres servicios desechables en5185, base vacía propia/tmpfs, posteriormente retirados. Sin sesiones ni informes de prueba en la base real. Fuente53tablas/10secuencias exacta, dos hashes PDF intactos; preview5184 conserva sólo lectura. Contraseña sigue preparada, no activa/verificada en nube. La comprobación programada adicional de06:35 fue rechazada por revisión automática por acceso futuro AWS/credencial sin autorización específica; no se creó ni reintentó, pregunta directa pendiente. El workflow diario existente de06:15 sigue autorizado y no depende de ella.
+
+Publicación final R179/R180 ·27-10-2026 22:02 America/Lima: main40623595287 terminó SUCCESS con release verificada; diferencia publicación/despliegue documentada arriba. Instancia observada stopping22:01/22:02 conforme al apagado programado, sin intervención. Siguiente acción: workflow existente06:15 aplica última release probada; después validar admin y montaje3D/PDF/datos desde HTTPS. Comprobación adicional06:35 no creada; autorización específica pendiente. Seguimiento local actualizado sin empujar otra release sólo documental.
+
+Seguimiento R179/R180 ·27-10-2026 22:11 America/Lima (UTC-05:00): Bryan autorizó expresamente la comprobación única de28-10-2026 06:35Perú, incluido uso de la credencial privada local para probar admin. Automatización de este mismo hilo creada ACTIVE y consultada en la app: hpi-comprobar-despliegue-y-acceso-administrador; una sola ejecución. Resuelve la autorización pendiente del rechazo anterior. Comprobará Actions/runtime real, login/logout y montaje3D OT2323 sin modificar horarios, encender EC2 ni crear datos/enlaces. Workflow de despliegue existente06:15 conservado; aún sin atribuir despliegue ni login cloud verificado.
+
+## Frente UX local del visor · R181 · 28-10-2026
+
+Pedido delegado con autorización UX/UI de Bryan: cambios pequeños locales antes05:35UTC y QA/checkpoint05:45UTC; sin push, nube o cambios de horario/acceso. Rama codex/cicd-ec2-cierre, raíz canónica compartida. R179/R180 y su seguimiento06:35Perú se conservan.
+
+- [x] Leídos AGENTS/ESTADO/PLAN y skills SDD/TDD/UX/marca. Inspección de fuente: Core inicializa selección/visibilidad/replay con useState sólo al montar, sin límite de sesión por documento/versión; el deslizador no muestra porcentaje.
+- [x] [SDD044](specs/044-sesion-visor-separacion.md) antes del código; rojo exportaciones ausentes y verde4/4, regresión11/11. Límite de sesión React por documento/versión sólo cliente; misma revisión y trabajador conservan exploración. Porcentaje visible/aria-valuetext en el control.
+- [x] Tres entradas web y guardas7trabajador/5cliente verdes. SSR del componente compilado comprueba claves React y markup accesible, sin DOM/WebGL. Primer heap de herramientas insuficiente repetido con2GB/1536MBheap/1CPU. Dependencias anteriores cotejadas por SHA idénticos, sin instalación de red.
+- [x] Coordinación autorizó sólo actualización web5184: imagen hpi-motion-preview:r181/09cc370c37c5 activa. API conserva mismo contenedor7db030529676 e imagen; dos proyecciones y PDF2323/2328 exactos por GET/hash. Sin nueva entrega, sesión de negocio, modelo o nube.
+- [x] Revisión posterior propia de alcance/diferencias y checkpoint local3e8094d, seis archivos, sin push. [Hito71](docs/HITO-71-sesion-visor-separacion.md), evidencia privada .local/validation/r181. ESTADO/PLAN conservan cierre previo sin incluirlo en ese commit.
+- [x] Coordinación completó revisión independiente de3e8094d sin defecto material y QA actual OT2323/INF000010V10 en escritorio y391×850: Separado100%/aria-valuetext, replay0%/Ensamblado, teclado1%, Camisa→Vástago/evidencia/hallazgo2/4, animación activa con Omitir y final sin ese botón/error gráfico. Escena móvil348px, left14/right362, scrollWidth376<391. Tres capturas copiadas a .local/validation/r181/coordinacion con SHA y resultado.json. Este hilo sólo inspeccionó la captura final; no abrió navegador/WebGL.
+
+Siguiente acción R181: cierre con resultado de coordinación; no ampliar alcance ni hacer push/deploy. Inicio del frente27-10-2026 23:59 America/Lima (UTC-05:00).
+
+Cierre local R181 ·28-10-2026 00:07 America/Lima (UTC-05:00): cambios y checkpoint terminados antes05:35UTC. Preview read-only OT2323/INF000010V10 en http://127.0.0.1:5184/cliente/057d2192-6ed1-4676-a744-444fc84a546f/ listo para coordinación. Revisión independiente/visual pendientes; recuperación r178/compose original. Siguiente acción sólo QA de coordinación; no ampliar alcance. Automatización06:35Perú sí está creada con ID hpi-comprobar-despliegue-y-acceso-administrador, confirmada en creación/view del pase anterior, no modificada ni recreada ahora. R179/R180 y acceso privado conservados.
+
+Cierre QA R181 ·28-10-2026 00:14 America/Lima (UTC-05:00): revisión independiente y QA visual comunicadas por coordinación completas, detalle en casilla anterior y Hito71. Límite expreso: coordinación no cambió dos documentos dentro del mismo árbol React; ese contrato sólo tiene pruebas unitarias/SSR/fuente. No presentarlo como caso visual aprobado. Capturas copiadas a E sin borrar originales ajenos. R181 cerrado en su alcance local; sin nueva ronda/código/nube/modelos ni cambios de automatización. Mantener pendientes de despliegue/login R179/R180 separados y comprobación06:35 ya creada.
+
+Checkpoint documental R181: 9b764d9, sólo Hito71 con QA independiente recibida; código funcional sigue3e8094d. Cierre 28-10-2026 00:14 America/Lima. Sin push/deploy ni cambios de programación; capturas privadas copiadas y originales preservados. Los pendientes de R179/R180 siguen separados.
+
+Cierre de comprobación única R179/R180 ·28-10-2026 07:40 America/Lima (UTC-05:00): heartbeat ejecutado después del horario nominal06:35, sin cambiar la programación. Release y administrador operativos; pruebas y evidencia privadas en .local/validation/r180/cloud-20261028/{auth-proof,runtime-proof,browser-proof}.json. Primer envío nativo de formulario fue rechazado; el formulario con selectores semánticos y la prueba API posterior funcionaron sin cambiar credenciales. Capturas vistas en salida de navegador; su escritura CUA falló EPERM por entorno de sólo lectura, no se eludió. Estado/plan y acceso se actualizaron con comando aprobado. Sesiones propias cerradas, credencial temporal limpiada, viewport restaurado y pestaña de ingreso dejada entregable. Automatización única eliminada con éxito tras completar la revisión; sin nuevas automatizaciones. R181 y otros frentes preservados. Siguiente acción: prueba de Bryan desde el enlace HTTPS; no quedan comprobaciones automáticas de este encargo.
+
+## Frente Organización de exportaciones ·28-10-2026
+
+Pedido vigente: retirar de Descargas los JSON de borradores HPI yRAG y guardarlos en una carpeta dentro del proyecto.
+
+- [x] Identificar origen real de Descargas mediante UserShellFolders (`E:\Descargas`) y relacionar nombres/esquemas con las exportaciones de este clon: Borradores_HPI, rag-busqueda yrag-evaluacion.
+- [x] Trasladar 48 archivos a [.local/exportaciones/2026-10-28](.local/exportaciones/2026-10-28): 4 borradores JSON, 30 búsquedas JSON y 8 evaluaciones JSON más 6 JSONL; 58.065.175 bytes. Verificar SHA256/tamaño antes y después, sin sobrescribir ni eliminar copias repetidas. Cero archivos de esos nombres quedan en Descargas; archivos ajenos conservados.
+- [x] Conservar inventario/recibo de traslado yguía en la carpeta privada, excluida de Git/Docker. Registrar en AGENTS.md que nuestras exportaciones de QA deben quedar dentro del proyecto, sin acumularlas en Descargas.
+
+Resultado comprobado: organización de archivos terminada, sin cambios de aplicación, datos PostgreSQL, servicios o configuración global del navegador. Evidencia: .local/exportaciones/2026-10-28/{inventario-traslado,inventario-jsonl,resultado-traslado,resultado-jsonl,resultado-total}.json. Los frentes R179/R180/R181 y otros cambios existentes se conservan. Siguiente uso: exportaciones de pruebas bajo .local/exportaciones/ por fecha/tipo. Fecha: 28-10-2026 10:22, America/Lima (UTC-05:00).
+
+Reverificación 2026-10-29 18:39 -05:00, America/Lima: 48/48 archivos coinciden con sus SHA256 y tamaños originales; cero JSON/JSONL HPI/RAG coincidentes en Descargas. No hubo nuevos traslados ni borrados. [Recibo](.local/exportaciones/2026-10-28/reverificacion-2026-10-29.json). Siguiente acción: mantener las exportaciones del agente dentro de .local/exportaciones/ por fecha y tipo.
+
+## Aceptación visual de raíz estable · R181 ·28-10-2026
+
+Pedido vigente delegado por coordinación con autorización de Bryan: cerrar únicamente el cambio de documento y versión dentro del mismo árbol React, conservar trabajador al revisar y contrastar código local con release63c606 ya publicada. Sin login cloud, push, despliegue, migración o automatización.
+
+- [x] Git canónico en HPI_Innovation_local, rama codex/cicd-ec2-cierre, HEAD9b764d9. Cambios previos AGENTS/ESTADO/PLAN conservados. Herramientas Docker existentes; no contenedores HPI activos observados. Skills locales SDD/TDD/UX/Docker aplicadas.
+- [x] Harness real en frontend/qa/assembly-session.tsx y harness/assembly-session-qa, sin modificar producto. Única raíz/createRoot, UUID/contador visibles, dos proyecciones ro y varianteV11 sintética explícita. Typecheck/Vite con dependencias cotejadas,1CPU/2GiB; Nginx sin root1CPU/160MiB, montajesro, /api405.
+- [x] Navegador individual1280×900/391×844:17lecturas/15cambios current, UUID f53d71ae-0bfe-40c5-8173-389f039fdfb6/montaje1/URL constante. Cliente A→B y A10→A11 sintética reinician selección/visibilidad/0/isométrica/Cotas; misma identidad conserva. Trabajador conserva exploración sólo en revisión del mismo informe; cámara comparada en escritorio. Replay activo→final0/Omitir comprobado; móvil376<391. Sin guardar/DB.
+- [x] Contraste de tres archivos por GitHub CLI contra63c606: coincide pre-R18108441d1 y diferencia local3e8094d. Sin login/cloud; recibo previo07:40 identificado como histórico. Evidencia/hash/recibo completo en .local/exportaciones/2026-10-28/visor-sesion/123549 y Hito72.
+- [x] Revisión independiente53ec524 revisada: recibo completo, tres capturas inspeccionadas y ocho archivos inventariados cotejados SHA/tamaño. Raíz distinta352a07b4-402c-4863-b996-30c4636c8e9b, montaje1/URL5186/nueve cambios; cliente documento/revisión y trabajador misma OT cumplen. Móvil376<391, modeloWebGL visible. Recibo/capturas en .local/exportaciones/2026-10-28/visor-sesion/coordinacion-1802; diez hashes de fuentes del harness intactos. Replay temporal detallado procede del recibo individual, no duplicar ese alcance en revisión.
+
+Criterio de cierre: resultados visibles + raíz/contador invariantes + pruebas repetibles, no cantidad de rondas. No exportar a Descargas ni escribir datos reales. Fecha28-10-2026 12:34 America/Lima.
+
+Aceptación individual R181 ·28-10-2026 12:49 America/Lima: fuente/artefacto/flujo distinguidos, sin nuevo fallo o función del producto. Fallo de arranque Nginx de QA documentado y corregido sin privilegios adicionales. Resultado de navegador en browser-receipt.json, manifest/isolation/release diff y Hito72. Siguiente acción: revisión independiente de coordinación; no nueva ronda, push, nube o backend. AGENTS/otros frentes y automatización terminada preservados.
+
+Checkpoint de aceptación R181 ·28-10-2026 12:51 America/Lima:53ec524f66af9e4bf384bc70c9ea7ec4af261b8b, sólo12archivos de harness/spec/Hito72, sin cambios de producto ni incorporar AGENTS/seguimiento previos al commit. Recibo y manifiesto en .local/exportaciones/2026-10-28/visor-sesion/123549;17lecturas/15cambios/raíz fija/montaje1/URL fija. Navegador liberado con viewport restaurado; servidor rootless5186 conservado. Pendiente revisión independiente y capturas persistidas de coordinación; no declarar cierre completo ni detener servidor antes de ella.
+
+Cierre independiente R181 ·28-10-2026 13:00 America/Lima: Hito72 actualizado con evidencia efectivamente leída/inspeccionada y hashes verificados. Criterio de raíz estable, documento/versión y preservación trabajador del mismo informe cumplido; límites de harness/V11 sintética/público63c606 conservados. Recibo closure-review.json referenciado antes de detener sólo hpi-assembly-session-qa, cuya parada queda por confirmar. Sin nueva ronda, producto o nube; demás frentes y cambios previos preservados.
+
+Parada y cierre R181 ·28-10-2026 13:02 America/Lima: recibo de revisión ya referenciado; detenido únicamente hpi-assembly-session-qa/f9a02cecd537, label session-root, usuario101:101. Estado exited/código0 verificado, no eliminado ni otros procesos intervenidos. Recibo privado coordinacion-1802/stop-receipt.json. Criterios de aceptación/revisión cumplidos; frente cerrado localmente. Sin acciones pendientes de este encargo, nueva ronda, producto, push/deploy o nube.
+
+Checkpoint final R181:c06baa57e6fada75f35aedbfefe502c6ca075c1a (cierre documental); harness53ec524. Recibo final coordinacion-1802/closure-final-c06baa5.json, revisión aceptada y servidor exited/código0. Sin push/deploy; AGENTS y seguimiento previo conservados fuera del commit.
+
+## Frente navegación modelo/evidencia · R182 · 2026-10-28 18:16 America/Lima
+
+Pedido delegado vigente con autorización UX de Bryan: revisar producto tras c06baa5 y elegir como máximo una mejora material, sin repetir raíz estable ni usar recursos pesados antes del slot.
+
+- [x] Leídos AGENTS/ESTADO/PLAN, SDD001/044 y skills locales SDD/TDD/UX/marca; HEAD c06baa5, rama codex/cicd-ec2-cierre. Cambios ajenos de seguimiento preservados.
+- [x] Brecha de código comprobada: jumpTo sólo desplaza; Evidencia/Volver al modelo no transfieren foco y sus destinos no admiten foco programático. Replay/despiece/vistas/recorrido ya existen; no duplicarlos.
+- [x] Contrato previo specs/045-foco-inspeccion.md y prueba backend/tests/inspection-focus.test.ts preparados. Un solo cambio propuesto: foco y desplazamiento coordinados con movimiento reducido y contorno visible.
+- [x] Slot ligero concedido y rojo/verde ejecutados: dos fallos esperados por foco ausente; verde final7/7. Cambio funcional integrado; límites y recibo del pase debajo.
+- [x] Slot posterior concedido; bundle QA512MiB y aceptación DOM/Tab/contorno individual en fixture explícita de UI real, sin WebGL/informe guardado. Móvil391×844/ancho376 y escritorio1280×900/ancho1280. Detalle Hito73/dom-182152.
+- [x] Revisión estática/móvil independiente leída y aceptada, hashes de producto/manifiesto/copia cotejados. Detenido sólo hpi-inspection-focus-qa/8c6b58a8885b,96MiB: exited/código0, no eliminado. Cierre Hito73/coordinacion.
+
+Siguiente acción R182: ninguna pendiente de este incremento local. Unidad, bundle/DOM individual, móvil independiente y parada propia completos con límites de fixture/sinWebGL. Publicación no autorizada ni ejecutada; R181/otros frentes conservados.
+
+R182 · 2026-10-28 18:19 America/Lima: slot ligero concedido; rojo real sobre helper legado2fallos/5verdes y verde7/7 tras añadir foco preventScroll antes de scroll. Core integrado con destinos tabindex-1 sólo embedded, región identificada/contorno dorado; consulta vigente de reduced-motion, sin temporizadores ni nuevo control. Runner efímero1CPU/256MiB/heap192, sin red/GPU/DB; no build o navegador iniciados. Hito73 y recibo con hashes en .local/exportaciones/2026-10-28/foco-inspeccion/receipt.json. Es prueba con dobles/transpilación, no DOM ni typecheck completo. Pendiente slot build/QA DOM y revisión independiente. Propuesta de reutilización de Core/estilos/harness real con único adaptador AssemblyScene→fallback2D documentada; no afirmar WebGL probado ni abrirlo sin slot. Otros frentes preservados; sin publicación o nube.
+
+Checkpoint local R182:77cfdc21090bce7298c1f185863764a83ac288b3, siete archivos propios de producto/prueba/spec/Hito73. Recibo SHA256 cc7ed1ca4b61068264a8df15b7a5b2152f2caa426bf2e2eb67d8be7c43feea0b. Revisión de diff y whitespace sin error. AGENTS y seguimiento previo fuera del commit; sin push. Fecha 2026-10-28 18:19 America/Lima. Pendientes compilación/QA DOM/revisión independiente; no afirmar aceptación visual.
+
+Matiz de aceptación R182 · 2026-10-28 18:20 America/Lima: coordinación permite fixture DOM explícita del Core/helper/estilos reales, sin WebGL, informe guardado o QA3Dintegrada. SDD045/Hito73 corregidos: alias sólo AssemblyScene a escena omitida, sin simular error, entrada sintética mínima; bundle propuesto1CPU/512MiB y servidor96–160MiB, ambos pendientes de slot. Reduced-motion por unidad si CUA no admite emulación; no cambiar SO. Código/pruebas77cfdc2 no cambian, recibo original conserva sus hashes. Sin iniciar recursos nuevos.
+
+Aceptación individual R182 · 2026-10-28 18:24 America/Lima: bundle QA11,32s/1CPU/512MiB con preflight>=3GiB/reserva1GiB. Alias sólo AssemblyScene dispara fallback2D real del Core; Evaluation sintético, CSS/handlers/helper reales y grafo sin Three, cero Canvas. Foco/Tab/contorno móvil391×844/ancho376 y ausencia de nuevas paradas escritorio1280×900 verificados; consola consultada sin errores. Capturas observadas, guardado CUA bloqueadoEPERM/no otra ruta. Recibo/hashes .local/exportaciones/2026-10-28/foco-inspeccion/dom-182152/dom-receipt.json, SHA bd15e256ca6a37a83a6e4961dae2dc01d743a3ded029d5ae2905630863e2dc4a. Viewport restaurado/slot liberado; servidor propio hpi-inspection-focus-qa/8c6b58a8885b a127.0.0.1:5187,rootless/96MiB/ro/API405, conservado sólo para revisor. Sin nuevo cambio de producto tras77cfdc2, DB, credenciales, nube o publicación. Pendiente revisión independiente y posterior parada propia; no repetir rondas ni declarar QA3D/guardado real.
+
+Cierre R182 · 2026-10-28 18:29 America/Lima: recibos estático/móvil independientes leídos, copiados a dom-182152/coordinacion y cotejados. Cuatro hashes de producto/prueba actuales,14fuentesDOM/13artefactos coinciden; SDD revisado corresponde a7ea81b y sólo añadió aceptación en8d26674. Foco/Tab/contorno/ancho móvil independientes aprobados; escritorio/pruebas son evidencia propia, reduced-motion sólo unidad. Cierre Hito73/SDD045. ServidorQA propio96MiB/8c6b58a8885b detenido18:28Perú, exited0/no eliminado, recibo stop-receipt.json. Sin nueva prueba/build/navegador/nube/publicación ni otros contenedores intervenidos. Sin pendientes de este incremento local, ni QAWebGL/informe guardado; no reabrir por el cierre.
+
+Checkpoint final documental R182:1510024190571c5265dc148b2389210050dace68; producto77cfdc2/harness8d26674. Recibo coordinacion/closure-final.json SHAa4e96cf952824e4b7f7d150a8e0d585260c64dc1e9cd2ff9ccf781416cd147e7. Cierre local sin pendientes y servidor propio detenido; demás frentes preservados.
+
+## Frente evaluación de skills UI y delimitación de destino · 2026-10-29 15:38 America/Lima
+
+Pedido delegado vigente: evaluar selección mínima para HPI y aclarar sólo por lectura el destino del visor; instalación compartida corresponde únicamente a Analiza skills para HPI y KUIDDA/01a18955-b209-7281-9088-7c9325e68674. No modificar producto o despliegue.
+
+- [x] AGENTS/ESTADO/PLAN y skills locales de marca/UX contrastados; R182 permanece cerrado/local1510024, cambios previos conservados.
+- [x] Upstream Emil fijado a81dbca07f2217b7103e510c0f13f8d5b017afc9, MIT leída. Selección mínima emil-design-eng y review-animations con STANDARDS; animation-performance opcional si hay causa/medición. Directorios elegidos sólo Markdown, sin scripts; ejemplos de bibliotecas no autorizan dependencias nuevas. Preservar jerarquía/estados/foco, marca clara y semáforos; no animar datos de lectura continua ni reabrir R182 por heurísticas nuevas.
+- [x] Taste fijado12af471f627f866411b4bd785b19646d3672784c, MIT y changelog2.1.5/25oct comprobados. design-taste-frontend tiene ruta propia app-screen y código ejecutable; revisión parcial de contenido/inventario, no auditoría completa de scripts ni aprobación de instalación. Deferir ese paquete al escritor único; no ejecutar flujo pesado de página, descargas o servicios.
+- [x] Destino específico documentado en este hilo: HPI/https://hpimanufacturing.bmachuca-dev.com/ingreso y rutas cliente, workflow hpi-ec2.yml main/cuenta personal. Contiene informes/fotos privados y autenticación JWT/admin más accesos opacos de cliente. Último runtime verificado28oct63c606, sin nueva comprobación cloud hoy. Canvas está en frontend; no hay aquí una instrucción directa que fije dominio/ruta deployKUIDDA para trasladar ese3D. No actuar sobre el destino ambiguo.
+- [x] Recibo posterior del escritor único recibido: Emil instalado20:46UTC29oct. emil-design-eng/review-animations/animation-performance legibles con PROVENANCE del commit a81dbca y anunciadas en catálogo; confirmado en el turno de disponibilidad. Presencia anterior installed-presence.json es histórica previa a esa instalación. No instalación ni reinicio desde este hilo; Taste continúa sin instalar.
+
+Recibo de evaluación .local/exportaciones/2026-10-29/evaluacion-skills-ui/hpi-selection.json, con refs/blobs/fuentes y límites. Evaluación local terminada, sin nuevo test/build/navegador/modelos/GPU/nube/credenciales/datos de negocio o publicación. Siguiente acción sólo contrastar recibo de instalación si llega; no nueva línea de producto. Otros frentes y estado previo conservados.
+
+## Frente navegación accesible actual · R183 · 2026-10-29 15:58 America/Lima
+
+Pedido autorizado de avance local con emil-design-eng/review-animations: revisar un control y corregir una inconsistencia comprobada, sin ejecución pesada/publicación. R182 cerrado se conserva.
+
+- [x] Leídas skills instaladas completas y STANDARDS, AGENTS/ESTADO/PLAN y SDD/TDD locales. Revisión acotada a botones de navegación Sidebar: nav-active visual existe, aria-current está ausente. Topbar ya ofrece nombre/expanded/controls; no se inventa fallo de apertura-cierre/foco para justificar cambios. Sin nueva animación de datos.
+- [x] SDD046 previo y runner harness/test-sidebar-current.mjs preparados para render real de React/SSR: seis destinos, formulario sin selección inventada y navegación solicitada antes del cambio de active.
+- [x] Límite verificado: Docker engine no disponible; fallo antes de contenedor/test. Runtime alternativo sin React/ReactDOM/TypeScript; no instalar, arrancar infraestructura o fabricar mocks. node --check del runner verde sólo sintaxis, no SSR ni rojo/verde funcional.
+- [ ] Ejecutar rojo/verde del SSR en el runtime existente cuando vuelva a estar disponible; sólo después añadir aria-current al botón seleccionado. Sidebar no modificado todavía.
+
+Evidencia privada .local/exportaciones/2026-10-29/navegacion-actual/availability-receipt.json. Siguiente acción acotada: prueba SSR3casos en1CPU/256MiB de la imagen ya existente cuando se habilite su disponibilidad conforme al registro de recursos; sin arrancar Docker desde este encargo. No app build/browser/GPU/modelos/nube/credenciales/datos o publicación; cambios ajenos conservados. Revisión de movimiento del botón no añade nada; no se presenta como auditoría del contenedor móvil o lector de pantalla real.
+
+## Frente entrega privada, controles y transiciones · R184 · 2026-10-29 16:46 America/Lima
+
+Pedido vigente de Bryan: Compartir simple con enlace y clave para cliente/3D/PDF, acciones más estéticas y transiciones del 3D; preparar pruebas OpenAI con proyecto exclusivo y USD 20. Conserva R181/R182 cerrados y R183 pendiente separado.
+
+- [x] Skills locales SDD/TDD/marca/UX y Emil/animate aplicadas. SDD047 previo al código; prueba del contrato inicialmente falla por módulo nuevo ausente, luego dos casos verdes de clave separada/validación URL y política de movimiento. Clave aleatoria existente de 256 bits, sólo memoria y POST de sesión; enlaces antiguos compatibles. Sin migraciones o cambio de permisos.
+- [x] Implementados botones con iconos, jerarquía y foco; Compartir individual primero, panel e historial plegados; pantalla cliente por clave. Páginas internas de PDF fuera de la pantalla y ancho de diálogo corregidos tras observar la UI. Cámara breve260ms/interrumpible en ambos paneles y despiece animado trabajador; movimiento reducido/inactividad resuelven inmediatamente. Fondo claro conservado.
+- [x] npm ci desde lock con scripts desactivados; sin cambiar lock/dependencias declaradas. Typecheck frontend verde. Build de cliente+QA y de index.html principal verdes, también local.html heredado. Aviso de chunk3D>500KB conservado, sin afirmar optimización de carga.
+- [x] Navegador QA5188 con proyección real OT2323/INF000010V10, servicios simulados en memoria y sin PostgreSQL: preparación PDF8hojas y acceso creados, clave incompleta e incorrecta rechazadas, clave válida abre cliente/fotos12/puntos, transición cliente al separar y trabajador al seleccionar Vástago observada data-camera-moving=true con WebGL visible. Diálogo móvil391×844 ancho375/sin scroll interno horizontal y acceso ancho391/sin desborde. Logo real en ruta QA corregido. Viewport restaurado. Capturas observadas; escritura CUA a E rechazada EPERM, sin eludirla.
+- [x] Clave OpenAI del proyecto exclusivo hpimanufacturing creada/guardada con conector cifrado y destino aprobado; presencia/no-vacío/ignore Git comprobados sin leer el secreto a salida. No llamadas pagadas ni cambio nube. SDD048 y recibo privado distinguen configuración y prueba. Clave previa Default no guardada; revocación sin verificar.
+- [ ] Verificar límite USD20 del proyecto OpenAI con hard limit antes de consumo. Conector sin función Spend, clicks del panel no abren ajustes; acción concreta solicitada al usuario. No se modificó tope global ni se inventó protección por clave.
+- [ ] Validar entrega/sesión/PDF contra PostgreSQL aislado y después despliegue cuando se autorice. Prueba actual es UI/WebGL con backend simulado, no persistencia real ni nube.
+
+Evidencia y artefactos privados: .local/exportaciones/2026-10-29/entrega-privada/. Harness revisable frontend/qa/private-delivery.tsx y vite.delivery-qa.config.ts; servidor propio127.0.0.1:5188 con endpoints simulados, sin proxy a backend. Cambios de producto locales sin push/deploy. Registro R183 sobre runtime ausente es histórico: en este frente se instalaron sólo las dependencias fijadas del frontend; Sidebar sigue sin modificar. Siguiente acción: verificar límite y preparar controlador/lote pequeño contra originales revisados; mantener separado QA real PostgreSQL/publicación.
+
+Cierre de este pase R184 · 29-10-2026 America/Lima: regresión existente de movimiento y contrato nuevo5/5 verdes; recarga final del navegador sin errores posteriores. Recibo verification-receipt.json con hashes de12fuentes/contratos y límites; artefactos finales app/index y cliente+QA compilados. Servidor QA5188 conservado para revisión local, sólo memoria; ninguna llamada pagada, push o despliegue. Pendientes del límite OpenAI y validación PostgreSQL/descarga real conservados.
+
+## Frente piloto OpenAI y skill local · R185 · 29-10-2026 17:08 America/Lima
+
+Pedido vigente: Bryan autoriza «úsala para pruebas puntuales y configurar la skill», reutilizando la clave del proyecto exclusivo. Permite el piloto pequeño aunque siga sin comprobarse el hard limit nativo; no cambia los demás frentes ni activa modelos en producción.
+
+- [x] Consultadas/abiertas docs oficiales Decisions/precios/referencia. Skill-creator y gate de clave aplicados: reutilización expresamente autorizada, ninguna nueva clave o destino. Clave leída sólo en memoria por el runner y sin salida; requests fijan api.openai.com/proyecto dedicado/gpt-6-luna. No cambiar el registro remoto de la app.
+- [x] SDD048 actualizado antes de ejecutar. Control de reserva previa persistida con bloqueo exclusivo, USD0,02/petición, máximoUSD0,25/lote y USD20 acumulados, sin devolución/reintento automático. Cuerpos/herramientas/endpoints/modelo acotados; incertidumbre/HTTP/uso ausente detienen el piloto. Cuatro pruebas de contrato verdes tras rojo por exportaciones nuevas ausentes; sin PG/modelo en esas pruebas.
+- [x] Preparación sin red y hashes de PDFs/foto verificados. API real: lote8peticiones más comprobación dirigida1, nueve HTTP exitosos con clave HPI. Tres componentesOT2321: vástago/work0,99 y tapa/minor0,99; camisa pendiente por bruñido0,55. Inyección sintética local bloqueada sin red; remota p=1. Foto realCASO001/OT2044: rasgos0,96/cambio0,97/visibilidad0,83, sin diagnóstico o etiqueta técnica.
+- [x] Referencia históricaOT2044p3: juez0,04 inicial y0,77 al incluir texto confirmado. La primera propuesta falló invalid_proposal; no se conservó respuesta original y no se atribuye causa. Runner corregido para bloquear generación con pertinencia<0,8, conservar futuras respuestas privadas y no inventar la asociación de pieza histórica. Comprobación dirigida se abstuvo; no bajar umbral. Preselección sólo léxica, sin evaluar índice vectorial o exactitud independiente.
+- [x] Skill local hpi-openai-pruebas y agents/openai.yaml válidos con quick_validate oficial; PyYAML6.0.3 instalado sólo en .local/tools/skill-validator. Comandos sin red probados, Node24/dependencias fijadas existentes. Fuente/ensayos sólo en harness/skill/spec; cambios de UI previos conservados.
+- [x] Resumen privado con imagen original y recibo/hashes en .local/exportaciones/2026-10-29/openai-piloto/{resumen-piloto.md,resumen-verificado.json}; resultados inmutables por ejecución. Nueve peticiones, coste estimado conservadorUSD0,00147 y reserva retenidaUSD0,18. No factura/saldo comprobados ni límite nativo afirmado. No PostgreSQL, informes guardados, push/deploy o cambios de nube.
+- [ ] Revisar ejemplos/etiquetas de bruñido, vínculo pieza/referencia y otros casos ambiguos antes de ampliar una evaluación independiente. Diagnosticar futuras propuestas con su respuesta conservada cuando pase pertinencia; no aflojar validadores por el rechazo.
+- [ ] Confirmar por separado hard limitUSD20 nativo; producción y pruebas PostgreSQL permanecen en su frente.
+
+Siguiente acción: utilizar la skill para preparar y revisar el siguiente conjunto de casos originales etiquetados, con autorización de consumo vigente y el mismo libro de presupuesto. No ejecutar más llamadas automáticamente al cerrar este pase. R184 y R181/R182/R183 preservados; sus declaraciones previas de «sin llamadas pagadas» son históricas anteriores a esta autorización.
+
+
+## Frente ejemplos reales, referencias y propuesta · R186 · 2026-10-29 17:29 America/Lima
+
+Pedido vigente: ampliar bruñido con informes originales, verificar pieza/etapa de referencias, diagnosticar invalid_proposal y repetir con la skill, sin reducir umbrales y cuidando USD20.
+
+- [x] Rama canónica codex/cicd-ec2-cierre/HEAD1510024 comprobada; SDD048 ampliado antes de código. Skills hpi-openai-pruebas/SDD/TDD y lectura PDF aplicadas. Originales verificados por SHA; PyMuPDF1.26.5 instalado sólo en .local/tools/pdf-research. Páginas de OT2051p2/2114p2/2115p6/2044p3 renderizadas e inspeccionadas.
+- [x] Extractor reproducible por encabezado y límites de pieza:146bloques/42documentos;28páginas sin asociación utilizable excluidas. Se encontró contaminación de sellos junto a pistón; regresión roja y corrección delimitan encabezados no reconocidos. Camisa/vástago/pistón/tapas específicas y cuerpos intermedios por etapa distinguidos. No completar identidad desde la consulta.
+- [x] Corpus privado openai-piece-corpus-v1.json con9ejemplos literales, cinco de bruñido mínimo y cuatro de fabricación; seisOTde ejemplos. OT2321/2323/2328/2115 excluidas como documentos; frases repetidas registradas, sin exactitud independiente ni aprobación técnica de etiquetas. Defaults de la app/DB no cambiados; modo explícito --piece-examples.
+- [x] Docepeticiones nuevas en doslotes: camisaOT2321 clasifica minor/bruñido1,00 (antes0,55), OT2323/2328 pendientes por probabilidades alternativas inciertas y rectificados; bruñido regular de cuerpo intermedio1/OT2115 sigue ambiguo0,79/0,57. No reducir aceptación0,80/rechazo0,20/inyección0,10/pertinencia0,80. Negativo tapa→vástago excluido antes del juez; etapas1/3 incompatibles probadas. Referencia real vástagoOT2044p3 alcanza0,86 con encabezado/contexto.
+- [x] Fallo reproducido con respuesta conservada: r1duplicado en un párrafo. validateProposal lo rechaza correctamente. Prueba roja por esquema sin restricción y verde tras limitar alias/maxItems a fuentes presentes e instruir unicidad; políticas propuesta-v3/trabajos-v2. Validador sin relajar. La respuesta antigua perdida no permite atribuir retrospectivamente su causa exacta.
+- [x] Repetición dirigida tras corrección: proposal con citaúnicar1literal, guardas entrada/salida allowed y pertinencia0,86. Propuesta sólo en recibo privado, sin aplicar a informe. Caso controlado de inyección local bloqueado y remoto p=1 conservado. RAG sólo filtro por encabezado+léxico, sin consulta vectorial PostgreSQL.
+- [x]23pruebas verdes:4extractor,8presupuesto/referencias/esquema y11regresiones existentes de propuestas/guardas. Typecheck backend y frontend verdes. Dependencias backend del lock instaladas sin scripts, sin arranque de servicios/DB. Skill actualizada y validador oficial verde. Sin cambios a locks o UI de R184 en este pase.
+- [x] Libro conservado:12peticiones nuevas/coste estimado conservadorUSD0,00312; acumulado21peticiones/USD0,00459estimados/USD0,42reservados. Tope localUSD20 sin reinicio; hard limit/factura de OpenAI no verificados. Sin más consumo automático, imágenes repetidas, PostgreSQL, push/deploy o activación en app.
+- [ ] Revisión técnica de etiquetas/bruñido regular y calibración por cláusula para OT2323/2328; no aceptar minor sólo por una probabilidad alta si otra respuesta permanece incierta. Revisar28páginas excluidas y validar RAG vectorial en su frente; hard limit nativo sigue aparte.
+
+Evidencia: .local/exportaciones/2026-10-29/openai-brunido/{resumen-validacion.md,resultado-verificado.json}; ejecuciones22-22-24-262Z-137210acy22-26-02-929Z-afa61b81 en openai-piloto. Corpus/JSON/respuestas/clave ignorados por Git/Docker. Estado implementado y probado localmente; nada desplegado o escrito en informes/colores. Otros frentes preservados.
+
+
+## Frente ambigüedades OT2323/2328 y bruñido regular · R187 · 2026-10-29 17:45 America/Lima
+
+Pedido vigente: ampliar ejemplos con informes reales y repetir con la skill, sin bajar umbrales y conservandoUSD20. Durante el pase Bryan confirmó explícitamente «Repasar con macho» para la rosca de OT2328; esa pregunta está respondida, no repetirla.
+
+- [x] Revisados corpus/registro de etiquetas y43PDFs originales. Sólo una mención explícita de bruñido regular, OT2115p4. Comprobación visual nueva de OT2215p2,2127p4y2203p2; fuente/pieza/página de los ejemplos cotejadas. No inventar otros casos regulares ni su etiqueta.
+- [x] Conjunto privado openai-contrast-examples-v2.json amplía de9a31frases literales de16documentos (16minor/15work), más3controles manuales del piloto. Etiquetas heredadas sólo cuando coinciden fuenteSHA/página/texto con bloque de pieza; conflictos excluidos y sin votación. Documentos2115/2321/2323/2328/2351fuera de los ejemplos; repetición literal registrada, sin afirmar independencia o aprobación técnica de etiquetas.
+- [x] SDD048/skill actualizados; modo --contrast-examples hace sólo clasificación. --clause-probes conserva observación y separa contexto completo de cláusula aislada. Cinco casos completos y cuatro sondas iniciales; no fotos/RAG/generación repetidos ni cambios al clasificador del producto.
+- [x] OT2323: trescláusulas aceptadas, niveles minor+work, sin probabilidades alternativas inciertas. OT2321control minor estable. OT2328 inicialmente5/6aceptadas, rosca pendiente; aislada también pendiente. Con aclaración en observación, componente4/6aceptadas: cambiobocinas/limpiadores work0,79 y rosca0,69; no redondear ni combinar salidas favorables de ejecuciones distintas.
+- [x] Aclaración humana guardada en openai-method-reviews-v1.json con SHA documento, bloque de camisa, página y cláusulaSHA. Helper genérico aplica sólo a esa identidad, conserva recommendation/sourceObservation y registra methodEvidence. classificationRecommendation permite adjuntar el método a la acción efectiva del piloto, sin reescribir fuente/informe y sin asignar color. Prueba roja real por campo ausente y verde para aislamiento/conservación.
+- [x] Última sonda con método explícito: rosca OT2328 sigue pending, minor0,04/work0,64. Método confirmado por Bryan, confianza del modelo aún insuficiente; ninguna nueva consulta para forzar éxito. La cola incluye ejemplos históricos con macho como referencias de revisión, sin aplicar su etiqueta al caso.
+- [x] Bruñido regularOT2115: pending0,12minor/0,02work. Bruñido sin intensidadOT2351: modelo minor0,95, pero routing technical_review por intensidad no declarada. Mantener separados modelo y revisión técnica. Aceptación0,80/rechazo0,20/inyección0,10/pertinencia0,80 intactos.
+- [x]17pruebas locales verdes (7Python/10Node) y validador oficial de skill válido; preparaciones sin red verificadas. Docepeticiones nuevas/coste estimado conservadorUSD0,006245/reservaUSD0,24. Acumulado33peticiones/USD0,010835estimados/USD0,66reservados del máximo localUSD20. Libro conservado y bloqueo liberado. Factura/hard limit nativo sin verificar.
+- [x] Evidencia privada en .local/exportaciones/2026-10-29/openai-ambiguos/{resumen-ambiguos.md,resultado-verificado.json,revision-pendiente.json} y cuatro ejecuciones inmutables en openai-piloto. Skill con --reviewed-cases para comprobación acotada. No PostgreSQL, informes/colores, modelo nuevo, push/deploy o activación en app.
+- [ ] Calibración/revisión operativa de rosca y bocinas de OT2328; no falta confirmar otra vez el método de rosca. Criterio técnico de intensidad para bruñido regular/sin calificador. Mantener cola separada, sin bajar umbrales ni seguir consumiendo automáticamente.
+
+Siguiente acción: revisar los criterios/ejemplos pendientes con evidencia técnica y evaluar calibración si se autoriza otro lote. Este pase de revisión/pruebas termina con los resultados positivos y negativos conservados; no presentar como cierre de toda la clasificación o validación de campo. R186/otros frentes preservados.
+
+## Frente lectura estable del cliente · R188 · 2026-10-29 18:32 America/Lima
+
+Pedido delegado con autorización UX de Bryan: revisión ligera con las skills nuevas y lote coherente pequeño. R187/OT2323/2328, método Repasar con macho,31ejemplos y libro USD20 conservados; cero consumo API. Rama codex/cicd-ec2-cierre, HEAD1510024, árbol previo sucio identificado y preservado.
+
+- [x] review-animations/STANDARDS y emil-design-eng aplicadas al movimiento existente y diff R184; animation-performance/animate consultadas. Hallazgos con archivos/líneas e impacto en .local/exportaciones/2026-10-29/lectura-estable-ui/revision.md; tabla Before/After/Why y veredicto acotado. No declarar frames perdidos sin medir.
+- [x] Lote elegido: indicador de pestaña con width animado/mediciones y hoja que se atenúa/desplaza cada vez que se pagina, también por teclado. SDD049 previo preparado; hashes/manifiesto baseline de seis fuentes. Cámara/replay/despiece explicativos y foco R182 conservados; no auditoría infinita.
+- [ ] Slot coordinado para rojo observable, implementación mínima en dos archivos y verde focal de navegación/lectura. Producto R188 todavía sin modificar; no tests/build/browser/render/Docker/modelos iniciados en esta fase.
+- [ ] Typecheck frontend y revisión independiente tras cambio material. QA propuesta con harness existente5188/backend simulado/proyección real2323; no puerto nuevo ni extrapolar DOM a WebGL o BD.
+
+Siguiente acción: esperar slot de ejecución. Configuración propuesta: un proceso a la vez, heap512MiB,5–8min estimados, sin API externa/DB/credenciales ni publicación. Detalle de cobertura y límites en SDD049/recibo. No reabrir R181/R182 ni activar pilotos; demás frentes preservados.
+R188 · 2026-10-29 18:50 America/Lima: coordinación mantiene lote y ordena preparar sin ejecutar; slot después de City y Cotizaciones. Preparados4archivos QA con datos sintéticos/fetch en memoria/visor completo excluido, sin leer corpus2323 ni API. Prueba focal DOM programática lista; teclado/touch nativos y contorno son aceptación separada. Parche mínimo2archivos congelado en lectura-estable-ui/candidate.patch con before/candidate y prepared-manifest; NO aplicado para respetar rojo antes de producto. Seis hashes baseline intactos, incluidos cámara/hook/paginador. Presupuesto total512MiB incluye PowerShell/supervisor, no512porproceso; guardia concreta pendiente del slot. Sin tests/build/harness/browser ni llamadas; manifiesto distingue preparado de verificado. Siguiente: esperar slot, rojo observable y luego aplicar sólo hunks revisados, verde/typecheck/revisión independiente. Otros frentes conservados.
+R188 · 2026-10-29 19:06 America/Lima: slot concedido y parche2archivos aplicado tras6fallos DOM reales. Repetición del rojo desde copias baseline sin revertir árbol ajeno; aserción corregida por borde calculado2,4px frenteCSS3px (criterio visible/no transparente), no cambio de umbrales. Verde9/9desktop1280x900/contenido1265 y9/9móvil391x844/contenido376; Enter/Tab/Espacio/foco visible/selectorDown y hoja opacidad1/transformnone comprobados. Sin desborde/avisos consola. Cuatro fuentes preservadas por hash: AssemblyScene/useReportMotion/PageNavigator/report-motion; sin clasificación/auth/API/BD/informes privados. Build inicialVite agotó memoria; fallo/deadline180s conservado. Reducción material a esbuild44módulos/iconos originales/GOMAXPROCS1 compiló bajo misma guardia1CPU/512MiB agregados. Typecheck frontend completo salió134 por memoria: NO pasado, sin ampliar o reintentar. Recibos/logs/fallos/manifiesto/diff en lectura-estable-ui, SDD049 actualizado. Navegador cerrado y viewport restaurado, servidor propio cerrado/Jobs vacíos/afinidadrestaurada. Capturas sólo observadas, reduced-motion estático, sin QA3D/PDF/persistencia o publicación.
+
+- [x] R188 implementación local y aceptación DOM individual focal completas con límites indicados; fuentes/diff listos para revisión.
+- [ ] R188 revisión independiente de fuentes/evidencia. Typecheck completo pendiente por límite de memoria; no repetir ni ampliar sin cambio material autorizado.
+
+Siguiente acción R188: revisión independiente del paquete congelado; slot de navegador/ejecución liberado. No nueva ronda, publicación ni reabrir montaje/clasificación. R187 y otros frentes conservados.
 ## Cierre independiente del lote UI · R188 · 2026-10-29 19:12 America/Lima
 
 - [x] Navegación estable implementada en dos fuentes; rojo6fallos y verde9/9desktop+9/9móvil emulado. Teclado/foco comprobados. SDD049/Hito74 documentan fixture sintético sinWebGL/API/BD/PDF y reduced-motion sólo estático.
@@ -1250,7 +1445,21 @@ Detalle [Hito70](docs/HITO-70-admin-jwt-publicacion-3d.md). Fecha27-10-2026 21:4
 - [ ] Limitación explícita: typecheck frontend completo BLOQUEADO por memoria/salida134; no pasó y no se reintenta con igual configuración. No impide el cierre acotadoUI aceptado ni acredita release completa.
 
 Lote UI local cerrado con esa limitación. Preparar commit local aislado de R188; conservar el resto de WIP y frentes. Siguiente acción automática: ninguna; no nueva ronda, publicación o ampliación del lote. Hito74 y recibo independiente conservan evidencia y límites.
+R188 cerrado · 2026-10-29 19:13 America/Lima: commit local aislado82ef6a43353eb3b07b0906a4472dcd96ee54cadf (12archivos, sólo hunks R188; WIP previo fuera del índice). Recibo independiente exacto/hash3930625f y closure-final.json conservados; dos fuentes de trabajo siguen idénticas a las congeladas. CSSCRLF/LF registrado.10Jobs cerrados/vacíos, procesos propios ausentes/puerto5188sinlistener en comprobación de cierre, navegador ya liberado; sin nuevas pruebas/builds/push/deploy. La aceptación DOM corresponde al árbol de trabajo con WIP previo: commit aislado no reconstruido/reprobado. Typecheck completo continúa BLOQUEADO por memoria/exit134, sin aprobación general de tipos. Lote UIlocal cerrado; no más acciones automáticas de este frente.
+## Preparación de validación pendiente · R189 · 2026-10-30 10:40 America/Lima
 
+Pedido vigente delegado con autorización de Bryan: continuar sólo pendientes viables; fase de lectura/preparación, sin slot todavía. HEAD82ef6a4/ramacodex/cicd-ec2-cierre verificados; R188 cerrado y WIP previo de clasificación/entrega/auth conservados.
+
+- [x] Leer fallo original: fulltypecheck134/NewSpace; RSSagregado471,48MiB/Jobprivado352,75MiB. Preparado candidato integral con mismooldspace192 y youngspace4, tsconfig/include intactos y sin trocear. Hipótesis de reducción, no resultado medido; una ejecución futura con guardia1CPU/512MiB totales, Job352+reserva160, margenhost1GiB/180s. No elevar límites ni repetir configuración fallida.
+- [x] SDD050 y fixture AssemblyScene real preparados con cuatro piezas/dos puntos sintéticos; importación diferida y WEBGL_QA_AUTHORIZED=false. Sin modeloexterno, API, OT/corpus privado ni efecto persistido. review-animations aplicada a escena/diff previo; sin nueva corrección de movimiento justificada por lectura.
+- [ ] SlotCPU para intento completo de tipos, comando/manifest/versions guardados en .local/exportaciones/2026-10-30/cierre-ux-pendiente. No ejecutar ahora.
+- [ ] GateWebGL: abrirCanvas en5188propuesto podría activarGPU; renderer y presupuesto no comprobados en este hilo. Estado pendiente por restricción, NO denegación de herramienta. No abrir navegador/servidor, activarGPU o forzarsoftware/flags. Aclarar permiso gráfico/presupuesto antes de QAvisual real; un slotCPU no lo resuelve.
+
+Siguiente: esperar slot de tipos; QA3D condicionada al gate independiente. Cero tests/build/server/browser/API/modelos ejecutados en esta preparación. No repetir R188 ni publicar; clasificación/auth/presupuesto y otros frentes conservados.
+R189 · 2026-10-30 10:41 America/Lima, precisión posterior: QA WebGL normal del visor sintético sí autorizada; vetoGPU sóloML/servicios/configuraciónhost. Sustituye gateGPU anterior; pendiente únicamente slot y disponibilidad/permisosIAB en este hilo. Fixture SCENE_QA_SLOT_GRANTED=false hasta ese turno, AssemblyScene real diferido/sin alias. Plan secuencial tipos→buildfixture→browser, guardia1CPU/512MiBown sin aumentar, sin forzarflags/softwaredriver; IAB compartido fuera del Job, no atribuir su memoriaGPU/FPS al recibo. manifest-v2.json conserva versiones/hash/precisión; manifestv1histórico. Cero ejecución pesada/producto/browser/API. R188 cerrado/WIP preservados; esperar slotCPU/visual.
+R189 · 2026-10-30 10:48 America/Lima: slotCPU exclusivo consumido y liberado. Una ejecuciónfulltypes con192old/4semi/tsconfigcompleto terminó134 por límiteoldspace≈191MiB; RSSagregado383.51MiB/Job258.02MiB/15.547s. Sigue NOaprobado; no ampliar ni retry. Buildfixture AssemblyScene real completó0/56 módulos con importsDrei/stdlibreales acotados; RSSagregado268.32MiB/Job137.15MiB/1.375s. DosJobs cerrados/vacíos y afinidadrestaurada; procesospropios ausentes. Recibos/logs exactos y grafo/hashes en cierre-ux-pendiente/manifest-v3-cpu-result.json. Servidor preparado, NOarrancado; navegador/Canvas/WebGL noabiertos. Siguiente sólo slotvisualroot con artefacto precompilado5188/scene-qa.html, TTL150s y cierrepropio/CSPsinAPI; sin recompilar ni reabrirR188. Sin cambiosproducto/auth/clasificación/API/modelos/GPUhost/informes privados/publicación. WIP conservado.
+R189 · 2026-10-30 10:53 America/Lima: nueva instrucción autoriza preparar recetafinal old248/semi2 dentro del MISMOguard512/Job352/1CPU, sin ejecutar todavía (slotOnpremTTL). Medido antesJob258,02/RSS383,51MiB; proyecciónnet+50Job308,02/RSS433,51MiB, y sin acreditar ahorroYoung margen≈37,98/72,49MiB. Estimación NO prueba cabida; overhead/vida completaV8 inciertos, hardguard vigente. Candidato aplicable acotado para una sola ejecución fulltsconfig, sin omitir checks/archivos ni retry. Script/receta/compilerhashes/comando/diagnóstico separados en cierre-ux-pendiente/full-types-248-2; evidencia previa cotejada intacta. Ninguna nueva ejecución/types/build/server/browser/API/producto. Fixture3D existente no recompilar; tipos y servidor visual tendrán slots separados. Esperar concesiónCPU.
+R189 · 2026-10-30 10:58 America/Lima: único intento final248old/2semi ejecutado bajoMISMOguard512/Job352/1CPU; fulltsconfigsinexclusiones. Salida134/V8mark-compacts cerca de245,7MiB, no se completó el typecheck. RSSagregado443.59MiB/Job308.44MiB/7.828s; guard no lo detuvo ni se observó presiónhost (reserva≈8,29GiB mínima). Diagnóstico acotado: agotó heapinterno, no prueba de erroresTS ni de capacidaddeunheapmayor. Jobcerrado/vacío/afinidadrestaurada, proceso propio ausente; copias/recibos/hash/result.json en cierre-ux-pendiente/full-types-248-2. Evidencia anterior intacta. Sin másajustes/reintentos, sin recompilarfixture ni server/browser/API/producto. SlotCPUliberado. Siguiente: QAWebGLcoordinador con bundleyaaceptado en turno separado; tipos siguen NOaprobados.
 ## Cierre acotado escena sintética · R189 · 2026-10-30 11:03 America/Lima
 
 - [x] Buildfixture real56módulos/salida0 y QAWebGLcoordinador de escritorio1280x900/móvil391x844 documentados: selecciónCamisa/puntos1y2/referenciasA/B, separación0/100, front/side rápido, replaydoble/interiorfalse. Canvas1068x440/backing1335x550 y móvil344x440/document376; no errores/alertas. No repetir navegador ni R188.
@@ -1258,5 +1467,178 @@ Lote UI local cerrado con esa limitación. Preparar commit local aislado de R188
 - [ ] Limitación conservada: fulltypecheck192/4y248/2 fallaron134 porheapV8; final443,59MiBRSS/308,44MiBJob/7,828s. Sin resultado completo, sin másajustes/retry ni aprobación de tipos/release. No FPS/GPU/latencia/reducedmotionemulado/touchfísico/zoom200/fullClientdocswap/informesreales/PDF/auth/persistencia/publicación.
 
 SDD050/Hito75 reescritos alrededor del resultado final; closure-visual-result.json registra procedencia/límites. Lote local cerrado con la limitación de tipos explícita. Preparar commit aislado sólo de fixture/docsR189; preservarWIPclasificación/auth/entrega/escena anteriores. Ninguna nueva ejecución o feature en este cierre; siguiente acción automática ninguna.
-
+R189 cerrado · 2026-10-30 11:04 America/Lima: commit local aislado60ae59ca0c7fdc3ee549d73ac9572294ae6423f1,6archivos de fixture/docs/seguimiento, cero producto. Recibos independientes copiados exactos;11fuentes/6artefactos cotejados y fuentes aúncongeladas trascommit. closure-final.json registra contexto conWIPprevio/no rebuildcommit. Servidorvisual0/Jobcerrado-vacío/afinidadrestaurada/procesoausente, tabcerrada/viewportreset segúnrecibo. Sin nuevas pruebas/builds/servidor ni push/deploy. Typecheck completo conserva bloqueoheap134, sin másajustes/retry. Lote local cerrado con límitesSDD050/Hito75; clasificación/auth/otrosWIP preservados. Ninguna nueva acción automática.
 R189 · 2026-10-30 11:12 America/Lima, cierre diagnóstico puntual: único intento posterior280old/1semi/fullprogramasinexclusiones bajoMISMOguard512/Job352/1CPU terminó134; V8markcompacts/heap≈276,7MiB. RSS487.52MiB/Job350.93MiB/11.344s, sólo≈1.07MiB de margenJob. Fulltypecheck NOcompletado dentrodelpresupuesto; sin másaumentos/recetas/intentos ni inferir erroresTS. Recibos exactos/result.json separados en full-types-280-1, evidencia248/2 intacta. Jobcerrado/vacío, afinidadrestaurada/procesoausente, slotliberado. SDD050/Hito75 actualizados en mismofrente. Sin producto/features/buildfixture/server/browser/API/publicación; WIPclasificación/auth conservado. Preparar sólo commitdocaislado, sinamendaranteriores.
+
+R189 diagnóstico cerrado · 2026-10-30 11:12 America/Lima: commit documental aislado04c3f0d42392da9a15809878977e399285225c8f,4archivos/sinproducto, anteriores sinamendar. full-types-280-1/closure-commit.json vincula resultado134/RSS487,52MiB/Job350,93MiB/11,344s yrecibos; Jobvacío/afinidadrestaurada/procesoausente, índicevacío.11fuentescongeladas de producto/fixture intactas. Fulltypecheck NOcompletado dentro del presupuesto actual; ningún nuevo aumento/receta/ejecución previsto. SinAPI/build/browser/features/push/deploy; otrosWIP conservados.
+
+## Presentación del informe compartido · R190 · 2026-11-02 09:57 America/Lima
+
+Pedido directo de Bryan: continuar las mejoras estéticas del Informe compartido del cliente. Fondo claro, marca HPI y lectura estable. Rama codex/cicd-ec2-cierre/base04c3f0d; WIP previo conservado.
+
+- [x] SDD051 y baseline previo; Emil/review-animations aplicadas. Rojo observable: cuatro fallos de relación entre botones y región; cuatro controles positivos.
+- [x] Cabecera/OT/acciones, navegación con iconos/contadores, tarjetas por pieza y galería vacía mejoradas. Nombre móvil estrecho detectado visualmente y corregido con grid; compilación separada conserva evidencia anterior. Markup/stylesheet acotados, callbacks/auth conservados.
+- [x] Cuatro pasadas finales8/8: escritorio1280x900 y móvil391x844 normal/texto largo/sin fotos. Filtro Vástago3→1, página1/6→2/6 estable, Enter/selección/foco dorado3px comprobados. Consola consultada sinWARN/ERROR. FixtureClientReport real con datos sintéticos y visor omitido; no validación3D/informe privado/PDF/BD.
+- [x] Cinco fuentes preservadas porSHA: CSS anterior, AssemblyScene, AssemblyViewerCore, report-motion y clasificador. SeisJobs0/cerrados/vacíos, recibos exactos copiados; pestaña propia cerrada y viewport restaurado. Feedback160ms sólo color/borde bajo hover fino/no-reduced; selección inmediata. Sin API/dependencias nuevas/push/deploy.
+- [ ] Validar integración con informe real y versión desplegada antes de publicación. Fulltypecheck sigue incompleto por memoriaR189; no se repitió ni se declara aprobado. Capturas observadas inline; móvil emulado/reduced-motion sólo estático.
+
+Evidencia: .local/exportaciones/2026-11-02/cliente-ui/{revision-y-validacion.md,resultado-verificado.json,r190-producto.patch,receipts}. Implementado y verificado localmente con ese alcance; no desplegado. Siguiente paso: revisión integrada con informe real antes de preparar una publicación. Otros frentes preservados.
+
+## Detalle mecánico del 3D · R191 · 2026-11-02 10:25 America/Lima
+
+Pedido directo: el3D seguía básico trasR190. SDD052 previo y Emil aplicados. Implementado en esquema cliente: collares huecos/biselados, bandas de sellado/guía, hélice de rosca, caras de corte y acero/cromo diferenciados. No reconstrucciónCADreal o daños inferidos.
+
+- [x] Rojo3/3 con constructor vacío antes del código; verde3/3 para hueco/corte/límites/ghost/dispose. Buildsantes/después con AssemblyScene/Three/Drei reales, sin alias del visor.
+- [x] QAWebGL escritorio1280x900/móvil391x844; punto1→camisa/referenciaA, separación100/cuerpocompleto/restableceriso y clicdirecto→pistón comprobados. Canvasmóvil344x440 sinoverflow/alertas;0ERROR/1WARNClockdeprecated. Fixture sintético, no informe real/PDF/BD/auth.
+- [x] inspection-studio/cylinder-viewer/ClientPortal/clasificador conservados porSHA. Callbacks en grupo incluyen clic en detalles. CincoJobs cerrados/vacíos, recibos cotejados; servidor/tab propios cerrados/viewportreset. SinAPI/dependenciasnuevas/fulltypecheck/push/deploy. R190 y WIPprevio conservados.
+- [ ] Incidencia observada de encuadre al alternar rápidamente desde un punto ampliado al conjunto; restableceriso recupera. Cámara no modificada en este lote; no declarar flujo completo aprobado.
+- [ ] Integración con informe real y publicación pendientes. Fulltypecheck sigue incompleto por memoriaR189; no se repitió. Capturasinline/sinPNG y móvil emulado; sinCAD/FPS.
+
+Evidencia: .local/exportaciones/2026-11-02/3d-mecanico/{revision-y-validacion.md,resultado-verificado.json,r191-producto.patch,receipts}. Implementado y validado localmente con estos límites. Siguiente: resolver el encuadre observado y validar la integración real antes de publicar. Otros frentes preservados.
+
+## Recorrido de piezas y ensamblaje · R192 · 2026-11-02 11:00 America/Lima
+
+Pedido directo: escena por pieza con hallazgos/fotos al costado, más detalle/transiciones y ensamblaje final. SDD053 previo; Emil/animate y TDD aplicados. Secuencia desde datos, sin nombres o colores porOT.
+
+- [x] InspectionJourney integrado con botón Recorrer piezas en visorcliente y Volver a explorar. Galería por pieza, puntos existentes y recetas conservadas mediante helpers, montaje escalonado1800ms/repetir/omitir. Teclado/captura y movimiento reducido inmediatos. Detalles de mecanizado referenciales, sin daños inventados.
+- [x] Rojo3/3, verde3/3 y regresiones6/6. SieteJobs build/tests cerrados/vacíos bajo1CPU/512MiB, recibos exactos cotejados. Build integrado realViewerCore/Journey/Scene. Fulltypecheck sigue incompletoR189 por memoria; no se repitió.
+- [x] Snapshot realOT2323 sólo lectura, SHA igual al original: cuatro piezas/fotos[4, 4, 2, 2]. Todas las piezas/textos, galería/reinicio, ampliación/Escape, montaje de teclado inmediato y replay con clic animado comprobados. Entrada/retorno en visor completo y foco al lanzamiento true. SinERROR observado; ClockdeprecatedWARN conocido.
+- [x] Escritorio1280x900 con fotos al costado; móvil391x844/Canvas309x320 sinoverflow/alerta y evidencia debajo. Pestaña entregable/viewport restaurado. Vista activa http://127.0.0.1:5188/scene-qa.html hasta11:58Perú, servidor propioPID29724 loopback/estático/1CPU/bajaprioridad; antiguos cerrados. No deploy.
+- [ ] Snapshot sin puntos explícitos: receta/semáforo por punto enlazados a helpers, no probados con puntos reales en este informe. Conserva estados originales Sin clasificar; sin llamadasAPI/modelos/reclasificación/DB. Pendientes de release: auth/PDF/persistencia/cloud y tipos completos. Móvil emulado/sinFPS, capturasinline sinPNG.
+
+Evidencia: .local/exportaciones/2026-11-02/recorrido-piezas/{revision-y-validacion.md,resultado-verificado.json,r192-producto.patch,receipts,vista-manual-04}. cameraScope corrige objetivo vacío al volver sin selección; pruebas del montaje final reales, sin aprobar todos los recorridos de cámara anteriores. Siguiente: revisión visual de Bryan en el enlace local antes de publicación. R190/R191/clasificación y demásWIP preservados; sincommit/push/deploy.
+
+## Continuidad del informe inmersivo · R193 · 2026-11-02 12:09 America/Lima
+
+Pedido directo: mejorar transiciones como nuevo formato digital de informe inmersivo. SDD054 previo y animate/review-animations aplicadas: continuidad espacial, evidencia trazable y cierre técnico, conservando enlace privado/versionado/PDF sin modificar acceso.
+
+- [x] Escena/Canvas y grupos persistentes; retirada/entrada260ms desde pose actual, evidencia direccional interrumpible220ms, montaje apertura260+cierre escalonado1800ms sin recrear renderer. Repetir/omitir, teclado inmediato, preferencia reducida/inactividad, acciones sticky y conclusiones reales sólo si existen. No nuevos datos/diagnósticos.
+- [x] Rojo lógico3 antes del producto, verde4 y regresiones10/10. Baseline navegador crea2Canvas al final; candidato conserva1/sesión_r_0_ por capítulos/final/replay/omitir. CincoJobs guard1CPU/512MiB cerrados/vacíos; recibos cotejados. Build realintegradoantes/después, diffcheck limpio.
+- [x] QAWebGL snapshotrealOT2323 sólo lectura, SHA intacto. Escritorio1280x900: cambios rápidos/evidencia correcta; montajeentrytrue→false; tecladofinalfalse/false. Móvil391x844/Canvas309x320 sinoverflow/alerta, foto/modal/Escape. SinERROR de consola observado. Binding falló inicialmente; resetCUA recuperóIAB y permitió completarQA. Capturasinline/sinPNG; sinFPS/dispositivo físico/media-reduced emulada.
+- [x] inspection-journey/cylinder-viewer/clasificador/ClientPortal conservados porSHA. Sin API/modelos/DB/auth/PDF/persistencia/cloud o cambios de colores. Snapshot sin puntos/conclusiones: sin inventarlos; ramas no acreditadas con datos reales. FulltypecheckR189 sigue incompleto por memoria, no se repitió.
+- [x] Vista actual http://127.0.0.1:5188/scene-qa.html hasta13:04Perú, servidor propioPID12592 loopback/estático/1CPU/bajaprioridad; baseline cerrado, tabentregable/viewportreset. Sincommit/push/deploy.
+- [ ] Revisión visual de Bryan y validación de release antes de publicar; no convertir aceptación local de movimiento en validación completa del informe/infraestructura.
+
+Evidencia: .local/exportaciones/2026-11-02/informe-inmersivo/{revision-y-validacion.md,resultado-verificado.json,r193-producto.patch,receipts,vista-after-01}. Siguiente: revisión del formato en la vista local. Otros frentes preservados.
+
+R193 · 2026-11-02 13:21 America/Lima: Bryan pidió levantar la vista. Servidor anterior había expirado; nuevo servidor propioPID23420 activo en http://127.0.0.1:5188/scene-qa.html sin cierre automático (expires=null), sólo loopback/estático/1CPU/bajaprioridad y stopmarker propio en vista-after-02. Apertura y render3D deOT2323 observados en nueva pestañaIAB5 entregable; pestaña anterior quedó en error tras expirar. No cambios de producto/build/DB/API/deploy. Estado operativo en .local/exportaciones/2026-11-02/informe-inmersivo/vista-after-02/server.json.
+
+
+## Ingeniería inversa de videojuegos · R194 · 2026-11-02 13:26 America/Lima
+
+Pedido directo: investigar varios videojuegos y su detalle técnico para aprender cómo mejorar el informe inmersivo.
+
+- [x] Revisadas fuentes primarias de noclip (materiales GX, animador J3D y gestor de renderizado), OpenGOAL/Tfrag, SM64, Zelda64Recomp/RT64 y estudios GPU de GTA V/DOOM. Separadas decompilación, recompilación estática, reconstrucción de formatos y análisis de fotogramas.
+- [x] Contrastada la base HPI en package.json/AssemblyScene/immersive-report-motion. Documento con técnicas, referencias, límites y prioridades propuestas: docs/investigacion/2026-11-02-ingenieria-inversa-videojuegos.md. No se ejecutaron juegos ni se validó de forma independiente la exactitud de sus ports.
+- [x] Investigación completada. Sin cambios de producto, clasificador, BD, dependencias, API, commit/push/deploy o servidor de vista previa. R190–R193 y los demás frentes preservados.
+
+Siguiente paso propuesto: seleccionar un lote visual del documento antes de convertirlo en SDD y pruebas; este pedido no ejecuta esa implementación.
+
+
+## Fidelidad geométrica por referencia · R195 · 2026-11-02 14:02 America/Lima
+
+Pedido: comparar fotos y corregir tapa/otras piezas, buscar referencias, dejar base de ejes/conjuntos y estandarizar zonas de fotografía. SDD055/056, TDD y Emil aplicados. Rama codex/cicd-ec2-cierre; WIP de otros frentes preservado.
+
+- [x] Variante fotográfica155-3653 seleccionada sólo por fabricante/conjunto: tapa con8taladros/toma, ojos de camisa/vástago, ranuras vacías/cara de pistón. Pose corregida tras detectar pistón fuera del cuerpo. SinCAD, daño inferido o unidades añadidas. Genérico para desconocidos.
+- [x]20zonas por5familias, encuadre sugerido y elección de fotos propias. referenceZoneId opcional validado por familia, conservado en proyección cliente. Registro manual disponible, legado/recetas/colores conservados. Sin migración de tabla.
+- [x] Catálogo privado reproducible43documentos/37identidades/27conNP/5referencias de vástago revisadas;1modelo referencial disponible, restantes pendientes de geometría. JSON/CSV/galería con procedencia/hashes; no corpus de otros clientes en portal compartido. Miniaturas originales restauradas tras corregir transporte estático.
+- [x] Rojo antes de código y verde final38pruebas (5geometría+4zonas/AJV/proyección+29regresiones),7raíces semánticas0diagnósticos. ConstructoresCurve explícitos corrigen tipos en helper nuevo/original. Jobs1CPU/352MiB cerrados; fulltypecheckR189 no repetido ni acreditado.
+- [x] QA informe realOT2323: escritorio1280x900/móvil emulado391x844, giro/corte/fotos/montaje/replay/omitir;Canvas1porrecorrido. Dos puntos de distinta pieza guardados/reabiertos en copia de sesiónQA y foto correcta. SinERROR observado, ClockdeprecatedWARN conocido. Snapshot/dataset conservados porhash; sinAPI/modelos/reclasificación/auth/PDF/Word/cloud/commit/push/deploy.
+- [ ] Integración real de guardado PostgreSQL: Docker daemon detenido/no disponible. Contrato/JSON/proyección y sesiónQA probados; no equivalen a persistenciaPG. No se encendió infraestructura ni se tocó la BD de trabajo.
+
+Evidencia: .local/exportaciones/2026-11-02/referencia-piezas/{revision-y-validacion.md,resultado-verificado.json,r195-producto.patch,product-hashes.json}; docs/REFERENCIAS-3D-Y-ZONAS-FOTOGRAFICAS.md. Entrega local http://127.0.0.1:5188/scene-qa.html y /catalogo/, servidor propio vista-estable/server.json, sin expiración y stopmarker propio, sólo loopback/1CPU/baja prioridad. Candidatos propios retirados. Siguiente: revisar la entrega y ejecutar integración aislada cuando Docker esté disponible; sin publicación de este lote.
+
+
+## Fotos por zona y exploración mecánica · R196 · 2026-11-02 14:32 America/Lima
+
+Pedido: agrupar fotos por zona de cada pieza, notas en dos columnas amplias, tarjetas con semáforo guardado, mover dos/tres piezas y recorrer el mecanismo mediante botones. SDD057/058 antes del código; skills HPI SDD/TDD y diseño aplicadas. WIP y otros frentes conservados en codex/cicd-ec2-cierre.
+
+- [x] Agrupación por pieza/zona con miniaturas, selección del dueño real de la foto, Sin zona, vínculos retirados y recetas conservados. Colores de estados existentes, franjas amarillo/rojo y etiqueta textual; sin inferencia o nueva clasificación.
+- [x] Observación/Recomendación en dos columnas de ancho completo, apiladas en móvil. Tarjetas y botones accesibles, estado activo y foco visibles.
+- [x] Corte interior, Mover piezas, Ver recorrido y Restablecer posiciones. Arrastre visual con captura/liberación del mouse; selección múltiple existente. Extensión/retorno explícitos, pausa y ajuste manual, sin render React por fotograma. Recorrido ilustrativo, sin simulación física o causa de daño. Offsets de vista no se guardan en el informe.
+- [x] TDD rojo/verde y regresión: 25 pruebas pasan (7 nuevas), 7 raíces nuevas de tipos con 0 diagnósticos. Bundle real 167 módulos. Jobs 1 CPU/352 MiB cerrados; no se acredita el typecheck total R189.
+- [x] QA copia real OT 2323: grupos del cromado y tapa, puntos/miniaturas propios, semáforos manuales de QA y guardado/reapertura en sesión. Arrastre de vástago con tres piezas visibles, corte, recorrido/pausa/manual y teclado. Escritorio 1280 px y móvil emulado 391×844; sin desborde y un Canvas durante interacción. Sin errores de consola observados; aviso Clock conocido. La pestaña final conserva estados de origen sin agregar evaluaciones.
+- [x] Snapshot original, contrato cylinder-viewer y motor RAG iguales por hash. Vista final levantada en http://127.0.0.1:5188/scene-qa.html; candidata retirada por marcador propio. Sin API pagada, cambios de BD, commit/push o despliegue.
+
+Evidencia: .local/exportaciones/2026-11-02/fotos-por-zona/{revision-y-validacion.md,resultado-verificado.json,r196-producto.patch,product-hashes.json,vista-estable/server.json}; docs/FOTOS-POR-ZONA-Y-EXPLORACION-MECANICA.md. Guardar/reabrir fue sessionStorage del harness, no PostgreSQL; se conserva el pendiente R195 sin ejecutar infraestructura. Siguiente: revisión visual de Bryan y, al retomar persistencia, integración aislada cuando Docker esté disponible.
+
+
+## Corte visible y controles compactos · R197 · 2026-11-02 14:48 America/Lima
+
+Pedido: corte visible en vertical, controles compactos, quitar marcadores3D duplicados, corregir2D y distinguir selección metálica. Investigar mejoras inmersivas adicionales; propuestas sin activación automática. SDD059 y TDD aplicados sobre el WIP conservado.
+
+- [x] Corte orientado desde el lado abierto, eje vertical, órbita y recorrido conservados. Tinte turquesa/aristas de selección reversibles; semáforos guardados intactos. Cliente sin marcadores/carteles/subbotones duplicados; puntos/fotos/recetas conservados y edición manual disponible.
+- [x] Controles esenciales compactos; Ajustes desplegable, teclado y botones móviles44px. Vista2D recuperada en el harness por ruta estática propia de5dibujos originales, sin cambiar el assetBase autorizado del portal. Cotas seleccionables, ampliación/zoom y aviso recuperable si falta recurso.
+- [x] Rojo3 y verde28regresiones;6raíces semánticas0diagnósticos; build real169módulos sin advertencias. Jobs1CPU/352MiB cerrados; fulltypecheckR189 no repetido ni acreditado.
+- [x] QA copia realOT2323: escritorio1280px/móvil emulado391×844, sin desborde. Corte abierto/vertical, selección,2D de4piezas, ampliación móvil, zoom150, lecturaA1, vuelta3D, recorrido/pausa y arrastre/restablecer. Snapshot/contrato/motorRAG iguales porhash;5assetsHTTP200/hash exacto;1Canvas durante controles y ceroERROR observado (ClockWARN conocido). Sin prueba nueva dePG ni unidades inventadas.
+- [x] Investigación con10propuestas, requisitos y esfuerzo relativo: docs/investigacion/2026-11-02-informe-inmersivo-clientes.md. Fuentes primariasNira,Autodesk,Sketchfab,model-viewer; distinguir vistas manuales aproximadas de cámara calibrada. Recomendadofoto→vista,corteajustable,fococoncontexto; no implementados por investigar.
+- [x] Entrega local http://127.0.0.1:5188/scene-qa.html actualizada; candidato retirado con marcador propio. Sin cambiosBD/APIpagada/clasificación/auth/exportaciones/commit/push/deploy.
+
+Evidencia: .local/exportaciones/2026-11-02/corte-compacto/{revision-y-validacion.md,resultado-verificado.json,r197-producto.patch,product-hashes.json,vista-estable/server.json}. Siguiente: revisión de Bryan y selección del siguiente lote inmersivo; conservar el pendiente de integraciónPG del frenteR195.
+
+
+## Vistas inmersivas compartidas · R198 · 2026-11-02 21:24 America/Lima
+
+Pedido: implementar foto→3D, corte ajustable horizontal/vertical, foco con contexto y vista privada por revisión, sin puntos sobre el 3D. SDD060 y TDD antes de implementar. WIP de codex/cicd-ec2-cierre conservado.
+
+- [x] Seguimiento de foto con referencia aproximada y enfoque manual guardado. Corte longitudinal/transversal de 5–95 %, horizontal/acostado inicial y vertical opcional. Contexto translúcido reversible y cámara adaptable al móvil. Volver de 2D a 3D conserva la selección tras corregir una regresión observada.
+- [x] Tabla PostgreSQL local_hpi.inspection_views, migración 300, rutas de trabajador/entrega/panel, idempotencia y validación de revisión, IDs y perfil. El enlace no concede acceso. Pasan 23 comprobaciones sobre PostgreSQL aislado real: JWT, cliente ajeno, revisión, idempotencia, revocación, reapertura y snapshot intacto. Base de trabajo intacta.
+- [x] TDD rojo/verde y 33 regresiones. Cinco raíces de tipos de frontend/dominio sin diagnósticos; bundle de 173 módulos. El chequeo combinado de seis raíces agotó el heap de 192 MiB: no aprobado. Fulltypecheck R189 no ejecutado. Jobs de 1 CPU/352 MiB cerrados.
+- [x] QA de la copia real OT 2323 en escritorio de 1280 px y móvil emulado de 391×844: cambio de foto, guardar enfoque, dos vistas (vástago horizontal/tapa vertical), reapertura con foto correcta, copiar enlace, profundidad 5/50/95, ambos ejes, contexto, 2D/vuelta y recorrido/pausa/manual al 100 %. Sin desborde, botones de 44 px, un Canvas y cero ERROR observado; advertencia Clock conocida. Autenticación probada en API; no login de nube por navegador.
+- [x] Snapshot original, contrato cylinder-viewer y motor RAG iguales por hash. Entrega local en 5188 actualizada; candidatos propios detenidos. Sin API pagada, modelos, reclasificación, PDF/Word, PR, push o despliegue.
+- [ ] Integración/despliegue en el entorno real y comprobación del portal autenticado en nube: fuera de este lote local. No se acredita aprobación industrial ni cámara calibrada.
+
+Evidencia: .local/exportaciones/2026-11-02/vistas-inmersivas/{revision-y-validacion.md,resultado-verificado.json,r198-producto.patch,product-hashes.json}; docs/VISTAS-INMERSIVAS-COMPARTIDAS.md. Vista http://127.0.0.1:5188/scene-qa.html, PID 17196, marcador de parada propio. Docker QA hpi-r198-views: PostgreSQL 128 MiB y API 192 MiB, 0.5 CPU cada uno. PostgreSQL usa tmpfs desechable: las cinco vistas de QA duran mientras exista el contenedor; no son datos de producción. Siguiente: revisión visual de Bryan y preparar la integración cuando la solicite, sin desplegar este lote automáticamente.
+
+
+## Inspecciones replicables · R199 · 2026-11-04 17:28 America/Lima
+
+Pedido: reutilizar la inspección en más informes y piezas con pasos claros. Rama codex/cicd-ec2-cierre; WIP previo conservado. SDD061 y skill TDD aplicados.
+
+- [x] Preparador local genérico de inventario y mapa por instancia, sin OT/cliente/IDs de muestra en el código de producto. Cinco familias y etapas repetidas, fotos propias, conflictos e idempotencia; no atribuye zonas o daños automáticamente. Los accesorios sin geometría quedan pendientes.
+- [x] Cuatro pruebas rojas antes del código, 37 regresiones verdes y dos raíces de tipos sin diagnósticos. CLI pública de inventario y mapa revisado comprobada; Job de 1 CPU/352 MiB cerrado, heap 192 MiB. No se acredita el typecheck completo.
+- [x] Casos reales OT 2323/2328/2333: inventarios y JSON preparados por separado; 12 cámaras validadas y rechazo cruzado. Fuentes iguales por SHA-256 y componentes/textos/fotos intactos. OT 2323 reutiliza sólo las referencias manuales QA previas; otras zonas quedan pendientes. No nuevas pruebas de navegador o PostgreSQL.
+- [x] Guía con seis pasos de trabajador, familias/zonas, nuevos modelos y comandos. Entrada privada .local/entrada-inspecciones/{informes,mapas}/; resultados dentro de .local/exportaciones. Los JSON son preparación local: no hay importación automática a la app ni escritura de BD. Guardado y acceso siguen el flujo de producto existente.
+- [ ] Construir y ejecutar la herramienta Docker: Dockerfile entregado, pero el build no inició porque DockerDesktopLinuxEngine está detenido. No se encendió infraestructura. Sin despliegue, PR, cambios de clasificación o del 3D.
+
+Guía: docs/REPETIR-INSPECCION-EN-NUEVOS-INFORMES.md. Evidencia: .local/exportaciones/2026-11-04/inspecciones-replicables/{revision-y-validacion.md,resultado-verificado.json,casos-verificados.json,product-hashes.json}. Siguiente: asignar las zonas pendientes con revisión técnica y verificar el contenedor cuando Docker esté disponible. No se revalida el portal de nube ni el enlace local anterior en este lote.
+
+
+## Preparación de inspección en el editor · R200 · 2026-11-05 09:36 America/Lima
+
+Pedido: integrar R199 en la app y verificar OT 2328 y 2333. Rama codex/cicd-ec2-cierre. SDD062 y TDD.
+
+- [x] Componentes evaluados ofrece Preparar inspección en borradores. Selección de pieza, familia, zona y fotos propias. Cancelar descarta la selección. Aplicar entrega assemblyView al flujo de Guardar avance con control de revisión.
+- [x] 38 regresiones, dos raíces de tipos sin diagnósticos y compilación del editor y visor de 240 módulos. Rojo de comportamiento registrado antes de la extracción de la operación de dominio.
+- [x] Navegador y PostgreSQL aislado. OT 2328 guardada/reabierta en V2 con dos grupos y tres fotos, cancelación comprobada y corte horizontal. OT 2333 guardada/reabierta en V2 con un grupo y dos fotos, accesorio pendiente, móvil emulado de 391 × 844, corte vertical y 2D→3D con la misma foto.
+- [x] API de guardado existente devuelve 409 ante revisión obsoleta, 400 ante foto ajena y 423 para un informe finalizado. Fotos originales y modelo de paginación comprobados. La prueba de documentos comparó composición y bytes de fotos. La vista cliente usa proyección QA local.
+- [x] Demo local en http://127.0.0.1:5192/. Docker hpi-r200-editor con hpi_test en tmpfs y publicación sólo en loopback. Fuentes privadas con SHA-256 igual al de las copias de entrada.
+- [ ] Publicación en ambiente compartido y aceptación con sesiones reales de cliente quedan fuera de esta prueba local.
+
+Guía: docs/REPETIR-INSPECCION-EN-NUEVOS-INFORMES.md. Evidencia: .local/exportaciones/2026-11-05/preparacion-editor/resultado-verificado.json y recibos del supervisor. Siguiente: revisión de Bryan en el editor de QA.
+
+
+## Diagnóstico del despliegue de main · 2026-11-14 · 17:06 America/Lima
+
+Pedido: revisar la interrupción de CI/CD. Corrección preparada en el worktree HPI_CICD_QA_20261114 sobre main dab1d33.
+
+- [x] GitHub Actions 43218472807 pasó pruebas y publicó la release 43218472807-1. El paso EC2 falló. El reintento del 14-11, ejecución 43589317830, repitió Invalid manifest schema/services según SSM.
+- [x] El paquete de S3 coincidió por SHA-256 con latest.json. Publica db, api y web. El receptor instalado exige también vectorizer y rechaza el paquete antes de aplicar la release. Último despliegue satisfactorio registrado en el historial consultado: a36c422, 10-11. EC2 running, ingreso HTTPS 200 y API con PostgreSQL conectado durante la revisión.
+- [x] Preparados parche y paquete de los dos archivos del controlador. La transición detiene rag-worker si existe en el Compose anterior antes del respaldo. Verificadas 18 pruebas Linux y la apertura del paquete publicado exacto con el controlador corregido.
+- [x] Bryan autorizó la actualización en producción. Controlador de dos archivos instalado bajo bloqueo, con SHA-256 verificado y copia anterior en /opt/hpi/controller-upgrade.28dnfd/previous. SSM 014cc2b0-468e-48a4-897a-587dfdfbd4f3 completó correctamente.
+- [x] Reintento del job de despliegue 132606677742, intento 2 de la ejecución 43218472807, exitoso el 14-11-2026 a las 17:16:44 America/Lima. SSM 25ec13b3-caf2-488d-87d8-71f1c561cae7 aplicó dab1d33 y reutilizó la release 43218472807-1.
+- [x] A las 17:17 America/Lima se confirmó current/SUCCESS.json, coincidencia de digests en los tres contenedores sanos, PostgreSQL con SELECT 1 y API conectada. Ingreso HTTPS 200 y 401 sin sesión. El 502 durante la transición se recuperó. Alcance del portal: pantalla de ingreso y control de sesión sin iniciar una sesión real.
+- [ ] Incorporar el ajuste local del controlador al repositorio cuando se publique esa corrección. La instalación y el reintento de producción ya están cerrados.
+
+Cierre operativo: .local/exportaciones/2026-11-14/ci-cd-hpi/cierre-deploy-dab1d33.json.
+
+Evidencia privada local: .local/exportaciones/2026-11-14/ci-cd-hpi/diagnostico.json, ajuste-controlador.patch y controlador-ec2-3-imagenes.tar.gz.
+
+
+## Respaldo de avances en ramas · 2026-11-16 20:58 America/Lima
+
+Pedido de Bryan: conservar el trabajo de HPI antes de que el equipo publique en main la variante sin RAG, con búsqueda por condiciones.
+
+- [x] Trabajo del editor, portal, 3D, RAG, pruebas y documentación reunido en respaldo/hpi-rag-3d-2026-11-16. Base 04c3f0d, con sus once commits de avance. Recuperación: git switch respaldo/hpi-rag-3d-2026-11-16.
+- [x] Ajuste del controlador EC2 guardado en respaldo/hpi-controlador-ec2-2026-11-16, commit d6a01d3, sobre dab1d33. Revisarlo en esa rama si se necesita recuperar el cambio de despliegue.
+- [x] Informes, bases de datos, claves y evidencia de QA se conservan en .local con las reglas de exclusión vigentes.

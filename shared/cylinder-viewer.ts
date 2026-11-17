@@ -1,3 +1,4 @@
+import {validPhotoReferenceZone,photoReferenceLabel} from './inspection-photo-zones.js';
 export type CylinderPiece='camisa'|'vastago'|'tapa'|'piston';
 export type ProfilePoint={axial:number;radius:number};
 export type CylinderZone={id:string;label:string;refs:string[];from:number;to:number;surface:'inner'|'outer'|'end'};
@@ -63,7 +64,7 @@ export function assessmentLabel(levels:WorkAssessmentStatus[]):string{return lev
 export type WorkAssessmentSource={type:'manual'}|{type:'classification';runId:string;status:'current'|'stale'};
 export type AssessmentState={workAssessment?:WorkAssessment;workAssessments?:WorkAssessment[];workAssessmentIndependent?:boolean;workAssessmentSource?:WorkAssessmentSource};
 export function pointAssessmentTarget<T extends AssessmentState>(point:T|undefined,component:T|undefined):T|undefined{return point?.workAssessment||point?.workAssessmentIndependent?point:component;}
-export type AssemblyPoint=AssessmentState&{id:string;partId:string;position:AssemblyVector;photoIds:string[];observation:string;photoViews?:{photoId:string;recipe:PhotoRecipe}[]};
+export type AssemblyPoint=AssessmentState&{id:string;partId:string;referenceZoneId?:string;position:AssemblyVector;photoIds:string[];observation:string;photoViews?:{photoId:string;recipe:PhotoRecipe}[]};
 export type AssemblyView={schemaVersion:1;modelVersion:'basic-v1';parts:AssemblyPart[];points:AssemblyPoint[]};
 export function assemblyInitialSelection(state:AssemblyView,input:{componentId?:string;pointId?:string;piece?:CylinderPiece}){
  const own=input.componentId?state.parts.find(p=>p.componentId===input.componentId):undefined;
@@ -92,6 +93,7 @@ export function makeAssemblyPoint(state:AssemblyView,components:AssemblyComponen
  if(input.workAssessment!==undefined&&!['good','minor','work'].includes(input.workAssessment))throw new Error('Estado del semáforo inválido');
  const part=state.parts.find(part=>part.id===input.partId),component=components.find(component=>component.id===part?.componentId);
  if(!part||!component)throw new Error('Vincula la pieza con un componente del informe.');
+ if(input.referenceZoneId!==undefined&&!validPhotoReferenceZone(part.family,input.referenceZoneId))throw new Error('Zona de referencia inválida para esta pieza.');
  if(state.points.some(point=>point.id===input.id))throw new Error('El punto ya existe.');
  if(input.position.length!==3||input.position.some(value=>!Number.isFinite(value)||Math.abs(value)>100))throw new Error('Posición del punto no válida.');
  if(!input.photoIds.length||input.photoIds.some(id=>!component.fotos.some(photo=>photo.id===id)))throw new Error('Selecciona fotos de esta pieza.');
@@ -131,7 +133,7 @@ export function assemblyReferences(state:AssemblyView,components:AssemblyCompone
   const part=state.parts.find(part=>part.id===point.partId);if(!part)continue;
   const component=components.find(c=>c.id===part.componentId);
   const target=pointAssessmentTarget<AssessmentState>(point,component);
-  references.push({id:'point:'+point.id,pointId:point.id,partId:part.id,kind:'point',status:workAssessmentStatus(target?.workAssessment),levels:assessmentLevels(target),position:[...point.position],label:point.id==='draft'?'Nuevo punto':`${index+1} · ${basicPieceNames[part.family]}`,description:'Abrir punto '+(index+1)+' de '+part.label});
+  references.push({id:'point:'+point.id,pointId:point.id,partId:part.id,kind:'point',status:workAssessmentStatus(target?.workAssessment),levels:assessmentLevels(target),position:[...point.position],label:point.id==='draft'?'Nuevo punto':`${index+1} · ${photoReferenceLabel(part.family,point.referenceZoneId)||basicPieceNames[part.family]}`,description:'Abrir punto '+(index+1)+' de '+part.label});
  }
  for(const part of state.parts){
   if(state.points.some(point=>point.partId===part.id))continue;

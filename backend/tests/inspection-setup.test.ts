@@ -1,0 +1,24 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {inspectionInventory,prepareInspection} from '../../shared/inspection-setup.js';
+import {approximatePhotoCamera,validateInspectionView} from '../../shared/inspection-views.js';
+import {validateAssemblyReferences} from '../src/local/assembly-view.js';
+function source(prefix='a'){return {ot:prefix,marca:'Desconocida',parte:'',componentesEvaluados:[{id:prefix+'-rod',tipo:'Vástago',comentario:'Texto literal',recomendacion:'Trabajo propuesto',fotos:[{id:prefix+'-1',nombre:'detalle.jpg',dataUrl:'data:image/jpeg;base64,AA=='}]},{id:prefix+'-stage1',tipo:'Cuerpo intermedio 1',comentario:'',recomendacion:'',fotos:[]},{id:prefix+'-stage2',tipo:'Cuerpo intermedio 2',comentario:'',recomendacion:'',fotos:[]},{id:prefix+'-unknown',tipo:'Accesorio especial',comentario:'',recomendacion:'',fotos:[]}]};}
+function map(report:any){const inv=inspectionInventory(report),mapping=structuredClone(inv.mapping);mapping.parts.find((p:any)=>p.family==='vastago').groups=[{zoneId:'v1:vastago:cromado',photoIds:[report.componentesEvaluados[0].fotos[0].id]}];return mapping;}
+test('P1/P2 inventories instances and unknowns without assigning photos or changing inputs',()=>{const report=source(),before=JSON.stringify(report),inv=inspectionInventory(report);assert.equal(inv.mapping.parts.length,4);assert.equal(inv.mapping.parts.filter((p:any)=>p.family==='intermedio').length,2);assert.equal(inv.mapping.parts.at(-1).family,null);assert.ok(inv.mapping.parts.every((p:any)=>p.groups.length===0));assert.equal(inv.components[0].photos[0].id,'a-1');assert.ok(!JSON.stringify(inv).includes('base64'));assert.equal(JSON.stringify(report),before);});
+test('P2/P3 groups own photos, validates the assembly and is idempotent without mutating originals',()=>{const report=source(),before=JSON.stringify(report),mapping=map(report),prepared=prepareInspection(report,mapping);assert.equal(prepared.content.assemblyView.points.length,1);validateAssemblyReferences(prepared.content);assert.deepEqual(prepareInspection(prepared.content,mapping).content,prepared.content);assert.equal(JSON.stringify(report),before);assert.equal(prepared.content.componentesEvaluados[0].comentario,'Texto literal');assert.equal(prepared.checklist.unassignedPhotoIds.length,0);assert.ok(prepared.checklist.pendingComponents.includes('a-unknown'));});
+test('P2 rejects foreign photo/component, wrong family zone, duplicate instances, unknown fields and conflicting points',()=>{const report=source(),mapping=map(report);for(const alter of [(m:any)=>m.parts[0].groups[0].photoIds=['alien'],(m:any)=>m.parts[0].componentId='alien',(m:any)=>m.parts[0].groups[0].zoneId='v1:tapa:toma',(m:any)=>m.parts.push({...m.parts[0]}),(m:any)=>m.url='https://outside']){const m=structuredClone(mapping);alter(m);assert.throws(()=>prepareInspection(report,m));}const prepared=prepareInspection(report,mapping).content;prepared.assemblyView.points[0].observation='Texto propio';assert.equal(prepareInspection(prepared,mapping).content.assemblyView.points[0].observation,'Texto propio');const conflicting=structuredClone(mapping);conflicting.parts[0].groups[0].photoIds=[];assert.throws(()=>prepareInspection(prepared,conflicting));});
+test('P1/P2 arbitrary reports and repeated stages retain independent IDs, cameras and units',()=>{const a=prepareInspection(source('x'),map(source('x'))).content,b=prepareInspection(source('y'),map(source('y'))).content,cut={enabled:true,axis:'longitudinal' as const,amount:50,orientation:'horizontal' as const};for(const report of [a,b]){const part=report.assemblyView.parts[0],point=report.assemblyView.points[0],camera=approximatePhotoCamera(report,part.id,point.photoIds[0],0,cut);assert.ok(camera);const view={schemaVersion:1,geometry:'generic',partId:part.id,pointId:point.id,photoId:point.photoIds[0],visible:report.assemblyView.parts.map((p:any)=>p.id),separation:0,context:true,cut,camera,offsets:{}};validateInspectionView(report,view);assert.throws(()=>validateInspectionView(report===a?b:a,view));assert.equal(report.dimensionUnits,undefined);}assert.equal(new Set(a.assemblyView.parts.map((p:any)=>p.id)).size,3);});
+
+import {prepareInspectionAssembly} from '../../shared/inspection-setup.js';
+test('E2 applies just the assembly patch and keeps source fields and prior groups',()=>{
+ const report=source(),mapping=map(report);
+ const first=prepareInspectionAssembly(report,mapping);
+ assert.deepEqual(Object.keys(first).sort(),['assemblyView','checklist']);
+ assert.equal(first.assemblyView.points.length,1);
+ const draft={...report,assemblyView:first.assemblyView};
+ const again=prepareInspectionAssembly(draft,mapping);
+ assert.deepEqual(again.assemblyView,first.assemblyView);
+ assert.equal('assemblyView' in report,false);
+ assert.equal(report.componentesEvaluados[0].comentario,'Texto literal');
+});

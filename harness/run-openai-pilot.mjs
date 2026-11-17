@@ -1,0 +1,13 @@
+import {build} from '../frontend/node_modules/esbuild/lib/main.js';
+import {mkdir} from 'node:fs/promises';import {dirname,resolve} from 'node:path';import {fileURLToPath,pathToFileURL} from 'node:url';import {randomUUID} from 'node:crypto';
+const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
+if(process.argv.slice(2).some(arg=>!['--execute','--generation-only','--piece-examples','--contrast-examples','--clause-probes','--reviewed-cases'].includes(arg)))throw Error('Modo no reconocido; revisar la skill hpi-openai-pruebas');
+if(process.argv.includes('--reviewed-cases')&&!process.argv.includes('--contrast-examples'))throw Error('review_mode_requires_contrast');
+if(process.argv.includes('--clause-probes')&&!process.argv.includes('--contrast-examples')||process.argv.includes('--contrast-examples')&&process.argv.includes('--generation-only'))throw Error('invalid_mode');
+const runId=new Date().toISOString().replace(/[:.]/g,'-')+'-'+randomUUID().slice(0,8),date=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Lima',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+const output=resolve(root,'.local/exportaciones',date,'openai-piloto',runId);await mkdir(output,{recursive:true});
+await build({entryPoints:[resolve(root,'harness/openai-pilot.ts')],outfile:resolve(output,'pilot.mjs'),bundle:true,platform:'node',format:'esm',logLevel:'silent',plugins:[{name:'no-database-in-pilot',setup(builder){builder.onResolve({filter:/^\.\/store\.js$/},()=>({path:'blocked-database',namespace:'pilot'}));builder.onLoad({filter:/.*/,namespace:'pilot'},()=>({contents:'export const pool={query(){throw Error("database_disabled_in_pilot")}}; export function transaction(){throw Error("database_disabled_in_pilot")}',loader:'js'}));}}]});
+const {runPilot}=await import(pathToFileURL(resolve(output,'pilot.mjs')).href);
+const result=await runPilot(root,output,process.argv.includes('--execute'),process.argv.includes('--generation-only'),process.argv.includes('--piece-examples'),{contrastExamples:process.argv.includes('--contrast-examples'),clauseProbes:process.argv.includes('--clause-probes'),reviewedCases:process.argv.includes('--reviewed-cases')});
+console.log(JSON.stringify({status:result.status,requests:result.requests,estimatedCostUsd:result.estimatedCostUsd,reservedUsd:result.reservedUsd,stopReason:result.stopReason,output},null,2));
+if(result.status==='blocked')process.exitCode=2;

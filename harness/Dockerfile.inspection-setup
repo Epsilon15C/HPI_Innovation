@@ -1,0 +1,16 @@
+FROM node:22-alpine AS build
+WORKDIR /work/backend
+COPY backend/package*.json ./
+RUN npm ci --ignore-scripts
+WORKDIR /work
+COPY shared ./shared
+COPY backend/src/local/assembly-view.ts ./backend/src/local/assembly-view.ts
+COPY harness/prepare-inspection.ts ./harness/prepare-inspection.ts
+RUN node --input-type=module -e "import {build} from './backend/node_modules/esbuild/lib/main.js'; await build({entryPoints:['harness/prepare-inspection.ts'],bundle:true,platform:'node',format:'esm',outfile:'preparer.mjs',footer:{js:'try { await prepareFiles(process.argv.slice(2)); } catch(error) { console.error(error.message); process.exitCode=1; }'}});"
+FROM node:22-alpine
+WORKDIR /work
+RUN mkdir -p /work/.local/exportaciones && chown -R node:node /work
+COPY --from=build /work/preparer.mjs /opt/hpi/preparer.mjs
+ENV TZ=America/Lima
+USER node
+ENTRYPOINT ["node","--max-old-space-size=96","/opt/hpi/preparer.mjs"]

@@ -53,6 +53,7 @@ import {EquipmentPicker} from './EquipmentPicker';
 import {DialogFrame} from './DialogFrame';
 import {AdaptiveTextarea} from './AdaptiveTextarea';
 import {CylinderViewerButton} from './CylinderViewerButton';
+import {InspectionSetupButton} from './InspectionSetupButton';
 import {cylinderFamily} from '../../../shared/cylinder-viewer';
 import {intermediateControls,multistageCylinder} from '../../../shared/dimension-reference';
 import {DatePickerField} from './DatePickerField';
@@ -531,6 +532,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                 </div>
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px',flexWrap:'wrap',minWidth:0 }}>
+                  <InspectionSetupButton key={current.id} report={current} onUpdate={onUpdate}/>
                   <CylinderViewerButton current={current} onUpdate={onUpdate}/>
                   <ClassificationActions report={current} onUpdate={onUpdate}/>
                   <button

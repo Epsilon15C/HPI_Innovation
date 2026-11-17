@@ -1,0 +1,5 @@
+interface:
+  display_name: "HPI · pruebas OpenAI"
+  short_description: "Pruebas acotadas con presupuesto y procedencia"
+  brand_color: "#007E91"
+  default_prompt: "Usa $hpi-openai-pruebas para preparar un lote pequeño y evaluar sus resultados sin modificar los informes."

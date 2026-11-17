@@ -154,3 +154,16 @@
 @media(hover:hover) and (prefers-reduced-motion:no-preference){.assembly-embedded .assembly-piece:hover{background:#f0f7f8}.client-inspection-report .primary:hover{box-shadow:0 4px 12px #145b6825}}
 @media(prefers-reduced-motion:reduce){.assembly-inline-root,.client-inspection-report .client-gallery,.client-inspection-report .client-findings,.modal-overlay .client-assembly,.modal-overlay .photo-inspection{animation:none}}
 @media(min-width:701px) and (max-width:1000px){.assembly-embedded .assembly-layout{grid-template-columns:1fr}.assembly-embedded .assembly-pieces{display:flex;flex-wrap:wrap;gap:6px}.assembly-embedded .assembly-piece-heading{width:100%;display:flex;align-items:center;gap:12px;margin:0}.assembly-embedded .assembly-piece-heading .assembly-show-all{width:auto}.assembly-embedded .assembly-piece-group{flex:1 1 135px;margin:0}.assembly-embedded .assembly-content{grid-template-columns:minmax(0,1fr) 245px}}
+
+.client-access{max-width:420px;margin:clamp(32px,9vh,100px) auto;padding:30px;background:white;border:1px solid #d5e4e8;border-radius:20px;box-shadow:0 12px 35px #173c440a;color:#173c44}
+.client-access-icon{display:grid;place-items:center;width:52px;height:52px;border-radius:16px;background:#eaf6f6;color:#007e91;margin-bottom:20px}
+.client-access h1{font-size:26px;line-height:1.15;letter-spacing:-.6px;margin:0 0 12px}
+.client-access>p{color:#59747c;font-size:14px;line-height:1.5}
+.client-access form{display:grid;gap:10px;margin:25px 0 22px}
+.client-access label{font-size:13px;font-weight:600}
+.client-access input{box-sizing:border-box;width:100%;min-height:46px;padding:12px;border:1px solid #b9d2d8;border-radius:10px;font:inherit;color:#173c44;background:white}
+.client-access form .primary{display:flex;gap:10px;align-items:center;justify-content:center;min-height:46px;margin-top:4px;border:0;border-radius:10px;cursor:pointer}
+.client-access :is(input,button):focus-visible{outline:3px solid #f2ab26;outline-offset:3px}
+.client-access form p[role=alert]{font-size:13px;color:#b42318;margin:0;overflow-wrap:anywhere}
+.client-access small{display:block;font-size:12px;line-height:1.5;color:#59747c}
+@media(max-width:520px){.client-access{margin:30px 16px;padding:24px}}

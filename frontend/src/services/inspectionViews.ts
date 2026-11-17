@@ -1,0 +1,7 @@
+import type {InspectionView} from '../../../shared/inspection-views';
+export type InspectionViewRow={id:string;label:string;purpose:'view'|'photo';payload:InspectionView};
+export type InspectionViewStore={audience?:'client'|'worker'|'local';revision:number;list:()=>Promise<InspectionViewRow[]>;read:(id:string)=>Promise<InspectionViewRow>;save:(body:{requestKey:string;label:string;purpose:'view'|'photo';payload:InspectionView})=>Promise<InspectionViewRow>;link:(id:string)=>string};
+export function inspectionViewStore(base:string,revision:number,sharePath?:string|null):InspectionViewStore{
+ async function request(path:string,body?:any){const response=await fetch(base+path,{method:body?'POST':'GET',credentials:'same-origin',cache:'no-store',...(body?{headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,expectedRevision:revision})}:{})});const value=await response.json();if(!response.ok)throw new Error(value.error||'No se pudo guardar o abrir la vista');return value;}
+ return {audience:base.startsWith('/api/local/')&&!sharePath?'worker':base.startsWith('/api/qa/')?'local':'client',revision,list:()=>request(''),read:id=>request('/'+encodeURIComponent(id)),save:body=>request('',body),link:id=>{const url=sharePath?new URL(sharePath,location.origin):new URL(location.href);if(url.origin!==location.origin)throw new Error('El enlace debe pertenecer a HPI');url.searchParams.set('inspectionView',id);url.searchParams.delete('modo');url.hash='';return url.toString();}};
+}
