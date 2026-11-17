@@ -284,7 +284,7 @@ function getPieceFamily(name: string): DimensionFamily {
   return "camisa";
 }
 
-function getDimensionalPieces(current: Evaluation): string[] {
+export function getDimensionalPieces(current: Evaluation): string[] {
   const components = current.componentesEvaluados || [];
   if (components.length === 0) {
     return basePieces;
@@ -384,31 +384,7 @@ function getDimensionalPieces(current: Evaluation): string[] {
     }
   }
 
-  // Ensure default base pieces are present if not already added
-  for (const base of basePieces) {
-    if (base === "Tapa principal" && pieces.some((p) => p.startsWith("Tapa principal "))) {
-      continue;
-    }
-    if (!pieces.includes(base)) {
-      pieces.push(base);
-    }
-  }
-
-  // Also include any keys in current.dimensiones that have saved readings
-  if (current.dimensiones) {
-    for (const key of Object.keys(current.dimensiones)) {
-      if (
-        !pieces.includes(key) &&
-        current.dimensiones[key] &&
-        typeof current.dimensiones[key] === "object" &&
-        Object.keys(current.dimensiones[key]).length > 0
-      ) {
-        pieces.push(key);
-      }
-    }
-  }
-
-  return pieces;
+  return pieces.length > 0 ? pieces : basePieces;
 }
 
 export function DimensionalControl({

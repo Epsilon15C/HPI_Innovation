@@ -39,7 +39,7 @@ import {
 import { processImageFile } from "../utils/imageUtils";
 import { getStatusClass } from "./EvaluationsTable";
 import { prepareReportDownload, triggerReportDownload } from "../services/reportFiles";
-import { DimensionalControl } from "./DimensionalControl";
+import { DimensionalControl, getDimensionalPieces } from "./DimensionalControl";
 import { GeneralHeaderFields } from "./GeneralHeaderFields";
 import { ComponentDescriptionField } from "./ComponentDescriptionField";
 import { DialogFrame } from "./DialogFrame";
@@ -2123,9 +2123,29 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                   if (selectedCompId === pendingRemove.id) {
                     setSelectedCompId(updated[0]?.id || "");
                   }
+                  const activePieces = new Set(
+                    getDimensionalPieces({
+                      ...current,
+                      componentesEvaluados: updated,
+                    }),
+                  );
+                  const nextDims = { ...(current.dimensiones || {}) };
+                  const nextUnits = { ...(current.dimensionUnits || {}) };
+                  for (const key of Object.keys(nextDims)) {
+                    if (!activePieces.has(key)) {
+                      delete nextDims[key];
+                    }
+                  }
+                  for (const key of Object.keys(nextUnits)) {
+                    if (!activePieces.has(key)) {
+                      delete nextUnits[key];
+                    }
+                  }
                   onUpdate({
                     componentesEvaluados: updated,
                     componentes: syncLegacyComponentsMap(updated),
+                    dimensiones: nextDims,
+                    dimensionUnits: nextUnits,
                   });
                   setPendingRemove(null);
                 }}

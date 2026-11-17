@@ -7,7 +7,9 @@ const families=['camisa','vastago','tapa','piston'] as const;
 export function wordDimensionBlocks(report:Input):WordDimensionBlock[]{
  return families.map(family=>{
   const name=dimensionNames[family];return {family,name,image:'diagram-'+family+'.png',readings:geometry.dimensionFields.filter(field=>field.component===name).map(field=>{
-   const value=report.dimensiones?.[name]?.[field.key]??'',unit=report.dimensionUnits?.[name]?.[field.key]??'',formatted=value+(value&&unit?' '+unit:'');
+   const value=report.dimensiones?.[name]?.[field.key]??'',unit=report.dimensionUnits?.[name]?.[field.key]??'';
+   const isDash=/^[-–—]+$/.test(value.trim())||/^(?:n\/?a|\.)$/i.test(value.trim());
+   const formatted=value+(value&&unit&&!isDash?' '+unit:'');
    return {key:field.key,label:dimensionLabel(family,field.key),value,unit,display:formatted,overflow:false};
   })};
  });

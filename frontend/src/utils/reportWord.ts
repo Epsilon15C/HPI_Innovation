@@ -14,7 +14,9 @@ const drawing=(id:number,rid:string,cx:number,cy:number,label='Fotografía')=>`<
 
 const formatDim=(v: unknown, u?: string)=>{
  if(!v&&v!=='0')return'';
- const val=String(v);
+ const val=String(v).trim();
+ if(!val)return'';
+ if(/^[-–—]+$/.test(val)||/^(?:n\/?a|\.)$/i.test(val))return val;
  const unit=u?.trim();
  if(!unit)return val;
  if(/pulg|inch|\bin\b|^"$/i.test(unit))return `${val}"`;
@@ -263,7 +265,7 @@ export async function generateHpiDocxClient(report:Evaluation,templateUrl='/HPI-
   // 3. CUERPO INTERMEDIO (Row 3, nested table 0)
   const cuerpoKeys=Object.keys(report.dimensiones||{}).filter(k=>/cuerpo\s*intermedio/i.test(k));
   const hasSeparateCuerpo=wordReportPlan(report).some(p=>p.dimensionTable&&/cuerpo\s*intermedio/i.test(p.dimensionTable.name));
-  const hasCuerpo=cuerpoKeys.length>0||(report.componentesEvaluados||[]).some(c=>/cuerpo\s*intermedio/i.test(c.tipo||''));
+  const hasCuerpo=(report.componentesEvaluados||[]).some(c=>/cuerpo\s*intermedio/i.test(c.tipo||''));
   if(!hasCuerpo||hasSeparateCuerpo){
    rows11[3].parentNode?.removeChild(rows11[3]);
   }else{
@@ -287,8 +289,12 @@ export async function generateHpiDocxClient(report:Evaluation,templateUrl='/HPI-
   }
 
   // 4. TAPA PRINCIPAL (Row 4, Nested 0) & PISTON (Row 4, Nested 1)
+  const hasTapa=(report.componentesEvaluados||[]).length===0||(report.componentesEvaluados||[]).some(c=>/tapa\s*principal|tapa\s*delantera|^tapa$/i.test(c.tipo||''));
   const tpTbl=getNestedTbls(getRowCells(rows11[4])[0])[0];
-  if(tpTbl){
+  if(!hasTapa){
+   const cell0=getRowCells(rows11[4])[0];
+   if(cell0)for(const node of Array.from(cell0.childNodes))if(node.nodeType===1&&(node as Element).localName!=='tcPr')node.parentNode?.removeChild(node);
+  }else if(tpTbl){
    const r=getTblRows(tpTbl);
    if(r.length>=7){
     setCellVal(getRowCells(r[2])[2],dimVal(/^tapa\s*principal/i,/^A$/i));
@@ -298,8 +304,13 @@ export async function generateHpiDocxClient(report:Evaluation,templateUrl='/HPI-
     setCellVal(getRowCells(r[6])[1],dimVal(/^tapa\s*principal/i,/luz/i));
    }
   }
+
+  const hasPiston=(report.componentesEvaluados||[]).length===0||(report.componentesEvaluados||[]).some(c=>/pist[oó]n|émbolo/i.test(c.tipo||''));
   const pistTbl=getNestedTbls(getRowCells(rows11[4])[1])[0];
-  if(pistTbl){
+  if(!hasPiston){
+   const cell1=getRowCells(rows11[4])[1];
+   if(cell1)for(const node of Array.from(cell1.childNodes))if(node.nodeType===1&&(node as Element).localName!=='tcPr')node.parentNode?.removeChild(node);
+  }else if(pistTbl){
    const r=getTblRows(pistTbl);
    if(r.length>=7){
     setCellVal(getRowCells(r[2])[2],dimVal(/^pist[oó]n/i,/^A$/i));

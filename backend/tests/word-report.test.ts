@@ -30,6 +30,18 @@ test('R139: Word conserva medidas editables, unidades explícitas y A1–A4 en f
  assert.equal(blocks[0].readings.find(r=>r.key==='A1')!.unit,'');assert.equal(JSON.stringify(report),before,'Exportar no añade unidades ni modifica las cotas');
 });
 
+test('R139: valores con guión o no medidos no inyectan unidad en Word',()=>{
+ const report=createEmptyEvaluation([]);
+ report.dimensiones={Camisa:{A1:'-',A2:'--',A3:'–',A4:'10'},'Tapa principal':{A:'-'}};
+ report.dimensionUnits={Camisa:{A1:'mm',A2:'pulg',A3:'mm',A4:'mm'},'Tapa principal':{A:'pulg'}};
+ const blocks=wordDimensionBlocks(report);
+ assert.equal(blocks[0].readings.find(r=>r.key==='A1')!.display,'-');
+ assert.equal(blocks[0].readings.find(r=>r.key==='A2')!.display,'--');
+ assert.equal(blocks[0].readings.find(r=>r.key==='A3')!.display,'–');
+ assert.equal(blocks[0].readings.find(r=>r.key==='A4')!.display,'10 mm');
+ assert.equal(blocks[2].readings.find(r=>r.key==='A')!.display,'-');
+});
+
 test('R139: las dimensiones estándar y unidades no generan hojas de continuación artificiales',async()=>{
  const report=createEmptyEvaluation([]),literal='No se midió: A < B & C > D. '.repeat(8);report.dimensiones={Camisa:{A1:literal},'Cuerpo intermedio':{A1:'999'}};
  const before=JSON.stringify(report),pages=wordReportPlan(report),blocks=wordDimensionBlocks(report),xml=await wordDimensionsXml(blocks,async()=>'<w:p/>');
