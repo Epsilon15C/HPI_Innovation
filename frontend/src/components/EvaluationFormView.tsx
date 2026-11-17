@@ -320,12 +320,6 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
       alert("Debe existir al menos un componente evaluado en el informe.");
       return;
     }
-    if (selectedCompId === id) {
-      const remaining = comps.filter((c) => c.id !== id);
-      if (remaining.length > 0) {
-        setSelectedCompId(remaining[0].id);
-      }
-    }
     setPendingRemove({ id, name: nombre });
   };
 
@@ -642,11 +636,8 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
         {/* Cabecera del componente */}
         <div className="active-comp-header">
           <div className="active-comp-title-group">
-            <span className="comp-number-pill">
-              Pieza 5.{i + 1} de {comps.length}
-            </span>
             <h3 className="active-comp-name">
-              {c.tipo} {c.posicion ? `· ${c.posicion}` : ""}
+              5.{i + 1} {c.tipo} {c.posicion ? `· ${c.posicion}` : ""}
             </h3>
             <span className="comp-category-tag">{c.categoria}</span>
             {cylinderFamily(c.tipo) && (
@@ -1290,25 +1281,35 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                             : "Obligatorio"}
                         </span>
                       </div>
+                      <p style={{ color: "#64748b", fontSize: "13px", margin: "4px 0 16px" }}>
+                        Suba la fotografía del componente al momento de su recepción o llegada a instalaciones de HPI.
+                      </p>
 
-                      <div className="reception-split-grid">
-                        <div className="reception-info-col">
-                          <label className="field">
-                            <span>Comentario de llegada</span>
-                            <AdaptiveTextarea
-                              value={current.recepcionComentario || ""}
-                              onFocus={() => setPreviewComponentId("recepcion")}
-                              onChange={(e) => {
-                                setPreviewComponentId("recepcion");
-                                onUpdate({ recepcionComentario: e.target.value });
-                              }}
-                              placeholder="Texto observado al recibir el componente (ej. Cilindro ingresa completo con óxido exterior en camisa y vástago expuesto...)"
-                              rows={3}
-                            />
-                          </label>
-
-                          {current.recepcionFoto && (
-                            <div className="reception-actions">
+                      <div
+                        className="reception-simple-container"
+                        style={{
+                          maxWidth: "620px",
+                          margin: "0 auto",
+                          display: "flex",
+                          flexDirection: "column",
+                          alignItems: "center",
+                        }}
+                      >
+                        {current.recepcionFoto ? (
+                          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "12px", width: "100%" }}>
+                            <div className="reception-preview-box" style={{ maxWidth: "100%", width: "100%" }}>
+                              <PhotoPresentation
+                                photo={current.recepcionFoto}
+                                onChange={(patch) =>
+                                  onUpdate((latest) => ({
+                                    recepcionFoto: latest.recepcionFoto
+                                      ? { ...latest.recepcionFoto, ...patch }
+                                      : null,
+                                  }))
+                                }
+                              />
+                            </div>
+                            <div className="reception-actions" style={{ justifyContent: "center" }}>
                               <label className="upload-button" style={{ cursor: "pointer" }}>
                                 <Upload size={14} /> Cambiar fotografía
                                 <input
@@ -1330,28 +1331,13 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                                 <Trash2 size={14} /> Quitar foto
                               </button>
                             </div>
-                          )}
-                        </div>
-
-                        <div className="reception-photo-col">
-                          {current.recepcionFoto ? (
-                            <div className="reception-preview-box">
-                              <PhotoPresentation
-                                photo={current.recepcionFoto}
-                                onChange={(patch) =>
-                                  onUpdate((latest) => ({
-                                    recepcionFoto: latest.recepcionFoto
-                                      ? { ...latest.recepcionFoto, ...patch }
-                                      : null,
-                                  }))
-                                }
-                              />
-                            </div>
-                          ) : (
+                          </div>
+                        ) : (
+                          <div style={{ display: "flex", flexDirection: "column", width: "100%" }}>
                             <label
                               className="photo-add-label"
                               style={{
-                                minHeight: "120px",
+                                minHeight: "150px",
                                 border: "2px dashed #93c5fd",
                                 borderRadius: "8px",
                                 background: "#f0f9ff",
@@ -1361,14 +1347,14 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                                 justifyContent: "center",
                                 gap: "6px",
                                 cursor: "pointer",
-                                padding: "16px",
+                                padding: "24px",
                               }}
                             >
-                              <ImageIcon size={28} color="#0284c7" />
-                              <span style={{ fontWeight: 600, color: "#0369a1", fontSize: "13px" }}>
+                              <ImageIcon size={32} color="#0284c7" />
+                              <span style={{ fontWeight: 600, color: "#0369a1", fontSize: "14px" }}>
                                 Subir fotografía de llegada
                               </span>
-                              <small style={{ color: "#64748b", fontSize: "11px" }}>
+                              <small style={{ color: "#64748b", fontSize: "12px" }}>
                                 Haz clic para seleccionar imagen (JPG / PNG)
                               </small>
                               <input
@@ -1376,10 +1362,11 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                                 accept="image/*"
                                 onChange={handleUploadReceptionPhoto}
                                 disabled={processingPhoto}
+                                style={{ display: "none" }}
                               />
                             </label>
-                          )}
-                        </div>
+                          </div>
+                        )}
                       </div>
                     </div>
                     {/* Barra de cabecera de Componentes Dinámicos */}
@@ -2029,25 +2016,105 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
       </div>
 
       {pendingRemove && (
-        <div className="pages-modal-backdrop">
+        <DialogFrame
+          label="Quitar componente"
+          onClose={() => setPendingRemove(null)}
+        >
           <div
-            className="component-confirm"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Quitar componente"
+            className="modal-content"
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              maxWidth: "460px",
+              padding: "24px",
+              borderRadius: "12px",
+              background: "#ffffff",
+              boxShadow: "0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)",
+            }}
           >
-            <h2>Quitar componente</h2>
-            <p>{pendingRemove.name}</p>
-            <p>Se quitará esta pieza y sus datos de este borrador.</p>
-            <div>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "flex-start",
+                gap: "14px",
+                marginBottom: "16px",
+              }}
+            >
+              <div
+                style={{
+                  background: "#fee2e2",
+                  color: "#dc2626",
+                  padding: "10px",
+                  borderRadius: "50%",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  flexShrink: 0,
+                }}
+              >
+                <Trash2 size={24} />
+              </div>
+              <div style={{ flex: 1 }}>
+                <h3
+                  style={{
+                    margin: "0 0 6px 0",
+                    fontSize: "17px",
+                    fontWeight: 600,
+                    color: "#0f172a",
+                  }}
+                >
+                  ¿Eliminar componente?
+                </h3>
+                <div
+                  style={{
+                    fontSize: "14px",
+                    fontWeight: 600,
+                    color: "#1e293b",
+                    marginBottom: "8px",
+                  }}
+                >
+                  {pendingRemove.name}
+                </div>
+                <p
+                  style={{
+                    margin: 0,
+                    fontSize: "13px",
+                    color: "#64748b",
+                    lineHeight: 1.5,
+                  }}
+                >
+                  Se quitará esta pieza y toda su información (fotografías, comentarios y recomendaciones) de este borrador.
+                </p>
+              </div>
+            </div>
+
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "flex-end",
+                gap: "10px",
+                marginTop: "20px",
+              }}
+            >
               <button
+                type="button"
                 autoFocus
                 className="outline"
                 onClick={() => setPendingRemove(null)}
+                style={{
+                  padding: "8px 16px",
+                  borderRadius: "8px",
+                  border: "1px solid #cbd5e1",
+                  background: "#ffffff",
+                  color: "#475569",
+                  fontSize: "13px",
+                  fontWeight: 500,
+                  cursor: "pointer",
+                }}
               >
                 Cancelar
               </button>
               <button
+                type="button"
                 className="primary"
                 onClick={() => {
                   const updated = comps.filter(
@@ -2062,12 +2129,22 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                   });
                   setPendingRemove(null);
                 }}
+                style={{
+                  padding: "8px 18px",
+                  borderRadius: "8px",
+                  border: "none",
+                  background: "#dc2626",
+                  color: "#ffffff",
+                  fontSize: "13px",
+                  fontWeight: 600,
+                  cursor: "pointer",
+                }}
               >
-                Aceptar
+                Eliminar componente
               </button>
             </div>
           </div>
-        </div>
+        </DialogFrame>
       )}
       {/* Modal para seleccionar fotos de la orden para un componente */}
       {activeGalleryModalCompId &&

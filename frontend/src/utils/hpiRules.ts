@@ -23,14 +23,13 @@ export const CATALOGO_COMPONENTES_DISPONIBLES: DefinicionComponenteCatalogo[] = 
   { tipo: 'Tapa principal', categoria: 'Principales', descripcion: 'Tapa delantera / guía de vástago' },
   { tipo: 'Tapa posterior', categoria: 'Principales', descripcion: 'Tapa de fondo o culata' },
   { tipo: 'Pistón / émbolo', categoria: 'Principales', descripcion: 'Pistón porta sellos' },
+  { tipo: 'Sobre-tapa / Porta-Tapa', categoria: 'Principales', descripcion: 'Tapa de retención o protección secundaria' },
+  { tipo: 'Brida roscada', categoria: 'Principales', descripcion: 'Brida de retención' },
   { tipo: 'Sellos y repuestos', categoria: 'Principales', descripcion: 'Conjunto de sellos, empaquetaduras, pernos, conectores y repuestos desmontados' },
 
   // Intermedios (Cilindros telescópicos / multietapa)
   { tipo: 'Cuerpo intermedio', categoria: 'Intermedios', descripcion: 'Cuerpo / camisa de etapa intermedia telescópica' },
-  { tipo: 'Tapa de cuerpo', categoria: 'Intermedios', descripcion: 'Tapa de guiado de cuerpo telescópico' },
   { tipo: 'Tapa roscada', categoria: 'Intermedios', descripcion: 'Tapa con acople roscado' },
-  { tipo: 'Sobretapa', categoria: 'Intermedios', descripcion: 'Tapa de retención o protección secundaria' },
-  { tipo: 'Anillo porta sello', categoria: 'Intermedios', descripcion: 'Anillo intermedio de retención de empaquetadura' },
 
   // Elementos mecánicos asociados
   { tipo: 'Cáncamo', categoria: 'Mecánicos', descripcion: 'Ojo / oreja de anclaje de cilindro o vástago' },
@@ -166,17 +165,19 @@ export function generarPresetComponentes(
     // 1. Cilindro / Camisa exterior (Etapa 1 o Base)
     lista.push(crearComponenteEvaluado('Cilindro / camisa', 'Principales', 'Exterior / Camisa base'));
 
-    // 2. Cuerpos intermedios según etapas (Etapas intermedias)
+    // 2. Cuerpos intermedios, tapas principales y sobre-tapas por cada etapa intermedia
     for (let i = 1; i < etapas; i++) {
       lista.push(crearComponenteEvaluado('Cuerpo intermedio', 'Intermedios', `Etapa ${i}`));
-      lista.push(crearComponenteEvaluado('Tapa de cuerpo', 'Intermedios', `Tapa etapa ${i}`));
+      lista.push(crearComponenteEvaluado(`Tapa principal ${i}`, 'Principales', `Etapa ${i}`));
+      lista.push(crearComponenteEvaluado(`Sobre-tapa / Porta-Tapa ${i}`, 'Principales', `Etapa ${i}`));
     }
 
-    // 3. Vástago final
+    // 3. Vástago final y su tapa/sobre-tapa de la última etapa
     lista.push(crearComponenteEvaluado('Vástago', 'Principales', `Etapa final (${etapas})`));
+    lista.push(crearComponenteEvaluado(`Tapa principal ${etapas}`, 'Principales', `Etapa ${etapas}`));
+    lista.push(crearComponenteEvaluado(`Sobre-tapa / Porta-Tapa ${etapas}`, 'Principales', `Etapa ${etapas}`));
 
-    // 4. Tapas y pistones
-    lista.push(crearComponenteEvaluado('Tapa principal', 'Principales', 'Tapa exterior'));
+    // 4. Pistones
     lista.push(crearComponenteEvaluado('Pistón / émbolo', 'Principales', 'Pistón conjunto'));
 
     // 5. Sellos y repuestos (sección oficial 5.5 HPI-OP-F004)
@@ -313,6 +314,7 @@ export function createEmptyEvaluation(_existingRecords: Evaluation[] = []): Eval
     estado: 'Borrador',
     revision: 1,
     recepcionFoto: null,
+    recepcionComentario: 'Componente ingresa a instalaciones de HPI.',
 
     componentesEvaluados,
     componentes: syncLegacyComponentsMap(componentesEvaluados),

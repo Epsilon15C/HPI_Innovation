@@ -1,6 +1,0 @@
-{
-  "schemaVersion": 1,
-  "externalTextAllowed": false,
-  "typesafe": {"enabled": false, "model": "", "apiKey": ""},
-  "openai": {"enabled": false, "model": "gpt-6-luna", "apiKey": ""}
-}

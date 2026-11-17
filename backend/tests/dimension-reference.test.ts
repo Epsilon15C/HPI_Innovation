@@ -9,7 +9,8 @@ test('R80: nombres y símbolos proceden de la pieza, con A1–A4 juntos y ambig�
  assert.equal(dimensionLabel('tapa','B'),'B — Ø apoyo de sello principal');
  assert.equal(dimensionLabel('piston','B'),'B — Ø interior');
  assert.equal(dimensionLabel('vastago','D'),'D — Longitud de cromado');
- for(const piece of ['camisa','vastago'] as const)assert.deepEqual(dimensionGroups(piece)[0].readings.map(row=>row.key),['A1','A2','A3','A4','C','B1']);
+ assert.deepEqual(dimensionGroups('camisa')[0].readings.map(row=>row.key),['A1','A2','A3','A4','C','B1','B2']);
+ assert.deepEqual(dimensionGroups('vastago')[0].readings.map(row=>row.key),['A1','A2','A3','A4','C','B1','B2']);
  assert.equal(dimensionLabel('vastago','A1'),'A1 — Ø de vástago','La plantilla de Darwin aclara el nombre del diámetro');
  assert.equal(diagramAnchor('camisa','B1')?.ref,'B');
  assert.equal(diagramAnchor('vastago','D'),null,'No inventar ubicación de una longitud sin rótulo en el recorte');

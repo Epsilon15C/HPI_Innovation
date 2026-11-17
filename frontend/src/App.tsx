@@ -8,16 +8,10 @@ import {
 import {
   loadEvaluations,
   readLegacyDrafts,
-  listDraftRecoveries,
-  recoverSavedDraft,
-  recoverDraftCopy,
   deleteEvaluationDraft,
 } from "./utils/storage";
 import { useDraftStorage } from "./components/useDraftStorage";
-import {
-  DraftStorageStatus,
-  downloadDraftRecovery,
-} from "./components/DraftStorageStatus";
+import { DraftStorageStatus } from "./components/DraftStorageStatus";
 import { reopenEvaluationApi } from "./services/api";
 import { Sidebar } from "./components/Sidebar";
 import { Topbar } from "./components/Topbar";
@@ -52,10 +46,6 @@ import { CloneEvaluationModal } from "./components/CloneEvaluationModal";
 import { cloneEvaluationAsTwin } from "./utils/hpiRules";
 import { UnsavedChangesModal } from "./components/UnsavedChangesModal";
 import { SavedHistoryModal } from "./components/SavedHistoryModal";
-import {
-  ChooseSavedVersionDialog,
-  DraftRecoveryHistory,
-} from "./components/DraftRecoveryDialogs";
 import "./styles.css";
 import {
   materializeClassification,
@@ -185,13 +175,7 @@ const WorkspaceApp: React.FC<{
       target: "borrador" | "finalizado";
       draft?: Evaluation;
     } | null>(null);
-  const [savedChoice, setSavedChoice] = useState<Evaluation | null>(null),
-    [recoveryOpen, setRecoveryOpen] = useState(false),
-    [recoveryBusy, setRecoveryBusy] = useState(false),
-    [recoveryError, setRecoveryError] = useState(""),
-    [recoveryCount, setRecoveryCount] = useState(0),
-    [recoveryRefresh, setRecoveryRefresh] = useState(0);
-  const recovering = useRef(false);
+
 
   const localDraft = useDraftStorage(records, initialError, setRecords),
     localDraftRef = useRef(localDraft);
@@ -218,23 +202,34 @@ const WorkspaceApp: React.FC<{
   const currentTitle = current
     ? identities.values.get(current.id)?.primary || current.documentCode || "Informe"
     : "";
+  // Auto-guardado periódico en la base de datos (cada 8 minutos)
+  const autoSaveBusy = useRef(false);
   useEffect(() => {
-    let active = true;
-    if (!current) {
-      setRecoveryCount(0);
+    if (activePage !== "formulario" || !current || current.savedEditingStatus === "finalizado") {
       return;
     }
-    listDraftRecoveries(current.id)
-      .then((rows) => {
-        if (active) setRecoveryCount(rows.length);
-      })
-      .catch(() => {
-        if (active) setRecoveryCount(-1);
-      });
-    return () => {
-      active = false;
-    };
-  }, [current?.id, recoveryRefresh]);
+    const interval = setInterval(() => {
+      if (
+        workspace.current &&
+        workspace.current.isDirty(current) &&
+        !autoSaveBusy.current
+      ) {
+        autoSaveBusy.current = true;
+        persistReport(current)
+          .then(() => {
+            showToast("Avance guardado automáticamente en el servidor.");
+          })
+          .catch((err) => {
+            console.warn("Auto-guardado en servidor postergado:", err);
+          })
+          .finally(() => {
+            autoSaveBusy.current = false;
+          });
+      }
+    }, 8 * 60 * 1000); // 8 minutos
+
+    return () => clearInterval(interval);
+  }, [activePage, current]);
 
   const showToast = (message: string) => {
     setNotice(message);
@@ -246,7 +241,6 @@ const WorkspaceApp: React.FC<{
       | Partial<Evaluation>
       | ((latest: Evaluation) => Partial<Evaluation>),
   ) => {
-    if (recovering.current) return;
     if (current?.savedEditingStatus === "finalizado") return;
     setRecords((prev) =>
       prev.map((r) => {
@@ -261,7 +255,7 @@ const WorkspaceApp: React.FC<{
   };
 
   const handleRestoreSuggestion = (token: SuggestionUndo) => {
-    if (recovering.current || !current || !canUndoSuggestion(current, token))
+    if (!current || !canUndoSuggestion(current, token))
       return;
     setRecords((previous) =>
       previous.map((report) => {
@@ -290,18 +284,21 @@ const WorkspaceApp: React.FC<{
     handleNavigate(page);
   };
   useEffect(() => {
-    const unload = (event: BeforeUnloadEvent) => {
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
       if (
-        workspace.current!.hasUnsaved() &&
-        !localDraftRef.current.isDurable()
+        activePage === "formulario" &&
+        current &&
+        workspace.current &&
+        workspace.current.isDirtyId(current.id)
       ) {
         event.preventDefault();
-        event.returnValue = "";
+        event.returnValue = "Hay cambios pendientes de guardar en esta evaluación.";
+        return "Hay cambios pendientes de guardar en esta evaluación.";
       }
     };
-    window.addEventListener("beforeunload", unload);
-    return () => window.removeEventListener("beforeunload", unload);
-  }, []);
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [activePage, current]);
 
   const handleOpenEvaluation = async (id: string) => {
     const original = records.find((row) => row.id === id);
@@ -401,90 +398,20 @@ const WorkspaceApp: React.FC<{
     const existing = workspace.current!.records.find(
       (row) => row.id === report.id,
     );
-    if (existing && workspace.current!.isDirty(existing) && report.savedAt) {
-      setRecoveryError("");
-      setSavedChoice(report);
-      return;
-    }
-    if (existing && workspace.current!.isDirty(existing)) {
+    if (existing) {
       setViewerReport(null);
       setSelectedId(report.id);
       handleNavigate("formulario");
       return;
-    } else
-      setRecords((previous) =>
-        previous.some((row) => row.id === report.id)
-          ? previous.map((row) => (row.id === report.id ? report : row))
-          : [report, ...previous],
-      );
+    }
+    setRecords((previous) =>
+      previous.some((row) => row.id === report.id)
+        ? previous.map((row) => (row.id === report.id ? report : row))
+        : [report, ...previous],
+    );
     setViewerReport(null);
     setSelectedId(report.id);
     handleNavigate("formulario");
-  };
-  const recoverSavedChoice = async () => {
-    if (!savedChoice || recovering.current) return;
-    const selected = savedChoice,
-      expected = records.find((r) => r.id === selected.id);
-    if (!expected) return;
-    recovering.current = true;
-    setRecoveryBusy(true);
-    setRecoveryError("");
-    try {
-      await localDraft.recover(async () => {
-        const fresh = await readSavedReport(selected.id);
-        if (fresh.savedEditingStatus === "finalizado")
-          throw Error(
-            "El informe se finalizó. Ábrelo en Ver y descargar; tus copias se conservan.",
-          );
-        if (fresh.savedRevision !== selected.savedRevision) {
-          setSavedChoice(fresh);
-          throw Error(
-            "Hay una versión más reciente. Revisa la versión y vuelve a elegir.",
-          );
-        }
-        const recovered = await recoverSavedDraft(fresh, expected);
-        workspace.current!.acknowledge(fresh);
-        return recovered;
-      });
-      setSavedChoice(null);
-      setViewerReport(null);
-      setSelectedId(selected.id);
-      setRecoveryRefresh((n) => n + 1);
-      handleNavigate("formulario");
-      showToast(
-        "Guardado recuperado. La copia anterior está en Copias del navegador.",
-      );
-    } catch (e) {
-      setRecoveryError((e as Error).message);
-    } finally {
-      recovering.current = false;
-      setRecoveryBusy(false);
-    }
-  };
-  const recoverLocalCopy = async (copyId: string) => {
-    if (!current || recovering.current) return;
-    const expected = current;
-    recovering.current = true;
-    try {
-      await localDraft.recover(async () => {
-        const server = await readSavedReport(expected.id),
-          copy = await recoverDraftCopy(expected.id, copyId, expected, server);
-        workspace.current!.acknowledge(server);
-        return copy;
-      });
-      setRecoveryOpen(false);
-      setViewerReport(null);
-      setSelectedId(expected.id);
-      setRecoveryRefresh((n) => n + 1);
-      handleNavigate("formulario");
-      showToast(
-        workspace.current!.isDirtyId(expected.id)
-          ? "Copia recuperada sin guardar en el servidor."
-          : "Copia recuperada; coincide con el guardado conocido.",
-      );
-    } finally {
-      recovering.current = false;
-    }
   };
   const copyReport = (report: Evaluation) => {
     const next = createEmptyEvaluation(records),
@@ -613,7 +540,6 @@ const WorkspaceApp: React.FC<{
         : prev,
     );
     setViewerReport((prev) => (prev?.id === row.id ? null : prev));
-    setSavedChoice((prev) => (prev?.id === row.id ? null : prev));
     setCloneSource((prev) => (prev?.id === row.id ? null : prev));
     setSavedTransition((prev) => (prev?.item.id === row.id ? null : prev));
     setDeleteTarget(null);
@@ -727,15 +653,7 @@ const WorkspaceApp: React.FC<{
             onRetry={() => void localDraft.flush().catch(() => {})}
             showSuccess={activePage === "formulario"}
           />
-          {activePage === "formulario" && current && recoveryCount !== 0 && (
-            <button
-              className="outline draft-recovery-entry"
-              onClick={() => setRecoveryOpen(true)}
-            >
-              Copias del navegador
-              {recoveryCount > 0 ? " (" + recoveryCount + ")" : ""}
-            </button>
-          )}
+
           {identities.error && activePage !== "documentos" && (
             <p className="identity-index-error" role="status">
               No se pudieron consultar los códigos de informes guardados.{" "}
@@ -860,12 +778,7 @@ const WorkspaceApp: React.FC<{
                 >
                   Ver versiones guardadas
                 </button>
-                <button
-                  className="outline"
-                  onClick={() => setRecoveryOpen(true)}
-                >
-                  Copias del navegador
-                </button>
+
               </div>
               <HistoryView
                 records={records}
@@ -891,43 +804,6 @@ const WorkspaceApp: React.FC<{
           onClose={() => setHistoryOpen(false)}
         />
       )}
-      {savedChoice && (
-        <ChooseSavedVersionDialog
-          saved={savedChoice}
-          identity={
-            identities.values.get(savedChoice.id)?.primary ||
-            savedChoice.documentCode ||
-            savedChoice.documentCode || "Informe"
-          }
-          busy={recoveryBusy}
-          error={recoveryError}
-          onClose={() => {
-            if (!recovering.current) setSavedChoice(null);
-          }}
-          onContinue={() => {
-            if (recovering.current) return;
-            const id = savedChoice.id;
-            setSavedChoice(null);
-            setViewerReport(null);
-            setSelectedId(id);
-            handleNavigate("formulario");
-          }}
-          onRecover={() => void recoverSavedChoice()}
-          onDownload={() => {
-            const local = records.find((r) => r.id === savedChoice.id);
-            if (local) downloadDraftRecovery([local]);
-          }}
-        />
-      )}
-      {recoveryOpen && current && (
-        <DraftRecoveryHistory
-          reportId={current.id}
-          identity={currentTitle}
-          ot={current.ot}
-          onClose={() => setRecoveryOpen(false)}
-          onRecover={recoverLocalCopy}
-        />
-      )}
       {pendingNavigation && current && (
         <UnsavedChangesModal
           isOpen
@@ -938,40 +814,36 @@ const WorkspaceApp: React.FC<{
           onCancel={() => {
             if (!savingNavigation.current) setPendingNavigation(null);
           }}
-          onDiscardAndContinue={async () => {
-            if (savingNavigation.current) return;
-            savingNavigation.current = true;
-            setNavigationBusy(true);
-            setNavigationError("");
-            try {
-              await localDraft.flush();
-              const action = pendingNavigation;
-              setPendingNavigation(null);
-              action();
-            } catch (e) {
-              setNavigationError((e as Error).message);
-            } finally {
-              savingNavigation.current = false;
-              setNavigationBusy(false);
-            }
-          }}
           onSaveAndContinue={async () => {
             if (savingNavigation.current) return;
             savingNavigation.current = true;
             setNavigationBusy(true);
             setNavigationError("");
             const snapshot = current;
+            const action = pendingNavigation;
             try {
-              await persistReport(snapshot);
-              if (workspace.current!.isDirtyId(snapshot.id))
-                throw new Error(
-                  "Hay cambios nuevos pendientes. Guarda de nuevo antes de continuar.",
+              // 1. Asegurar persistencia local inmediata en el navegador
+              await localDraft.flush();
+
+              // 2. Intentar guardar en la base de datos
+              try {
+                await persistReport(snapshot);
+                showToast("Avance guardado en el servidor.");
+              } catch (serverErr) {
+                console.warn(
+                  "No se pudo guardar en el servidor, guardado local seguro:",
+                  serverErr,
                 );
+                showToast(
+                  "Sin conexión con el servidor. Tu avance quedó protegido en este navegador.",
+                );
+              }
+
               setPendingNavigation(null);
-              pendingNavigation();
+              action();
             } catch (e) {
               setNavigationError(
-                "No se guardó el informe: " + (e as Error).message,
+                "No se pudo asegurar el borrador: " + (e as Error).message,
               );
             } finally {
               savingNavigation.current = false;

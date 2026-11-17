@@ -37,19 +37,39 @@ const pieceImageMap: Record<string, string> = {
   sobretapa: "/control-dim/SOBRE TAPA.png",
   "Sobre tapa": "/control-dim/SOBRE TAPA.png",
   Sobretapa: "/control-dim/SOBRE TAPA.png",
+  "Sobre-tapa/Porta-Tapa": "/control-dim/SOBRE TAPA.png",
+  "sobre-tapa/porta-tapa": "/control-dim/SOBRE TAPA.png",
+  "Sobre-tapa / Porta-Tapa": "/control-dim/SOBRE TAPA.png",
+  "sobre-tapa / porta-tapa": "/control-dim/SOBRE TAPA.png",
+  "tapa posterior": "/control-dim/TAPA POSTERIOR.png",
+  "Tapa posterior": "/control-dim/TAPA POSTERIOR.png",
+  "tapa trasera": "/control-dim/TAPA POSTERIOR.png",
+  "Tapa trasera": "/control-dim/TAPA POSTERIOR.png",
+  "brida roscada": "/control-dim/BRIDA ROSCADA.png",
+  "Brida roscada": "/control-dim/BRIDA ROSCADA.png",
 };
 
 export function DimensionDiagram({ piece, large = false }: Props) {
   const isSobreTapa =
     typeof piece === "string" &&
     (/tapa\s*de\s*cuerpo/i.test(piece) ||
-      /sobre\s*tapa/i.test(piece) ||
-      /sobretapa/i.test(piece));
+      /sobre\s*[- ]?tapa/i.test(piece) ||
+      /sobretapa/i.test(piece) ||
+      /porta\s*[- ]?tapa/i.test(piece));
   const isIntermedio =
     typeof piece === "string" && /cuerpo\s*intermedio/i.test(piece);
+  const isTapaPosterior =
+    typeof piece === "string" &&
+    /tapa\s*posterior|tapa\s*trasera|tapa\s*de\s*fondo/i.test(piece);
+  const isBridaRoscada =
+    typeof piece === "string" && /brida\s*roscada/i.test(piece);
+  const isTapaPrincipal =
+    typeof piece === "string" &&
+    /tapa\s*principal/i.test(piece) &&
+    !isTapaPosterior;
 
   const name =
-    isSobreTapa || isIntermedio
+    isSobreTapa || isIntermedio || isTapaPrincipal || isTapaPosterior || isBridaRoscada
       ? piece
       : dimensionNames[piece as DimensionFamily] || piece;
 
@@ -57,6 +77,12 @@ export function DimensionDiagram({ piece, large = false }: Props) {
     ? "/control-dim/SOBRE TAPA.png"
     : isIntermedio
     ? "/control-dim/CUERPO INTERMEDIO.png"
+    : isTapaPosterior
+    ? "/control-dim/TAPA POSTERIOR.png"
+    : isBridaRoscada
+    ? "/control-dim/BRIDA ROSCADA.png"
+    : isTapaPrincipal
+    ? "/control-dim/TAPA PRINCIPAL.png"
     : pieceImageMap[piece] || pieceImageMap[name] || "/control-dim/CILINDRO.png";
 
   return (

@@ -197,7 +197,137 @@
   color: #ac2828;
 }
 
+/* Layout específico para Camisa según plantilla técnica */
+.dimension-camisa-layout {
+  margin: 14px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.dimension-camisa-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(290px, 1fr);
+  gap: 16px;
+  align-items: stretch;
+}
+
+.dimension-camisa-diagram-wrap {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.dimension-camisa-diagram-wrap .dimension-diagram {
+  margin: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.dimension-camisa-diagram-wrap .dimension-diagram-viewport {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dimension-camisa-side-panel {
+  border: 1px solid #d4e2e5;
+  border-radius: 10px;
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-width: 0;
+}
+
+.dimension-side-header {
+  padding: 8px 14px;
+  border-bottom: 1px solid #e5edef;
+  background: #f8fafb;
+  display: flex;
+  align-items: center;
+}
+
+.dimension-side-header strong {
+  font-size: 13px;
+  font-weight: 700;
+  color: #1e4752;
+  letter-spacing: 0.5px;
+}
+
+.dimension-camisa-side-fields {
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+  justify-content: space-between;
+}
+
+.dimension-camisa-side-fields .dimension-field {
+  padding: 6px 10px;
+}
+
+.dimension-camisa-bottom {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dimension-camisa-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.dimension-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.dimension-intermedio-top {
+  grid-template-columns: minmax(0, 1.05fr) minmax(460px, 1.45fr);
+}
+
+.dimension-intermedio-side-cols {
+  padding: 10px 12px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  flex: 1;
+}
+
+.dimension-intermedio-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  justify-content: space-between;
+}
+
+.dimension-intermedio-col .dimension-field {
+  padding: 6px 8px;
+}
+
+@media (max-width: 860px) {
+  .dimension-camisa-top,
+  .dimension-intermedio-top {
+    grid-template-columns: 1fr;
+  }
+  .dimension-camisa-grid-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dimension-grid-2 {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 600px) {
+  .dimension-intermedio-side-cols {
+    grid-template-columns: 1fr;
+  }
   .dimension-piece-tabs {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

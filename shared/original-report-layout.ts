@@ -1,6 +1,5 @@
 import {reportHeader} from './report-header';
-import geometry from './hpi-report-template.json';
-import {dimensionGroups,intermediateControls,isIntermediate,multistageCylinder,type DimensionFamily} from './dimension-reference';
+import {dimensionGroups,intermediateControls,multistageCylinder,type DimensionFamily} from './dimension-reference';
 type PhotoItem={id:string;nombre:string;dataUrl:string;rotation?:0|90|180|270;orientationMode?:'auto'|'manual';naturalWidth?:number;naturalHeight?:number};
 type Spare={item:number;descripcion:string;np:string;cantidad:string};
 type LayoutInput={formatDate?:string;formatCode?:string;cliente:string;ot:string;fecha:string;atencion:string;referencia:string;guia:string;descripcion:string;modelo:string;marca:string;aplicacion:string;serie:string;parte:string;horas:string;maquinaDescripcion:string;maquinaModelo:string;maquinaMarca:string;maquinaSerie:string;maquinaReferencia?:string;horometro:string;recepcionFoto:PhotoItem|null;recepcionComentario?:string;tipoCilindro:string;numeroEtapas:number;componentesEvaluados:{id:string;tipo:string;posicion?:string;fotos:PhotoItem[];comentario:string;recomendacion:string;numeroParte?:string;mediciones?:Record<string,string>}[];dimensiones?:Record<string,Record<string,string>>;dimensionUnits?:Record<string,Record<string,string>>;repuestos:Spare[];trabajos:string[];conclusiones:string[]};
@@ -91,9 +90,8 @@ export function originalReportPages(input:LayoutInput):OriginalPage[]{
  // Multistage telescopic intermediate pieces (cuerpos intermedios y sobre-tapas / tapas de cuerpo por etapa)
  const isMultistage=r.tipoCilindro===multistageCylinder;
  const stages=Math.min(8,Math.max(2,Math.trunc(Number(r.numeroEtapas))||2));
- const capacity=isMultistage?stages-1:0;
+ const capacity=isMultistage?stages:0;
  const allDimKeys=new Set([...Object.keys(r.dimensiones||{}),...Object.keys(r.dimensionUnits||{})]);
- const isStagePiece=(name:string)=>isIntermediate(name)||/cuerpo\s*intermedio/i.test(name)||/tapa\s*de\s*cuerpo|sobre\s*tapa|sobretapa/i.test(name);
 
  const stagePieces:{name:string;family:DimensionFamily;imageSrc:string}[]=[];
  if(isMultistage){
@@ -105,39 +103,62 @@ export function originalReportPages(input:LayoutInput):OriginalPage[]{
 
    for(let k=1;k<=capacity;k++){
      const kStr=String(k);
-     // 1. Cuerpo intermedio
-     let cuerpoName=Array.from(allDimKeys).find(key=>
-       /cuerpo\s*intermedio/i.test(key)&&
-       (key.includes(`Etapa ${k}`)||(k===1&&!key.match(/\d+/))||key.endsWith(` ${k}`))
-     );
-     if(!cuerpoName){
-       const foundInComp=compTypes.find(c=>c.tipo.includes('cuerpo intermedio')&&c.stage===kStr);
-       if(foundInComp){
-         cuerpoName=`Cuerpo intermedio ${k} - Etapa ${k}`;
-       }else if(k<=intermediateControls(r).names.length){
-         cuerpoName=intermediateControls(r).names[k-1];
+     // 1. Cuerpo intermedio (etapas intermedias < stages)
+     if(k < stages){
+       let cuerpoName=Array.from(allDimKeys).find(key=>
+         /cuerpo\s*intermedio/i.test(key)&&
+         (key.includes(`Etapa ${k}`)||(k===1&&!key.match(/\d+/))||key.endsWith(` ${k}`))
+       );
+       if(!cuerpoName){
+         const foundInComp=compTypes.find(c=>c.tipo.includes('cuerpo intermedio')&&c.stage===kStr);
+         if(foundInComp){
+           cuerpoName=`Cuerpo intermedio ${k} - Etapa ${k}`;
+         }else if(k<=intermediateControls(r).names.length){
+           cuerpoName=intermediateControls(r).names[k-1];
+         }
+       }
+       if(cuerpoName){
+         stagePieces.push({
+           name:cuerpoName,
+           family:'intermedio',
+           imageSrc:'/control-dim/CUERPO INTERMEDIO.png'
+         });
        }
      }
-     if(cuerpoName){
+
+     // 2. Tapa principal de etapa intermedia
+     let tapaPrincipalName=Array.from(allDimKeys).find(key=>
+       /tapa\s*principal\s*\d+/i.test(key)&&
+       (key.includes(`Etapa ${k}`)||key.endsWith(` ${k}`))
+     );
+     if(!tapaPrincipalName){
+       const foundInComp=compTypes.find(c=>
+         (c.tipo.includes(`tapa principal ${k}`)||(c.tipo.includes('tapa principal')&&c.stage===kStr&&c.tipo!=='tapa principal'))
+       );
+       if(foundInComp){
+         tapaPrincipalName=`Tapa principal ${k} - Etapa ${k}`;
+       }
+     }
+     if(tapaPrincipalName){
        stagePieces.push({
-         name:cuerpoName,
-         family:'intermedio',
-         imageSrc:'/control-dim/CUERPO INTERMEDIO.png'
+         name:tapaPrincipalName,
+         family:'tapa',
+         imageSrc:'/control-dim/TAPA PRINCIPAL.png'
        });
      }
 
-     // 2. Tapa de cuerpo / sobre-tapa
+     // 3. Sobre-tapa / Porta-Tapa / Tapa de cuerpo
      let tapaName=Array.from(allDimKeys).find(key=>
-       (/tapa\s*de\s*cuerpo/i.test(key)||/sobre\s*tapa/i.test(key)||/sobretapa/i.test(key))&&
+       (/tapa\s*de\s*cuerpo/i.test(key)||/sobre\s*[- ]?tapa/i.test(key)||/sobretapa/i.test(key)||/porta\s*[- ]?tapa/i.test(key))&&
        (key.includes(`Etapa ${k}`)||key.endsWith(` ${k}`))
      );
      if(!tapaName){
        const foundInComp=compTypes.find(c=>
-         (c.tipo.includes('tapa de cuerpo')||c.tipo.includes('sobre tapa')||c.tipo.includes('sobretapa'))&&
+         (c.tipo.includes('tapa de cuerpo')||c.tipo.includes('sobre tapa')||c.tipo.includes('sobretapa')||c.tipo.includes('sobre-tapa')||c.tipo.includes('porta-tapa'))&&
          c.stage===kStr
        );
        if(foundInComp){
-         tapaName=`Tapa de cuerpo ${k} - Etapa ${k}`;
+         tapaName=foundInComp.tipo.includes('tapa de cuerpo')?`Tapa de cuerpo ${k} - Etapa ${k}`:`Sobre-tapa / Porta-Tapa ${k} - Etapa ${k}`;
        }
      }
      if(tapaName){
@@ -145,6 +166,42 @@ export function originalReportPages(input:LayoutInput):OriginalPage[]{
          name:tapaName,
          family:'tapa',
          imageSrc:'/control-dim/SOBRE TAPA.png'
+       });
+     }
+   }
+ }
+
+ const standalonePieceDefs = [
+   {
+     match: (name: string) => /tapa\s*posterior|tapa\s*trasera|tapa\s*de\s*fondo/i.test(name),
+     defaultName: 'Tapa posterior',
+     family: 'tapa' as DimensionFamily,
+     imageSrc: '/control-dim/TAPA POSTERIOR.png'
+   },
+   {
+     match: (name: string) => /brida\s*roscada/i.test(name),
+     defaultName: 'Brida roscada',
+     family: 'tapa' as DimensionFamily,
+     imageSrc: '/control-dim/BRIDA ROSCADA.png'
+   },
+   {
+     match: (name: string) => !isMultistage && (/sobre\s*[- ]?tapa|sobretapa|porta\s*[- ]?tapa|tapa\s*de\s*cuerpo/i.test(name)),
+     defaultName: 'Sobre-tapa / Porta-Tapa',
+     family: 'tapa' as DimensionFamily,
+     imageSrc: '/control-dim/SOBRE TAPA.png'
+   }
+ ];
+
+ for (const def of standalonePieceDefs) {
+   const foundInDims = Array.from(allDimKeys).find(k => def.match(k));
+   const foundInComp = (r.componentesEvaluados || []).find(c => def.match(c.tipo || ''));
+   if (foundInDims || foundInComp) {
+     const pieceName = foundInDims || (foundInComp ? foundInComp.tipo : def.defaultName);
+     if (!stagePieces.some(p => p.name === pieceName)) {
+       stagePieces.push({
+         name: pieceName,
+         family: def.family,
+         imageSrc: def.imageSrc
        });
      }
    }
@@ -180,14 +237,6 @@ export function originalReportPages(input:LayoutInput):OriginalPage[]{
        page.usedHeight+=height;remaining-=count;offset+=count;
      }
    }
- }
- let dimensionExtra:OriginalPage|undefined;
- for(const component of new Set([...Object.keys(r.dimensiones||{}),...Object.keys(r.dimensionUnits||{})])){if(isStagePiece(component))continue;const rows=r.dimensiones?.[component]||{},units=r.dimensionUnits?.[component]||{};for(const key of new Set([...Object.keys(rows),...Object.keys(units)])){const value=rows[key]||'';
-   const standard=['Camisa','Vástago'].includes(component)?['A1','A2','A3','A4','B1','C','D','E','F','G','H','I']:['Tapa principal','Pistón'].includes(component)?['A','B','C','D']:[];
-   const unit=r.dimensionUnits?.[component]?.[key]||'';
-   const field=geometry.dimensionFields.find(f=>f.component===component&&f.key===key),overflow=!!field&&dimensionCell(value,field.rect[2]).overflow;
-   if(!standard.includes(key)||unit||overflow){dimensionExtra??=add('dimensions','Control dimensional · valores completos y unidades',dimensionPayload);dimensionExtra=text('dimensions','Control dimensional · valores completos y unidades',dimensionPayload,component+'.'+key,component+' · '+key,value+(unit?' '+unit:''),dimensionExtra);}
- }
  }
  let spares=add('spares','Listado de repuestos',r.repuestos||[]);spares.usedHeight=20;
  for(const row of r.repuestos||[]){

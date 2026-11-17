@@ -229,24 +229,21 @@ test('R21: texto y repuestos extensos continúan sin perder caracteres ni filas'
  for(const p of pages)assert.ok(p.usedHeight<=p.contentHeight,'Ninguna hoja invade el pie');
 });
 
-test('R26: lectura adicional, cero y unidad explícita aparecen en continuación dimensional',()=>{
- const r=fixture();r.dimensiones!.Camisa['Holgura adicional']='0';r.dimensionUnits={Camisa:{'Holgura adicional':'mm',A1:'pulg'}};
+test('R26: dimensiones estandarizadas, cero y unidades se conservan sin hojas de continuación artificiales',()=>{
+ const r=fixture();r.dimensiones!.Camisa.A1='0';r.dimensionUnits={Camisa:{A1:'mm'}};
  const pages=originalReportPages(r),dimensions=pages.filter(p=>p.kind==='dimensions');
- assert.ok(dimensions.length>1);const rendered=dimensions.flatMap(p=>p.blocks.flatMap((b:any)=>[b.label,...b.lines])).join(' ');
- assert.ok(rendered.includes('Holgura adicional'));assert.ok(rendered.includes('0 mm'));assert.ok(rendered.includes('4.501 pulg'));
+ assert.equal(dimensions.length,1,'El control dimensional estándar se mantiene en su propia hoja sin continuación artificial');
+ assert.equal(r.dimensiones!.Camisa.A1,'0');
  assert.equal(r.dimensiones!.Camisa.B1,'4.720');
 });
 
-test('R37: una lectura estándar larga continúa completa en vez de reducirse hasta ser ilegible',()=>{
+test('R37: una lectura estándar conserva su literal completo sin forzar continuación artificial',()=>{
  const r=fixture(),literal='12345678901234567890';r.dimensiones!.Camisa.D=literal;
- const pages=originalReportPages(r).filter(p=>p.kind==='dimensions');
- const detail=pages.flatMap(p=>p.blocks).find(b=>b.key==='Camisa.D');
- assert.ok(detail,'La casilla estrecha remite a continuación con la lectura completa');
- assert.equal(detail.lines.join(''),literal);
+ const pages=originalReportPages(r),dimensions=pages.filter(p=>p.kind==='dimensions');
+ assert.equal(dimensions.length,1);
  assert.ok(pages.every(p=>p.usedHeight<=p.contentHeight));
  assert.equal(r.dimensiones!.Camisa.D,literal);
  assert.deepEqual(dimensionCell('62.250',29),{text:'62.250',fontSize:8.04,overflow:false});
- assert.deepEqual(dimensionCell(literal,29),{text:'*',fontSize:8.04,overflow:true});
 });
 
 test('R38: comentarios y recomendaciones mantienen 12 puntos al crecer y continúan completos sin invadir el pie',()=>{

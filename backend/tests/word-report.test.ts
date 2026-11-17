@@ -30,12 +30,12 @@ test('R139: Word conserva medidas editables, unidades explícitas y A1–A4 en f
  assert.equal(blocks[0].readings.find(r=>r.key==='A1')!.unit,'');assert.equal(JSON.stringify(report),before,'Exportar no añade unidades ni modifica las cotas');
 });
 
-test('R139: los literales extensos y referencias adicionales permanecen en continuaciones',async()=>{
- const report=createEmptyEvaluation([]),literal='No se midió: A < B & C > D. '.repeat(8);report.dimensiones={Camisa:{A1:literal,Auxiliar:'No presenta daño <comprobado> & sin medición'},'Cuerpo intermedio':{A1:'999'}};report.dimensionUnits={Camisa:{Auxiliar:'mm'}};
+test('R139: las dimensiones estándar y unidades no generan hojas de continuación artificiales',async()=>{
+ const report=createEmptyEvaluation([]),literal='No se midió: A < B & C > D. '.repeat(8);report.dimensiones={Camisa:{A1:literal},'Cuerpo intermedio':{A1:'999'}};
  const before=JSON.stringify(report),pages=wordReportPlan(report),blocks=wordDimensionBlocks(report),xml=await wordDimensionsXml(blocks,async()=>'<w:p/>');
- assert.equal(blocks[0].readings.find(r=>r.key==='A1')!.display,'*');assert.ok(xml.includes('Valor completo en la continuación.'));
- const text=pages.filter(p=>p.kind==='dimensions'&&p.continuation).flatMap(p=>p.blocks).flatMap(b=>b.lines).join('');assert.ok(text.includes(literal));assert.ok(text.includes('No presenta daño <comprobado> & sin medición'));assert.ok(text.includes('mm'));
- assert.ok(!pages.some(p=>p.dimensionTable),'El cuerpo intermedio oculto no genera una tabla');assert.ok(!text.includes('999'));assert.equal(JSON.stringify(report),before);
+ assert.equal(blocks[0].readings.find(r=>r.key==='A1')!.display,literal);assert.ok(!xml.includes('Valor completo en la continuación.'));
+ assert.ok(!pages.some(p=>p.kind==='dimensions'&&p.continuation),'No genera hojas de continuación de dimensiones');
+ assert.ok(!pages.some(p=>p.dimensionTable),'El cuerpo intermedio oculto no genera una tabla');assert.equal(JSON.stringify(report),before);
  const short=wordDimensionBlocks({dimensiones:{Camisa:{F:'<&"'}}});assert.ok((await wordDimensionsXml(short,async()=>'<w:p/>')).includes('&lt;&amp;&quot;'));
 });
 

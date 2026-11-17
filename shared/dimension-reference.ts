@@ -26,6 +26,7 @@ const definitions:Record<DimensionFamily,Definition[]>={
   ...stations(),
   item('C','exterior','diametros','Ø'),
   item('B1','de sellado','diametros','Ø'),
+  item('B2','de sellado','diametros','Ø'),
   item('D','Longitud de bruñido','longitudes'),
   item('E','Longitud total','longitudes'),
   item('F','interior de ojo / horquilla','union','Ø'),
@@ -37,14 +38,16 @@ const definitions:Record<DimensionFamily,Definition[]>={
  vastago:[
   ...stations('de vástago'),
   item('C','espiga','diametros','Ø'),
-  item('B1','de sellado','diametros','Ø'),
+  item('B1','de espiga','diametros','Ø'),
+  item('B2','de espiga','diametros','Ø'),
   item('D','Longitud de cromado','longitudes'),
   item('E','Longitud total','longitudes'),
   item('F','interior de ojo / horquilla','union','Ø'),
   item('G','interior de cojinete / rótula','union','Ø'),
   item('H','Ancho de ojo / horquilla','union'),
+  item('I','Long. caras int. de horquilla','union'),
   item('flexion','Flexión','caracterizacion'),
-  item('espesor_cr','Espesor de Cr','caracterizacion'),
+  item('espesor_cr','Capa de cromo','caracterizacion'),
   item('dureza','Dureza','caracterizacion')
  ],
  tapa:[
@@ -109,7 +112,7 @@ export const dimensionDiagram:Record<DimensionFamily,Diagram>={
  tapa:{width:501,height:273,note:'',labels:labels([['A',85,145],['B',140,145],['C',418,145],['D',264,38]])},
  piston:{width:522,height:280,note:'',labels:labels([['A',88,175],['B',275,175],['C',419,175],['D',259,40]])}
 };
-export function diagramAnchor(piece:DimensionFamily,key:string){const ref=piece==='camisa'&&key==='B1'?'B':key;return dimensionDiagram[piece].labels.find(label=>label.ref===ref)||null;}
+export function diagramAnchor(piece:DimensionFamily,key:string){const ref=piece==='camisa'&&(key==='B1'||key==='B2')?'B':key;return dimensionDiagram[piece].labels.find(label=>label.ref===ref)||null;}
 
 /** New readings use mm. Explicit and historical units are preserved without conversion. */
 export function updateDimensionReading(values:Record<string,string>,units:Record<string,string>,key:string,value:string){
@@ -165,7 +168,7 @@ type InlinePosition={x:number;y:number;rotation:number;span:number;fontSize:numb
 const inline=(x:number,y:number,rotation=-90,span=96,fontSize=12,textAnchor:'middle'|'start'='middle'):InlinePosition=>({x,y,rotation,span,fontSize,textAnchor});
 // Text positions beside the original dimension lines, in source-image pixels. No CAD scale.
 const inlinePositions:Record<DimensionFamily,Record<string,InlinePosition>>={
- camisa:{A1:inline(98,124),A2:inline(144,124),A3:inline(190,124),A4:inline(238,124),B1:inline(64,124),B:inline(52,124),C:inline(15,124,-90,94),D:inline(202,55,0,110,12,'start'),E:inline(202,35,0,110,12,'start'),F:inline(377,90,-90,70),G:inline(390,148,-90,64),H:inline(670,118),I:inline(607,119,-90,70)},
+ camisa:{A1:inline(98,124),A2:inline(144,124),A3:inline(190,124),A4:inline(238,124),B1:inline(64,124),B2:inline(64,140),B:inline(52,124),C:inline(15,124,-90,94),D:inline(202,55,0,110,12,'start'),E:inline(202,35,0,110,12,'start'),F:inline(377,90,-90,70),G:inline(390,148,-90,64),H:inline(670,118),I:inline(607,119,-90,70)},
  vastago:{A1:inline(133,99,-90,74),A2:inline(180,99,-90,74),A3:inline(234,99,-90,74),A4:inline(281,99,-90,74),B1:inline(70,50,0,90),B2:inline(70,140,0,90),C:inline(16,99,-90,76),F:inline(411,65),G:inline(417,128,-90,70),H:inline(660,107,-90,86),I:inline(637,110,-90,60)},
  tapa:{A:inline(65,145,-90,140,12),B:inline(114,145,-90,84,11),C:inline(455,145,-90,130,12),D:inline(282,39,0,116,12,'start')},
  piston:{A:inline(145,175,-90,155,12),B:inline(316,172,-90,70),C:inline(449,172,-90,94,11),D:inline(285,43,0,110,12,'start')},
