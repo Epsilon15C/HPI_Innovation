@@ -17,12 +17,11 @@ CREATE TABLE IF NOT EXISTS local_hpi.saved_evaluations (
   content jsonb NOT NULL CHECK(jsonb_typeof(content) = 'object'),
   sha256 text NOT NULL,
   saved_at timestamptz NOT NULL DEFAULT now(),
-  editing_status text NOT NULL DEFAULT 'borrador' CHECK(editing_status IN ('borrador', 'finalizado')),
-  deleted_at timestamptz
+  editing_status text NOT NULL DEFAULT 'borrador' CHECK(editing_status IN ('borrador', 'finalizado'))
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS saved_document_code_unique ON local_hpi.saved_evaluations(document_code);
-CREATE INDEX IF NOT EXISTS saved_evaluations_active_idx ON local_hpi.saved_evaluations(saved_at DESC, id) WHERE deleted_at IS NULL;
+CREATE INDEX IF NOT EXISTS saved_evaluations_saved_at ON local_hpi.saved_evaluations(saved_at DESC);
 
 -- ============================================================================
 -- 2. ARCHIVOS GENERADOS (Word / PDF)
@@ -111,9 +110,9 @@ CREATE TABLE IF NOT EXISTS local_hpi.field_dictionary (
 CREATE TABLE IF NOT EXISTS local_hpi.client_deliveries (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   request_key uuid NOT NULL UNIQUE,
-  report_id text NOT NULL REFERENCES local_hpi.saved_evaluations(id),
+  report_id text NOT NULL REFERENCES local_hpi.saved_evaluations(id) ON DELETE CASCADE,
   revision integer NOT NULL,
-  pdf_id uuid NOT NULL REFERENCES local_hpi.report_files(id),
+  pdf_id uuid NOT NULL REFERENCES local_hpi.report_files(id) ON DELETE CASCADE,
   projection jsonb NOT NULL,
   sha256 text NOT NULL,
   token_hash text NOT NULL UNIQUE CHECK(length(token_hash) = 64),
@@ -133,7 +132,7 @@ CREATE TABLE IF NOT EXISTS local_hpi.client_portals (
 );
 
 CREATE TABLE IF NOT EXISTS local_hpi.client_portal_deliveries (
-  delivery_id uuid PRIMARY KEY REFERENCES local_hpi.client_deliveries(id),
+  delivery_id uuid PRIMARY KEY REFERENCES local_hpi.client_deliveries(id) ON DELETE CASCADE,
   portal_id uuid NOT NULL REFERENCES local_hpi.client_portals(id),
   issued_by text NOT NULL,
   created_at timestamptz NOT NULL DEFAULT now()
@@ -168,7 +167,7 @@ CREATE TABLE IF NOT EXISTS local_hpi.access_sessions (
   token_hash text PRIMARY KEY CHECK(length(token_hash) = 64),
   role text NOT NULL CHECK(role IN ('worker', 'client')),
   username text,
-  delivery_id uuid REFERENCES local_hpi.client_deliveries(id),
+  delivery_id uuid REFERENCES local_hpi.client_deliveries(id) ON DELETE CASCADE,
   expires_at timestamptz NOT NULL,
   CHECK((role = 'worker' AND delivery_id IS NULL) OR (role = 'client' AND delivery_id IS NOT NULL))
 );
@@ -181,14 +180,14 @@ CREATE INDEX IF NOT EXISTS access_sessions_expiry ON local_hpi.access_sessions(e
 
 CREATE OR REPLACE FUNCTION local_hpi.immutable_delivery() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
-  IF TG_OP = 'DELETE' OR (to_jsonb(NEW) - 'revoked_at') IS DISTINCT FROM (to_jsonb(OLD) - 'revoked_at') THEN
+  IF (to_jsonb(NEW) - 'revoked_at') IS DISTINCT FROM (to_jsonb(OLD) - 'revoked_at') THEN
     RAISE EXCEPTION 'Entregas inmutables';
   END IF;
   RETURN NEW;
 END $$;
 
 DROP TRIGGER IF EXISTS client_deliveries_immutable ON local_hpi.client_deliveries;
-CREATE TRIGGER client_deliveries_immutable BEFORE UPDATE OR DELETE ON local_hpi.client_deliveries
+CREATE TRIGGER client_deliveries_immutable BEFORE UPDATE ON local_hpi.client_deliveries
   FOR EACH ROW EXECUTE FUNCTION local_hpi.immutable_delivery();
 
 CREATE OR REPLACE FUNCTION local_hpi.immutable_portal_membership() RETURNS trigger LANGUAGE plpgsql AS $$
@@ -197,7 +196,7 @@ BEGIN
 END $$;
 
 DROP TRIGGER IF EXISTS portal_membership_immutable ON local_hpi.client_portal_deliveries;
-CREATE TRIGGER portal_membership_immutable BEFORE UPDATE OR DELETE ON local_hpi.client_portal_deliveries
+CREATE TRIGGER portal_membership_immutable BEFORE UPDATE ON local_hpi.client_portal_deliveries
   FOR EACH ROW EXECUTE FUNCTION local_hpi.immutable_portal_membership();
 
 DROP TRIGGER IF EXISTS portal_identity_immutable ON local_hpi.client_portals;
@@ -205,5 +204,5 @@ CREATE TRIGGER portal_identity_immutable BEFORE UPDATE OR DELETE ON local_hpi.cl
   FOR EACH ROW EXECUTE FUNCTION local_hpi.immutable_portal_membership();
 
 DROP TRIGGER IF EXISTS portal_links_immutable ON local_hpi.client_portal_links;
-CREATE TRIGGER portal_links_immutable BEFORE UPDATE OR DELETE ON local_hpi.client_portal_links
+CREATE TRIGGER portal_links_immutable BEFORE UPDATE ON local_hpi.client_portal_links
   FOR EACH ROW EXECUTE FUNCTION local_hpi.immutable_delivery();

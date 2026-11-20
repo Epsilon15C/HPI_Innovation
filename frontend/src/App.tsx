@@ -16,7 +16,6 @@ import { Sidebar } from "./components/Sidebar";
 import { Topbar } from "./components/Topbar";
 import { DashboardView } from "./components/DashboardView";
 import { EvaluationsListView } from "./components/EvaluationsListView";
-import { SavedReportsView } from "./components/SavedReportsView";
 import {
   saveReport,
   readSavedReport,
@@ -46,7 +45,6 @@ import "./styles.css";
 import {
   materializeClassification,
   reconcileAssessmentEdit,
-  copyWithoutClassification,
 } from "./services/classificationState";
 import {
   canUndoSuggestion,
@@ -407,28 +405,6 @@ const WorkspaceApp: React.FC<{
     setSelectedId(report.id);
     handleNavigate("formulario");
   };
-  const copyReport = (report: Evaluation) => {
-    const next = createEmptyEvaluation(records),
-      copy: Evaluation = {
-        ...copyWithoutClassification(JSON.parse(JSON.stringify(report))),
-        id: next.id,
-        descripcion: (report.descripcion || "Informe") + " · Copia",
-        documentCode: undefined,
-        savedRevision: undefined,
-        savedAt: undefined,
-        savedEditingStatus: undefined,
-        numeroCotizacion: "",
-        estado: "Borrador",
-        emitidos: [],
-        docx: "",
-        pdf: "",
-      };
-    setRecords((previous) => [copy, ...previous]);
-    setViewerReport(null);
-    setSelectedId(copy.id);
-    handleNavigate("formulario");
-    showToast("Copia creada; el informe guardado se conserva.");
-  };
 
   const requestSavedState = (
     item: SavedStateItem,
@@ -629,7 +605,7 @@ const WorkspaceApp: React.FC<{
             showSuccess={activePage === "formulario"}
           />
 
-          {identities.error && activePage !== "documentos" && (
+          {identities.error && (
             <p className="identity-index-error" role="status">
               No se pudieron consultar los códigos de informes guardados.{" "}
               <button
@@ -668,9 +644,11 @@ const WorkspaceApp: React.FC<{
 
           {activePage === "formulario" &&
             current?.savedEditingStatus === "finalizado" && (
-              <div className="section">
-                <h1>{currentTitle} · Finalizado</h1>
-                <p>Este informe tiene la edición bloqueada.</p>
+              <div className="section" style={{ padding: "28px 32px" }}>
+                <h1 style={{ marginTop: 0 }}>{currentTitle} · Finalizado</h1>
+                <p style={{ color: "#617c82", marginBottom: "20px" }}>
+                  Este informe tiene la edición bloqueada.
+                </p>
                 <div className="button-row">
                   <button
                     className="primary"
@@ -693,6 +671,12 @@ const WorkspaceApp: React.FC<{
                     }
                   >
                     Volver a editar
+                  </button>
+                  <button
+                    className="outline"
+                    onClick={() => handleNavigate("evaluaciones")}
+                  >
+                    Ir a evaluaciones
                   </button>
                 </div>
               </div>
@@ -733,16 +717,6 @@ const WorkspaceApp: React.FC<{
                 }}
               />
             )}
-
-          {activePage === "documentos" && (
-            <SavedReportsView
-              onView={setViewerReport}
-              onEdit={openSavedForEdit}
-              onCopy={copyReport}
-              onStateChange={requestSavedState}
-              refreshKey={savedRefresh}
-            />
-          )}
 
           {activePage === "revision" && current && (
             <ReviewApprovalView
@@ -833,10 +807,6 @@ const WorkspaceApp: React.FC<{
                 )
               : openSavedForEdit(viewerReport)
           }
-          onSavedReports={() => {
-            setViewerReport(null);
-            handleNavigate("documentos");
-          }}
         />
       )}
       {savedTransition && (

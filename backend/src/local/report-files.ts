@@ -7,16 +7,16 @@ const keySchema={type:'object',required:['key'],additionalProperties:false,prope
 const fileParams={type:'object',required:['id'],additionalProperties:false,properties:{id:{type:'string',pattern:'^[0-9a-f-]{36}$'}}};
 const metadata='id,code,report_id AS "reportId",revision,format,filename,sha256,size,created_at AS "createdAt"';
 const slug=(value:string)=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9_-]/g,'_').slice(0,50)||'pendiente';
-const simpleName=(content:any,format:string)=>`Informe_OT-${slug(content.ot||'')}_${slug(content.documentCode||content.ev||content.id||'')}.${format}`;
+const simpleName=(content:any,format:string)=>`Informe_OT-${slug(content?.ot||'')}_${slug(content?.documentCode||content?.ev||content?.id||'')}.${format}`;
 
 const namedMetadata=`${metadata},
  (SELECT jsonb_build_object('ot',s.content->>'ot','ev',s.content->>'ev','documentCode',s.document_code,'id',s.id) FROM local_hpi.saved_evaluations s WHERE s.id=report_files.report_id) AS naming`;
 
-function present(file:any){const {naming,...data}=file;return {...data,filename:simpleName(naming,data.format)};}
+function present(file:any){const {naming,...data}=file;return {...data,filename:naming?simpleName(naming,data.format):data.filename};}
 
 export function registerReportFiles(app:FastifyInstance){
  app.get('/api/local/saved-evaluations/:key/files',{schema:{params:keySchema}},async req=>{
-  const key=(req.params as any).key;if(!(await pool.query('SELECT 1 FROM local_hpi.saved_evaluations WHERE id=$1 AND deleted_at IS NULL',[key])).rowCount)reject('Informe guardado no encontrado',404);
+  const key=(req.params as any).key;if(!(await pool.query('SELECT 1 FROM local_hpi.saved_evaluations WHERE id=$1',[key])).rowCount)reject('Informe guardado no encontrado',404);
   return (await pool.query(`SELECT ${namedMetadata} FROM local_hpi.report_files WHERE report_id=$1 ORDER BY created_at DESC,id`,[key])).rows.map(present);
  });
  app.post('/api/local/saved-evaluations/:key/files',{bodyLimit:43*1024*1024,schema:{params:keySchema,body:{type:'object',additionalProperties:false,required:['expectedRevision','format','base64'],properties:{expectedRevision:{type:'integer',minimum:1},format:{enum:['docx','pdf']},base64:{type:'string',minLength:4,maxLength:41943040}}}}},async req=>{
@@ -27,7 +27,7 @@ export function registerReportFiles(app:FastifyInstance){
   const sha256=createHash('sha256').update(bytes).digest('hex');
   return transaction(async c=>{
    await c.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',['saved-evaluation:'+key]);
-   const report=(await c.query('SELECT revision,document_code,content FROM local_hpi.saved_evaluations WHERE id=$1 AND deleted_at IS NULL FOR SHARE',[key])).rows[0];if(!report)reject('Informe no encontrado',404);if(report.revision!==b.expectedRevision)reject('El informe cambió. Abre la versión guardada antes de archivar.',409);
+   const report=(await c.query('SELECT revision,document_code,content FROM local_hpi.saved_evaluations WHERE id=$1 FOR SHARE',[key])).rows[0];if(!report)reject('Informe no encontrado',404);if(report.revision!==b.expectedRevision)reject('El informe cambió. Abre la versión guardada antes de archivar.',409);
    const filename=simpleName({...report.content,documentCode:report.document_code},b.format);
    const existing=(await c.query(`SELECT ${namedMetadata} FROM local_hpi.report_files WHERE report_id=$1 AND format=$2`,[key,b.format])).rows[0];
    if(existing){
