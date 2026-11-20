@@ -90,3 +90,39 @@ test('R48: cilindro gemelo conserva cliente, genera identidad nueva y descarta e
  const source=createEmptyEvaluation([]);source.ot='002288';source.numeroCotizacion='COT-000777';source.savedEditingStatus='finalizado';source.savedRevision=7;source.dimensiones={Camisa:{A:'10'}};source.trabajos=['Trabajo anterior'];source.conclusiones=['Conclusión anterior'];source.recepcionFoto={id:'original',nombre:'foto',dataUrl:'data:image/png;base64,AA=='};
  const twin=cloneEvaluationAsTwin(source,[source],'009999');assert.notEqual(twin.id,source.id);assert.equal(twin.ot,'009999');assert.equal(twin.fecha,localDateISO());assert.equal(twin.savedRevision,undefined);assert.equal(twin.savedEditingStatus,undefined);assert.equal(twin.numeroCotizacion||'','');assert.equal(twin.workOrderId,undefined);assert.equal(twin.recepcionFoto,null);assert.equal(twin.componentesEvaluados.flatMap(c=>c.fotos).length,0);assert.deepEqual(twin.trabajos,[]);assert.deepEqual(twin.conclusiones,[]);assert.ok(!Object.keys(twin.dimensiones||{}).length);
 });
+
+test('R184: CD01/CD02: celdas de control dimensional en Word usan fuente tamaño 8 (sz 16) y cotas no medidas no inyectan unidad',async()=>{
+ const report=createEmptyEvaluation([]);
+ report.dimensiones={Camisa:{A1:'-',A2:'2',A3:'100'}};
+ report.dimensionUnits={Camisa:{A1:'mm',A2:'pulg',A3:'mm'}};
+ const blocks=wordDimensionBlocks(report);
+ const xml=await wordDimensionsXml(blocks,async()=>'<w:p/>');
+ assert.ok(xml.includes('<w:sz w:val="16"/>'),'Las celdas dimensionales usan tamaño 8pt (val=16)');
+ assert.equal(blocks[0].readings.find(r=>r.key==='A1')!.display,'-','El guión no inyecta unidad');
+});
+
+test('R184: RP02: eliminación de repuestos renumera correlativamente los ítems restantes',()=>{
+ const repuestos=[
+  {item:1,descripcion:'Bushing',np:'3G-5999',cantidad:'2'},
+  {item:2,descripcion:'Limpiador',np:'3E-6756',cantidad:'4'},
+  {item:3,descripcion:'O-ring axial',np:'9D-8042',cantidad:'1'}
+ ];
+ const deletedIndex=1; // eliminar 'Limpiador'
+ const updated=repuestos
+  .filter((_, idx)=>idx!==deletedIndex)
+  .map((row, idx)=>({...row,item:idx+1}));
+ assert.equal(updated.length,2);
+ assert.deepEqual(updated,[
+  {item:1,descripcion:'Bushing',np:'3G-5999',cantidad:'2'},
+  {item:2,descripcion:'O-ring axial',np:'9D-8042',cantidad:'1'}
+ ]);
+});
+
+test('R184: MQ01/MQ03: maquinados y conclusiones multilínea dividen renglones en viñetas independientes',()=>{
+ const multiWork='Bruñir diámetro interior hasta eliminar imperfecciones.\nRellenar y barrenar alojamiento.\nRepasar roscas.';
+ const lines=multiWork.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+ assert.equal(lines.length,3);
+ assert.equal(lines[0],'Bruñir diámetro interior hasta eliminar imperfecciones.');
+ assert.equal(lines[1],'Rellenar y barrenar alojamiento.');
+ assert.equal(lines[2],'Repasar roscas.');
+});

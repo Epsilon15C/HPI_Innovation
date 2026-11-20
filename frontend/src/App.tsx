@@ -12,7 +12,6 @@ import {
 } from "./utils/storage";
 import { useDraftStorage } from "./components/useDraftStorage";
 import { DraftStorageStatus } from "./components/DraftStorageStatus";
-import { reopenEvaluationApi } from "./services/api";
 import { Sidebar } from "./components/Sidebar";
 import { Topbar } from "./components/Topbar";
 import { DashboardView } from "./components/DashboardView";
@@ -37,15 +36,12 @@ import {
 } from "./components/SavedReportStateDialog";
 import { prepareReportPhotos } from "./utils/photoOrientation";
 import { ReviewApprovalView } from "./components/ReviewApprovalView";
-import { HistoryView } from "./components/HistoryView";
 import { peruDateTime } from "../../shared/calendar-date";
-import { ReopenModal } from "./components/ReopenModal";
 import { MasterDataView } from "./components/MasterDataView";
 import { NewEvaluationModal } from "./components/NewEvaluationModal";
 import { CloneEvaluationModal } from "./components/CloneEvaluationModal";
 import { cloneEvaluationAsTwin } from "./utils/hpiRules";
 import { UnsavedChangesModal } from "./components/UnsavedChangesModal";
-import { SavedHistoryModal } from "./components/SavedHistoryModal";
 import "./styles.css";
 import {
   materializeClassification,
@@ -153,7 +149,6 @@ const WorkspaceApp: React.FC<{
   const [pendingNavigation, setPendingNavigation] = useState<
       (() => void) | null
     >(null),
-    [historyOpen, setHistoryOpen] = useState(false),
     [navigationError, setNavigationError] = useState("");
   const [newEvaluationOpen, setNewEvaluationOpen] = useState(false),
     [createEvaluationBusy, setCreateEvaluationBusy] = useState(false),
@@ -168,7 +163,6 @@ const WorkspaceApp: React.FC<{
   const [notice, setNotice] = useState<string>("");
   const [sidebarOpen, setSidebarOpen] = useState(() => window.innerWidth > 780);
   const [viewerReport, setViewerReport] = useState<Evaluation | null>(null);
-  const [isReopenModalOpen, setIsReopenModalOpen] = useState<boolean>(false);
   const [savedRefresh, setSavedRefresh] = useState(0),
     [savedTransition, setSavedTransition] = useState<{
       item: SavedStateItem;
@@ -608,26 +602,7 @@ const WorkspaceApp: React.FC<{
       estado: "Emitida",
       emitidos: [...current.emitidos, newIssueEntry],
     });
-    showToast("Informe emitido oficialmente. Historial inmutable actualizado.");
-  };
-
-  const handleConfirmReopen = async (reason: string) => {
-    if (!current) return;
-    const nextRevision = current.revision + 1;
-
-    await reopenEvaluationApi(current.id, reason);
-
-    handleUpdate({
-      estado: "Borrador",
-      revision: nextRevision,
-      motivo: reason,
-      docx: "",
-      pdf: "",
-    });
-    setIsReopenModalOpen(false);
-    showToast(
-      `Reapertura exitosa. Iniciada nueva revisión R${String(nextRevision).padStart(2, "0")}.`,
-    );
+    showToast("Informe emitido oficialmente.");
   };
 
   return (
@@ -731,6 +706,17 @@ const WorkspaceApp: React.FC<{
                 onUpdate={handleUpdate}
                 onRestoreSuggestion={handleRestoreSuggestion}
                 onSave={handleSaveDraft}
+                onStateChange={(target) =>
+                  requestSavedState(
+                    {
+                      id: current.id,
+                      documentCode: current.documentCode,
+                      ot: current.ot,
+                      revision: current.savedRevision || 1,
+                    },
+                    target,
+                  )
+                }
                 onViewReport={() => setViewerReport(current)}
                 onNavigate={attemptNavigate}
                 onLoadOriginal={(source) => {
@@ -769,25 +755,7 @@ const WorkspaceApp: React.FC<{
             />
           )}
 
-          {activePage === "historial" && current && (
-            <>
-              <div className="button-row">
-                <button
-                  className="primary"
-                  onClick={() => setHistoryOpen(true)}
-                >
-                  Ver versiones guardadas
-                </button>
 
-              </div>
-              <HistoryView
-                records={records}
-                selectedId={selectedId}
-                onSelectEvaluation={setSelectedId}
-                onOpenReopenModal={() => setIsReopenModalOpen(true)}
-              />
-            </>
-          )}
         </main>
       </div>
 
@@ -798,12 +766,6 @@ const WorkspaceApp: React.FC<{
         </div>
       )}
 
-      {historyOpen && current && (
-        <SavedHistoryModal
-          evaluation={current}
-          onClose={() => setHistoryOpen(false)}
-        />
-      )}
       {pendingNavigation && current && (
         <UnsavedChangesModal
           isOpen
@@ -933,11 +895,7 @@ const WorkspaceApp: React.FC<{
         onClose={() => setDeleteTarget(null)}
         onConfirm={confirmDeleteEvaluation}
       />
-      <ReopenModal
-        isOpen={isReopenModalOpen}
-        onClose={() => setIsReopenModalOpen(false)}
-        onConfirm={handleConfirmReopen}
-      />
+
     </div>
   );
 };

@@ -209,12 +209,48 @@ export function generarPresetComponentes(
 
   // Por defecto: Cilindro hidráulico simple (5 secciones oficiales HPI-OP-F004)
   return [
-    crearComponenteEvaluado('Cilindro / camisa', 'Principales', 'Camisa'),
-    crearComponenteEvaluado('Vástago', 'Principales', 'Vástago'),
-    crearComponenteEvaluado('Tapa principal', 'Principales', 'Tapa delantera'),
-    crearComponenteEvaluado('Pistón / émbolo', 'Principales', 'Pistón'),
-    crearComponenteEvaluado('Sellos y repuestos', 'Principales', 'Sellos, pernos y repuestos')
+    crearComponenteEvaluado('Cilindro / camisa', 'Principales', ''),
+    crearComponenteEvaluado('Vástago', 'Principales', ''),
+    crearComponenteEvaluado('Tapa principal', 'Principales', ''),
+    crearComponenteEvaluado('Pistón / émbolo', 'Principales', ''),
+    crearComponenteEvaluado('Sellos y repuestos', 'Principales', '')
   ];
+}
+
+/**
+ * Formatea el nombre visual del componente evitando redundancias obvias:
+ * - "Cilindro / camisa" + "Camisa" -> "Cilindro / camisa"
+ * - "Vástago" + "Vástago" -> "Vástago"
+ * - "Tapa principal" + "Tapa delantera" -> "Tapa principal"
+ * - "Pistón / émbolo" + "Pistón" -> "Pistón / émbolo"
+ * - "Sellos y repuestos" + "Sellos, pernos y repuestos" -> "Sellos y repuestos"
+ * Si la posición aporta diferenciación real (ej. "Etapa 1", "Posterior", "Horquilla"), se conserva: "tipo · posicion".
+ */
+export function formatComponentLabel(tipo: string, posicion?: string): string {
+  if (!posicion || !posicion.trim()) return tipo;
+
+  const normalize = (s: string) =>
+    s
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .trim()
+      .toLowerCase();
+
+  const normTipo = normalize(tipo);
+  const normPos = normalize(posicion);
+
+  if (normTipo === normPos || normTipo.includes(normPos) || normPos.includes(normTipo)) {
+    return tipo;
+  }
+
+  // Redundancias típicas de familias de cilindros hidráulicos
+  if (normTipo.includes('tapa') && normPos.includes('tapa')) return tipo;
+  if (normTipo.includes('piston') && normPos.includes('piston')) return tipo;
+  if (normTipo.includes('camisa') && normPos.includes('camisa')) return tipo;
+  if (normTipo.includes('vastago') && normPos.includes('vastago')) return tipo;
+  if (normTipo.includes('sello') && normPos.includes('sello')) return tipo;
+
+  return `${tipo} · ${posicion}`;
 }
 
 /**

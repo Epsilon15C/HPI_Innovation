@@ -179,7 +179,7 @@ export interface Evaluation {
   pageReviews?: Record<string,{checked:boolean;fingerprint:string;notApplicable?:boolean}>;
 }
 
-export type PageId = 'inicio' | 'evaluaciones' | 'formulario' | 'documentos' | 'revision' | 'historial' | 'maestros' | 'rag';
+export type PageId = 'inicio' | 'evaluaciones' | 'formulario' | 'documentos' | 'revision' | 'maestros' | 'rag';
 
 export type FormTab = 'generales' | 'componentes' | 'dimensiones' | 'repuestos';
 export type PlantillaDimensional='camisa'|'vastago'|'cuerpo_intermedio'|'tapa'|'piston';

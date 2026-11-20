@@ -104,7 +104,7 @@ export const DeleteEvaluationModal: React.FC<DeleteEvaluationModalProps> = ({
   const showElevatedWarning = isFinalizado || activeLinks > 0;
   const displayVersion =
     persisted && revision > 0
-      ? `V${String(revision).padStart(4, "0")}`
+      ? (isFinalizado ? `Rev. ${String(revision).padStart(2, "0")}` : "Borrador")
       : "Local sin guardar";
 
   const handleClose = () => {

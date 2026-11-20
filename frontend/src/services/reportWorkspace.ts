@@ -61,9 +61,9 @@ export class ReportWorkspace{
   if(receipt.id!==snapshot.id||!persisted(saved)||(snapshot.savedRevision||0)>receipt.revision)throw Error('El recibo no corresponde a este informe y su versión. Conserva el borrador.');
   const previous=this.baselines.get(snapshot.id);
   // A duplicate/late response must not replace a newer known baseline or view.
-  if(previous&&(previous.savedRevision||0)>=receipt.revision)return {records:this.rows,saved:null};
+  if(previous&&(previous.savedRevision||0)>receipt.revision)return {records:this.rows,saved:null};
   this.acknowledge(saved);
-  const records=this.update(latest=>latest.some(r=>r.id===snapshot.id)?latest.map(r=>r.id===snapshot.id?{...r,documentCode:receipt.documentCode,savedRevision:receipt.revision,savedEditingStatus:receipt.editingStatus}:r):[saved,...latest]);
+  const records=this.update(latest=>latest.some(r=>r.id===snapshot.id)?latest.map(r=>r.id===snapshot.id?{...r,documentCode:receipt.documentCode,savedRevision:receipt.revision,savedEditingStatus:receipt.editingStatus,savedAt:receipt.savedAt}:r):[saved,...latest]);
   return {records,saved};
  }
 }

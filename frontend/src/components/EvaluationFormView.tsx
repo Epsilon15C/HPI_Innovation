@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { MachineDescriptionField } from "./MachineDescriptionField";
 import { clearCopiedAssessment } from "../services/classificationState";
 import type { SuggestionUndo } from "../services/suggestionUndo";
+import { peruDateTime } from "../../../shared/calendar-date";
 import {
   Save,
   Plus,
@@ -13,7 +14,6 @@ import {
   Sparkles,
   Layers,
   Copy,
-  Camera,
   FileText,
 } from "lucide-react";
 import {
@@ -35,24 +35,34 @@ import {
   generarPresetComponentes,
   syncLegacyComponentsMap,
   normalizeOt,
+  formatComponentLabel,
 } from "../utils/hpiRules";
 import { processImageFile } from "../utils/imageUtils";
 import { getStatusClass } from "./EvaluationsTable";
-import { prepareReportDownload, triggerReportDownload } from "../services/reportFiles";
+import {
+  prepareReportDownload,
+  triggerReportDownload,
+} from "../services/reportFiles";
 import { DimensionalControl, getDimensionalPieces } from "./DimensionalControl";
 import { GeneralHeaderFields } from "./GeneralHeaderFields";
 import { ComponentDescriptionField } from "./ComponentDescriptionField";
 import { DialogFrame } from "./DialogFrame";
 import { AdaptiveTextarea } from "./AdaptiveTextarea";
 import { CylinderViewerButton } from "./CylinderViewerButton";
-import { cylinderFamily } from "../../../shared/cylinder-viewer";
+import {
+  cylinderFamily,
+  workAssessmentLabels,
+  workAssessmentColors,
+  type WorkAssessment,
+} from "../../../shared/cylinder-viewer";
 import {
   intermediateControls,
   multistageCylinder,
 } from "../../../shared/dimension-reference";
 import { PhotoPresentation } from "./PhotoPresentation";
 import { orientPhoto } from "../utils/photoOrientation";
-import { ReportConsolidation } from "./ReportConsolidation";
+import { BatchPhotoUploadModal } from "./BatchPhotoUploadModal";
+import { AiConclusionsModal } from "./AiConclusionsModal";
 import { Ste100RecommendationAssistant } from "./Ste100RecommendationAssistant";
 
 interface EvaluationFormViewProps {
@@ -70,6 +80,7 @@ interface EvaluationFormViewProps {
   onViewReport?: () => void;
   onNavigate: (page: PageId) => void;
   onLoadOriginal: (report: Evaluation) => void;
+  onStateChange?: (target: 'borrador' | 'finalizado') => void;
 }
 
 const TIPOS_CILINDRO: { value: TipoCilindro; label: string }[] = [
@@ -94,6 +105,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
   onViewReport: _onViewReport,
   onNavigate,
   onLoadOriginal: _onLoadOriginal,
+  onStateChange,
 }) => {
   const [tab, setTab] = useState<FormTab>("generales");
   const [downloadingWord, setDownloadingWord] = useState(false);
@@ -108,7 +120,9 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
       const file = await prepareReportDownload(current, blob, "docx");
       triggerReportDownload(file.url, file.name);
     } catch (err) {
-      setDownloadError((err as Error).message || "No se pudo generar el documento Word.");
+      setDownloadError(
+        (err as Error).message || "No se pudo generar el documento Word.",
+      );
     } finally {
       setDownloadingWord(false);
     }
@@ -133,7 +147,6 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
     );
   };
   useEffect(() => {
-    setConsolidationOpen(false);
     setTab("generales");
     setPreviewComponentId("");
     setSelectedCompId(current.componentesEvaluados?.[0]?.id || "");
@@ -141,7 +154,6 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
   const [processingPhoto, setProcessingPhoto] = useState(false);
   const [photoError, setPhotoError] = useState(""),
     [photoProgress, setPhotoProgress] = useState("");
-  const [consolidationOpen, setConsolidationOpen] = useState(false);
 
   // Modo de visualización: "tabs" (Opción A, pieza por pieza) o "all" (todas desplegadas)
   const [viewMode, setViewMode] = useState<"tabs" | "all">("tabs");
@@ -151,27 +163,34 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
 
   // Modal / selector para añadir nuevo componente del catálogo
   const [showAddModal, setShowAddModal] = useState(false);
+  const [showBatchPhotoModal, setShowBatchPhotoModal] = useState(false);
+  const [showAiConclusionsModal, setShowAiConclusionsModal] = useState(false);
+  const [batchPhotoModalInitialFilter, setBatchPhotoModalInitialFilter] =
+    useState<string>("todas");
   const [selectedCatFilter, setSelectedCatFilter] = useState<string>("Todos");
   const [customPosicion, setCustomPosicion] = useState<string>("");
   const [customPiece, setCustomPiece] = useState(""),
     [creatingArchitecture, setCreatingArchitecture] = useState(false);
-
-  // Modal para seleccionar fotos de la orden para un componente
-  const [activeGalleryModalCompId, setActiveGalleryModalCompId] = useState<
-    string | null
-  >(null);
   const [pendingRemove, setPendingRemove] = useState<{
     id: string;
     name: string;
   } | null>(null);
+  const [pendingRemoveSpare, setPendingRemoveSpare] = useState<{
+    index: number;
+    descripcion: string;
+    np?: string;
+  } | null>(null);
   useEffect(() => {
-    if (!pendingRemove) return;
+    if (!pendingRemove && !pendingRemoveSpare) return;
     const escape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setPendingRemove(null);
+      if (event.key === "Escape") {
+        setPendingRemove(null);
+        setPendingRemoveSpare(null);
+      }
     };
     document.addEventListener("keydown", escape);
     return () => document.removeEventListener("keydown", escape);
-  }, [pendingRemove]);
+  }, [pendingRemove, pendingRemoveSpare]);
 
   const comps = current.componentesEvaluados || [];
   const activeComp = comps.find((c) => c.id === selectedCompId) || comps[0];
@@ -248,7 +267,9 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
     const comp = comps.find((c) => c.id === componenteId);
     if (!comp) return;
     if (comp.fotos.length >= 6) {
-      alert("Se ha alcanzado el límite máximo de 6 fotografías para esta pieza.");
+      alert(
+        "Se ha alcanzado el límite máximo de 6 fotografías para esta pieza.",
+      );
       return;
     }
     if (comp.fotos.some((f) => f.id === foto.id)) return;
@@ -378,21 +399,27 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
     if (!files.length) return;
     const currentComp = comps.find((c) => c.id === comp.id) || comp;
     if (currentComp.fotos.length >= 6) {
-      alert("Se ha alcanzado el límite máximo de 6 fotografías para esta pieza.");
+      alert(
+        "Se ha alcanzado el límite máximo de 6 fotografías para esta pieza.",
+      );
       e.target.value = "";
       return;
     }
     const remainingSlots = 6 - currentComp.fotos.length;
     const filesToUpload = files.slice(0, remainingSlots);
     if (files.length > remainingSlots) {
-      alert(`Sólo se pueden cargar ${remainingSlots} fotografía(s) más para no superar el límite de 6.`);
+      alert(
+        `Sólo se pueden cargar ${remainingSlots} fotografía(s) más para no superar el límite de 6.`,
+      );
     }
     try {
       setProcessingPhoto(true);
       setPhotoError("");
       const photos: PhotoItem[] = [];
       for (const [index, file] of filesToUpload.entries()) {
-        setPhotoProgress(`Cargando foto ${index + 1} de ${filesToUpload.length}…`);
+        setPhotoProgress(
+          `Cargando foto ${index + 1} de ${filesToUpload.length}…`,
+        );
         photos.push(await processImageFile(file));
       }
       updateComponenteEvaluado(comp.id, (latest) => ({
@@ -515,7 +542,10 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
               fontSize: "10.5px",
               padding: "2px 6px",
             }}
-            onClick={() => setActiveGalleryModalCompId(c.id)}
+            onClick={() => {
+              setBatchPhotoModalInitialFilter(c.id);
+              setShowBatchPhotoModal(true);
+            }}
           >
             Ver todas ({galeria.length})
           </button>
@@ -637,7 +667,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
         <div className="active-comp-header">
           <div className="active-comp-title-group">
             <h3 className="active-comp-name">
-              5.{i + 1} {c.tipo} {c.posicion ? `· ${c.posicion}` : ""}
+              5.{i + 1} {formatComponentLabel(c.tipo, c.posicion)}
             </h3>
             <span className="comp-category-tag">{c.categoria}</span>
             {cylinderFamily(c.tipo) && (
@@ -671,7 +701,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
               onClick={() =>
                 handleRemoveComponente(
                   c.id,
-                  `${c.tipo} ${c.posicion || ""}`,
+                  formatComponentLabel(c.tipo, c.posicion),
                 )
               }
               title="Eliminar componente"
@@ -751,25 +781,28 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                     />
                   </label>
 
-                  {/* Botón para elegir de la galería/bandeja WhatsApp */}
-                  {current.galeriaFotos && current.galeriaFotos.length > 0 && (
-                    <div
-                      className="photo-add-label"
-                      onClick={() => setActiveGalleryModalCompId(c.id)}
-                      style={{
-                        cursor: "pointer",
-                        background: "#f0f9ff",
-                        borderColor: "#7dd3fc",
-                      }}
-                      title="Seleccionar entre las fotos cargadas de la orden"
-                    >
-                      <ImageIcon size={20} color="#0284c7" />
-                      <span style={{ color: "#0369a1" }}>De bandeja</span>
-                      <small style={{ color: "#0284c7" }}>
-                        ({current.galeriaFotos.length} fotos)
-                      </small>
-                    </div>
-                  )}
+                  {/* Botón para elegir de la galería de fotos */}
+                  <div
+                    className="photo-add-label"
+                    onClick={() => {
+                      setBatchPhotoModalInitialFilter(c.id);
+                      setShowBatchPhotoModal(true);
+                    }}
+                    style={{
+                      cursor: "pointer",
+                      background: "#f0f9ff",
+                      borderColor: "#7dd3fc",
+                    }}
+                    title={`Abrir galería de fotos para ${formatComponentLabel(c.tipo, c.posicion)}`}
+                  >
+                    <ImageIcon size={20} color="#0284c7" />
+                    <span style={{ color: "#0369a1" }}>Galería</span>
+                    <small style={{ color: "#0284c7" }}>
+                      {c.fotos.length > 0
+                        ? `${c.fotos.length} foto${c.fotos.length === 1 ? "" : "s"}`
+                        : "Ver / asignar"}
+                    </small>
+                  </div>
                 </>
               ) : (
                 <div
@@ -832,6 +865,97 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                 rows={3}
               />
             </label>
+
+            {/* Semáforo de daño / Estado técnico del componente */}
+            <div className="component-assessment-block" style={{ marginTop: "0.85rem", marginBottom: "0.5rem" }}>
+              <span
+                style={{
+                  display: "block",
+                  fontSize: "0.85rem",
+                  fontWeight: 600,
+                  color: "var(--text-muted, #4b5563)",
+                  marginBottom: "0.4rem",
+                }}
+              >
+                Estado técnico (Semáforo de daño)
+              </span>
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "0.5rem",
+                  flexWrap: "wrap",
+                }}
+              >
+                {(["good", "minor", "work"] as const).map((level) => {
+                  const isSelected = c.workAssessment === level;
+                  const color = workAssessmentColors[level];
+                  return (
+                    <button
+                      key={level}
+                      type="button"
+                      className={`assessment-chip ${level}${isSelected ? " active" : ""}`}
+                      onClick={() =>
+                        updateComponenteEvaluado(c.id, {
+                          workAssessment: isSelected ? undefined : (level as WorkAssessment),
+                        })
+                      }
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "0.45rem",
+                        padding: "0.4rem 0.8rem",
+                        borderRadius: "6px",
+                        border: isSelected ? `2px solid ${color}` : "1px solid #d1d5db",
+                        background: isSelected ? `${color}18` : "#ffffff",
+                        color: isSelected ? color : "#374151",
+                        fontWeight: isSelected ? 700 : 500,
+                        fontSize: "0.85rem",
+                        cursor: "pointer",
+                        transition: "all 0.15s ease",
+                      }}
+                      title={`Marcar como ${workAssessmentLabels[level]}`}
+                    >
+                      <span
+                        style={{
+                          width: "10px",
+                          height: "10px",
+                          borderRadius: "50%",
+                          background: color,
+                          display: "inline-block",
+                          boxShadow: isSelected
+                            ? `0 0 0 2px #fff, 0 0 0 3px ${color}`
+                            : "none",
+                        }}
+                      />
+                      {workAssessmentLabels[level]}
+                    </button>
+                  );
+                })}
+                {c.workAssessment && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateComponenteEvaluado(c.id, {
+                        workAssessment: undefined,
+                      })
+                    }
+                    style={{
+                      padding: "0.35rem 0.6rem",
+                      fontSize: "0.8rem",
+                      color: "#6b7280",
+                      border: "none",
+                      background: "transparent",
+                      cursor: "pointer",
+                      textDecoration: "underline",
+                    }}
+                    title="Quitar clasificación"
+                  >
+                    ✕ Limpiar
+                  </button>
+                )}
+              </div>
+            </div>
           </div>
         </div>
 
@@ -899,88 +1023,137 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
     <>
       <div className="form-layout without-report-preview">
         <div className="form-main">
-        <div className="page-head form-head">
-          <div>
-            <button className="back" onClick={() => onNavigate("evaluaciones")}>
-              ← Volver a evaluaciones
-            </button>
-            <h1>
-              {current.documentCode || identity || "Borrador"}
-              {!current.documentCode && !identity?.startsWith("INF-") && (
+          <div className="page-head form-head">
+            <div>
+              <button
+                className="back"
+                onClick={() => onNavigate("evaluaciones")}
+              >
+                ← Volver a evaluaciones
+              </button>
+              <h1>
+                {current.documentCode || identity || "Borrador"}
+                {!current.documentCode && !identity?.startsWith("INF-") && (
+                  <span
+                    className="counter status-draft"
+                    style={{
+                      marginLeft: "12px",
+                      fontSize: "11px",
+                      fontWeight: 600,
+                      verticalAlign: "middle",
+                    }}
+                  >
+                    Borrador local no persistido
+                  </span>
+                )}
+              </h1>
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "8px",
+                  flexWrap: "wrap",
+                  marginTop: "6px",
+                  fontSize: "13px",
+                  color: "#526e79",
+                }}
+              >
+                <span>
+                  {current.ot
+                    ? `OT ${normalizeOt(current.ot)}`
+                    : "Sin OT asignada"}
+                </span>
+                <span>·</span>
+                <span>{current.tipoCilindro || "Clasificación pendiente"}</span>
+                <span>·</span>
                 <span
-                  className="counter status-draft"
+                  className={`counter ${
+                    current.savedEditingStatus === "finalizado"
+                      ? "status-approved"
+                      : ""
+                  }`}
                   style={{
-                    marginLeft: "12px",
+                    padding: "2px 8px",
                     fontSize: "11px",
                     fontWeight: 600,
-                    verticalAlign: "middle",
                   }}
                 >
-                  Borrador local no persistido
+                  {current.savedEditingStatus === "finalizado"
+                    ? "Finalizado"
+                    : "Borrador"}
                 </span>
-              )}
-            </h1>
-            <p>
-              {current.ot ? `OT ${normalizeOt(current.ot)}` : "Sin OT asignada"} ·
-              Revisión R{String(current.revision).padStart(2, "0")} ·{" "}
-              {current.tipoCilindro || "Clasificación pendiente"}
-            </p>
+                {current.savedAt && (
+                  <>
+                    <span>·</span>
+                    <span
+                      style={{ color: "#64748b" }}
+                      title="Fecha y hora del último guardado"
+                    >
+                      Guardado: {peruDateTime(new Date(current.savedAt))}
+                    </span>
+                  </>
+                )}
+              </div>
+            </div>
+            <div className="form-head-right">
+              <span className={`status ${getStatusClass(current.estado)}`}>
+                {current.estado}
+              </span>
+              <button
+                className="outline"
+                onClick={onSave}
+                title="Guardar avance en la base de datos"
+              >
+                <Save size={16} /> Guardar avance
+              </button>
+              <button
+                className="primary"
+                type="button"
+                onClick={handleDownloadWord}
+                disabled={downloadingWord}
+                title="Descargar informe oficial en formato Word (.docx)"
+              >
+                <FileText size={16} />
+                {downloadingWord ? "Generando Word..." : "Descargar Word"}
+              </button>
+            </div>
           </div>
-          <div className="form-head-right">
-            <span className={`status ${getStatusClass(current.estado)}`}>
-              {current.estado}
-            </span>
-            <button className="outline" onClick={onSave} title="Guardar avance en la base de datos">
-              <Save size={16} /> Guardar avance
-            </button>
-            <button
-              className="primary"
-              type="button"
-              onClick={handleDownloadWord}
-              disabled={downloadingWord}
-              title="Descargar informe oficial en formato Word (.docx)"
-            >
-              <FileText size={16} />
-              {downloadingWord ? "Generando Word..." : "Descargar Word"}
-            </button>
-          </div>
-        </div>
 
-        {downloadError && (
-          <div
-            className="banner error-banner"
-            style={{
-              margin: "0 0 16px 0",
-              padding: "10px 14px",
-              background: "#fef2f2",
-              border: "1px solid #f87171",
-              borderRadius: "6px",
-              color: "#991b1b",
-              fontSize: "13px",
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-            }}
-          >
-            <span>{downloadError}</span>
-            <button
-              type="button"
-              onClick={() => setDownloadError("")}
+          {downloadError && (
+            <div
+              className="banner error-banner"
               style={{
-                background: "none",
-                border: "none",
+                margin: "0 0 16px 0",
+                padding: "10px 14px",
+                background: "#fef2f2",
+                border: "1px solid #f87171",
+                borderRadius: "6px",
                 color: "#991b1b",
-                cursor: "pointer",
-                fontWeight: 700,
+                fontSize: "13px",
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
               }}
             >
-              ✕
-            </button>
-          </div>
-        )}
+              <span>{downloadError}</span>
+              <button
+                type="button"
+                onClick={() => setDownloadError("")}
+                style={{
+                  background: "none",
+                  border: "none",
+                  color: "#991b1b",
+                  cursor: "pointer",
+                  fontWeight: 700,
+                }}
+              >
+                ✕
+              </button>
+            </div>
+          )}
 
-        {/* Navegación por pestañas */}
-        <div className="tabs">
+          {/* Navegación por pestañas */}
+          <div className="tabs">
             {[
               ["generales", "1. Información general"],
               ["componentes", `2. Componentes evaluados (${comps.length})`],
@@ -1224,11 +1397,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                         "maquinaMarca",
                         "Ej: Caterpillar",
                       )}
-                      {renderTextField(
-                        "Modelo",
-                        "maquinaModelo",
-                        "Ej: 777D",
-                      )}
+                      {renderTextField("Modelo", "maquinaModelo", "Ej: 777D")}
                       {renderTextField(
                         "N° de serie",
                         "maquinaSerie",
@@ -1281,8 +1450,15 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                             : "Obligatorio"}
                         </span>
                       </div>
-                      <p style={{ color: "#64748b", fontSize: "13px", margin: "4px 0 16px" }}>
-                        Suba la fotografía del componente al momento de su recepción o llegada a instalaciones de HPI.
+                      <p
+                        style={{
+                          color: "#64748b",
+                          fontSize: "13px",
+                          margin: "4px 0 16px",
+                        }}
+                      >
+                        Suba la fotografía del componente al momento de su
+                        recepción o llegada a instalaciones de HPI.
                       </p>
 
                       <div
@@ -1296,8 +1472,19 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                         }}
                       >
                         {current.recepcionFoto ? (
-                          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "12px", width: "100%" }}>
-                            <div className="reception-preview-box" style={{ maxWidth: "100%", width: "100%" }}>
+                          <div
+                            style={{
+                              display: "flex",
+                              flexDirection: "column",
+                              alignItems: "center",
+                              gap: "12px",
+                              width: "100%",
+                            }}
+                          >
+                            <div
+                              className="reception-preview-box"
+                              style={{ maxWidth: "100%", width: "100%" }}
+                            >
                               <PhotoPresentation
                                 photo={current.recepcionFoto}
                                 onChange={(patch) =>
@@ -1309,8 +1496,14 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                                 }
                               />
                             </div>
-                            <div className="reception-actions" style={{ justifyContent: "center" }}>
-                              <label className="upload-button" style={{ cursor: "pointer" }}>
+                            <div
+                              className="reception-actions"
+                              style={{ justifyContent: "center" }}
+                            >
+                              <label
+                                className="upload-button"
+                                style={{ cursor: "pointer" }}
+                              >
                                 <Upload size={14} /> Cambiar fotografía
                                 <input
                                   type="file"
@@ -1333,7 +1526,13 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                             </div>
                           </div>
                         ) : (
-                          <div style={{ display: "flex", flexDirection: "column", width: "100%" }}>
+                          <div
+                            style={{
+                              display: "flex",
+                              flexDirection: "column",
+                              width: "100%",
+                            }}
+                          >
                             <label
                               className="photo-add-label"
                               style={{
@@ -1351,10 +1550,18 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                               }}
                             >
                               <ImageIcon size={32} color="#0284c7" />
-                              <span style={{ fontWeight: 600, color: "#0369a1", fontSize: "14px" }}>
+                              <span
+                                style={{
+                                  fontWeight: 600,
+                                  color: "#0369a1",
+                                  fontSize: "14px",
+                                }}
+                              >
                                 Subir fotografía de llegada
                               </span>
-                              <small style={{ color: "#64748b", fontSize: "12px" }}>
+                              <small
+                                style={{ color: "#64748b", fontSize: "12px" }}
+                              >
                                 Haz clic para seleccionar imagen (JPG / PNG)
                               </small>
                               <input
@@ -1430,8 +1637,10 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                               padding: "6px 12px",
                               border: "none",
                               cursor: "pointer",
-                              background: viewMode === "tabs" ? "#0284c7" : "#ffffff",
-                              color: viewMode === "tabs" ? "#ffffff" : "#475569",
+                              background:
+                                viewMode === "tabs" ? "#0284c7" : "#ffffff",
+                              color:
+                                viewMode === "tabs" ? "#ffffff" : "#475569",
                               fontWeight: viewMode === "tabs" ? 600 : 400,
                             }}
                             onClick={() => setViewMode("tabs")}
@@ -1446,7 +1655,8 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                               padding: "6px 12px",
                               border: "none",
                               cursor: "pointer",
-                              background: viewMode === "all" ? "#0284c7" : "#ffffff",
+                              background:
+                                viewMode === "all" ? "#0284c7" : "#ffffff",
                               color: viewMode === "all" ? "#ffffff" : "#475569",
                               fontWeight: viewMode === "all" ? 600 : 400,
                               borderLeft: "1px solid #cbd5e1",
@@ -1476,8 +1686,58 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                         >
                           <Plus size={16} /> Agregar componente del catálogo
                         </button>
+
+                        <button
+                          type="button"
+                          className="primary"
+                          onClick={() => {
+                            setBatchPhotoModalInitialFilter("todas");
+                            setShowBatchPhotoModal(true);
+                          }}
+                          style={{
+                            background:
+                              "linear-gradient(135deg, #0284c7 0%, #0369a1 100%)",
+                            color: "#ffffff",
+                            border: "none",
+                            padding: "8px 14px",
+                            borderRadius: "6px",
+                            fontWeight: 600,
+                            fontSize: "12px",
+                            cursor: "pointer",
+                            display: "flex",
+                            alignItems: "center",
+                            gap: "6px",
+                            boxShadow: "0 1px 3px rgba(2, 132, 199, 0.3)",
+                          }}
+                        >
+                          <ImageIcon size={16} /> Galería de fotos
+                          {current.galeriaFotos &&
+                            current.galeriaFotos.length > 0 && (
+                              <span
+                                style={{
+                                  background: "rgba(255, 255, 255, 0.25)",
+                                  padding: "1px 6px",
+                                  borderRadius: "10px",
+                                  fontSize: "11px",
+                                  fontWeight: 700,
+                                  marginLeft: "2px",
+                                }}
+                              >
+                                {current.galeriaFotos.length}
+                              </span>
+                            )}
+                        </button>
                       </div>
                     </div>
+
+                    {showBatchPhotoModal && (
+                      <BatchPhotoUploadModal
+                        current={current}
+                        initialFilter={batchPhotoModalInitialFilter}
+                        onClose={() => setShowBatchPhotoModal(false)}
+                        onApply={(patch) => onUpdate(patch)}
+                      />
+                    )}
 
                     {/* Modal de selección de componente del catálogo */}
                     {showAddModal && (
@@ -1746,13 +2006,28 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                               }}
                             >
                               <span>
-                                5.{idx + 1} {c.tipo}{" "}
-                                {c.posicion ? `· ${c.posicion}` : ""}
+                                {c.workAssessment && (
+                                  <span
+                                    style={{
+                                      display: "inline-block",
+                                      width: "7px",
+                                      height: "7px",
+                                      borderRadius: "50%",
+                                      background: workAssessmentColors[c.workAssessment],
+                                      marginRight: "5px",
+                                      verticalAlign: "middle",
+                                    }}
+                                    title={workAssessmentLabels[c.workAssessment]}
+                                  />
+                                )}
+                                5.{idx + 1}{" "}
+                                {formatComponentLabel(c.tipo, c.posicion)}
                               </span>
                               <span
                                 className={`tab-badge ${hasValidPhotos ? "badge-ok" : ""}`}
                               >
-                                {c.fotos.length} {c.fotos.length === 1 ? "foto" : "fotos"}{" "}
+                                {c.fotos.length}{" "}
+                                {c.fotos.length === 1 ? "foto" : "fotos"}{" "}
                                 {hasValidPhotos ? "✓" : ""}
                               </span>
                             </button>
@@ -1800,17 +2075,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                       comps.map((c, i) => renderComponentEditor(c, i, false))
                     )}
 
-                    <div className="consolidation-shortcut">
-                      <button
-                        className="outline"
-                        onClick={() => {
-                          setTab("repuestos");
-                          setConsolidationOpen(true);
-                        }}
-                      >
-                        Preparar trabajos y conclusiones
-                      </button>
-                    </div>
+
                   </>
                 )}
 
@@ -1823,15 +2088,6 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                   />
                 )}
 
-                <div hidden={tab !== "repuestos"}>
-                  <ReportConsolidation
-                    current={current}
-                    open={consolidationOpen}
-                    onOpen={() => setConsolidationOpen(true)}
-                    onClose={() => setConsolidationOpen(false)}
-                    onUpdate={onUpdate}
-                  />
-                </div>
                 {/* Pestaña 4: Repuestos y Cierre (Decisión D-HPI-029) */}
                 {tab === "repuestos" && (
                   <>
@@ -1846,6 +2102,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                         <span>DESCRIPCIÓN</span>
                         <span>N/P</span>
                         <span>CANT.</span>
+                        <span aria-hidden="true"></span>
                       </div>
 
                       {current.repuestos.map((s, i) => (
@@ -1893,6 +2150,22 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                               });
                             }}
                           />
+                          <button
+                            type="button"
+                            className="spare-delete-btn"
+                            title="Eliminar repuesto"
+                            aria-label={`Eliminar repuesto ${i + 1}`}
+                            onClick={() => {
+                              setPendingRemoveSpare({
+                                index: i,
+                                descripcion:
+                                  s.descripcion.trim() || `Ítem ${i + 1}`,
+                                np: s.np?.trim(),
+                              });
+                            }}
+                          >
+                            <Trash2 size={16} />
+                          </button>
                         </div>
                       ))}
 
@@ -1916,95 +2189,247 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                       </button>
                     </div>
 
+                    {/* Asistente IA para Maquinados y Conclusiones ASD-STE100 */}
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        flexWrap: "wrap",
+                        gap: "12px",
+                        background:
+                          "linear-gradient(135deg, #f0fdf4 0%, #e0f2fe 100%)",
+                        border: "1px solid #bae6fd",
+                        borderRadius: "10px",
+                        padding: "14px 18px",
+                        marginBottom: "20px",
+                        boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: "12px",
+                        }}
+                      >
+                        <div
+                          style={{
+                            background:
+                              "linear-gradient(135deg, #0284c7 0%, #0369a1 100%)",
+                            color: "#ffffff",
+                            padding: "8px",
+                            borderRadius: "8px",
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            boxShadow: "0 2px 4px rgba(2, 132, 199, 0.2)",
+                          }}
+                        >
+                          <Sparkles size={20} />
+                        </div>
+                        <div>
+                          <div
+                            style={{
+                              fontWeight: 600,
+                              fontSize: "14px",
+                              color: "#0f172a",
+                            }}
+                          >
+                            Asistente de Maquinados y Conclusiones
+                          </div>
+                          <div
+                            style={{
+                              fontSize: "12px",
+                              color: "#475569",
+                              marginTop: "2px",
+                            }}
+                          >
+                            Filtra automáticamente los maquinados de taller para
+                            la Sección 8 y redacta conclusiones técnicas
+                            diagnósticas para la Sección 9.
+                          </div>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setShowAiConclusionsModal(true)}
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: "8px",
+                          background:
+                            "linear-gradient(135deg, #0284c7 0%, #0369a1 100%)",
+                          color: "#ffffff",
+                          border: "none",
+                          padding: "9px 18px",
+                          borderRadius: "8px",
+                          fontWeight: 600,
+                          fontSize: "13px",
+                          cursor: "pointer",
+                          boxShadow: "0 2px 4px rgba(2, 132, 199, 0.25)",
+                        }}
+                      >
+                        <Sparkles size={16} /> Redactar con IA
+                      </button>
+                    </div>
+
                     <div className="section form-section">
                       <h2>8. Maquinados y recuperaciones</h2>
                       <p className="subtle">
                         Detalle de trabajos mecánicos en taller.
                       </p>
-                      <div className="compact-text-items">
-                        {current.trabajos.map((w, i) => (
-                          <AdaptiveTextarea
-                            className="fulltext"
-                            key={i}
-                            value={w}
-                            onFocus={() => setPreviewComponentId("trabajos")}
-                            placeholder="Descripción del trabajo..."
-                            onChange={(e) => {
-                              const val = e.target.value;
-                              onUpdate({
-                                trabajos: current.trabajos.map((v, j) =>
-                                  i === j ? val : v,
-                                ),
-                              });
-                            }}
-                            rows={2}
-                          />
-                        ))}
-                      </div>
-                      <button
-                        className="add-line"
-                        onClick={() =>
-                          onUpdate({ trabajos: [...current.trabajos, ""] })
-                        }
-                      >
-                        <Plus size={15} /> Agregar trabajo
-                      </button>
+                      <AdaptiveTextarea
+                        className="fulltext"
+                        value={current.trabajos.join("\n")}
+                        onFocus={() => setPreviewComponentId("trabajos")}
+                        placeholder="Descripción de los trabajos mecánicos en taller..."
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          onUpdate({
+                            trabajos: val ? val.split("\n") : [],
+                          });
+                        }}
+                        rows={4}
+                      />
                     </div>
 
                     <div className="section form-section">
                       <h2>9. Conclusiones técnicas</h2>
-                      <div className="compact-text-items">
-                        {current.conclusiones.map((v, i) => (
-                          <AdaptiveTextarea
-                            className="fulltext"
-                            key={i}
-                            value={v}
-                            onFocus={() =>
-                              setPreviewComponentId("conclusiones")
-                            }
-                            placeholder="Conclusión diagnóstica..."
-                            onChange={(e) => {
-                              const val = e.target.value;
-                              onUpdate({
-                                conclusiones: current.conclusiones.map(
-                                  (w, j) => (i === j ? val : w),
-                                ),
-                              });
-                            }}
-                            rows={2}
-                          />
-                        ))}
-                      </div>
-                      <button
-                        className="add-line"
-                        onClick={() =>
+                      <p className="subtle">
+                        Conclusiones diagnósticas del componente evaluado.
+                      </p>
+                      <AdaptiveTextarea
+                        className="fulltext"
+                        value={current.conclusiones.join("\n")}
+                        onFocus={() => setPreviewComponentId("conclusiones")}
+                        placeholder="Conclusiones diagnósticas..."
+                        onChange={(e) => {
+                          const val = e.target.value;
                           onUpdate({
-                            conclusiones: [...current.conclusiones, ""],
-                          })
-                        }
-                      >
-                        <Plus size={15} /> Agregar conclusión
-                      </button>
+                            conclusiones: val ? val.split("\n") : [],
+                          });
+                        }}
+                        rows={4}
+                      />
                     </div>
                   </>
                 )}
 
                 {tab === "repuestos" && (
-                  <div className="report-finish-action">
-                    <p>{formStepSummary(current, tab).join(" · ")}</p>
-                    <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
-                      <button className="outline" onClick={onSave} title="Guardar avance en la base de datos">
-                        <Save size={16} /> Guardar avance
-                      </button>
-                      <button
-                        className="primary"
-                        onClick={handleDownloadWord}
-                        disabled={downloadingWord}
-                        title="Descargar informe oficial en formato Word (.docx)"
+                  <div
+                    className="report-finish-action"
+                    style={{
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: "14px",
+                      background: "#f8fafc",
+                      border: "1px solid #e2e8f0",
+                      borderRadius: "10px",
+                      padding: "16px 20px",
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        flexWrap: "wrap",
+                        gap: "12px",
+                      }}
+                    >
+                      <div>
+                        <strong
+                          style={{ fontSize: "14px", color: "#1e293b" }}
+                        >
+                          Cierre y Trazabilidad del Informe
+                        </strong>
+                        <div
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            gap: "8px",
+                            flexWrap: "wrap",
+                            marginTop: "4px",
+                            fontSize: "12px",
+                            color: "#64748b",
+                          }}
+                        >
+                          <span>Estado:</span>
+                          <span
+                            className={`counter ${
+                              current.savedEditingStatus === "finalizado"
+                                ? "status-approved"
+                                : ""
+                            }`}
+                            style={{
+                              padding: "2px 8px",
+                              fontSize: "11px",
+                              fontWeight: 600,
+                            }}
+                          >
+                            {current.savedEditingStatus === "finalizado"
+                              ? "Finalizado"
+                              : "Borrador"}
+                          </span>
+                          {current.savedAt && (
+                            <span>
+                              · Último guardado:{" "}
+                              <strong>
+                                {peruDateTime(new Date(current.savedAt))}
+                              </strong>
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                      <div
+                        style={{
+                          display: "flex",
+                          gap: "10px",
+                          alignItems: "center",
+                          flexWrap: "wrap",
+                        }}
                       >
-                        <FileText size={16} />
-                        {downloadingWord ? "Generando Word..." : "Descargar Word (.docx)"}
-                      </button>
+                        <button
+                          className="outline"
+                          onClick={onSave}
+                          title="Guardar avance en la base de datos"
+                        >
+                          <Save size={16} /> Guardar avance
+                        </button>
+                        {onStateChange && (
+                          <button
+                            className="outline"
+                            onClick={() =>
+                              onStateChange(
+                                current.savedEditingStatus === "finalizado"
+                                  ? "borrador"
+                                  : "finalizado",
+                              )
+                            }
+                            title={
+                              current.savedEditingStatus === "finalizado"
+                                ? "Volver a modo borrador para editar"
+                                : "Marcar informe como finalizado para revisión y entrega"
+                            }
+                          >
+                            {current.savedEditingStatus === "finalizado"
+                              ? "Volver a editar"
+                              : "Finalizar informe"}
+                          </button>
+                        )}
+                        <button
+                          className="primary"
+                          onClick={handleDownloadWord}
+                          disabled={downloadingWord}
+                          title="Descargar informe oficial en formato Word (.docx)"
+                        >
+                          <FileText size={16} />
+                          {downloadingWord
+                            ? "Generando Word..."
+                            : "Descargar Word (.docx)"}
+                        </button>
+                      </div>
                     </div>
                   </div>
                 )}
@@ -2028,7 +2453,8 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
               padding: "24px",
               borderRadius: "12px",
               background: "#ffffff",
-              boxShadow: "0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)",
+              boxShadow:
+                "0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)",
             }}
           >
             <div
@@ -2082,7 +2508,8 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                     lineHeight: 1.5,
                   }}
                 >
-                  Se quitará esta pieza y toda su información (fotografías, comentarios y recomendaciones) de este borrador.
+                  Se quitará esta pieza y toda su información (fotografías,
+                  comentarios y recomendaciones) de este borrador.
                 </p>
               </div>
             </div>
@@ -2166,261 +2593,145 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
           </div>
         </DialogFrame>
       )}
-      {/* Modal para seleccionar fotos de la orden para un componente */}
-      {activeGalleryModalCompId &&
-        (() => {
-          const targetComp = comps.find(
-            (c) => c.id === activeGalleryModalCompId,
-          );
-          if (!targetComp) return null;
-          const galeria = current.galeriaFotos || [];
 
-          return (
+      {pendingRemoveSpare && (
+        <DialogFrame
+          label="Eliminar repuesto"
+          onClose={() => setPendingRemoveSpare(null)}
+        >
+          <div
+            className="modal-content"
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              maxWidth: "460px",
+              padding: "24px",
+              borderRadius: "12px",
+              background: "#ffffff",
+              boxShadow:
+                "0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)",
+            }}
+          >
             <div
-              onClick={() => setActiveGalleryModalCompId(null)}
               style={{
-                position: "fixed",
-                top: 0,
-                left: 0,
-                right: 0,
-                bottom: 0,
-                background: "rgba(15, 23, 42, 0.75)",
                 display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                zIndex: 9999,
-                padding: "20px",
+                alignItems: "flex-start",
+                gap: "14px",
+                marginBottom: "16px",
               }}
             >
               <div
-                onClick={(e) => e.stopPropagation()}
                 style={{
-                  background: "#ffffff",
-                  borderRadius: "8px",
-                  maxWidth: "920px",
-                  width: "100%",
-                  maxHeight: "85vh",
+                  background: "#fee2e2",
+                  color: "#dc2626",
+                  padding: "10px",
+                  borderRadius: "50%",
                   display: "flex",
-                  flexDirection: "column",
-                  boxShadow: "0 20px 25px -5px rgba(0, 0, 0, 0.5)",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  flexShrink: 0,
                 }}
               >
-                <div
+                <Trash2 size={24} />
+              </div>
+              <div style={{ flex: 1 }}>
+                <h3
                   style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    padding: "14px 20px",
-                    borderBottom: "1px solid #e2e8f0",
-                    background: "#f8fafc",
+                    margin: "0 0 6px 0",
+                    fontSize: "17px",
+                    fontWeight: 600,
+                    color: "#0f172a",
                   }}
                 >
-                  <div>
-                    <h3
-                      style={{ margin: 0, fontSize: "15px", color: "#0369a1" }}
-                    >
-                      Fotos de la Orden para: {targetComp.tipo}{" "}
-                      {targetComp.posicion ? `(${targetComp.posicion})` : ""}
-                    </h3>
-                    <span style={{ fontSize: "11px", color: "#64748b" }}>
-                      {targetComp.fotos.length} / 6 fotos seleccionadas (haz clic en
-                      una foto para añadir o quitar)
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    className="outline"
-                    onClick={() => setActiveGalleryModalCompId(null)}
-                    style={{ padding: "4px 10px", fontSize: "12px" }}
-                  >
-                    <X size={16} /> Cerrar
-                  </button>
-                </div>
-
-                <div style={{ padding: "16px", overflowY: "auto", flex: 1 }}>
-                  {galeria.length === 0 ? (
-                    <div
-                      style={{
-                        textAlign: "center",
-                        padding: "40px 20px",
-                        color: "#64748b",
-                      }}
-                    >
-                      <Camera
-                        size={36}
-                        color="#94a3b8"
-                        style={{ marginBottom: "10px" }}
-                      />
-                      <p style={{ margin: 0, fontWeight: 600 }}>
-                        No hay fotos cargadas en la bandeja de la orden.
-                      </p>
-                      <small>
-                        Sube las fotos descargadas de WhatsApp desde la cabecera
-                        de la sección de componentes.
-                      </small>
-                    </div>
-                  ) : (
-                    <div
-                      style={{
-                        display: "grid",
-                        gridTemplateColumns:
-                          "repeat(auto-fill, minmax(170px, 1fr))",
-                        gap: "12px",
-                      }}
-                    >
-                      {galeria.map((foto) => {
-                        const isSelected = targetComp.fotos.some(
-                          (f) => f.id === foto.id,
-                        );
-                        return (
-                          <div
-                            key={foto.id}
-                            onClick={() => {
-                              if (isSelected) {
-                                updateComponenteEvaluado(targetComp.id, {
-                                  fotos: targetComp.fotos.filter(
-                                    (f) => f.id !== foto.id,
-                                  ),
-                                });
-                              } else {
-                                handleAddFotoFromGaleria(targetComp.id, foto);
-                              }
-                            }}
-                            style={{
-                              border: isSelected
-                                ? "2px solid #0284c7"
-                                : foto.esEvidenciaDeHallazgo
-                                  ? "2px solid #38bdf8"
-                                  : "1px solid #cbd5e1",
-                              borderRadius: "6px",
-                              overflow: "hidden",
-                              cursor: "pointer",
-                              background: isSelected ? "#f0f9ff" : "#ffffff",
-                              position: "relative",
-                              transition: "all 0.15s ease",
-                            }}
-                          >
-                            <div
-                              style={{
-                                height: "110px",
-                                background: "#f8fafc",
-                                overflow: "hidden",
-                              }}
-                            >
-                              <img
-                                src={foto.dataUrl}
-                                alt={foto.nombre}
-                                style={{
-                                  width: "100%",
-                                  height: "100%",
-                                  objectFit: "cover",
-                                }}
-                              />
-                            </div>
-                            <div
-                              style={{
-                                padding: "8px",
-                                fontSize: "11px",
-                                display: "flex",
-                                flexDirection: "column",
-                                gap: "2px",
-                              }}
-                            >
-                              <div
-                                style={{
-                                  fontWeight: 700,
-                                  color: "#0369a1",
-                                  textOverflow: "ellipsis",
-                                  overflow: "hidden",
-                                  whiteSpace: "nowrap",
-                                }}
-                              >
-                                {foto.componenteSugerido || "Componente"}
-                              </div>
-                              <div
-                                style={{
-                                  fontSize: "10px",
-                                  color: "#64748b",
-                                  textOverflow: "ellipsis",
-                                  overflow: "hidden",
-                                  whiteSpace: "nowrap",
-                                }}
-                              >
-                                {foto.zonaDetectada || foto.nombre}
-                              </div>
-                              {foto.esEvidenciaDeHallazgo && (
-                                <span
-                                  style={{
-                                    fontSize: "9px",
-                                    background: "#0284c7",
-                                    color: "#ffffff",
-                                    padding: "1px 4px",
-                                    borderRadius: "3px",
-                                    alignSelf: "flex-start",
-                                    fontWeight: 600,
-                                  }}
-                                >
-                                  🎯 Evidencia de daño
-                                </span>
-                              )}
-                              <div
-                                style={{
-                                  marginTop: "4px",
-                                  textAlign: "center",
-                                }}
-                              >
-                                <span
-                                  style={{
-                                    display: "block",
-                                    fontSize: "10px",
-                                    fontWeight: 700,
-                                    padding: "3px 6px",
-                                    borderRadius: "4px",
-                                    background: isSelected
-                                      ? "#0284c7"
-                                      : "#f1f5f9",
-                                    color: isSelected ? "#ffffff" : "#475569",
-                                  }}
-                                >
-                                  {isSelected
-                                    ? "✓ Seleccionada"
-                                    : "+ Añadir a este comp."}
-                                </span>
-                              </div>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-
+                  ¿Eliminar repuesto?
+                </h3>
                 <div
                   style={{
-                    padding: "12px 20px",
-                    borderTop: "1px solid #e2e8f0",
-                    background: "#f8fafc",
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
+                    fontSize: "14px",
+                    fontWeight: 600,
+                    color: "#1e293b",
+                    marginBottom: "8px",
                   }}
                 >
-                  <span style={{ fontSize: "12px", color: "#475569" }}>
-                    Total en componente:{" "}
-                    <strong>{targetComp.fotos.length} fotos</strong>
-                  </span>
-                  <button
-                    type="button"
-                    className="btn btn-primary"
-                    onClick={() => setActiveGalleryModalCompId(null)}
-                  >
-                    Aceptar y Volver
-                  </button>
+                  {pendingRemoveSpare.descripcion}
+                  {pendingRemoveSpare.np
+                    ? ` (N/P: ${pendingRemoveSpare.np})`
+                    : ""}
                 </div>
+                <p
+                  style={{
+                    margin: 0,
+                    fontSize: "13px",
+                    color: "#64748b",
+                    lineHeight: 1.5,
+                  }}
+                >
+                  Se quitará este repuesto del listado y se reenumerarán los
+                  elementos restantes.
+                </p>
               </div>
             </div>
-          );
-        })()}
+
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "flex-end",
+                gap: "10px",
+                marginTop: "20px",
+              }}
+            >
+              <button
+                type="button"
+                autoFocus
+                className="outline"
+                onClick={() => setPendingRemoveSpare(null)}
+                style={{
+                  padding: "8px 16px",
+                  borderRadius: "8px",
+                  border: "1px solid #cbd5e1",
+                  background: "#ffffff",
+                  color: "#475569",
+                  fontSize: "13px",
+                  fontWeight: 500,
+                  cursor: "pointer",
+                }}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                className="primary"
+                onClick={() => {
+                  const updated = current.repuestos
+                    .filter((_, j) => j !== pendingRemoveSpare.index)
+                    .map((row, idx) => ({ ...row, item: idx + 1 }));
+                  onUpdate({ repuestos: updated });
+                  setPendingRemoveSpare(null);
+                }}
+                style={{
+                  padding: "8px 18px",
+                  borderRadius: "8px",
+                  border: "none",
+                  background: "#dc2626",
+                  color: "#ffffff",
+                  fontSize: "13px",
+                  fontWeight: 600,
+                  cursor: "pointer",
+                }}
+              >
+                Eliminar repuesto
+              </button>
+            </div>
+          </div>
+        </DialogFrame>
+      )}
+
+      {showAiConclusionsModal && (
+        <AiConclusionsModal
+          current={current}
+          onClose={() => setShowAiConclusionsModal(false)}
+          onApply={(patch) => onUpdate(patch)}
+        />
+      )}
     </>
   );
 };

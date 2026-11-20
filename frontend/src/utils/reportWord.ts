@@ -527,7 +527,10 @@ export async function generateHpiDocxClient(report:Evaluation,templateUrl='/HPI-
     let xml=`<w:body xmlns:w="${W}">`;
     if(trabajos.length){
      for(const item of trabajos){
-      xml+=`<w:p><w:pPr><w:spacing w:before="20" w:after="20"/><w:ind w:left="720"/><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial"/><w:sz w:val="20"/></w:rPr></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial"/><w:sz w:val="20"/></w:rPr><w:t xml:space="preserve">• ${esc(item)}</w:t></w:r></w:p>`;
+      const lines=item.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+      for(const line of (lines.length?lines:[item])){
+       xml+=`<w:p><w:pPr><w:spacing w:before="20" w:after="20"/><w:ind w:left="720"/><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial"/><w:sz w:val="20"/></w:rPr></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial"/><w:sz w:val="20"/></w:rPr><w:t xml:space="preserve">• ${esc(line)}</w:t></w:r></w:p>`;
+      }
      }
     }else{
      xml+=`<w:p><w:pPr><w:spacing w:before="20" w:after="20"/><w:ind w:left="720"/><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial"/><w:sz w:val="20"/></w:rPr></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial"/><w:sz w:val="20"/></w:rPr><w:t>•</w:t></w:r></w:p>`;
@@ -552,7 +555,10 @@ export async function generateHpiDocxClient(report:Evaluation,templateUrl='/HPI-
     let xml=`<w:body xmlns:w="${W}">`;
     if(conclusiones.length){
      for(const item of conclusiones){
-      xml+=`<w:p><w:pPr><w:spacing w:before="20" w:after="20"/><w:ind w:left="720"/><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial"/><w:sz w:val="20"/></w:rPr></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial"/><w:sz w:val="20"/></w:rPr><w:t xml:space="preserve">• ${esc(item)}</w:t></w:r></w:p>`;
+      const lines=item.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+      for(const line of (lines.length?lines:[item])){
+       xml+=`<w:p><w:pPr><w:spacing w:before="20" w:after="20"/><w:ind w:left="720"/><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial"/><w:sz w:val="20"/></w:rPr></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial"/><w:sz w:val="20"/></w:rPr><w:t xml:space="preserve">• ${esc(line)}</w:t></w:r></w:p>`;
+      }
      }
     }else{
      xml+=`<w:p><w:pPr><w:spacing w:before="20" w:after="20"/><w:ind w:left="720"/><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial"/><w:sz w:val="20"/></w:rPr></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial"/><w:sz w:val="20"/></w:rPr><w:t>•</w:t></w:r></w:p>`;
