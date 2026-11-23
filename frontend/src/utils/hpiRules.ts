@@ -5,6 +5,7 @@ import {
   CategoriaComponente, 
   TipoCilindro, 
   Evaluation, 
+  FormTab,
   ComponentName, 
   ComponentInfo 
 } from '../types/hpi';
@@ -382,11 +383,21 @@ export function generalStepProgress(r: Evaluation): {complete:boolean;missing:st
   return {complete:missing.length===0,missing,filled:11-missing.length,total:11};
 }
 
-export function formStepProgress(r:Evaluation,step:string):{complete:boolean;missing:string[];next:string|null;automatic:boolean}{
+export const evaluationTabs = [
+  ['generales', 'Información general'],
+  ['componentes', 'Componentes evaluados'],
+  ['dimensiones', 'Control dimensional'],
+  ['repuestos', 'Repuestos y cierre'],
+  ['documentos', 'Gestión documental'],
+  ['cad', 'Modelo 3D (CAD)'],
+] as const satisfies readonly (readonly [FormTab, string])[];
+
+export function formStepProgress(r:Evaluation,step:string):{complete:boolean;missing:string[];next:FormTab|null;automatic:boolean}{
   const all=getMissingRequirements(r);
   const missing=step==='generales'?generalStepProgress(r).missing:step==='componentes'?all.filter(item=>/^[45]\./.test(item)||item.includes('(#')):step==='repuestos'?all.filter(item=>/^[7-9]\./.test(item)):step==='documentos'?(!r.pdf?.trim()?['Cargar el informe final en formato PDF']:[]):[];
-  const next:Record<string,string>={generales:'componentes',componentes:'dimensiones',dimensiones:'repuestos',repuestos:'documentos',documentos:'cad'};
-  return {complete:missing.length===0,missing,next:next[step]||null,automatic:false};
+  const index=evaluationTabs.findIndex(([id])=>id===step);
+  const next=index<0?null:(evaluationTabs[index+1]?.[0]??null);
+  return {complete:missing.length===0,missing,next,automatic:false};
 }
 
 export function formStepSummary(r:Evaluation,step:string):string[]{
@@ -481,7 +492,7 @@ export function findDuplicateEvaluation(
 
 // Compatibility for the retained main document/stepper views; editor has five capture tabs.
 export function getDetailedMissingRequirements(report:Evaluation):import('../types/hpi').MissingRequirementItem[]{
- return (['generales','componentes','dimensiones','repuestos','documentos'] as const).flatMap(tab=>formStepProgress(report,tab).missing.map((label,index)=>({id:tab+'-'+index,label,sectionTitle:tab,tab})));
+ return evaluationTabs.flatMap(([tab])=>formStepProgress(report,tab).missing.map((label,index)=>({id:tab+'-'+index,label,sectionTitle:tab,tab})));
 }
 export function cloneEvaluationAsTwin(source:Evaluation,records:Evaluation[],newOt?:string):Evaluation{
  const fresh=createEmptyEvaluation(records);

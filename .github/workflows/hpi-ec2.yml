@@ -6,43 +6,49 @@ on:
     branches: [main]
   workflow_dispatch:
   schedule:
-    # 06:15 America/Lima. Reuse a release that already passed CI.
+    # 06:15 America/Lima. Recover the latest tested release.
     - cron: "15 11 * * *"
 permissions:
   contents: read
-concurrency:
-  group: hpi-main-${{ github.ref }}
-  cancel-in-progress: false
+
 env:
   AWS_REGION: us-east-1
   AWS_ACCOUNT_ID: "237153683941"
   AWS_ROLE_ARN: arn:aws:iam::237153683941:role/hpi-github-main-deploy
+
 jobs:
   verify:
     name: Pruebas y build
-    if: github.event_name != 'schedule'
+    if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')
+    concurrency:
+      group: hpi-ci-${{ github.ref }}
+      cancel-in-progress: true
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Contratos, PostgreSQL aislado y web
+      - name: Validar aplicación, PostgreSQL aislado y web
+        timeout-minutes: 10
         run: bash infra/aws/ci.sh
-      - name: Logs de la base de prueba si falla CI
+      - name: Logs de la base de prueba
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ci-test-db-${{ github.run_id }}
+          name: ci-test-db-${{ github.run_id }}-${{ github.run_attempt }}
           path: .local/validation/ci-test-db.log
           retention-days: 7
           if-no-files-found: ignore
-  publish:
-    name: Publicar release de main
-    needs: verify
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.event_name != 'schedule'
+
+  release:
+    name: Publicación y despliegue HPI
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    concurrency:
+      group: hpi-production
+      queue: max
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 55
     permissions:
       contents: read
       id-token: write
@@ -50,45 +56,52 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
-        with:
-          role-to-assume: ${{ env.AWS_ROLE_ARN }}
-          aws-region: ${{ env.AWS_REGION }}
-          allowed-account-ids: ${{ env.AWS_ACCOUNT_ID }}
-          role-session-name: hpi-publish-${{ github.run_id }}
-          unset-current-credentials: true
-      - name: Construir y publicar tres imágenes y manifiesto
-        run: python3 infra/aws/publish_release.py
-      - name: Logs de la base de prueba si falla la publicación
+      - name: Comprobar la revisión de main
+        id: revision
+        if: github.event_name != 'schedule'
+        timeout-minutes: 1
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          head="$(timeout 25s gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)"
+          if [[ "$head" == "$GITHUB_SHA" ]]; then
+            echo 'current=true' >> "$GITHUB_OUTPUT"
+          else
+            echo "Release omitida: $GITHUB_SHA fue reemplazado por $head en main." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Construir y verificar las tres imágenes
+        if: steps.revision.outputs.current == 'true'
+        timeout-minutes: 10
+        run: bash infra/aws/ci.sh
+      - name: Logs de la base de prueba
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: release-test-db-${{ github.run_id }}
-          path: .local/validation/release-test-db.log
+          name: release-test-db-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .local/validation/ci-test-db.log
           retention-days: 7
           if-no-files-found: ignore
-  deploy:
-    name: Desplegar en EC2 HPI
-    needs: [verify, publish]
-    if: >-
-      always() && github.ref == 'refs/heads/main' &&
-      github.event_name != 'pull_request' &&
-      (needs.publish.result == 'success' || github.event_name == 'schedule')
-    runs-on: ubuntu-24.04
-    timeout-minutes: 35
-    permissions:
-      contents: read
-      id-token: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
       - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        if: github.event_name == 'schedule' || steps.revision.outputs.current == 'true'
+        timeout-minutes: 2
         with:
           role-to-assume: ${{ env.AWS_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
           allowed-account-ids: ${{ env.AWS_ACCOUNT_ID }}
-          role-session-name: hpi-deploy-${{ github.run_id }}
+          role-session-name: hpi-release-${{ github.run_id }}
           unset-current-credentials: true
-      - name: Salud, horario y despliegue por SSM
+      - name: Publicar las imágenes verificadas por digest
+        id: publish
+        if: steps.revision.outputs.current == 'true'
+        timeout-minutes: 5
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 infra/aws/publish_release.py
+      - name: Desplegar esta release en EC2
+        if: steps.publish.outputs.published == 'true'
+        timeout-minutes: 34
+        run: python3 infra/aws/dispatch_deploy.py --release-file .local/release/pointer.json
+      - name: Recuperar la última release publicada
+        if: github.event_name == 'schedule'
+        timeout-minutes: 34
         run: python3 infra/aws/dispatch_deploy.py
