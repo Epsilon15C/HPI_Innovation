@@ -161,6 +161,52 @@ export const CadSectionView: React.FC<CadSectionViewProps> = ({ current, onUpdat
             </p>
           </div>
         </div>
+
+        {/* Guía contraíble de exportación desde Autodesk Inventor */}
+        <details
+          style={{
+            marginTop: '12px',
+            background: '#f8fafc',
+            border: '1px solid #e2e8f0',
+            borderRadius: '6px',
+            padding: '10px 14px',
+            fontSize: '12.5px',
+          }}
+        >
+          <summary
+            style={{
+              cursor: 'pointer',
+              fontWeight: 600,
+              color: '#0f172a',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              userSelect: 'none',
+            }}
+          >
+            <Layers size={16} style={{ color: '#007e91', flexShrink: 0 }} />
+            <span>¿Cómo exportar tu ensamble de Autodesk Inventor a formato .glb?</span>
+          </summary>
+          <div style={{ marginTop: '10px', paddingTop: '10px', borderTop: '1px solid #e2e8f0' }}>
+            <ol style={{ margin: 0, paddingLeft: '20px', fontSize: '12.5px', color: '#475569', lineHeight: 1.6 }}>
+              <li>
+                En Autodesk Inventor, abre el ensamble final del cilindro (<code>.iam</code>).
+              </li>
+              <li>
+                Verifica que los componentes principales tengan nombres identificables (ej: <em>Camisa</em>, <em>Vastago</em>, <em>Tapa_Principal</em>, <em>Piston</em>).
+              </li>
+              <li>
+                Selecciona <strong>Archivo &gt; Exportar &gt; Formato CAD</strong> o utiliza el complemento oficial <strong>glTF / GLB Exporter</strong>.
+              </li>
+              <li>
+                Elige la extensión <strong>.glb (Binary glTF)</strong> con calidad estándar o media (sin modelar roscas helicoidales para mantener un peso menor a 15 MiB).
+              </li>
+              <li>
+                Carga el archivo obtenido en esta sección para que esté disponible instantáneamente en la vista del cliente.
+              </li>
+            </ol>
+          </div>
+        </details>
       </div>
 
       {/* Zona de error */}
@@ -473,38 +519,6 @@ export const CadSectionView: React.FC<CadSectionViewProps> = ({ current, onUpdat
             </div>
           </div>
         )}
-      </div>
-
-      {/* Guía rápida de exportación desde Autodesk Inventor */}
-      <div
-        style={{
-          background: '#ffffff',
-          borderRadius: '8px',
-          border: '1px solid #e2e8f0',
-          padding: '16px 20px',
-          boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
-        }}
-      >
-        <b style={{ fontSize: '13px', color: '#0f172a', display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '8px' }}>
-          <Layers size={16} style={{ color: '#007e91' }} /> ¿Cómo exportar tu ensamble de Autodesk Inventor a formato .glb?
-        </b>
-        <ol style={{ margin: 0, paddingLeft: '18px', fontSize: '12.5px', color: '#475569', lineHeight: 1.6 }}>
-          <li>
-            En Autodesk Inventor, abre el ensamble final del cilindro (<code>.iam</code>).
-          </li>
-          <li>
-            Verifica que los componentes principales tengan nombres identificables (ej: <em>Camisa</em>, <em>Vastago</em>, <em>Tapa_Principal</em>, <em>Piston</em>).
-          </li>
-          <li>
-            Selecciona <strong>Archivo &gt; Exportar &gt; Formato CAD</strong> o utiliza el complemento oficial <strong>glTF / GLB Exporter</strong>.
-          </li>
-          <li>
-            Elige la extensión <strong>.glb (Binary glTF)</strong> con calidad estándar o media (sin modelar roscas helicoidales para mantener un peso menor a 15 MiB).
-          </li>
-          <li>
-            Carga el archivo obtenido en esta sección para que esté disponible instantáneamente en la vista del cliente.
-          </li>
-        </ol>
       </div>
     </div>
   );

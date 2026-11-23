@@ -2455,6 +2455,15 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                         </div>
                       </div>
                     </div>
+                  </>
+                )}
+                {tab === "cad" && (
+                  <>
+                    <CadSectionView
+                      current={current}
+                      onUpdate={onUpdate}
+                      onNotify={(msg) => setUploadSuccess(msg)}
+                    />
 
                     {/* Cierre y Trazabilidad del Informe */}
                     <div
@@ -2566,13 +2575,6 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                       </div>
                     </div>
                   </>
-                )}
-                {tab === "cad" && (
-                  <CadSectionView
-                    current={current}
-                    onUpdate={onUpdate}
-                    onNotify={(msg) => setUploadSuccess(msg)}
-                  />
                 )}
                 {sectionNext}
               </>
