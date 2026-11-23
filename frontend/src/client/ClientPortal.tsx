@@ -6,7 +6,7 @@ import { ClientPhotoDetail } from './ClientPhotoDetail';
 import { photoDisplayRotation, photoImageFrame } from '../../../shared/photo-presentation';
 import { ClientDashboard } from './ClientDashboard';
 import { useTabMotion } from '../components/useReportMotion';
-import { Download, ExternalLink, FileText } from 'lucide-react';
+import { Download, ExternalLink, FileText, ZoomIn, Camera, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { CadModelViewer } from '../components/CadModelViewer';
 import './client-portal.css';
 
@@ -35,35 +35,120 @@ async function json(response: Response) {
   return value;
 }
 
+function renderBulletList(text: string) {
+  if (!text) return null;
+  const lines = text
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => line.replace(/^[-*•–—]\s*/, ''));
+
+  if (!lines.length) return null;
+
+  return (
+    <ul className="client-card-list">
+      {lines.map((line, idx) => (
+        <li key={idx}>{line}</li>
+      ))}
+    </ul>
+  );
+}
+
 function ReportPhoto({
   entry,
-  onOpen,
-  cover = false,
+  isThumb = false,
 }: {
   entry: ClientPhotoEntry<PhotoItem>;
-  onOpen: (photo: PhotoItem) => void;
-  cover?: boolean;
+  isThumb?: boolean;
 }) {
-  const frame = photoImageFrame({ x: 0, y: 0, width: 420, height: 280 }, photoDisplayRotation(entry.photo));
+  const rotation = photoDisplayRotation(entry.photo);
+  const frame = photoImageFrame({ x: 0, y: 0, width: 420, height: 280 }, rotation);
   return (
-    <button
-      type="button"
-      className={'client-evidence-photo' + (cover ? ' client-cover-photo' : '')}
-      onClick={() => onOpen(entry.photo)}
-      aria-label={'Ampliar fotografía de ' + entry.componentLabel}
-    >
-      <svg viewBox="0 0 420 280" role="img" aria-label={entry.photo.nombre}>
+    <div className={`client-photo-canvas ${isThumb ? 'is-thumb' : ''}`}>
+      <svg
+        viewBox="0 0 420 280"
+        role="img"
+        aria-label={entry.photo.nombre}
+        className="client-photo-svg"
+        preserveAspectRatio="xMidYMid slice"
+      >
         <image
           href={entry.photo.dataUrl}
           x={frame.x}
           y={frame.y}
           width={frame.width}
           height={frame.height}
-          preserveAspectRatio="xMidYMid meet"
+          preserveAspectRatio="xMidYMid slice"
           transform={`rotate(${frame.rotation} ${frame.cx} ${frame.cy})`}
         />
       </svg>
-    </button>
+    </div>
+  );
+}
+
+function ComponentGallery({
+  entries,
+  onOpen,
+}: {
+  entries: ClientPhotoEntry<PhotoItem>[];
+  onOpen: (photo: PhotoItem) => void;
+}) {
+  const [selectedIndex, setSelectedIndex] = useState(0);
+  const activeIndex = selectedIndex < entries.length ? selectedIndex : 0;
+  const activeEntry = entries[activeIndex];
+
+  if (!entries.length) return null;
+
+  return (
+    <div className="client-component-gallery">
+      <div className="client-gallery-main">
+        <button
+          type="button"
+          className="client-main-photo-btn"
+          onClick={() => onOpen(activeEntry.photo)}
+          title="Clic para ampliar en alta resolución"
+          aria-label={`Ampliar fotografía: ${activeEntry.photo.nombre || activeEntry.componentLabel}`}
+        >
+          <ReportPhoto entry={activeEntry} />
+          <div className="client-photo-overlay-badge">
+            <ZoomIn size={14} />
+            <span>Ver foto completa</span>
+          </div>
+          {entries.length > 1 && (
+            <span className="client-photo-counter-badge">
+              {activeIndex + 1} / {entries.length}
+            </span>
+          )}
+        </button>
+      </div>
+
+      {entries.length > 1 && (
+        <div className="client-gallery-thumbs" role="tablist" aria-label="Fotografías del componente">
+          {entries.map((entry, idx) => {
+            const isSelected = idx === activeIndex;
+            return (
+              <button
+                key={entry.key}
+                type="button"
+                role="tab"
+                aria-selected={isSelected}
+                className={`client-gallery-thumb-btn ${isSelected ? 'is-active' : ''}`}
+                onClick={() => {
+                  if (isSelected) {
+                    onOpen(entry.photo);
+                  } else {
+                    setSelectedIndex(idx);
+                  }
+                }}
+                title={`Ver fotografía ${idx + 1}${entry.photo.nombre ? ': ' + entry.photo.nombre : ''}`}
+              >
+                <ReportPhoto entry={entry} isThumb />
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -295,47 +380,65 @@ export function ClientReport({
               <section className="client-findings" aria-labelledby="client-findings-title">
                 <div className="client-section-heading">
                   <h2 id="client-findings-title">Componentes evaluados</h2>
-                  <span>
+                  <span className="client-component-total-badge">
                     {report.componentesEvaluados.length}{' '}
-                    {report.componentesEvaluados.length === 1 ? 'componente' : 'componentes'}
+                    {report.componentesEvaluados.length === 1 ? 'componente inspeccionado' : 'componentes inspeccionados'}
                   </span>
                 </div>
                 {report.componentesEvaluados.map((component, index) => {
                   const entries = selectClientPhotos(photos, component.id);
                   return (
-                    <article key={component.id} className={'client-component' + (!entries.length ? ' without-photo' : '')}>
-                      {entries.length > 0 && (
-                        <div className="client-component-evidence">
-                          <ReportPhoto entry={entries[0]} onOpen={setPhoto} />
-                          {entries.length > 1 && (
-                            <div className="client-photo-strip">
-                              {entries.slice(1, 4).map((entry) => (
-                                <ReportPhoto key={entry.key} entry={entry} onOpen={setPhoto} />
-                              ))}
+                    <article key={component.id} className={'client-component-card' + (!entries.length ? ' without-photo' : '')}>
+                      <header className="client-card-header">
+                        <div className="client-card-header-main">
+                          <span className="client-card-num">{String(index + 1).padStart(2, '0')}</span>
+                          <h3 className="client-card-title">
+                            {component.tipo}
+                            {component.posicion ? <span className="client-card-pos"> · {component.posicion}</span> : null}
+                          </h3>
+                        </div>
+                        {entries.length > 0 && (
+                          <div className="client-card-photo-count">
+                            <Camera size={14} />
+                            <span>
+                              {entries.length} {entries.length === 1 ? 'fotografía' : 'fotografías'}
+                            </span>
+                          </div>
+                        )}
+                      </header>
+
+                      <div className="client-card-body">
+                        {entries.length > 0 && (
+                          <div className="client-card-gallery-col">
+                            <ComponentGallery entries={entries} onOpen={setPhoto} />
+                          </div>
+                        )}
+
+                        <div className="client-card-info-col">
+                          {component.comentario && (
+                            <div className="client-card-observation">
+                              <h4>
+                                <AlertCircle size={15} />
+                                <span>Observación técnica</span>
+                              </h4>
+                              {renderBulletList(component.comentario)}
+                            </div>
+                          )}
+                          {component.recomendacion && (
+                            <div className="client-card-recommendation">
+                              <h4>
+                                <CheckCircle2 size={15} />
+                                <span>Recomendación</span>
+                              </h4>
+                              {renderBulletList(component.recomendacion)}
+                            </div>
+                          )}
+                          {!component.comentario && !component.recomendacion && (
+                            <div className="client-card-empty-state">
+                              <p>Sin observaciones registradas para este componente.</p>
                             </div>
                           )}
                         </div>
-                      )}
-                      <div className="client-component-copy">
-                        <div className="client-component-title">
-                          <span className="client-section-number">{String(index + 1).padStart(2, '0')}</span>
-                          <h3>
-                            {component.tipo}
-                            {component.posicion ? ' · ' + component.posicion : ''}
-                          </h3>
-                        </div>
-                        {component.comentario && (
-                          <div className="client-observation">
-                            <h4>Observación</h4>
-                            <p>{component.comentario}</p>
-                          </div>
-                        )}
-                        {component.recomendacion && (
-                          <div className="client-recommendation">
-                            <h4>Recomendación</h4>
-                            <p>{component.recomendacion}</p>
-                          </div>
-                        )}
                       </div>
                     </article>
                   );
