@@ -1,9 +1,5 @@
 import { savedEvaluationDeleteChecks } from "./saved-evaluation-delete-checks.js";
 import { jwtAuthChecks } from "./jwt-auth-checks.js";
-import { workClassificationChecks } from "./work-classification-checks.js";
-import { decisionSafetyChecks } from "./decision-safety-checks.js";
-import { classificationEditChecks } from "./classification-edit-checks.js";
-import { textGuardApiChecks } from "./text-guard-api-checks.js";
 import { overviewChecks } from "./overview-checks.js";
 import { assessmentOverviewChecks } from "./assessment-overview-checks.js";
 import { test } from "node:test";
@@ -11,14 +7,13 @@ import assert from "node:assert/strict";
 import { randomUUID, createHash } from "node:crypto";
 import { writeFile, mkdir } from "node:fs/promises";
 import { buildApp } from "../src/local/app.js";
-import { pool, migrate, seed } from "../src/local/store.js";
-import { snapshotHash } from "../src/local/domain.js";
+import { pool, migrate } from "../src/local/store.js";
 import { clientDeliveryChecks } from "./client-delivery-checks.js";
 import { clientPortalChecks } from "./client-portal-checks.js";
 import { clientWorkAssessmentChecks } from "./client-work-assessment-checks.js";
 import { componentCatalogChecks } from "./component-catalog-checks.js";
 import { machineCatalogChecks } from "./machine-catalog-checks.js";
-test("PostgreSQL real · flujo azul y corpus verde", async (t) => {
+test("PostgreSQL real · flujo de informes sin RAG", async (t) => {
   assert.ok(
     process.env.DATABASE_URL?.endsWith("/hpi_test"),
     "Usar únicamente la base aislada hpi_test",
@@ -26,7 +21,6 @@ test("PostgreSQL real · flujo azul y corpus verde", async (t) => {
   const app = buildApp();
   try {
     await migrate();
-    await seed("/data/seed.json");
     await overviewChecks(t, app);
     await assessmentOverviewChecks(t, app);
     await jwtAuthChecks(t);
@@ -34,22 +28,6 @@ test("PostgreSQL real · flujo azul y corpus verde", async (t) => {
     await clientPortalChecks(t);
     await clientWorkAssessmentChecks(t, app);
     await savedEvaluationDeleteChecks(t, app);
-    await workClassificationChecks(t);
-    await t.test(
-      "R125: clasificación semántica disponible para informes nuevos",
-      async () => {
-        const r = await app.inject({
-          method: "POST",
-          url: "/api/local/work-classification/runs",
-          payload: {
-            reportId: "new-semantic-report",
-            components: [],
-            points: [],
-          },
-        });
-        assert.equal(r.statusCode, 200);
-      },
-    );
     const call = async (method: string, url: string, payload?: any) =>
       app.inject({ method: method as any, url: "/api/local" + url, payload });
     await t.test(
@@ -508,12 +486,26 @@ test("PostgreSQL real · flujo azul y corpus verde", async (t) => {
       },
     );
     await t.test(
-      "R81/R82: guardar dos cuerpos intermedios conserva valores/unidades sin asignar cotización ni modificar origen",
+      "R81/R82: guardar dos cuerpos intermedios conserva valores/unidades sin modificar la ficha de origen",
       async () => {
-        const source = await purchaseFixture(),
-          id = "intermediate-" + randomUUID(),
+        const sourceId = "intermediate-source-" + randomUUID();
+        const source = {
+          id: sourceId,
+          ot: "OT dimensional",
+          cliente: "Cliente de prueba",
+          componentesEvaluados: [],
+          repuestos: [],
+          trabajos: [],
+          conclusiones: [],
+        };
+        const saved = await call("PUT", "/saved-evaluations/" + sourceId, {
+          expectedRevision: 0,
+          content: source,
+        });
+        assert.equal(saved.statusCode, 200, saved.body);
+        const id = "intermediate-" + randomUUID(),
           content = {
-            ...source.content,
+            ...source,
             id,
             dimensiones: {
               "Cuerpo intermedio": { A: "0", B: "152,40", Dureza: "Por medir" },
@@ -533,7 +525,7 @@ test("PostgreSQL real · flujo azul y corpus verde", async (t) => {
         assert.deepEqual(read.content, content);
         assert.deepEqual(
           (await call("GET", "/saved-evaluations/" + source.id)).json().content,
-          source.content,
+          source,
         );
         const changed = {
           ...content,
@@ -563,36 +555,6 @@ test("PostgreSQL real · flujo azul y corpus verde", async (t) => {
             .dimensiones["Cuerpo intermedio 2"].A,
           "101.60",
         );
-      },
-    );
-    await t.test(
-      "R45: textos frecuentes desde PostgreSQL conservan contenido y referencias al corpus",
-      async () => {
-        const response = await call("GET", "/text-library");
-        assert.equal(response.statusCode, 200);
-        const entries = response.json();
-        assert.ok(entries.length > 10);
-        assert.ok(
-          entries.some(
-            (e: any) =>
-              e.kind === "recomendacion" &&
-              e.text.toLowerCase().includes("limpieza general"),
-          ),
-        );
-        for (const entry of entries) {
-          assert.ok(entry.sources.length);
-          assert.equal(entry.occurrences, entry.sources.length);
-          assert.ok(entry.text.length <= 500);
-          const source = entry.sources[0];
-          assert.ok(
-            (
-              await pool.query(
-                "SELECT id FROM local_hpi.corpus_chunks WHERE id=$1 AND source_id=$2 AND page=$3",
-                [source.chunkId, source.sourceId, source.page],
-              )
-            ).rowCount,
-          );
-        }
       },
     );
     await t.test(
@@ -685,12 +647,15 @@ test("PostgreSQL real · flujo azul y corpus verde", async (t) => {
       },
     );
     await t.test(
-      "R36: catálogo real, alta idempotente y conservación de valores manuales al recargar semilla",
+      "R36: catálogo PostgreSQL, alta idempotente y conservación de valores al reiniciar el esquema",
       async () => {
+        await pool.query(
+          "INSERT INTO local_hpi.field_dictionary(kind,value,normalized,origin,source_ots) VALUES ('marca','Caterpillar','caterpillar','informes',ARRAY['2321'])",
+        );
         const response = await call("GET", "/catalog");
         assert.equal(response.statusCode, 200);
         const entries = response.json();
-        assert.ok(entries.length > 10);
+        assert.ok(entries.length >= 1);
         assert.ok(
           entries.some(
             (row: any) =>
@@ -712,7 +677,7 @@ test("PostgreSQL real · flujo azul y corpus verde", async (t) => {
           brand: "marca de prueba catalogo",
         });
         assert.equal(again.json().id, added.json().id);
-        await seed("/data/seed.json");
+        await migrate();
         assert.ok(
           (await call("GET", "/catalog"))
             .json()
@@ -735,7 +700,7 @@ test("PostgreSQL real · flujo azul y corpus verde", async (t) => {
       },
     );
     await t.test(
-      "R50/R51/R52: cliente mínimo, contactos, OT boletines y cotización conservan identidad y revisión",
+      "R50: cliente y contactos conservan su identidad y la ficha conserva el contacto usado",
       async () => {
         const id = randomUUID(),
           contact = {
@@ -1188,341 +1153,6 @@ test("PostgreSQL real · flujo azul y corpus verde", async (t) => {
       },
     );
     await t.test(
-      "R58: valores por versión, fotos referenciadas y eventos sin duplicar por formato",
-      async () => {
-        const key = "aprendizaje-" + randomUUID(),
-          photo = {
-            id: "foto",
-            nombre: "real.png",
-            rotation: 90,
-            dataUrl:
-              "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l+0AAAAASUVORK5CYII=",
-          };
-        const content = {
-          id: key,
-          ot: "002288-APRENDER",
-          ev: "EV de aprendizaje aislado",
-          cliente: "Cliente literal",
-          estado: "Borrador",
-          camposAdicionales: { cero: 0, nulo: null, vacio: "" },
-          recepcionFoto: photo,
-          componentesEvaluados: [
-            {
-              id: "pieza",
-              tipo: "Camisa",
-              fotos: [photo],
-              comentario: "No presenta corrosión.",
-              recomendacion: "Revisar si supera el límite.",
-              mediciones: { A: "0.000" },
-              hallazgos: [{ observacion: "Pendiente de revisión" }],
-            },
-          ],
-          repuestos: [{ np: "001", cantidad: "0" }],
-          trabajos: ["Trabajo propuesto, no realizado."],
-          conclusiones: [],
-        };
-        const saved = (
-          await call("PUT", "/saved-evaluations/" + key, {
-            expectedRevision: 0,
-            content,
-          })
-        ).json();
-        const first = await call("GET", "/learning-samples/" + key + "/1");
-        assert.equal(first.statusCode, 200, first.body);
-        const sample = first.json();
-        assert.equal(sample.sourceSha256, saved.sha256);
-        assert.equal(sample.documentCode, saved.documentCode);
-        assert.equal(sample.reviewStatus, "pendiente_revision");
-        assert.equal(sample.trainingEligible, false);
-        assert.equal(sample.reportedStatus, "Borrador");
-        assert.equal(sample.editingStatus, "borrador");
-        assert.deepEqual(
-          sample.values.camposAdicionales,
-          content.camposAdicionales,
-        );
-        assert.equal(
-          sample.values.componentesEvaluados[0].comentario,
-          content.componentesEvaluados[0].comentario,
-        );
-        assert.equal(
-          sample.values.componentesEvaluados[0].recomendacion,
-          content.componentesEvaluados[0].recomendacion,
-        );
-        assert.equal(
-          sample.values.componentesEvaluados[0].mediciones.A,
-          "0.000",
-        );
-        assert.ok(!first.body.includes("data:image/"));
-        const ref = sample.values.componentesEvaluados[0].fotos[0].dataUrl;
-        assert.deepEqual(ref.sourcePath, [
-          "componentesEvaluados",
-          "0",
-          "fotos",
-          "0",
-          "dataUrl",
-        ]);
-        assert.equal(
-          ref.dataUrlSha256,
-          createHash("sha256").update(photo.dataUrl).digest("hex"),
-        );
-        assert.equal(ref.storage, "saved_evaluation_versions");
-        assert.equal(
-          sample.values.componentesEvaluados[0].fotos[0].rotation,
-          90,
-        );
-        assert.equal(
-          (
-            await pool.query(
-              "SELECT content #>> $3::text[] AS photo FROM local_hpi.saved_evaluation_versions WHERE id=$1 AND revision=$2",
-              [key, 1, ref.sourcePath],
-            )
-          ).rows[0].photo,
-          photo.dataUrl,
-        );
-        await call("PUT", "/saved-evaluations/" + key, {
-          expectedRevision: 1,
-          content,
-        });
-        assert.equal(
-          (await call("GET", "/learning-samples/" + key + "/1")).json().events
-            .length,
-          1,
-        );
-        assert.equal(
-          (
-            await call("PUT", "/saved-evaluations/" + key, {
-              expectedRevision: 0,
-              content: { ...content, cliente: "Obsoleto" },
-            })
-          ).statusCode,
-          409,
-        );
-        const fileBody = {
-            expectedRevision: 1,
-            format: "pdf",
-            base64: Buffer.from("%PDF-1.4\nQA\n%%EOF").toString("base64"),
-          },
-          file = (
-            await call("POST", "/saved-evaluations/" + key + "/files", fileBody)
-          ).json();
-        await call("POST", "/saved-evaluations/" + key + "/files", fileBody);
-        await call("POST", "/saved-evaluations/" + key + "/files", {
-          ...fileBody,
-          format: "docx",
-          base64: Buffer.from([80, 75, 3, 4, 1]).toString("base64"),
-        });
-        const withFiles = (
-          await call("GET", "/learning-samples/" + key + "/1")
-        ).json();
-        assert.equal(withFiles.events.length, 3);
-        assert.equal(
-          withFiles.events.filter((e: any) => e.kind === "archivo_generado")
-            .length,
-          2,
-        );
-        assert.ok(
-          withFiles.events.some(
-            (e: any) => e.fileCode === file.code && e.format === "pdf",
-          ),
-        );
-        assert.ok(
-          !withFiles.events.some((e: any) => e.kind === "emision_reportada"),
-        );
-        const closed = (
-          await call("POST", "/saved-evaluations/" + key + "/finalize", {
-            expectedRevision: 1,
-          })
-        ).json();
-        await call("POST", "/saved-evaluations/" + key + "/finalize", {
-          expectedRevision: 1,
-        });
-        assert.equal(closed.revision, 2);
-        assert.equal(
-          (await call("GET", "/learning-samples/" + key + "/2")).json()
-            .events[0].kind,
-          "finalizado",
-        );
-        await call("POST", "/saved-evaluations/" + key + "/reopen", {
-          expectedRevision: 2,
-        });
-        assert.equal(
-          (await call("GET", "/learning-samples/" + key + "/3")).json()
-            .events[0].kind,
-          "reabierto",
-        );
-        await call("PUT", "/saved-evaluations/" + key, {
-          expectedRevision: 3,
-          content: {
-            ...content,
-            estado: "Emitida",
-            cliente: "Cliente corregido",
-          },
-        });
-        const issued = (
-          await call("GET", "/learning-samples/" + key + "/4")
-        ).json();
-        assert.equal(issued.events[0].kind, "emision_reportada");
-        assert.equal(issued.trainingEligible, false);
-        assert.deepEqual(
-          (await call("GET", "/learning-samples/" + key + "/1")).json().values,
-          sample.values,
-        );
-        const list = await call(
-          "GET",
-          "/learning-samples?ot=002288-APRENDER&limit=2&offset=1",
-        );
-        assert.equal(list.statusCode, 200);
-        assert.equal(list.json().length, 2);
-        assert.ok(list.json().every((r: any) => r.ot === content.ot));
-        assert.ok(!list.body.includes("camposAdicionales"));
-        assert.ok(!list.body.includes("data:image/"));
-        assert.equal(
-          (await call("GET", "/learning-samples?limit=101")).statusCode,
-          400,
-        );
-        assert.equal(
-          (await call("GET", "/learning-samples/" + key + "/999")).statusCode,
-          404,
-        );
-        await assert.rejects(
-          pool.query(
-            "UPDATE local_hpi.report_learning_samples SET values_json=$1 WHERE report_id=$2",
-            ["{}", key],
-          ),
-          /inmutables/i,
-        );
-        await assert.rejects(
-          pool.query(
-            "DELETE FROM local_hpi.report_learning_events WHERE report_id=$1",
-            [key],
-          ),
-          /inmutables/i,
-        );
-        await assert.rejects(
-          pool.query(
-            "UPDATE local_hpi.saved_evaluation_versions SET content=$1 WHERE id=$2 AND revision=1",
-            ["{}", key],
-          ),
-          /inmutables/i,
-        );
-      },
-    );
-    await t.test(
-      "R58: fallo de captura revierte guardado, cierre y archivo completos",
-      async () => {
-        const key = "rollback-aprendizaje-" + randomUUID(),
-          content = {
-            id: key,
-            ot: "QA rollback",
-            ev: "QA aislada",
-            cliente: "Cliente aislado",
-            componentesEvaluados: [],
-            repuestos: [],
-            trabajos: [],
-            conclusiones: [],
-          };
-        await pool.query(
-          "CREATE OR REPLACE FUNCTION local_hpi.qa_reject_learning() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'QA captura rechazada'; END $$",
-        );
-        try {
-          await pool.query(
-            "CREATE TRIGGER qa_learning_block BEFORE INSERT ON local_hpi.report_learning_samples FOR EACH ROW EXECUTE FUNCTION local_hpi.qa_reject_learning()",
-          );
-          assert.equal(
-            (
-              await call("PUT", "/saved-evaluations/" + key, {
-                expectedRevision: 0,
-                content,
-              })
-            ).statusCode,
-            500,
-          );
-          assert.equal(
-            (
-              await pool.query(
-                "SELECT 1 FROM local_hpi.saved_evaluations WHERE id=$1",
-                [key],
-              )
-            ).rowCount,
-            0,
-          );
-          assert.equal(
-            (
-              await pool.query(
-                "SELECT 1 FROM local_hpi.saved_evaluation_versions WHERE id=$1",
-                [key],
-              )
-            ).rowCount,
-            0,
-          );
-          await pool.query(
-            "DROP TRIGGER qa_learning_block ON local_hpi.report_learning_samples",
-          );
-          assert.equal(
-            (
-              await call("PUT", "/saved-evaluations/" + key, {
-                expectedRevision: 0,
-                content,
-              })
-            ).statusCode,
-            200,
-          );
-          await pool.query(
-            "CREATE TRIGGER qa_event_block BEFORE INSERT ON local_hpi.report_learning_events FOR EACH ROW EXECUTE FUNCTION local_hpi.qa_reject_learning()",
-          );
-          assert.equal(
-            (
-              await call("POST", "/saved-evaluations/" + key + "/files", {
-                expectedRevision: 1,
-                format: "pdf",
-                base64: Buffer.from("%PDF-1.4\nQA\n%%EOF").toString("base64"),
-              })
-            ).statusCode,
-            500,
-          );
-          assert.equal(
-            (
-              await pool.query(
-                "SELECT 1 FROM local_hpi.report_files WHERE report_id=$1",
-                [key],
-              )
-            ).rowCount,
-            0,
-          );
-          assert.equal(
-            (
-              await call("POST", "/saved-evaluations/" + key + "/finalize", {
-                expectedRevision: 1,
-              })
-            ).statusCode,
-            500,
-          );
-          const report = (
-            await call("GET", "/saved-evaluations/" + key)
-          ).json();
-          assert.equal(report.revision, 1);
-          assert.equal(report.editingStatus, "borrador");
-          assert.equal(
-            (
-              await pool.query(
-                "SELECT 1 FROM local_hpi.report_learning_samples WHERE report_id=$1",
-                [key],
-              )
-            ).rowCount,
-            1,
-          );
-        } finally {
-          await pool.query(
-            "DROP TRIGGER IF EXISTS qa_learning_block ON local_hpi.report_learning_samples",
-          );
-          await pool.query(
-            "DROP TRIGGER IF EXISTS qa_event_block ON local_hpi.report_learning_events",
-          );
-          await pool.query("DROP FUNCTION local_hpi.qa_reject_learning()");
-        }
-      },
-    );
-    await t.test(
       "R20: recursos del formato privados y acotados; lectura no altera la fuente",
       async () => {
         const directory = process.env.DATA_DIR + "/original-preview";
@@ -1566,312 +1196,17 @@ test("PostgreSQL real · flujo azul y corpus verde", async (t) => {
         );
       },
     );
-    const initial = (await call("GET", "/reports")).json();
-    let id: string, revision: number, exportId: string, hash: string;
-    const content: any = {
-      title: "Integración OT",
-      reportType: "evaluacion",
-      chart: "lecturas",
-      header: { ot: "TEST-001", cliente: "Prueba local" },
-      components: [
-        {
-          id: "c1",
-          name: "Vástago",
-          observation: "No presenta corrosión ni rayaduras",
-          recommendation: "Revisar datos",
-          plannedWork: "",
-          completedWork: "",
-          measurements: [
-            { label: "Diámetro", value: 0, unit: "mm", criterion: null },
-            { label: "Sin medir", value: null, unit: null, criterion: null },
-          ],
-          photos: [],
-        },
-      ],
-      conclusions: "Pendiente de revisión",
-      notes: "<script>sin ejecutar</script>",
-    };
-    await t.test(
-      "R02/R03: salud real y 43 documentos/286 páginas",
-      async () => {
-        assert.equal(
-          (await call("GET", "/health")).json().database,
-          "connected",
-        );
-        assert.equal(initial.length, 43);
-        assert.equal(
-          Number(
-            (await pool.query("SELECT count(*) n FROM local_hpi.source_pages"))
-              .rows[0].n,
-          ),
-          286,
-        );
-      },
-    );
-    await t.test("R09: creación manual persistida", async () => {
-      const r = await call("POST", "/reports", { ot: "TEST-001", content });
-      assert.equal(r.statusCode, 201);
-      id = r.json().id;
-      revision = r.json().revision;
-      assert.equal(
-        (await call("GET", "/reports/" + id)).json().content.components[0]
-          .measurements[0].value,
-        0,
-      );
+    await t.test("Salud de PostgreSQL y rutas retiradas", async () => {
+      const health = await call("GET", "/health");
+      assert.equal(health.statusCode, 200, health.body);
+      assert.equal(health.json().database, "connected");
+      assert.equal(health.json().ai, "disabled");
+      for (const route of ["/reports", "/work-orders", "/rag/status"]) {
+        assert.equal((await call("GET", route)).statusCode, 404, route);
+      }
+      assert.equal((await call("POST", "/work-classification/runs", {})).statusCode, 404);
+      assert.deepEqual((await call("GET", "/text-library")).json(), []);
     });
-    await t.test(
-      "R27: una OT admite varios informes con identidad y contenido independientes",
-      async () => {
-        const other = await call("POST", "/reports", {
-          ot: "TEST-001",
-          content: { ...content, title: "Segunda evaluación de la misma OT" },
-        });
-        assert.equal(other.statusCode, 201);
-        assert.notEqual(other.json().id, id);
-        assert.equal(
-          (await call("GET", "/reports/" + id)).json().content.title,
-          "Integración OT",
-        );
-        assert.equal(
-          (await call("GET", "/reports/" + other.json().id)).json().content
-            .title,
-          "Segunda evaluación de la misma OT",
-        );
-      },
-    );
-    await t.test(
-      "Azul: importar JSON ERP local es idempotente y rechaza cambios silenciosos",
-      async () => {
-        const payload = {
-          schemaVersion: 1,
-          sourceSystem: "ERP-TEST",
-          externalId: "EXT-001",
-          ot: "TEST-001",
-          content: structuredClone(content),
-        };
-        const first = await call("POST", "/imports", payload);
-        assert.equal(first.statusCode, 201);
-        const again = await call("POST", "/imports", payload);
-        assert.equal(again.statusCode, 200);
-        assert.equal(first.json().id, again.json().id);
-        const fetched = (
-          await call("GET", "/reports/" + first.json().id)
-        ).json();
-        assert.equal(fetched.content.header.origen_datos, "ERP-TEST");
-        payload.content.title = "No sobrescribir";
-        assert.equal((await call("POST", "/imports", payload)).statusCode, 409);
-      },
-    );
-    await t.test(
-      "R06: rechaza identificador y estructura inválidos",
-      async () => {
-        assert.equal(
-          (await call("GET", "/reports/not-a-uuid")).statusCode,
-          400,
-        );
-        assert.equal(
-          (await call("POST", "/reports", { ot: "x", content: {} })).statusCode,
-          400,
-        );
-      },
-    );
-    await t.test(
-      "R06: referencia de foto ajena falla sin modificar revisión",
-      async () => {
-        const bad = structuredClone(content);
-        bad.components[0].photos = [
-          { evidenceId: randomUUID(), page: 1, caption: "" },
-        ];
-        assert.equal(
-          (
-            await call("PUT", "/reports/" + id, {
-              expectedRevision: revision,
-              content: bad,
-            })
-          ).statusCode,
-          400,
-        );
-        assert.equal(
-          (await call("GET", "/reports/" + id)).json().revision,
-          revision,
-        );
-      },
-    );
-    await t.test("R09: imagen real, hash y asignación", async () => {
-      const png = Buffer.from(
-        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6hSIAAAAASUVORK5CYII=",
-        "base64",
-      );
-      const boundary = "hpi-test-boundary";
-      const payload = Buffer.concat([
-        Buffer.from(
-          `--${boundary}\r\nContent-Disposition: form-data; name="image"; filename="image.png"\r\nContent-Type: image/png\r\n\r\n`,
-        ),
-        png,
-        Buffer.from(`\r\n--${boundary}--\r\n`),
-      ]);
-      const r = await app.inject({
-        method: "POST",
-        url: "/api/local/reports/" + id + "/images",
-        headers: {
-          "content-type": "multipart/form-data; boundary=" + boundary,
-        },
-        payload,
-      });
-      assert.equal(r.statusCode, 201);
-      const e = r.json();
-      content.components[0].photos = [
-        { evidenceId: e.id, page: 2, caption: "Prueba" },
-      ];
-      assert.equal(
-        (await call("GET", "/evidence/" + e.id)).rawPayload.compare(png),
-        0,
-      );
-    });
-    await t.test(
-      "R06: guardado aumenta revisión y conflicto conserva contenido",
-      async () => {
-        const r = await call("PUT", "/reports/" + id, {
-          expectedRevision: revision,
-          content,
-        });
-        assert.equal(r.statusCode, 200);
-        revision = r.json().revision;
-        assert.equal(
-          (
-            await call("PUT", "/reports/" + id, {
-              expectedRevision: 1,
-              content: { ...content, title: "Obsoleto" },
-            })
-          ).statusCode,
-          409,
-        );
-        assert.equal(
-          (await call("GET", "/reports/" + id)).json().content.title,
-          "Integración OT",
-        );
-      },
-    );
-    await t.test(
-      "R08: exportación, JSON, HTML, imagen y hash reales",
-      async () => {
-        const r = await call("POST", "/reports/" + id + "/exports", {
-          expectedRevision: revision,
-        });
-        assert.equal(r.statusCode, 201);
-        exportId = r.json().id;
-        hash = r.json().sha256;
-        const j = (await call("GET", "/exports/" + exportId + "/json")).json();
-        assert.equal(snapshotHash(j.snapshot), hash);
-        assert.equal(j.snapshot.status, "pendiente_aprobacion");
-        const html = (await call("GET", "/exports/" + exportId + "/html")).body;
-        assert.ok(html.includes("data:image/png;base64,"));
-        assert.ok(html.includes("No presenta corrosión ni rayaduras"));
-        assert.ok(!html.includes("<script>"));
-      },
-    );
-    await t.test(
-      "R08: editar conserva exportación y DB impide mutarla",
-      async () => {
-        await call("PUT", "/reports/" + id, {
-          expectedRevision: revision,
-          content: { ...content, title: "Nueva edición" },
-        });
-        const j = (await call("GET", "/exports/" + exportId + "/json")).json();
-        assert.equal(j.sha256, hash);
-        assert.equal(j.snapshot.content.title, "Integración OT");
-        await assert.rejects(
-          pool.query("UPDATE local_hpi.exports SET sha256=$1 WHERE id=$2", [
-            "alterado",
-            exportId,
-          ]),
-          /inmutables/,
-        );
-      },
-    );
-    await t.test(
-      "R11: reimportación preserva edición de documento fuente y conteos",
-      async () => {
-        const source = initial[0],
-          doc = (await call("GET", "/reports/" + source.id)).json();
-        doc.content.notes += " · prueba preservada";
-        await call("PUT", "/reports/" + source.id, {
-          expectedRevision: doc.revision,
-          content: doc.content,
-        });
-        await seed("/data/seed.json");
-        assert.equal(
-          (await call("GET", "/reports/" + source.id)).json().content.notes,
-          doc.content.notes,
-        );
-        assert.equal(
-          Number(
-            (await pool.query("SELECT count(*) n FROM local_hpi.sources"))
-              .rows[0].n,
-          ),
-          43,
-        );
-      },
-    );
-    await t.test(
-      "R10: corpus trazable con offset, texto y revisión pendiente",
-      async () => {
-        const d = (await call("GET", "/corpus")).json();
-        assert.ok(d.chunks.length > 0);
-        for (const ch of d.chunks) {
-          assert.equal(ch.payload.reviewStatus, "pendiente_revision");
-          const p = (
-            await pool.query(
-              "SELECT text FROM local_hpi.source_pages WHERE source_id=$1 AND page=$2",
-              [ch.source_id, ch.page],
-            )
-          ).rows[0].text;
-          assert.equal(
-            p.slice(ch.payload.startOffset, ch.payload.endOffset),
-            ch.payload.text,
-          );
-        }
-      },
-    );
-    await t.test(
-      "R11: fallo a mitad de carga revierte toda la transacción",
-      async () => {
-        const sid = randomUUID();
-        await writeFile(
-          "/tmp/bad-seed.json",
-          JSON.stringify({
-            schemaVersion: 1,
-            sources: [
-              {
-                id: sid,
-                sha256: "a".repeat(64),
-                filename: "fallo.pdf",
-                metadata: {},
-                pages: [
-                  { page: 1, text: "Prueba" },
-                  { page: 1, text: "Duplicada" },
-                ],
-                evidence: [],
-                report: { id: randomUUID(), ot: "X", content },
-              },
-            ],
-            corpus: [],
-          }),
-        );
-        await assert.rejects(seed("/tmp/bad-seed.json"));
-        assert.equal(
-          (
-            await pool.query("SELECT id FROM local_hpi.sources WHERE id=$1", [
-              sid,
-            ])
-          ).rowCount,
-          0,
-        );
-      },
-    );
-    await decisionSafetyChecks(t);
-    await classificationEditChecks(t);
-    await textGuardApiChecks(t);
     await componentCatalogChecks(t, call);
     await machineCatalogChecks(t, call);
   } finally {

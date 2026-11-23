@@ -110,15 +110,12 @@ export function ShareReportDialog({
     try {
       if (!pdfId.current) {
         setBusy('Verificando archivo PDF…');
-        const files: any[] = await fetch(base + '/files', { signal: abort.current.signal })
-          .then((res) => (res.ok ? res.json() : []))
-          .catch(() => []);
-        const matchingPdf = files.find((f: any) => f.format === 'pdf');
-        if (matchingPdf) {
-          pdfId.current = matchingPdf.id;
-        } else {
-          throw new Error('Aún no se ha cargado el archivo PDF oficial. Sube el documento PDF en la sección "5. Gestión documental" del formulario antes de crear el enlace.');
-        }
+        const file: { id: string } = await answer(
+          await fetch(base + '/delivery-pdf?revision=' + report.savedRevision, {
+            signal: abort.current.signal,
+          })
+        );
+        pdfId.current = file.id;
       }
 
       setBusy('Creando enlace…');

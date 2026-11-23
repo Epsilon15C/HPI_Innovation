@@ -2,9 +2,7 @@
 set -euo pipefail
 mkdir -p .local/validation
 export HPI_DB_PASSWORD="$(openssl rand -hex 32)"
-export HPI_RAG_ADMIN_KEY="$(openssl rand -hex 32)"
 echo "::add-mask::$HPI_DB_PASSWORD"
-echo "::add-mask::$HPI_RAG_ADMIN_KEY"
 python3 -m unittest discover -s infra/aws -p 'test_*.py'
 docker compose build db api
 fixture="$(python3 infra/aws/ci_fixture.py)"
