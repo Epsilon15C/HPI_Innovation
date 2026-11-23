@@ -80,6 +80,6 @@ export function registerClientPortals(app:FastifyInstance,options:{publicBaseUrl
  });
  const base='/api/client-portal/:portalId/deliveries/:deliveryId';
  app.get(base+'/report',async req=>{const d=await delivered(req),p=req.params as any;return clientReportPackage(d,'/api/client-portal/'+p.portalId+'/deliveries/'+d.id);});
- app.get(base+'/pdf',async(req,reply)=>clientPdf(await delivered(req),reply));
+ app.get(base+'/pdf',async(req,reply)=>clientPdf(await delivered(req),reply,Boolean((req.query as any)?.download)));
  app.get(base+'/assets/:name',async(req,reply)=>{await delivered(req);return clientAsset(options.dataRoot,(req.params as any).name,reply);});
 }

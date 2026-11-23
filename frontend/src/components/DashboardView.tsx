@@ -10,7 +10,6 @@ import './report-overview.css';
 
 type DashboardProps = {
   onCreate: () => void;
-  onView: (r: Evaluation) => void;
   onEdit: (r: Evaluation) => void;
   onViewAll: () => void;
   onViewLocal?: () => void;
@@ -19,7 +18,6 @@ type DashboardProps = {
 
 export function DashboardView({
   onCreate,
-  onView,
   onEdit,
   onViewAll,
   refreshKey,
@@ -81,11 +79,7 @@ export function DashboardView({
     try {
       const report = await readSavedReport(id);
       if (mounted.current && openEpoch.current === epoch) {
-        if (report.savedEditingStatus === 'finalizado') {
-          onView(report);
-        } else {
-          onEdit(report);
-        }
+        onEdit(report);
       }
     } catch (e) {
       if (mounted.current && openEpoch.current === epoch) {

@@ -42,6 +42,8 @@ export function registerReportFiles(app:FastifyInstance){
  });
  app.get('/api/local/files/:id',{schema:{params:fileParams}},async(req,reply)=>{
   const stored=(await pool.query(`SELECT ${namedMetadata},bytes FROM local_hpi.report_files WHERE id=$1`,[(req.params as any).id])).rows[0];if(!stored)reject('Archivo no encontrado',404);const file=present(stored);
-  return reply.header('X-Content-Type-Options','nosniff').header('ETag','"'+file.sha256+'"').header('Content-Disposition',`attachment; filename="${file.filename}"`).type(file.format==='pdf'?'application/pdf':'application/vnd.openxmlformats-officedocument.wordprocessingml.document').send(file.bytes);
+  const download = Boolean((req.query as any)?.download);
+   const disposition = (file.format === 'pdf' && !download) ? 'inline' : 'attachment';
+   return reply.header('X-Content-Type-Options','nosniff').header('ETag','"'+file.sha256+'"').header('Content-Disposition',`${disposition}; filename="${file.filename}"`).type(file.format==='pdf'?'application/pdf':'application/vnd.openxmlformats-officedocument.wordprocessingml.document').send(file.bytes);
  });
 }

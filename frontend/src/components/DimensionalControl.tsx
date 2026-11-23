@@ -1,5 +1,4 @@
 import { useId, useState } from "react";
-import { X } from "lucide-react";
 import type { Evaluation, EvaluationUpdate } from "../types/hpi";
 import { cylinderFamily } from "../../../shared/cylinder-viewer";
 import {
@@ -443,24 +442,6 @@ export function DimensionalControl({
 
   const allReadings = groups.flatMap((g) => g.readings);
   const readingsByKey = new Map(allReadings.map((r) => [r.key, r]));
-  const handledCamisaKeys = new Set([
-    ...lateralKeys,
-    ...bottomRow1Keys,
-    ...bottomRow2Keys,
-  ]);
-  const extraCamisaReadings = allReadings.filter(
-    (r) => !handledCamisaKeys.has(r.key),
-  );
-
-  const handledVastagoKeys = new Set([
-    ...lateralVastagoKeys,
-    ...bottomVastagoRow1Keys,
-    ...bottomVastagoRow2Keys,
-    ...bottomVastagoRow3Keys,
-  ]);
-  const extraVastagoReadings = allReadings.filter(
-    (r) => !handledVastagoKeys.has(r.key),
-  );
 
   const isTapaPosterior =
     /tapa\s*posterior|tapa\s*trasera|tapa\s*de\s*fondo/i.test(piece);
@@ -478,28 +459,9 @@ export function DimensionalControl({
     !isBridaRoscada;
 
   const tapaKeys = ["A", "B", "C", "D", "luz_sellados"];
-  const handledTapaKeys = new Set(tapaKeys);
-  const extraTapaReadings = allReadings.filter(
-    (r) => !handledTapaKeys.has(r.key),
-  );
-
   const tapaPosteriorKeys = ["A", "B", "C", "D", "luz_sellados"];
-  const handledTapaPosteriorKeys = new Set(tapaPosteriorKeys);
-  const extraTapaPosteriorReadings = allReadings.filter(
-    (r) => !handledTapaPosteriorKeys.has(r.key),
-  );
-
   const sobreTapaKeys = ["A", "B", "C", "D"];
-  const handledSobreTapaKeys = new Set(sobreTapaKeys);
-  const extraSobreTapaReadings = allReadings.filter(
-    (r) => !handledSobreTapaKeys.has(r.key),
-  );
-
   const bridaKeys = ["A", "B", "C", "D"];
-  const handledBridaKeys = new Set(bridaKeys);
-  const extraBridaReadings = allReadings.filter(
-    (r) => !handledBridaKeys.has(r.key),
-  );
 
   const isIntermedio =
     family === "intermedio" ||
@@ -553,30 +515,12 @@ export function DimensionalControl({
     return readingsByKey.get(key);
   };
 
-  const handledIntermedioKeys = new Set([
-    ...intermedioCol1Keys,
-    ...intermedioCol2Keys,
-    "pestana_apoyo",
-    "Pestaña apoyo sello principal",
-    "espesor_cr",
-    "Capa de cromo",
-    "flexion",
-    "dureza",
-  ]);
-  const extraIntermedioReadings = allReadings.filter(
-    (r) => !handledIntermedioKeys.has(r.key) && !handledIntermedioKeys.has(r.name),
-  );
-
   const isPiston =
     family === "piston" || /pist[oó]n|émbolo/i.test(piece);
 
   const pistonKeys = ["A", "B", "C", "D", "luz_sellados_piston"];
-  const handledPistonKeys = new Set(pistonKeys);
-  const extraPistonReadings = allReadings.filter(
-    (r) => !handledPistonKeys.has(r.key),
-  );
 
-  const renderField = (row: DimensionReading, allowDelete = false) => {
+  const renderField = (row: DimensionReading) => {
     const isDureza =
       row.key.toLowerCase() === "dureza" || row.name.toLowerCase() === "dureza";
     const isCapaCromo =
@@ -646,30 +590,6 @@ export function DimensionalControl({
                 })
               }
             />
-            {allowDelete && row.additional && (
-              <button
-                type="button"
-                aria-label={"Quitar lectura " + row.key}
-                onClick={() => {
-                  const values = { ...rows },
-                    remainingUnits = { ...units };
-                  delete values[row.key];
-                  delete remainingUnits[row.key];
-                  onUpdate({
-                    dimensiones: {
-                      ...current.dimensiones,
-                      [piece]: values,
-                    },
-                    dimensionUnits: {
-                      ...current.dimensionUnits,
-                      [piece]: remainingUnits,
-                    },
-                  });
-                }}
-              >
-                <X size={13} />
-              </button>
-            )}
           </div>
         </label>
         {assessments[row.key]?.message && (
@@ -758,11 +678,6 @@ export function DimensionalControl({
                 return row ? renderField(row) : null;
               })}
             </div>
-            {extraCamisaReadings.length > 0 && (
-              <div className="dimension-camisa-grid-4">
-                {extraCamisaReadings.map((row) => renderField(row, true))}
-              </div>
-            )}
           </div>
         </div>
       ) : isVastago ? (
@@ -809,11 +724,6 @@ export function DimensionalControl({
                 return row ? renderField(row) : null;
               })}
             </div>
-            {extraVastagoReadings.length > 0 && (
-              <div className="dimension-camisa-grid-4">
-                {extraVastagoReadings.map((row) => renderField(row, true))}
-              </div>
-            )}
           </div>
         </div>
       ) : isTapaPrincipal ? (
@@ -840,13 +750,6 @@ export function DimensionalControl({
               </div>
             </div>
           </div>
-          {extraTapaReadings.length > 0 && (
-            <div className="dimension-camisa-bottom">
-              <div className="dimension-camisa-grid-4">
-                {extraTapaReadings.map((row) => renderField(row, true))}
-              </div>
-            </div>
-          )}
         </div>
       ) : isPiston ? (
         <div className="dimension-camisa-layout">
@@ -872,13 +775,6 @@ export function DimensionalControl({
               </div>
             </div>
           </div>
-          {extraPistonReadings.length > 0 && (
-            <div className="dimension-camisa-bottom">
-              <div className="dimension-camisa-grid-4">
-                {extraPistonReadings.map((row) => renderField(row, true))}
-              </div>
-            </div>
-          )}
         </div>
       ) : isTapaPosterior ? (
         <div className="dimension-camisa-layout">
@@ -904,13 +800,6 @@ export function DimensionalControl({
               </div>
             </div>
           </div>
-          {extraTapaPosteriorReadings.length > 0 && (
-            <div className="dimension-camisa-bottom">
-              <div className="dimension-camisa-grid-4">
-                {extraTapaPosteriorReadings.map((row) => renderField(row, true))}
-              </div>
-            </div>
-          )}
         </div>
       ) : isSobreTapa || isBridaRoscada ? (
         <div className="dimension-camisa-layout">
@@ -936,13 +825,6 @@ export function DimensionalControl({
               </div>
             </div>
           </div>
-          {(isSobreTapa ? extraSobreTapaReadings : extraBridaReadings).length > 0 && (
-            <div className="dimension-camisa-bottom">
-              <div className="dimension-camisa-grid-4">
-                {(isSobreTapa ? extraSobreTapaReadings : extraBridaReadings).map((row) => renderField(row, true))}
-              </div>
-            </div>
-          )}
         </div>
       ) : isIntermedio ? (
         <div className="dimension-camisa-layout dimension-intermedio-layout">
@@ -976,13 +858,6 @@ export function DimensionalControl({
               </div>
             </div>
           </div>
-          {extraIntermedioReadings.length > 0 && (
-            <div className="dimension-camisa-bottom">
-              <div className="dimension-camisa-grid-4">
-                {extraIntermedioReadings.map((row) => renderField(row, true))}
-              </div>
-            </div>
-          )}
         </div>
       ) : (
         <>
@@ -1007,7 +882,7 @@ export function DimensionalControl({
                     gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
                   }}
                 >
-                  {group.readings.map((row) => renderField(row, true))}
+                  {group.readings.map((row) => renderField(row))}
                 </div>
               </section>
             ))}

@@ -20,7 +20,6 @@ interface EvaluationsTableProps {
   identities?: Map<string, ReportIdentity>;
   onOpen: (id: string) => void;
   onClone?: (evaluation: Evaluation) => void;
-  onView?: (evaluation: Evaluation) => void;
   onFiles?: (evaluation: Evaluation) => void;
   onShare?: (evaluation: Evaluation) => void;
   onDelete?: (evaluation: Evaluation) => void;
@@ -57,7 +56,6 @@ export const EvaluationsTable: React.FC<EvaluationsTableProps> = ({
   identities,
   onOpen,
   onClone,
-  onView,
   onFiles,
   onShare,
   onDelete,
@@ -245,19 +243,6 @@ export const EvaluationsTable: React.FC<EvaluationsTableProps> = ({
               flexDirection: 'column',
             }}
           >
-            {onView && (
-              <button
-                type="button"
-                className="table-dropdown-item"
-                onClick={() => {
-                  setMenuAnchor(null);
-                  onView(activeRow);
-                }}
-              >
-                <Eye size={15} style={{ color: '#0284c7' }} /> Ver reporte completo
-              </button>
-            )}
-
             {onFiles && (
               <button
                 type="button"

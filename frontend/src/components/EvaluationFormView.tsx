@@ -15,6 +15,12 @@ import {
   Layers,
   Copy,
   FileText,
+  FileCheck2,
+  CheckCircle2,
+  Download,
+  ExternalLink,
+  Clock,
+  Loader2,
 } from "lucide-react";
 import {
   Evaluation,
@@ -24,7 +30,6 @@ import {
   CategoriaComponente,
   PageId,
   PhotoItem,
-  EvaluatedPhotoItem,
 } from "../types/hpi";
 import {
   formStepProgress,
@@ -42,6 +47,8 @@ import { getStatusClass } from "./EvaluationsTable";
 import {
   prepareReportDownload,
   triggerReportDownload,
+  listReportFiles,
+  reportFileUrl,
 } from "../services/reportFiles";
 import { DimensionalControl, getDimensionalPieces } from "./DimensionalControl";
 import { GeneralHeaderFields } from "./GeneralHeaderFields";
@@ -63,7 +70,7 @@ import { PhotoPresentation } from "./PhotoPresentation";
 import { orientPhoto } from "../utils/photoOrientation";
 import { BatchPhotoUploadModal } from "./BatchPhotoUploadModal";
 import { AiConclusionsModal } from "./AiConclusionsModal";
-import { Ste100RecommendationAssistant } from "./Ste100RecommendationAssistant";
+import { WorkshopEvaluationChecklist } from "./WorkshopEvaluationChecklist";
 
 interface EvaluationFormViewProps {
   identity?: string;
@@ -77,7 +84,6 @@ interface EvaluationFormViewProps {
   ) => void;
   onRestoreSuggestion?: (token: SuggestionUndo) => void;
   onSave: () => void;
-  onViewReport?: () => void;
   onNavigate: (page: PageId) => void;
   onLoadOriginal: (report: Evaluation) => void;
   onStateChange?: (target: 'borrador' | 'finalizado') => void;
@@ -102,7 +108,6 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
   onUpdate,
   onRestoreSuggestion: _onRestoreSuggestion,
   onSave,
-  onViewReport: _onViewReport,
   onNavigate,
   onLoadOriginal: _onLoadOriginal,
   onStateChange,
@@ -110,21 +115,105 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
   const [tab, setTab] = useState<FormTab>("generales");
   const [downloadingWord, setDownloadingWord] = useState(false);
   const [downloadError, setDownloadError] = useState("");
+  const [uploadingPdf, setUploadingPdf] = useState(false);
+  const [uploadError, setUploadError] = useState("");
+  const [uploadSuccess, setUploadSuccess] = useState("");
+  const [pdfPreviewUrl, setPdfPreviewUrl] = useState<string | null>(null);
+  const [isDragOver, setIsDragOver] = useState(false);
 
   const handleDownloadWord = async () => {
     setDownloadingWord(true);
     setDownloadError("");
+    setUploadError("");
     try {
       const { generateHpiDocxClient } = await import("../utils/reportWord");
       const blob = await generateHpiDocxClient(current);
       const file = await prepareReportDownload(current, blob, "docx");
       triggerReportDownload(file.url, file.name);
+      const timestamp = new Date().toLocaleString("es-PE", {
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+      onUpdate({
+        docxBaseGenerado: file.name,
+        docxBaseFecha: timestamp,
+      });
+      setUploadSuccess(`¡Word base "${file.name}" descargado! Ajusta el formato si lo requieres y luego sube tu PDF final.`);
     } catch (err) {
       setDownloadError(
         (err as Error).message || "No se pudo generar el documento Word.",
       );
     } finally {
       setDownloadingWord(false);
+    }
+  };
+
+  const handleUploadPdf = async (file: File) => {
+    if (!file.name.toLowerCase().endsWith(".pdf") && file.type !== "application/pdf") {
+      setUploadError("El archivo seleccionado debe ser un documento PDF (.pdf)");
+      return;
+    }
+    setUploadingPdf(true);
+    setUploadError("");
+    setUploadSuccess("");
+    try {
+      const buffer = await file.slice(0, 5).arrayBuffer();
+      const header = new TextDecoder().decode(buffer);
+      if (header !== "%PDF-") {
+        throw new Error("El archivo no parece ser un PDF válido (no inicia con %PDF-).");
+      }
+      const result = await prepareReportDownload(current, file, "pdf");
+      setPdfPreviewUrl(result.url);
+      onUpdate({ pdf: file.name });
+      setUploadSuccess(`Archivo PDF oficial "${file.name}" registrado correctamente.`);
+    } catch (err: any) {
+      setUploadError(err.message || "Error al procesar el archivo PDF");
+    } finally {
+      setUploadingPdf(false);
+    }
+  };
+
+  const handleViewPdf = async () => {
+    if (pdfPreviewUrl) {
+      window.open(pdfPreviewUrl, "_blank");
+      return;
+    }
+    if (current.id && current.savedAt) {
+      try {
+        const files = await listReportFiles(current.id);
+        const pdfFile = files.find((f) => f.format === "pdf");
+        if (pdfFile) {
+          window.open(reportFileUrl(pdfFile.id), "_blank");
+          return;
+        }
+      } catch {}
+    }
+    setUploadError("No se encontró el archivo PDF para previsualizar. Puedes volver a cargarlo.");
+  };
+
+  const handleRemovePdf = () => {
+    onUpdate({ pdf: "" });
+    setPdfPreviewUrl(null);
+    setUploadSuccess("");
+    setUploadError("");
+  };
+
+  const handleUploadDocx = async (file: File) => {
+    if (!file.name.toLowerCase().endsWith(".docx")) {
+      setUploadError("El archivo seleccionado debe ser un documento Word (.docx)");
+      return;
+    }
+    setUploadError("");
+    setUploadSuccess("");
+    try {
+      await prepareReportDownload(current, file, "docx");
+      onUpdate({ docx: file.name });
+      setUploadSuccess(`Archivo Word ajustado "${file.name}" registrado correctamente.`);
+    } catch (err: any) {
+      setUploadError(err.message || "Error al procesar el archivo Word");
     }
   };
 
@@ -258,43 +347,6 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
         : "Fotos acomodadas.",
     });
     setArrangingId("");
-  };
-
-  const handleAddFotoFromGaleria = (
-    componenteId: string,
-    foto: EvaluatedPhotoItem,
-  ) => {
-    const comp = comps.find((c) => c.id === componenteId);
-    if (!comp) return;
-    if (comp.fotos.length >= 6) {
-      alert(
-        "Se ha alcanzado el límite máximo de 6 fotografías para esta pieza.",
-      );
-      return;
-    }
-    if (comp.fotos.some((f) => f.id === foto.id)) return;
-
-    const nuevasFotos = [
-      ...comp.fotos,
-      {
-        id: foto.id,
-        nombre: foto.nombre,
-        dataUrl: foto.dataUrl,
-        rotation: foto.rotation,
-        orientationMode: foto.orientationMode,
-        naturalWidth: foto.naturalWidth,
-        naturalHeight: foto.naturalHeight,
-      },
-    ];
-    updateComponenteEvaluado(componenteId, { fotos: nuevasFotos });
-
-    // Marcar como asignada en la galería
-    if (current.galeriaFotos) {
-      const nuevaGaleria = current.galeriaFotos.map((f) =>
-        f.id === foto.id ? { ...f, asignadoAComponenteId: componenteId } : f,
-      );
-      onUpdate({ galeriaFotos: nuevaGaleria });
-    }
   };
 
   const handleAddComponente = (
@@ -482,166 +534,6 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
     );
   };
 
-  const renderSuggestedPhotos = (c: ComponenteEvaluado) => {
-    const galeria = current.galeriaFotos || [];
-    const tipoComp = c.tipo.toLowerCase();
-    const sugeridas = galeria.filter((f) => {
-      if (c.fotos.some((cf) => cf.id === f.id)) return false;
-      const compSug = (f.componenteSugerido || "").toLowerCase();
-      if (tipoComp.includes("camisa") || tipoComp.includes("cilindro"))
-        return compSug.includes("camisa") || compSug.includes("cilindro");
-      if (tipoComp.includes("vástago") || tipoComp.includes("vastago"))
-        return compSug.includes("vástago") || compSug.includes("vastago");
-      if (tipoComp.includes("tapa")) return compSug.includes("tapa");
-      if (tipoComp.includes("pistón") || tipoComp.includes("piston"))
-        return compSug.includes("pistón") || compSug.includes("piston");
-      if (tipoComp.includes("bocina")) return compSug.includes("bocina");
-      if (tipoComp.includes("rótula") || tipoComp.includes("rotula"))
-        return compSug.includes("rótula") || compSug.includes("rotula");
-      if (tipoComp.includes("cuerpo intermedio"))
-        return compSug.includes("intermedio");
-      return false;
-    });
-
-    if (sugeridas.length === 0) return null;
-
-    return (
-      <div
-        style={{
-          marginTop: "10px",
-          background: "#ffffff",
-          border: "1px dashed #7dd3fc",
-          borderRadius: "6px",
-          padding: "8px 10px",
-        }}
-      >
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            marginBottom: "6px",
-          }}
-        >
-          <span
-            style={{
-              fontSize: "11px",
-              fontWeight: 700,
-              color: "#0369a1",
-              display: "flex",
-              alignItems: "center",
-              gap: "5px",
-            }}
-          >
-            <Sparkles size={13} /> Sugeridas en orden ({sugeridas.length}):
-          </span>
-          <button
-            type="button"
-            className="outline"
-            style={{
-              fontSize: "10.5px",
-              padding: "2px 6px",
-            }}
-            onClick={() => {
-              setBatchPhotoModalInitialFilter(c.id);
-              setShowBatchPhotoModal(true);
-            }}
-          >
-            Ver todas ({galeria.length})
-          </button>
-        </div>
-
-        <div
-          style={{
-            display: "flex",
-            gap: "6px",
-            overflowX: "auto",
-            paddingBottom: "4px",
-          }}
-        >
-          {sugeridas.map((f) => (
-            <div
-              key={f.id}
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                background: "#ffffff",
-                border: f.esEvidenciaDeHallazgo
-                  ? "2px solid #0284c7"
-                  : "1px solid #cbd5e1",
-                borderRadius: "4px",
-                padding: "4px",
-                width: "95px",
-                flexShrink: 0,
-              }}
-            >
-              <img
-                src={f.dataUrl}
-                alt={f.nombre}
-                style={{
-                  width: "87px",
-                  height: "60px",
-                  objectFit: "cover",
-                  borderRadius: "3px",
-                }}
-              />
-              {f.esEvidenciaDeHallazgo && (
-                <span
-                  style={{
-                    fontSize: "8.5px",
-                    background: "#0284c7",
-                    color: "#ffffff",
-                    padding: "1px 3px",
-                    borderRadius: "2px",
-                    marginTop: "2px",
-                    fontWeight: 700,
-                  }}
-                >
-                  🎯 Evidencia
-                </span>
-              )}
-              <span
-                style={{
-                  fontSize: "9.5px",
-                  color: "#475569",
-                  textOverflow: "ellipsis",
-                  overflow: "hidden",
-                  whiteSpace: "nowrap",
-                  width: "85px",
-                  textAlign: "center",
-                  marginTop: "2px",
-                }}
-                title={f.zonaDetectada || f.nombre}
-              >
-                {f.zonaDetectada || f.nombre}
-              </span>
-              <button
-                type="button"
-                disabled={c.fotos.length >= 6}
-                onClick={() => handleAddFotoFromGaleria(c.id, f)}
-                style={{
-                  marginTop: "3px",
-                  fontSize: "9.5px",
-                  padding: "2px 4px",
-                  width: "100%",
-                  background: c.fotos.length >= 6 ? "#94a3b8" : "#0284c7",
-                  color: "#ffffff",
-                  border: "none",
-                  borderRadius: "3px",
-                  cursor: c.fotos.length >= 6 ? "not-allowed" : "pointer",
-                  fontWeight: 600,
-                }}
-              >
-                {c.fotos.length >= 6 ? "Máx. 6" : "+ Usar"}
-              </button>
-            </div>
-          ))}
-        </div>
-      </div>
-    );
-  };
-
   const renderComponentEditor = (
     c: ComponenteEvaluado,
     i: number,
@@ -821,13 +713,29 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                 </div>
               )}
             </div>
-
-            {/* Sugerencias de fotos de WhatsApp */}
-            {renderSuggestedPhotos(c)}
           </div>
 
           {/* Columna Derecha: Dictamen Técnico y Recomendaciones */}
           <div className="component-technical-col">
+            {/* Ficha de evaluación rápida de taller para Cilindro / Camisa */}
+            <WorkshopEvaluationChecklist
+              componentType={c.tipo}
+              value={c.checklistTaller}
+              onChange={(newState) =>
+                updateComponenteEvaluado(c.id, {
+                  checklistTaller: newState,
+                })
+              }
+              currentComentario={c.comentario}
+              currentRecomendacion={c.recomendacion}
+              onApplyTexts={(comentario, recomendacion) =>
+                updateComponenteEvaluado(c.id, {
+                  comentario,
+                  recomendacion,
+                })
+              }
+            />
+
             <label className="field">
               <span>Comentarios / Observaciones técnicas</span>
               <AdaptiveTextarea
@@ -841,16 +749,6 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                 rows={3}
               />
             </label>
-
-            <Ste100RecommendationAssistant
-              componentType={c.tipo}
-              value={c.recomendacion}
-              onChange={(newVal) =>
-                updateComponenteEvaluado(c.id, {
-                  recomendacion: newVal,
-                })
-              }
-            />
 
             <label className="field">
               <span>Recomendaciones técnicas</span>
@@ -1159,6 +1057,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
               ["componentes", `2. Componentes evaluados (${comps.length})`],
               ["dimensiones", "3. Control dimensional"],
               ["repuestos", "4. Repuestos y cierre"],
+              ["documentos", "5. Gestión documental"],
             ].map(([id, label]) => (
               <button
                 key={id}
@@ -1173,6 +1072,72 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
               </button>
             ))}
           </div>
+
+          {uploadError && (
+            <div
+              className="banner error-banner"
+              style={{
+                margin: "12px 0",
+                padding: "10px 14px",
+                background: "#fef2f2",
+                border: "1px solid #f87171",
+                borderRadius: "6px",
+                color: "#991b1b",
+                fontSize: "13px",
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+              }}
+            >
+              <span>{uploadError}</span>
+              <button
+                type="button"
+                onClick={() => setUploadError("")}
+                style={{
+                  background: "none",
+                  border: "none",
+                  color: "#991b1b",
+                  cursor: "pointer",
+                  fontWeight: 700,
+                }}
+              >
+                ✕
+              </button>
+            </div>
+          )}
+
+          {uploadSuccess && (
+            <div
+              className="banner success-banner"
+              style={{
+                margin: "12px 0",
+                padding: "10px 14px",
+                background: "#f0fdf4",
+                border: "1px solid #86efac",
+                borderRadius: "6px",
+                color: "#166534",
+                fontSize: "13px",
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+              }}
+            >
+              <span>{uploadSuccess}</span>
+              <button
+                type="button"
+                onClick={() => setUploadSuccess("")}
+                style={{
+                  background: "none",
+                  border: "none",
+                  color: "#166534",
+                  cursor: "pointer",
+                  fontWeight: 700,
+                }}
+              >
+                ✕
+              </button>
+            </div>
+          )}
 
           {(() => {
             const sectionNext = sectionProgress.next && (
@@ -2316,122 +2281,310 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                   </>
                 )}
 
-                {tab === "repuestos" && (
-                  <div
-                    className="report-finish-action"
-                    style={{
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: "14px",
-                      background: "#f8fafc",
-                      border: "1px solid #e2e8f0",
-                      borderRadius: "10px",
-                      padding: "16px 20px",
-                    }}
-                  >
-                    <div
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                        flexWrap: "wrap",
-                        gap: "12px",
-                      }}
-                    >
-                      <div>
-                        <strong
-                          style={{ fontSize: "14px", color: "#1e293b" }}
-                        >
-                          Cierre y Trazabilidad del Informe
-                        </strong>
-                        <div
-                          style={{
-                            display: "flex",
-                            alignItems: "center",
-                            gap: "8px",
-                            flexWrap: "wrap",
-                            marginTop: "4px",
-                            fontSize: "12px",
-                            color: "#64748b",
-                          }}
-                        >
-                          <span>Estado:</span>
-                          <span
-                            className={`counter ${
-                              current.savedEditingStatus === "finalizado"
-                                ? "status-approved"
-                                : ""
-                            }`}
+                {/* Pestaña 5: Gestión documental y PDF */}
+                {tab === "documentos" && (
+                  <>
+                    <div className="section form-section">
+                      <h2>5. Gestión documental y entrega del informe</h2>
+                      <p className="subtle">
+                        Descarga el informe oficial en formato Word, realiza ajustes de formato o saltos de página en Microsoft Word y carga el PDF final oficial para la entrega al cliente.
+                      </p>
+
+                      <div className="documents-grid" style={{ marginTop: "20px" }}>
+                        {/* Tarjeta DOCX */}
+                        <div className="upload-card" style={{ background: "#ffffff", border: "1px solid #cbd5e1" }}>
+                          <FileText size={36} style={{ color: "#007e91" }} />
+                          <b style={{ fontSize: "15px" }}>Documento Word editable (.docx)</b>
+                          <small>Plantilla oficial con datos técnicos, tablas y evidencia fotográfica.</small>
+
+                          {current.docxBaseGenerado ? (
+                            <div className="doc-status-badge doc-status-pending" style={{ fontSize: "12px" }}>
+                              <Clock size={16} style={{ flexShrink: 0 }} />
+                              <div>
+                                <span>Base generado: <strong>{current.docxBaseGenerado}</strong></span>
+                                <div style={{ fontSize: "11px", color: "#166534" }}>Descargado el {current.docxBaseFecha}</div>
+                              </div>
+                            </div>
+                          ) : (
+                            <small style={{ color: "#64748b" }}>Aún no se ha descargado el Word base para esta revisión.</small>
+                          )}
+
+                          <button
+                            type="button"
+                            className="primary"
+                            onClick={handleDownloadWord}
+                            disabled={downloadingWord}
                             style={{
-                              padding: "2px 8px",
-                              fontSize: "11px",
-                              fontWeight: 600,
+                              fontSize: "13px",
+                              padding: "10px 22px",
+                              justifyContent: "center",
+                              gap: "8px",
+                              marginTop: "6px",
                             }}
                           >
-                            {current.savedEditingStatus === "finalizado"
-                              ? "Finalizado"
-                              : "Borrador"}
-                          </span>
-                          {current.savedAt && (
-                            <span>
-                              · Último guardado:{" "}
-                              <strong>
-                                {peruDateTime(new Date(current.savedAt))}
-                              </strong>
-                            </span>
+                            {downloadingWord ? (
+                              <>
+                                <Loader2 size={16} className="animate-spin" /> Generando Word...
+                              </>
+                            ) : (
+                              <>
+                                <Download size={16} /> Descargar Word editable (.docx)
+                              </>
+                            )}
+                          </button>
+
+                          <div style={{ marginTop: "12px", width: "100%", borderTop: "1px dashed #e2e8f0", paddingTop: "12px", display: "flex", flexDirection: "column", alignItems: "center" }}>
+                            <label
+                              className="upload-button outline"
+                              style={{
+                                fontSize: "13px",
+                                padding: "10px 20px",
+                                justifyContent: "center",
+                                cursor: "pointer",
+                                background: "#ffffff",
+                                gap: "8px",
+                              }}
+                            >
+                              <Upload size={16} /> {current.docx ? "Reemplazar Word ajustado (.docx)" : "Subir copia de Word ajustado (.docx)"}
+                              <input
+                                type="file"
+                                accept=".docx"
+                                onChange={(e) => {
+                                  const f = e.target.files?.[0];
+                                  if (f) handleUploadDocx(f);
+                                }}
+                              />
+                            </label>
+                            {current.docx && (
+                              <small style={{ display: "block", marginTop: "6px", color: "#007e91", fontWeight: 600, fontSize: "12px" }}>
+                                Word registrado: {current.docx}
+                              </small>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Tarjeta PDF */}
+                        <div className="upload-card" style={{ background: current.pdf ? "#f0fdf4" : "#ffffff", border: current.pdf ? "1px solid #86efac" : "1px solid #cbd5e1" }}>
+                          <FileCheck2 size={36} style={{ color: current.pdf ? "#16a34a" : "#007e91" }} />
+                          <b style={{ fontSize: "15px" }}>Informe final en PDF (.pdf)</b>
+                          <small>Documento oficial exportado desde Word para visualización y entrega al cliente.</small>
+
+                          {current.pdf ? (
+                            <>
+                              <div className="doc-status-badge doc-status-success" style={{ fontSize: "12px", justifyContent: "space-between" }}>
+                                <div style={{ display: "flex", alignItems: "center", gap: "8px", minWidth: 0 }}>
+                                  <CheckCircle2 size={18} style={{ color: "#16a34a", flexShrink: 0 }} />
+                                  <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                                    PDF cargado: <strong>{current.pdf}</strong>
+                                  </span>
+                                </div>
+                              </div>
+
+                              <div style={{ display: "flex", gap: "8px", justifyContent: "center", flexWrap: "wrap", marginTop: "10px" }}>
+                                <button
+                                  type="button"
+                                  className="outline"
+                                  onClick={handleViewPdf}
+                                  title="Abrir el PDF oficial cargado"
+                                  style={{ fontSize: "13px", padding: "9px 16px", justifyContent: "center" }}
+                                >
+                                  <ExternalLink size={15} /> Ver PDF
+                                </button>
+                                <label
+                                  className="upload-button outline"
+                                  style={{ fontSize: "13px", padding: "9px 16px", justifyContent: "center", margin: 0, cursor: "pointer" }}
+                                >
+                                  <Upload size={15} /> Reemplazar
+                                  <input
+                                    type="file"
+                                    accept=".pdf"
+                                    onChange={(e) => {
+                                      const f = e.target.files?.[0];
+                                      if (f) handleUploadPdf(f);
+                                    }}
+                                  />
+                                </label>
+                                <button
+                                  type="button"
+                                  className="outline"
+                                  onClick={handleRemovePdf}
+                                  title="Quitar este PDF"
+                                  style={{ color: "#dc2626", borderColor: "#fca5a5", fontSize: "13px", padding: "9px 12px" }}
+                                >
+                                  <Trash2 size={15} />
+                                </button>
+                              </div>
+                            </>
+                          ) : (
+                            <div
+                              className={`doc-dropzone ${isDragOver ? "is-dragover" : ""}`}
+                              onDragOver={(e) => {
+                                e.preventDefault();
+                                setIsDragOver(true);
+                              }}
+                              onDragLeave={() => setIsDragOver(false)}
+                              onDrop={(e) => {
+                                e.preventDefault();
+                                setIsDragOver(false);
+                                const f = e.dataTransfer.files?.[0];
+                                if (f) handleUploadPdf(f);
+                              }}
+                              style={{ width: "100%", margin: "8px 0" }}
+                            >
+                              {uploadingPdf ? (
+                                <div style={{ display: "flex", alignItems: "center", gap: "8px", color: "#007e91" }}>
+                                  <Loader2 size={24} className="animate-spin" /> Procesando PDF...
+                                </div>
+                              ) : (
+                                <>
+                                  <Upload size={28} style={{ color: "#007e91" }} />
+                                  <span style={{ fontSize: "13px", fontWeight: 600, color: "#1e293b" }}>
+                                    Arrastra tu PDF aquí o examina
+                                  </span>
+                                  <small style={{ color: "#64748b", fontSize: "11px" }}>
+                                    Solo archivos PDF (.pdf) hasta 30 MiB
+                                  </small>
+                                  <label
+                                    className="upload-button primary"
+                                    style={{
+                                      fontSize: "13px",
+                                      padding: "10px 22px",
+                                      marginTop: "6px",
+                                      justifyContent: "center",
+                                      cursor: "pointer",
+                                      background: "#176f81",
+                                      color: "#ffffff",
+                                      borderColor: "#146e7d",
+                                    }}
+                                  >
+                                    <Upload size={16} /> Seleccionar archivo PDF
+                                    <input
+                                      type="file"
+                                      accept=".pdf"
+                                      onChange={(e) => {
+                                        const f = e.target.files?.[0];
+                                        if (f) handleUploadPdf(f);
+                                      }}
+                                    />
+                                  </label>
+                                </>
+                              )}
+                            </div>
                           )}
                         </div>
                       </div>
+                    </div>
+
+                    {/* Cierre y Trazabilidad del Informe */}
+                    <div
+                      className="report-finish-action"
+                      style={{
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: "14px",
+                        background: "#f8fafc",
+                        border: "1px solid #e2e8f0",
+                        borderRadius: "10px",
+                        padding: "16px 20px",
+                        marginTop: "16px",
+                      }}
+                    >
                       <div
                         style={{
                           display: "flex",
-                          gap: "10px",
+                          justifyContent: "space-between",
                           alignItems: "center",
                           flexWrap: "wrap",
+                          gap: "12px",
                         }}
                       >
-                        <button
-                          className="outline"
-                          onClick={onSave}
-                          title="Guardar avance en la base de datos"
+                        <div>
+                          <strong style={{ fontSize: "14px", color: "#1e293b" }}>
+                            Cierre y Trazabilidad del Informe
+                          </strong>
+                          <div
+                            style={{
+                              display: "flex",
+                              alignItems: "center",
+                              gap: "8px",
+                              flexWrap: "wrap",
+                              marginTop: "4px",
+                              fontSize: "12px",
+                              color: "#64748b",
+                            }}
+                          >
+                            <span>Estado:</span>
+                            <span
+                              className={`counter ${
+                                current.savedEditingStatus === "finalizado"
+                                  ? "status-approved"
+                                  : ""
+                              }`}
+                              style={{
+                                padding: "2px 8px",
+                                fontSize: "11px",
+                                fontWeight: 600,
+                              }}
+                            >
+                              {current.savedEditingStatus === "finalizado"
+                                ? "Finalizado"
+                                : "Borrador"}
+                            </span>
+                            {current.savedAt && (
+                              <span>
+                                · Último guardado:{" "}
+                                <strong>
+                                  {peruDateTime(new Date(current.savedAt))}
+                                </strong>
+                              </span>
+                            )}
+                            {current.pdf && (
+                              <span style={{ color: "#16a34a", fontWeight: 600 }}>
+                                · PDF oficial listo para compartir
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                        <div
+                          style={{
+                            display: "flex",
+                            gap: "10px",
+                            alignItems: "center",
+                            flexWrap: "wrap",
+                          }}
                         >
-                          <Save size={16} /> Guardar avance
-                        </button>
-                        {onStateChange && (
                           <button
                             className="outline"
-                            onClick={() =>
-                              onStateChange(
-                                current.savedEditingStatus === "finalizado"
-                                  ? "borrador"
-                                  : "finalizado",
-                              )
-                            }
-                            title={
-                              current.savedEditingStatus === "finalizado"
-                                ? "Volver a modo borrador para editar"
-                                : "Marcar informe como finalizado para revisión y entrega"
-                            }
+                            onClick={onSave}
+                            title="Guardar avance en la base de datos"
                           >
-                            {current.savedEditingStatus === "finalizado"
-                              ? "Volver a editar"
-                              : "Finalizar informe"}
+                            <Save size={16} /> Guardar avance
                           </button>
-                        )}
-                        <button
-                          className="primary"
-                          onClick={handleDownloadWord}
-                          disabled={downloadingWord}
-                          title="Descargar informe oficial en formato Word (.docx)"
-                        >
-                          <FileText size={16} />
-                          {downloadingWord
-                            ? "Generando Word..."
-                            : "Descargar Word (.docx)"}
-                        </button>
+                          {onStateChange && (
+                            <button
+                              className={current.savedEditingStatus === "finalizado" ? "outline" : "primary"}
+                              onClick={() =>
+                                onStateChange(
+                                  current.savedEditingStatus === "finalizado"
+                                    ? "borrador"
+                                    : "finalizado",
+                                )
+                              }
+                              title={
+                                current.savedEditingStatus === "finalizado"
+                                  ? "Volver a modo borrador para editar"
+                                  : "Marcar informe como finalizado para revisión y entrega"
+                              }
+                            >
+                              {current.savedEditingStatus === "finalizado"
+                                ? "Volver a editar"
+                                : "Finalizar informe"}
+                            </button>
+                          )}
+                        </div>
                       </div>
                     </div>
-                  </div>
+                  </>
                 )}
                 {sectionNext}
               </>

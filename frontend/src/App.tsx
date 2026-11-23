@@ -71,25 +71,6 @@ const EvaluationFormView = deferredComponent<
     <DeferredNotice name="el formulario" failed={failed} retry={retry} />
   ),
 );
-const FullReportViewer = deferredComponent<
-  React.ComponentProps<
-    typeof import("./components/FullReportViewer").FullReportViewer
-  >
->(
-  () =>
-    import("./components/FullReportViewer").then((m) => ({
-      default: m.FullReportViewer,
-    })),
-  (props, failed, retry) => (
-    <DeferredNotice
-      name="el reporte"
-      failed={failed}
-      retry={retry}
-      onClose={props.onClose}
-      closeLabel="Cerrar reporte"
-    />
-  ),
-);
 
 export const App: React.FC = () => {
   const [initial, setInitial] = useState<{
@@ -160,7 +141,6 @@ const WorkspaceApp: React.FC<{
   );
   const [notice, setNotice] = useState<string>("");
   const [sidebarOpen, setSidebarOpen] = useState(() => window.innerWidth > 780);
-  const [viewerReport, setViewerReport] = useState<Evaluation | null>(null);
   const [savedRefresh, setSavedRefresh] = useState(0),
     [savedTransition, setSavedTransition] = useState<{
       item: SavedStateItem;
@@ -374,34 +354,16 @@ const WorkspaceApp: React.FC<{
     const receipt = await saveReport(report),
       accepted = workspace.current!.acceptSaved(report, receipt);
     setRecordState(accepted.records);
-    if (accepted.saved)
-      setViewerReport((previous) =>
-        previous?.id === report.id ? accepted.saved : previous,
-      );
     setSavedRefresh((n) => n + 1);
     return receipt;
   };
   const openSavedForEdit = (report: Evaluation) => {
     workspace.current!.acknowledge(report);
-    if (report.savedEditingStatus === "finalizado") {
-      setViewerReport(report);
-      return;
-    }
-    const existing = workspace.current!.records.find(
-      (row) => row.id === report.id,
-    );
-    if (existing) {
-      setViewerReport(null);
-      setSelectedId(report.id);
-      handleNavigate("formulario");
-      return;
-    }
     setRecords((previous) =>
       previous.some((row) => row.id === report.id)
-        ? previous.map((row) => (row.id === report.id ? report : row))
+        ? previous.map((row) => (row.id === report.id ? { ...row, ...report } : row))
         : [report, ...previous],
     );
-    setViewerReport(null);
     setSelectedId(report.id);
     handleNavigate("formulario");
   };
@@ -437,15 +399,11 @@ const WorkspaceApp: React.FC<{
     );
     setSavedRefresh((n) => n + 1);
     setSavedTransition(null);
+    setSelectedId(report.id);
     if (report.savedEditingStatus === "borrador") {
-      setViewerReport(null);
-      setSelectedId(report.id);
       handleNavigate("formulario");
       showToast("Edición habilitada. La versión anterior se conserva.");
     } else {
-      setViewerReport((previous) =>
-        previous?.id === report.id ? report : previous,
-      );
       showToast("Informe finalizado. Edición bloqueada.");
     }
   };
@@ -509,7 +467,6 @@ const WorkspaceApp: React.FC<{
         ? workspace.current!.records.find((r) => r.id !== row.id)?.id || ""
         : prev,
     );
-    setViewerReport((prev) => (prev?.id === row.id ? null : prev));
     setCloneSource((prev) => (prev?.id === row.id ? null : prev));
     setSavedTransition((prev) => (prev?.item.id === row.id ? null : prev));
     setDeleteTarget(null);
@@ -621,7 +578,6 @@ const WorkspaceApp: React.FC<{
           {activePage === "inicio" && (
             <DashboardView
               onCreate={handleCreateNew}
-              onView={setViewerReport}
               onEdit={openSavedForEdit}
               onViewAll={() => handleNavigate("evaluaciones")}
               onViewLocal={() => handleNavigate("evaluaciones")}
@@ -637,7 +593,6 @@ const WorkspaceApp: React.FC<{
               onOpen={handleOpenEvaluation}
               onClone={setCloneSource}
               onDelete={setDeleteTarget}
-              onView={setViewerReport}
               onStateChange={requestSavedState}
             />
           )}
@@ -652,12 +607,6 @@ const WorkspaceApp: React.FC<{
                 <div className="button-row">
                   <button
                     className="primary"
-                    onClick={() => handleOpenEvaluation(current.id)}
-                  >
-                    Ver reporte completo
-                  </button>
-                  <button
-                    className="outline"
                     onClick={() =>
                       requestSavedState(
                         {
@@ -701,7 +650,6 @@ const WorkspaceApp: React.FC<{
                     target,
                   )
                 }
-                onViewReport={() => setViewerReport(current)}
                 onNavigate={attemptNavigate}
                 onLoadOriginal={(source) => {
                   // Additive import: keep an existing edited draft and every other evaluation.
@@ -786,27 +734,6 @@ const WorkspaceApp: React.FC<{
               setNavigationBusy(false);
             }
           }}
-        />
-      )}
-      {viewerReport && (
-        <FullReportViewer
-          report={viewerReport}
-          identity={identities.values.get(viewerReport.id)?.primary}
-          onClose={() => setViewerReport(null)}
-          onSave={persistReport}
-          onEdit={() =>
-            viewerReport.savedEditingStatus === "finalizado"
-              ? requestSavedState(
-                  {
-                    id: viewerReport.id,
-                    documentCode: viewerReport.documentCode,
-                    ot: viewerReport.ot,
-                    revision: viewerReport.savedRevision || 1,
-                  },
-                  "borrador",
-                )
-              : openSavedForEdit(viewerReport)
-          }
         />
       )}
       {savedTransition && (

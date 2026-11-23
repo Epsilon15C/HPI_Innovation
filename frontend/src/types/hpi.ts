@@ -92,6 +92,7 @@ export interface ComponenteEvaluado {
   mediciones?: Record<string, string>;
   aiSuggestions?: {id:string;target:'comentario'|'recomendacion';text:string;model?:string;sourceRefs?:string[]}[];
   appliedAiSuggestions?: {id:string;target:'comentario'|'recomendacion';text:string;model?:string;sourceRefs?:string[];appliedAt:string;citation?:Record<string,unknown>;beforeText?:string;afterText?:string}[];
+  checklistTaller?: import('../../../shared/workshop-checklist').WorkshopEvaluationState;
 }
 
 // Mantener para compatibilidad
@@ -181,7 +182,7 @@ export interface Evaluation {
 
 export type PageId = 'inicio' | 'evaluaciones' | 'formulario' | 'documentos' | 'revision' | 'maestros' | 'rag';
 
-export type FormTab = 'generales' | 'componentes' | 'dimensiones' | 'repuestos';
+export type FormTab = 'generales' | 'componentes' | 'dimensiones' | 'repuestos' | 'documentos';
 export type PlantillaDimensional='camisa'|'vastago'|'cuerpo_intermedio'|'tapa'|'piston';
 export interface ComponenteDimensional {id:string;nombre:string;plantilla:PlantillaDimensional;medidas:Record<string,string>}
 export interface MissingRequirementItem {id:string;label:string;sectionTitle:string;tab:FormTab;targetId?:string;compIndex?:number;compId?:string}

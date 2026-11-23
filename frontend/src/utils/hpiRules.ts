@@ -384,8 +384,8 @@ export function generalStepProgress(r: Evaluation): {complete:boolean;missing:st
 
 export function formStepProgress(r:Evaluation,step:string):{complete:boolean;missing:string[];next:string|null;automatic:boolean}{
   const all=getMissingRequirements(r);
-  const missing=step==='generales'?generalStepProgress(r).missing:step==='componentes'?all.filter(item=>/^[45]\./.test(item)||item.includes('(#')):step==='repuestos'?all.filter(item=>/^[7-9]\./.test(item)):[];
-  const next:Record<string,string>={generales:'componentes',componentes:'dimensiones',dimensiones:'repuestos'};
+  const missing=step==='generales'?generalStepProgress(r).missing:step==='componentes'?all.filter(item=>/^[45]\./.test(item)||item.includes('(#')):step==='repuestos'?all.filter(item=>/^[7-9]\./.test(item)):step==='documentos'?(!r.pdf?.trim()?['Cargar el informe final en formato PDF']:[]):[];
+  const next:Record<string,string>={generales:'componentes',componentes:'dimensiones',dimensiones:'repuestos',repuestos:'documentos'};
   return {complete:missing.length===0,missing,next:next[step]||null,automatic:false};
 }
 
@@ -395,6 +395,7 @@ export function formStepSummary(r:Evaluation,step:string):string[]{
  if(step==='componentes')return [r.recepcionFoto?.dataUrl?'Foto de llegada cargada':'Foto de llegada pendiente',`${comps.length} componentes`,`${comps.reduce((n,c)=>n+c.fotos.length,0)} fotografías`];
  if(step==='dimensiones'){const readings=Object.values(r.dimensiones||{}).flatMap(rows=>Object.values(rows)).filter(value=>String(value).trim());return [readings.length?`${readings.length} lecturas registradas`:'Sin lecturas registradas','Unidades según ingreso manual'];}
  if(step==='repuestos'){const count=(n:number,one:string,many:string)=>`${n} ${n===1?one:many}`;return [count(r.repuestos.filter(s=>s.descripcion.trim()).length,'repuesto','repuestos'),count(r.trabajos.filter(t=>t.trim()).length,'trabajo','trabajos'),count(r.conclusiones.filter(t=>t.trim()).length,'conclusión','conclusiones')];}
+ if(step==='documentos'){return [r.docxBaseGenerado?`Word base: ${r.docxBaseGenerado}`:'Word base pendiente',r.pdf?`PDF oficial: ${r.pdf}`:'PDF pendiente de carga'];}
  const missing=getMissingRequirements(r);return [missing.length?`${missing.length} requisitos pendientes`:'Requisitos mínimos completos','Pendiente de revisión técnica'];
 }
 
@@ -477,9 +478,9 @@ export function findDuplicateEvaluation(
   return undefined;
 }
 
-// Compatibility for the retained main document/stepper views; editor has four capture tabs.
+// Compatibility for the retained main document/stepper views; editor has five capture tabs.
 export function getDetailedMissingRequirements(report:Evaluation):import('../types/hpi').MissingRequirementItem[]{
- return (['generales','componentes','dimensiones','repuestos'] as const).flatMap(tab=>formStepProgress(report,tab).missing.map((label,index)=>({id:tab+'-'+index,label,sectionTitle:tab,tab})));
+ return (['generales','componentes','dimensiones','repuestos','documentos'] as const).flatMap(tab=>formStepProgress(report,tab).missing.map((label,index)=>({id:tab+'-'+index,label,sectionTitle:tab,tab})));
 }
 export function cloneEvaluationAsTwin(source:Evaluation,records:Evaluation[],newOt?:string):Evaluation{
  const fresh=createEmptyEvaluation(records);
