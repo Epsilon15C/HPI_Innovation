@@ -385,7 +385,7 @@ export function generalStepProgress(r: Evaluation): {complete:boolean;missing:st
 export function formStepProgress(r:Evaluation,step:string):{complete:boolean;missing:string[];next:string|null;automatic:boolean}{
   const all=getMissingRequirements(r);
   const missing=step==='generales'?generalStepProgress(r).missing:step==='componentes'?all.filter(item=>/^[45]\./.test(item)||item.includes('(#')):step==='repuestos'?all.filter(item=>/^[7-9]\./.test(item)):step==='documentos'?(!r.pdf?.trim()?['Cargar el informe final en formato PDF']:[]):[];
-  const next:Record<string,string>={generales:'componentes',componentes:'dimensiones',dimensiones:'repuestos',repuestos:'documentos'};
+  const next:Record<string,string>={generales:'componentes',componentes:'dimensiones',dimensiones:'repuestos',repuestos:'documentos',documentos:'cad'};
   return {complete:missing.length===0,missing,next:next[step]||null,automatic:false};
 }
 
@@ -396,6 +396,7 @@ export function formStepSummary(r:Evaluation,step:string):string[]{
  if(step==='dimensiones'){const readings=Object.values(r.dimensiones||{}).flatMap(rows=>Object.values(rows)).filter(value=>String(value).trim());return [readings.length?`${readings.length} lecturas registradas`:'Sin lecturas registradas','Unidades según ingreso manual'];}
  if(step==='repuestos'){const count=(n:number,one:string,many:string)=>`${n} ${n===1?one:many}`;return [count(r.repuestos.filter(s=>s.descripcion.trim()).length,'repuesto','repuestos'),count(r.trabajos.filter(t=>t.trim()).length,'trabajo','trabajos'),count(r.conclusiones.filter(t=>t.trim()).length,'conclusión','conclusiones')];}
  if(step==='documentos'){return [r.docxBaseGenerado?`Word base: ${r.docxBaseGenerado}`:'Word base pendiente',r.pdf?`PDF oficial: ${r.pdf}`:'PDF pendiente de carga'];}
+ if(step==='cad'){return [r.cadModel?`Ensamble 3D: ${r.cadModel.filename}`:'Modelo CAD opcional (respaldo esquemático activo)',r.cadModel?.software||'Autodesk Inventor'];}
  const missing=getMissingRequirements(r);return [missing.length?`${missing.length} requisitos pendientes`:'Requisitos mínimos completos','Pendiente de revisión técnica'];
 }
 
