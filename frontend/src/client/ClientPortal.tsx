@@ -8,10 +8,11 @@ import { ClientDashboard } from './ClientDashboard';
 import { useTabMotion } from '../components/useReportMotion';
 import { Download, ExternalLink, FileText } from 'lucide-react';
 import { DeferredNotice, deferredComponent } from '../components/DeferredFeature';
+import type { CadModelViewerProps } from '../components/CadModelViewer';
 import './client-portal.css';
 
-const CadModelViewer = deferredComponent(
-  () => import('../components/CadModelViewer').then(({ CadModelViewer }) => ({ default: CadModelViewer })),
+const CadModelViewer = deferredComponent<CadModelViewerProps>(
+  () => import('../components/CadModelViewer'),
   (_props, failed, retry) => <DeferredNotice name="el visor 3D" failed={failed} retry={retry} />,
 );
 
