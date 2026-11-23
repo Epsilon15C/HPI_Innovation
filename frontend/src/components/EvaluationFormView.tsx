@@ -33,6 +33,7 @@ import {
   PhotoItem,
 } from "../types/hpi";
 import {
+  evaluationTabs,
   formStepProgress,
   formStepSummary,
   patchEvaluationComponent,
@@ -231,7 +232,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
   const sectionProgress = formStepProgress(current, tab);
   const advanceSection = () => {
     if (!sectionProgress.complete || !sectionProgress.next) return;
-    const next = sectionProgress.next as FormTab;
+    const next = sectionProgress.next;
     setPreviewComponentId("");
     setTab(next);
     requestAnimationFrame(() =>
@@ -1041,24 +1042,17 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
 
           {/* Navegación por pestañas */}
           <div className="tabs">
-            {[
-              ["generales", "1. Información general"],
-              ["componentes", `2. Componentes evaluados (${comps.length})`],
-              ["dimensiones", "3. Control dimensional"],
-              ["repuestos", "4. Repuestos y cierre"],
-              ["documentos", "5. Gestión documental"],
-              ["cad", "6. Modelo 3D (CAD)"],
-            ].map(([id, label]) => (
+            {evaluationTabs.map(([id, label], index) => (
               <button
                 key={id}
                 className={tab === id ? "tab-active" : ""}
                 data-step={id}
                 onClick={() => {
                   setPreviewComponentId("");
-                  setTab(id as FormTab);
+                  setTab(id);
                 }}
               >
-                {label}
+                {index + 1}. {label}{id === "componentes" && " (" + comps.length + ")"}
               </button>
             ))}
           </div>

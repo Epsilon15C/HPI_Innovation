@@ -50,6 +50,10 @@ Actualización27-10-2026 21:18America/Lima: el bloqueo inicial descrito arriba q
 
 ## CI del flujo de informes sin RAG
 
-La comprobación y la publicación ejecutan la misma suite contra PostgreSQL desechable. Los datos de prueba se preparan dentro de la suite. El arranque no necesita un corpus, claves de RAG ni un modelo externo.
+Cada PR compila y ejecuta una vez los contratos de aplicación e infraestructura contra PostgreSQL desechable. Un push nuevo cancela la comprobación anterior de ese PR. El build web comprueba la carga diferida sobre los paquetes que se sirven en producción.
+
+En main, el mismo runner conserva los identificadores de las tres imágenes verificadas y publica esas imágenes por digest. Se comprueba la punta de main antes de compilar y otra vez antes de publicar. Una revisión reemplazada queda registrada y no se publica. La operación automática despliega el manifiesto de esa ejecución. El horario diario de las 06:15 Perú sigue usando la última release publicada y aprobada.
+
+Producción ejecuta una release a la vez. El job identifica qué fase falló. SSM tiene plazo para entregar el comando y un límite de espera total acorde con el documento que ejecuta la EC2. Las lecturas transitorias se reintentan sobre el mismo identificador. Si el estado es incierto al agotarse el plazo, el diagnóstico conserva el identificador SSM para comprobarlo antes de reintentar. Un despliegue diferido por horario se registra en el resumen.
 
 El esquema conserva las revisiones, archivos inmutables y bajas lógicas de releases anteriores. Una edición de contenido incrementa la revisión y rechaza escrituras obsoletas con 409. Gestión documental puede usar un PDF archivado antes de finalizar si se registró como oficial y el contenido del informe coincide. Un cambio técnico requiere cargar el PDF correspondiente antes de compartir. Cada entrega conserva su PDF original.

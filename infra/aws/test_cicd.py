@@ -9,6 +9,8 @@ import tempfile
 import unittest
 from datetime import datetime, timezone
 from pathlib import Path
+from subprocess import TimeoutExpired
+from unittest.mock import patch
 
 def module(name):
     spec = importlib.util.spec_from_file_location(name, Path(__file__).with_name(name+'.py'))
@@ -21,6 +23,8 @@ release = module('release')
 cicd = module('cicd_stack')
 setup = module('setup_host')
 fixture = module('ci_fixture')
+dispatch = module('dispatch_deploy')
+publisher = module('publish_release')
 if sys.platform=='linux':
     host = module('deploy_host')
 
@@ -47,6 +51,44 @@ class ReleaseContract(unittest.TestCase):
             self.assertEqual(release.deploy_window(datetime(2026,10,28,hour,minute,tzinfo=timezone.utc)), expected)
         with self.assertRaises(ValueError):
             release.validate_pointer({'commit':'x; shutdown','runId':'1','sha256':'a'*64})
+
+class RunnerDeployment(unittest.TestCase):
+    def test_direct_deployment_cannot_use_another_runs_release(self):
+        pointer={'commit':'a'*40,'runId':'100-1','sha256':'b'*64}
+        with tempfile.TemporaryDirectory(dir=release.test_tmp()) as folder:
+            path=Path(folder)/'pointer.json'
+            path.write_text(json.dumps(pointer))
+            self.assertEqual(dispatch.direct_pointer(path,'a'*40,'100-1'),pointer)
+            with self.assertRaisesRegex(ValueError,'ejecución'):
+                dispatch.direct_pointer(path,'c'*40,'101-1')
+
+    def test_reads_retry_the_same_command_until_success(self):
+        states=[TimeoutExpired('aws',1),{'Status':'InProgress'},{'Status':'Success','ResponseCode':0}]
+        with patch.object(dispatch,'aws',side_effect=states) as aws, patch.object(dispatch.time,'sleep'):
+            dispatch.wait_for_command('cmd-123')
+        self.assertEqual(aws.call_count,3)
+        for args,_ in aws.call_args_list:
+            self.assertIn('cmd-123',args)
+
+    def test_timeout_names_the_command_without_dispatching_again(self):
+        with patch.object(dispatch,'aws') as aws:
+            with self.assertRaisesRegex(RuntimeError,'cmd-123'):
+                dispatch.wait_for_command('cmd-123',wait_seconds=0)
+        aws.assert_not_called()
+
+    def test_publication_requires_tested_image_ids_of_this_commit(self):
+        with tempfile.TemporaryDirectory(dir=release.test_tmp()) as folder:
+            path=Path(folder)/'images.json'
+            images={name:'sha256:'+'a'*64 for name in release.SERVICES}
+            path.write_text(json.dumps({'commit':'b'*40,'images':images}))
+            self.assertEqual(publisher.read_tested_images(path,'b'*40),images)
+            with self.assertRaisesRegex(ValueError,'commit'):
+                publisher.read_tested_images(path,'c'*40)
+            images['web']='hpi-web:untested'
+            path.write_text(json.dumps({'commit':'b'*40,'images':images}))
+            with self.assertRaisesRegex(ValueError,'web'):
+                publisher.read_tested_images(path,'b'*40)
+
 
 class CicdPermissions(unittest.TestCase):
     def test_main_oidc_only_and_scoped_deploy(self):
