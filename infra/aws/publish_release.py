@@ -33,7 +33,7 @@ def main():
     directory.mkdir(parents=True,exist_ok=True)
     override=directory/'test-compose.json'
     override.write_text(json.dumps({'services':{'api':{'image':tagged['api']},'test-db':{'image':tagged['db']}}}))
-    test_env={**os.environ,'HPI_DB_PASSWORD':secrets.token_hex(32),'HPI_RAG_ADMIN_KEY':secrets.token_hex(32)}
+    test_env={**os.environ,'HPI_DB_PASSWORD':secrets.token_hex(32)}
     fixture=prepare()
     cmd=['docker','compose','-p','hpi-release-tests','-f','compose.yaml','-f',str(fixture),'-f',str(override),'--profile','test']
     try:

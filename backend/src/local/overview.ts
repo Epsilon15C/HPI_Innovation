@@ -13,7 +13,7 @@ const projection=`SELECT statement_timestamp() AS "asOf",COALESCE(jsonb_agg(r OR
  'photoCount',jsonb_array_length(c->'fotos'),'hasObservation',length(btrim(COALESCE(c->>'comentario','')))>0,'hasRecommendation',length(btrim(COALESCE(c->>'recomendacion','')))>0,
  'assessment',c->>'workAssessment','levels',c->'workAssessments','source',c->'workAssessmentSource','stale',COALESCE(c#>>'{workAssessmentSource,status}'='stale',false)) ORDER BY n)
  FROM jsonb_array_elements(s.content->'componentesEvaluados') WITH ORDINALITY AS items(c,n)),'[]'::jsonb) components
- FROM local_hpi.saved_evaluations s
+ FROM local_hpi.saved_evaluations s WHERE s.deleted_at IS NULL
 ) r`;
 export function registerOverview(app:FastifyInstance){
  app.get('/api/local/overview/assessments',{schema:{querystring:{type:'object',additionalProperties:false,properties:{q:{type:'string',maxLength:160},page:{type:'integer',minimum:1,maximum:100000},kind:{enum:['component','point']},state:{enum:['current','stale','unclassified']},origin:{enum:['manual','classification','legacy','none']},bucket:{enum:['good','minor','work','mixed','pending']}}}}},async(req,reply)=>{
