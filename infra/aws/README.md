@@ -47,3 +47,9 @@ python infra/aws/audit_pilot.py --aws-binary 'E:\AWS CLI\aws.exe' --public-https
 Falla ante puertos adicionales, reglas IPv6 no previstas, cambios de disco/instancia o del horario. La importación usa dump, huellas y archivos privados separados; no introducirlos en releases, imágenes ni Actions. La transferencia intermedia a S3 privado está pendiente de autorización explícita tras el bloqueo de la revisión automática. No ejecutar esa transferencia ni ampliar permisos hasta recibirla.
 
 Actualización27-10-2026 21:18America/Lima: el bloqueo inicial descrito arriba quedó resuelto por autorización directa de Bryan. Migración de cuatro artefactos de datos y manifiesto a S3 privado; ninguna autenticación trasladada. Instancia descargó/verificó/restauró antes del corte, permiso temporal de cinco objetos retirado. HTTPS público ya activo con main3556031 y datos reales. Ver HITO-69-publicacion-montaje-repetible.md. La subida de un respaldo adicional posterior a S3 no fue autorizada por revisión automática y no se reintentó; respaldo actualizado queda sólo en EC2, artefactos de migración siguen en S3 privado. No publicar R178 por ese permiso: cambio3D continúa local.
+
+## CI del flujo de informes sin RAG
+
+La comprobación y la publicación ejecutan la misma suite contra PostgreSQL desechable. Los datos de prueba se preparan dentro de la suite. El arranque no necesita un corpus, claves de RAG ni un modelo externo.
+
+El esquema conserva las revisiones, archivos inmutables y bajas lógicas de releases anteriores. Una edición de contenido incrementa la revisión y rechaza escrituras obsoletas con 409. Gestión documental puede usar un PDF archivado antes de finalizar si se registró como oficial y el contenido del informe coincide. Un cambio técnico requiere cargar el PDF correspondiente antes de compartir. Cada entrega conserva su PDF original.

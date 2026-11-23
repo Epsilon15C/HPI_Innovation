@@ -153,7 +153,7 @@ test('R183: información general consolida cabecera, componente y máquina; lleg
  r.cliente='';assert.equal(generalStepProgress(r).complete,false);
 });
 
-test('R183: cuatro pestañas con 1. Información general; llegada al inicio de 2. Componentes evaluados',async()=>{
+test('R183: cinco pestañas con recepción en Componentes evaluados y Gestión documental al final',async()=>{
  const r=fixture();
  assert.equal(formStepProgress(r,'generales').complete,true);
  assert.equal(formStepProgress(r,'generales').next,'componentes');
@@ -162,8 +162,11 @@ test('R183: cuatro pestañas con 1. Información general; llegada al inicio de 2
  assert.equal(formStepProgress(r,'componentes').complete,true);assert.equal(formStepProgress(r,'componentes').next,'dimensiones');
  assert.equal(formStepProgress(r,'dimensiones').next,'repuestos');
  r.conclusiones=[];assert.equal(formStepProgress(r,'repuestos').complete,false);
- r.conclusiones=['Pendiente de revisión humana.'];assert.equal(formStepProgress(r,'repuestos').next,null);
- for(const step of ['generales','componentes','dimensiones','repuestos'])assert.equal(formStepProgress(r,step).automatic,false);
+ r.conclusiones=['Pendiente de revisión humana.'];assert.equal(formStepProgress(r,'repuestos').next,'documentos');
+ assert.equal(formStepProgress(r,'documentos').next,null);
+ assert.equal(formStepProgress(r,'documentos').complete,false);
+ r.pdf='informe-final.pdf';assert.equal(formStepProgress(r,'documentos').complete,true);
+ for(const step of ['generales','componentes','dimensiones','repuestos','documentos'])assert.equal(formStepProgress(r,step).automatic,false);
  const summary=formStepSummary(r,'generales');
  assert.ok(summary.includes('Cliente de prueba'));
  assert.ok(summary.some(v=>v.includes('Modelo de prueba')));
@@ -181,6 +184,7 @@ test('R183: cuatro pestañas con 1. Información general; llegada al inicio de 2
  assert.ok(formSource.includes('2. Componentes evaluados'));
  assert.ok(formSource.includes('"3. Control dimensional"'));
  assert.ok(formSource.includes('"4. Repuestos y cierre"'));
+ assert.ok(formSource.includes('"5. Gestión documental"'));
  const genStart=formSource.indexOf('if (tab === "generales")');
  const genEnd=formSource.indexOf('{sectionNext}',genStart);
  const compStart=formSource.indexOf('{tab === "componentes" && (');

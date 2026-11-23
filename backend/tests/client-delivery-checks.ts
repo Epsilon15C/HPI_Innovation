@@ -31,6 +31,36 @@ export async function clientDeliveryChecks(t:any,main:any){await t.test('R114–
   await assert.rejects(pool.query("UPDATE local_hpi.client_deliveries SET projection='{}' WHERE id=$1",[delivery.id]),/inmutables/i);
   await local('POST','/saved-evaluations/'+id+'/reopen',{expectedRevision:2});await local('PUT','/saved-evaluations/'+id,{expectedRevision:3,content:{...content,conclusiones:['Texto nuevo']}});
   assert.deepEqual((await req('GET',clientBase+'/report',undefined,client)).json().report.conclusiones,['Texto original']);assert.deepEqual((await req('GET',clientBase+'/pdf',undefined,client)).rawPayload,pdf);
+  const newPdf = Buffer.from('%PDF-1.4\nQA entrega posterior');
+  const newFile = await local('POST', '/saved-evaluations/' + id + '/files', {
+   expectedRevision: 4, format: 'pdf', base64: newPdf.toString('base64')
+  });
+  assert.equal(newFile.statusCode, 200, newFile.body);
+  assert.notEqual(newFile.json().id, file2.id);
+  const metadata = { ...content, conclusiones: ['Texto nuevo'], pdf: 'oficial.pdf' };
+  assert.equal((await local('PUT', '/saved-evaluations/' + id, {
+   expectedRevision: 4, content: metadata
+  })).json().revision, 5);
+  assert.equal((await local('POST', '/saved-evaluations/' + id + '/finalize', {
+   expectedRevision: 5
+  })).json().revision, 6);
+  const newDeliveryPdf = await local('GET', '/saved-evaluations/' + id + '/delivery-pdf?revision=6');
+  assert.equal(newDeliveryPdf.statusCode, 200, newDeliveryPdf.body);
+  assert.equal(newDeliveryPdf.json().id, newFile.json().id);
+  const newDelivery = await local('POST', '/saved-evaluations/' + id + '/deliveries', {
+   ...ready, expectedRevision: 6, pdfId: newDeliveryPdf.json().id,
+   token: randomBytes(32).toString('base64url'), requestKey: randomUUID()
+  });
+  assert.equal(newDelivery.statusCode, 201, newDelivery.body);
+  assert.deepEqual((await req('GET', clientBase + '/pdf', undefined, client)).rawPayload, pdf);
+  assert.equal((await local('GET', '/saved-evaluations/' + id + '/delivery-pdf?revision=4')).statusCode, 409);
+  assert.equal((await local('POST', '/saved-evaluations/' + id + '/reopen', {
+   expectedRevision: 6
+  })).json().revision, 7);
+  assert.equal((await local('PUT', '/saved-evaluations/' + id, {
+   expectedRevision: 7, content: { ...metadata, conclusiones: ['Se cambió el contenido técnico'] }
+  })).json().revision, 8);
+  assert.equal((await local('GET', '/saved-evaluations/' + id + '/delivery-pdf?revision=8')).statusCode, 404);
   assert.equal((await req('POST','/api/client/session',{token:randomBytes(32).toString('base64url')})).statusCode,404);
   const expiredToken=randomBytes(32).toString('base64url');await pool.query("INSERT INTO local_hpi.client_deliveries(request_key,report_id,revision,pdf_id,projection,sha256,token_hash,client_name,issued_by,expires_at) SELECT $1,report_id,revision,pdf_id,projection,sha256,$2,client_name,issued_by,now()-interval '1 day' FROM local_hpi.client_deliveries WHERE id=$3",[randomUUID(),tokenHash(expiredToken),delivery.id]);assert.equal((await req('POST','/api/client/session',{token:expiredToken})).statusCode,404);
   assert.equal((await local('POST','/deliveries/'+delivery.id+'/revoke')).statusCode,200);assert.equal((await local('POST','/deliveries/'+delivery.id+'/revoke')).statusCode,200);assert.equal((await req('GET',clientBase+'/report',undefined,client)).statusCode,404);assert.equal((await req('GET',clientBase+'/pdf',undefined,client)).statusCode,404);assert.equal((await req('POST','/api/client/session',{token})).statusCode,404);
