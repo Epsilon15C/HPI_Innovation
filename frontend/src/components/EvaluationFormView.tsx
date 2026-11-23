@@ -5,6 +5,7 @@ import type { SuggestionUndo } from "../services/suggestionUndo";
 import { peruDateTime } from "../../../shared/calendar-date";
 import {
   Save,
+  ArrowLeft,
   Plus,
   X,
   Image as ImageIcon,
@@ -56,9 +57,7 @@ import { ComponentDescriptionField } from "./ComponentDescriptionField";
 import { CadSectionView } from "./CadSectionView";
 import { DialogFrame } from "./DialogFrame";
 import { AdaptiveTextarea } from "./AdaptiveTextarea";
-import { CylinderViewerButton } from "./CylinderViewerButton";
 import {
-  cylinderFamily,
   workAssessmentLabels,
   workAssessmentColors,
   type WorkAssessment,
@@ -563,14 +562,6 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
               5.{i + 1} {formatComponentLabel(c.tipo, c.posicion)}
             </h3>
             <span className="comp-category-tag">{c.categoria}</span>
-            {cylinderFamily(c.tipo) && (
-              <CylinderViewerButton
-                current={current}
-                initialPiece={cylinderFamily(c.tipo)!}
-                initialComponentId={c.id}
-                onUpdate={onUpdate}
-              />
-            )}
           </div>
 
           <div className="active-comp-actions">
@@ -924,12 +915,6 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
         <div className="form-main">
           <div className="page-head form-head">
             <div>
-              <button
-                className="back"
-                onClick={() => onNavigate("evaluaciones")}
-              >
-                ← Volver a evaluaciones
-              </button>
               <h1>
                 {current.documentCode || identity || "Borrador"}
                 {!current.documentCode && !identity?.startsWith("INF-") && (
@@ -1006,14 +991,12 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                 <Save size={16} /> Guardar avance
               </button>
               <button
-                className="primary"
+                className="outline"
                 type="button"
-                onClick={handleDownloadWord}
-                disabled={downloadingWord}
-                title="Descargar informe oficial en formato Word (.docx)"
+                onClick={() => onNavigate("evaluaciones")}
+                title="Volver al listado de evaluaciones"
               >
-                <FileText size={16} />
-                {downloadingWord ? "Generando Word..." : "Descargar Word"}
+                <ArrowLeft size={16} /> Volver a evaluaciones
               </button>
             </div>
           </div>
@@ -1584,10 +1567,6 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                           minWidth: 0,
                         }}
                       >
-                        <CylinderViewerButton
-                          current={current}
-                          onUpdate={onUpdate}
-                        />
                         <div
                           style={{
                             display: "inline-flex",
@@ -2287,7 +2266,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                 {tab === "documentos" && (
                   <>
                     <div className="section form-section">
-                      <h2>5. Gestión documental y entrega del informe</h2>
+                      <h2>Gestión documental y entrega del informe</h2>
                       <p className="subtle">
                         Descarga el informe oficial en formato Word, realiza ajustes de formato o saltos de página en Microsoft Word y carga el PDF final oficial para la entrega al cliente.
                       </p>

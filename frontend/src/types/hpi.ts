@@ -195,6 +195,14 @@ export interface CadModelInfo {
   notes?: string;
 }
 
+export interface PhotoDetailProps {
+  detailKey: string;
+  photo: PhotoItem;
+  initialRecipe?: import('../../../shared/photo-inspection').PhotoRecipe;
+  onRemember?: (recipe: import('../../../shared/photo-inspection').PhotoRecipe) => void;
+  onClose: () => void;
+}
+
 export type PageId = 'inicio' | 'evaluaciones' | 'formulario' | 'documentos' | 'revision' | 'maestros' | 'rag';
 
 export type FormTab = 'generales' | 'componentes' | 'dimensiones' | 'repuestos' | 'documentos' | 'cad';
