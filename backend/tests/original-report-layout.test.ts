@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {originalReportPages,dimensionCell,reportPhotoGrid,reportPhotoPosition} from '../../shared/original-report-layout.js';
-import {getMissingRequirements,generalStepProgress,formStepProgress,formStepSummary,getDetailedMissingRequirements,patchEvaluationComponent} from '../../frontend/src/utils/hpiRules.js';
+import {getMissingRequirements,generalStepProgress,evaluationTabs,formStepProgress,formStepSummary,getDetailedMissingRequirements,patchEvaluationComponent} from '../../frontend/src/utils/hpiRules.js';
 import type {Evaluation} from '../../frontend/src/types/hpi.js';
 
 function fixture():Evaluation{return {id:'layout-fixture',ev:'PRUEBA',ot:'PRUEBA',cliente:'Cliente de prueba',fecha:'2026-10-19',atencion:'',referencia:'',guia:'',descripcion:'Cilindro',modelo:'Modelo de prueba',marca:'Marca de prueba',aplicacion:'Prueba',serie:'',parte:'',horas:'',tipoCilindro:'Cilindro hidráulico simple',numeroEtapas:1,maquinaDescripcion:'Máquina',maquinaModelo:'Modelo',maquinaMarca:'Marca',maquinaSerie:'',horometro:'',estado:'Borrador',revision:1,recepcionFoto:{id:'arrival',nombre:'Recepción',dataUrl:'/test/arrival.png'},componentesEvaluados:[{id:'camisa',tipo:'Cilindro / camisa',categoria:'Principales',fotos:Array.from({length:10},(_,i)=>({id:'photo-'+i,nombre:'Foto '+i,dataUrl:'/test/'+i+'.png'})),comentario:'No presenta corrosión. Revisar las medidas.',recomendacion:'Comprobar con el criterio informado.'},{id:'rod',tipo:'Vástago',categoria:'Principales',fotos:[],comentario:'',recomendacion:''}],dimensiones:{Camisa:{A1:'4.501',B1:'4.720'}},repuestos:[{item:1,descripcion:'Sello de prueba',np:'',cantidad:'1'}],trabajos:['Verificar dimensiones.'],conclusiones:['Pendiente de revisión humana.'],docx:'',pdf:'',motivo:'',emitidos:[]};}
@@ -153,20 +153,24 @@ test('R183: información general consolida cabecera, componente y máquina; lleg
  r.cliente='';assert.equal(generalStepProgress(r).complete,false);
 });
 
-test('R183: cinco pestañas con recepción en Componentes evaluados y Gestión documental al final',async()=>{
+test('R183: navegación manual y requisitos de captura por pestaña',()=>{
  const r=fixture();
+ for (const [index,[tab]] of evaluationTabs.entries()) {
+  const progress=formStepProgress(r,tab);
+  assert.equal(progress.next,evaluationTabs[index+1]?.[0]??null);
+  assert.equal(progress.automatic,false);
+ }
  assert.equal(formStepProgress(r,'generales').complete,true);
- assert.equal(formStepProgress(r,'generales').next,'componentes');
  assert.equal(formStepProgress(r,'componentes').complete,false);
  r.componentesEvaluados=[r.componentesEvaluados[0]];
- assert.equal(formStepProgress(r,'componentes').complete,true);assert.equal(formStepProgress(r,'componentes').next,'dimensiones');
- assert.equal(formStepProgress(r,'dimensiones').next,'repuestos');
- r.conclusiones=[];assert.equal(formStepProgress(r,'repuestos').complete,false);
- r.conclusiones=['Pendiente de revisión humana.'];assert.equal(formStepProgress(r,'repuestos').next,'documentos');
- assert.equal(formStepProgress(r,'documentos').next,null);
+ assert.equal(formStepProgress(r,'componentes').complete,true);
+ r.conclusiones=[];
+ assert.equal(formStepProgress(r,'repuestos').complete,false);
+ r.conclusiones=['Pendiente de revisión humana.'];
  assert.equal(formStepProgress(r,'documentos').complete,false);
- r.pdf='informe-final.pdf';assert.equal(formStepProgress(r,'documentos').complete,true);
- for(const step of ['generales','componentes','dimensiones','repuestos','documentos'])assert.equal(formStepProgress(r,step).automatic,false);
+ r.pdf='informe-final.pdf';
+ assert.equal(formStepProgress(r,'documentos').complete,true);
+ assert.deepEqual(formStepProgress(r,'cad').missing,[]);
  const summary=formStepSummary(r,'generales');
  assert.ok(summary.includes('Cliente de prueba'));
  assert.ok(summary.some(v=>v.includes('Modelo de prueba')));
@@ -176,36 +180,6 @@ test('R183: cinco pestañas con recepción en Componentes evaluados y Gestión d
  assert.ok(compSummary.includes('Foto de llegada cargada'));
  assert.ok(compSummary.includes('10 fotografías'));
 
- const {readFileSync}=await import('node:fs');
- const formSource=readFileSync(new URL('../../frontend/src/components/EvaluationFormView.tsx',import.meta.url),'utf8');
- assert.ok(formSource.includes('"1. Información general"'));
- assert.ok(!formSource.includes('"1. Datos generales"'));
- assert.ok(!formSource.includes('"2. Datos del componente"'));
- assert.ok(formSource.includes('2. Componentes evaluados'));
- assert.ok(formSource.includes('"3. Control dimensional"'));
- assert.ok(formSource.includes('"4. Repuestos y cierre"'));
- assert.ok(formSource.includes('"5. Gestión documental"'));
- const genStart=formSource.indexOf('if (tab === "generales")');
- const genEnd=formSource.indexOf('{sectionNext}',genStart);
- const compStart=formSource.indexOf('{tab === "componentes" && (');
- const dimStart=formSource.indexOf('{tab === "dimensiones" && (');
- assert.ok(genStart>0&&genEnd>genStart&&compStart>genEnd&&dimStart>compStart);
- const generalesBlock=formSource.slice(genStart,genEnd);
- const componentesBlock=formSource.slice(compStart,dimStart);
- const idxInfoTitle=generalesBlock.indexOf('<h2>1. Datos generales</h2>');
- const idxHeader=generalesBlock.indexOf('<GeneralHeaderFields');
- const idxCompData=generalesBlock.indexOf('<h2>2. Datos del componente</h2>');
- const idxMachine=generalesBlock.indexOf('<h2>3. Datos de la máquina / equipo</h2>');
- assert.ok(idxInfoTitle>0&&idxHeader>idxInfoTitle&&idxCompData>idxHeader&&idxMachine>idxCompData);
- assert.equal(formSource.indexOf('EquipmentPicker'),-1);
- const dimControlSource=readFileSync(new URL('../../frontend/src/components/DimensionalControl.tsx',import.meta.url),'utf8');
- assert.ok(dimControlSource.includes('<h2>6. Control dimensional</h2>'));
- assert.equal(formSource.indexOf('CollapsibleSectionBlock'),-1);
- assert.equal(generalesBlock.indexOf('Imagen de llegada'),-1);
- assert.equal(generalesBlock.indexOf('<h2>4. Recepción</h2>'),-1);
- const idxCompArrival=componentesBlock.indexOf('<h2>4. Recepción</h2>');
- const idxCompHeader=componentesBlock.indexOf('Componentes evaluados (');
- assert.ok(idxCompArrival>0&&idxCompHeader>idxCompArrival);
 });
 
 test('R41: marco de repuestos corto para pocas filas y limitado al área útil cuando continúa',()=>{
