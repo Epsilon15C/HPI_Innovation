@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { EvaluatedPhotoItem, ComponenteEvaluado, PhotoItem } from '../types/hpi';
 import { processImageFile } from '../utils/imageUtils';
+import { formatComponentLabel } from '../utils/hpiRules';
 
 interface PhotoHubManagerProps {
   galeriaFotos: EvaluatedPhotoItem[];
@@ -474,7 +475,7 @@ export const PhotoHubManager: React.FC<PhotoHubManagerProps> = ({
                             <option value="recepcion">Carátula de Recepción</option>
                             {componentes.map((c, i) => (
                               <option key={c.id} value={c.id}>
-                                5.{i + 1} {c.tipo} {c.posicion ? `(${c.posicion})` : ''}
+                                5.{i + 1} {formatComponentLabel(c.tipo, c.posicion)}
                               </option>
                             ))}
                           </select>

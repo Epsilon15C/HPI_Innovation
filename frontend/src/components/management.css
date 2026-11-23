@@ -1,4 +1,4 @@
-.management-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:20px 0}
+.management-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:20px 0}
 .management-tabs button{display:flex;align-items:center;gap:10px;text-align:left;background:#fff;border:1px solid #d9e6e9;border-radius:10px;padding:18px;color:#365f69;min-width:0}
 .management-tabs button[aria-selected=true]{background:#e8f4f5;border-color:#007e91;color:#145b68;box-shadow:inset 0 -3px #007e91}
 .management-tabs button span{flex:1}.management-tabs button b{font-size:20px}.management-tabs svg{flex:none}
@@ -14,3 +14,9 @@
 .report-storage-identity{margin:4px 16px 10px;color:#526d77;font-size:13px}.report-file-list{display:grid;gap:14px}.report-file-row{display:flex;align-items:center;justify-content:space-between;gap:16px;border:1px solid #dce7e9;padding:15px;border-radius:8px;min-width:0}.report-file-row>div{min-width:0}.report-file-row p,.report-file-row code{overflow-wrap:anywhere;white-space:normal}.report-file-row p{font-size:12px;margin:7px 0}.report-file-row small{color:#6f858b}.report-file-row a{flex:none}.report-file-row details{font-size:12px;margin-top:10px}
 @media(max-width:1050px){.management-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.management-tabs{gap:8px}.management-tabs button{padding:12px;font-size:12px;gap:6px}.management-tabs button b{font-size:16px}.management-tabs svg{width:17px}.management-editor .grid-2{grid-template-columns:1fr}.management-custom-row{grid-template-columns:1fr}.management-contact-head{flex-wrap:wrap}.report-file-row{align-items:flex-start;flex-direction:column}.management-toolbar>.primary{margin-left:0}.management-toolbar{gap:10px}.management-list{padding:16px}}
+
+.table-actions{display:flex;gap:6px;justify-content:flex-end;align-items:center}
+.icon-action-btn{padding:6px 9px!important;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;border:1px solid #cbdde2;background:#fff;color:#0284c7;cursor:pointer;transition:all .15s ease}
+.icon-action-btn:hover{background:#f0f9ff;border-color:#7dd3fc;color:#0369a1}
+.icon-action-btn.action-delete-btn{color:#dc2626;border-color:#fed7aa}
+.icon-action-btn.action-delete-btn:hover{background:#fef2f2;border-color:#fca5a5;color:#b91c1c}

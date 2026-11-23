@@ -1,15 +1,14 @@
 import {reportHeader} from './report-header';
-import geometry from './hpi-report-template.json';
-import {dimensionGroups,intermediateControls,isIntermediate} from './dimension-reference';
+import {dimensionGroups,intermediateControls,multistageCylinder,type DimensionFamily} from './dimension-reference';
 type PhotoItem={id:string;nombre:string;dataUrl:string;rotation?:0|90|180|270;orientationMode?:'auto'|'manual';naturalWidth?:number;naturalHeight?:number};
 type Spare={item:number;descripcion:string;np:string;cantidad:string};
-type LayoutInput={formatDate?:string;formatCode?:string;cliente:string;ot:string;fecha:string;atencion:string;referencia:string;guia:string;descripcion:string;modelo:string;marca:string;aplicacion:string;serie:string;parte:string;horas:string;maquinaDescripcion:string;maquinaModelo:string;maquinaMarca:string;maquinaSerie:string;horometro:string;recepcionFoto:PhotoItem|null;recepcionComentario?:string;tipoCilindro:string;numeroEtapas:number;componentesEvaluados:{id:string;tipo:string;posicion?:string;fotos:PhotoItem[];comentario:string;recomendacion:string;numeroParte?:string;mediciones?:Record<string,string>}[];dimensiones?:Record<string,Record<string,string>>;dimensionUnits?:Record<string,Record<string,string>>;repuestos:Spare[];trabajos:string[];conclusiones:string[]};
-const layoutFields=['formatDate','formatCode','cliente','ot','fecha','atencion','referencia','guia','descripcion','modelo','marca','aplicacion','serie','parte','horas','maquinaDescripcion','maquinaModelo','maquinaMarca','maquinaSerie','horometro','recepcionFoto','recepcionComentario','tipoCilindro','numeroEtapas','componentesEvaluados','dimensiones','dimensionUnits','repuestos','trabajos','conclusiones'] as const satisfies readonly (keyof LayoutInput)[];
+type LayoutInput={formatDate?:string;formatCode?:string;cliente:string;ot:string;fecha:string;atencion:string;referencia:string;guia:string;descripcion:string;modelo:string;marca:string;aplicacion:string;serie:string;parte:string;horas:string;maquinaDescripcion:string;maquinaModelo:string;maquinaMarca:string;maquinaSerie:string;maquinaReferencia?:string;horometro:string;recepcionFoto:PhotoItem|null;recepcionComentario?:string;tipoCilindro:string;numeroEtapas:number;componentesEvaluados:{id:string;tipo:string;posicion?:string;fotos:PhotoItem[];comentario:string;recomendacion:string;numeroParte?:string;mediciones?:Record<string,string>}[];dimensiones?:Record<string,Record<string,string>>;dimensionUnits?:Record<string,Record<string,string>>;repuestos:Spare[];trabajos:string[];conclusiones:string[]};
+const layoutFields=['formatDate','formatCode','cliente','ot','fecha','atencion','referencia','guia','descripcion','modelo','marca','aplicacion','serie','parte','horas','maquinaDescripcion','maquinaModelo','maquinaMarca','maquinaSerie','maquinaReferencia','horometro','recepcionFoto','recepcionComentario','tipoCilindro','numeroEtapas','componentesEvaluados','dimensiones','dimensionUnits','repuestos','trabajos','conclusiones'] as const satisfies readonly (keyof LayoutInput)[];
 
 export type ReportBlock={key:string;label:string;lines:string[];y:number;fontSize:number;lineHeight:number;heading?:boolean};
 export type ReportRow=Spare&{lines:string[][];y:number;height:number;continuation?:boolean};
 export type DimensionTableRow={key:string;label:string;value:string;unit:string;lines:string[][];y:number;height:number};
-export type DimensionTable={name:string;image:boolean;rows:DimensionTableRow[]};
+export type DimensionTable={name:string;image:boolean;rows:DimensionTableRow[];imageSrc?:string;family?:DimensionFamily};
 export const dimensionTableWidths=[285,155,78];
 export type OriginalPage={header:ReturnType<typeof reportHeader>;showArrival?:boolean;sections?:('work'|'conclusions')[];dimensionTable?:DimensionTable;id:string;title:string;kind:'cover'|'component'|'dimensions'|'spares'|'work'|'conclusions';componentId?:string;continuation:number;photos:PhotoItem[];photoRowHeight:number;blocks:ReportBlock[];rows:ReportRow[];payload:unknown;usedHeight:number;contentHeight:number;frameHeight:number};
 export const spareTable={x:93,widths:[54,163,137,54]};
@@ -65,12 +64,12 @@ export function originalReportPages(input:LayoutInput):OriginalPage[]{
      current.usedHeight+=28+take.length*lineHeight;part++;
    }return current;
  };
- const general={formatCode:r.formatCode,formatDate:r.formatDate,cliente:r.cliente,ot:r.ot,fecha:r.fecha,atencion:r.atencion,referencia:r.referencia,guia:r.guia,descripcion:r.descripcion,modelo:r.modelo,marca:r.marca,aplicacion:r.aplicacion,serie:r.serie,parte:r.parte,horas:r.horas,maquinaDescripcion:r.maquinaDescripcion,maquinaModelo:r.maquinaModelo,maquinaMarca:r.maquinaMarca,maquinaSerie:r.maquinaSerie,horometro:r.horometro,recepcionFoto:r.recepcionFoto,recepcionComentario:r.recepcionComentario,tipoCilindro:r.tipoCilindro,numeroEtapas:r.numeroEtapas};
+ const general={formatCode:r.formatCode,formatDate:r.formatDate,cliente:r.cliente,ot:r.ot,fecha:r.fecha,atencion:r.atencion,referencia:r.referencia,guia:r.guia,descripcion:r.descripcion,modelo:r.modelo,marca:r.marca,aplicacion:r.aplicacion,serie:r.serie,parte:r.parte,horas:r.horas,maquinaDescripcion:r.maquinaDescripcion,maquinaModelo:r.maquinaModelo,maquinaMarca:r.maquinaMarca,maquinaSerie:r.maquinaSerie,maquinaReferencia:r.maquinaReferencia,horometro:r.horometro,recepcionFoto:r.recepcionFoto,recepcionComentario:r.recepcionComentario,tipoCilindro:r.tipoCilindro,numeroEtapas:r.numeroEtapas};
  const showArrival=!!r.recepcionFoto?.dataUrl?.trim();
  const cover=add('cover',showArrival?'Datos generales y llegada':'Datos generales',general);cover.usedHeight=HEIGHT;cover.showArrival=showArrival;
  // Long cover values continue on another sheet instead of covering another field.
  let coverContinuation:OriginalPage|undefined;
- const generalLabels:Record<string,string>={formatCode:'Código del formato',formatDate:'Fecha del formato',cliente:'Cliente',ot:'Orden de trabajo',fecha:'Fecha del informe',atencion:'Contacto',referencia:'Referencia del cliente',guia:'Guía de remisión',descripcion:'Descripción del componente',modelo:'Modelo del componente',marca:'Marca del componente',aplicacion:'Aplicación del componente',serie:'Serie del componente',parte:'Número de parte',horas:'Horas de trabajo',maquinaDescripcion:'Descripción de la máquina',maquinaModelo:'Modelo de la máquina',maquinaMarca:'Marca de la máquina',maquinaSerie:'Serie de la máquina',horometro:'Horómetro',recepcionComentario:'Comentario de llegada'};
+ const generalLabels:Record<string,string>={formatCode:'Código del formato',formatDate:'Fecha del formato',cliente:'Cliente',ot:'Orden de trabajo',fecha:'Fecha del informe',atencion:'Contacto',referencia:'Referencia del cliente',guia:'Guía de remisión',descripcion:'Descripción del componente',modelo:'Modelo del componente',marca:'Marca del componente',aplicacion:'Aplicación del componente',serie:'Serie del componente',parte:'Número de parte',horas:'Horas de trabajo',maquinaDescripcion:'Descripción de la máquina',maquinaModelo:'Modelo de la máquina',maquinaMarca:'Marca de la máquina',maquinaSerie:'Serie de la máquina',maquinaReferencia:'Referencia del cliente (equipo)',horometro:'Horómetro',recepcionComentario:'Comentario de llegada'};
  for(const [key,value] of Object.entries(general))if(key!=='tipoCilindro'&&(key!=='recepcionComentario'||showArrival)&&typeof value==='string'&&reportLines(value,key==='recepcionComentario'?450:170,10.56).length>1){coverContinuation??=add('cover','Datos generales · continuación',general);coverContinuation=text('cover','Datos generales · continuación',general,key,generalLabels[key]||key,value,coverContinuation);}
  for(const c of r.componentesEvaluados||[]){
    const title=[c.tipo,c.posicion].filter(Boolean).join(' · '),payload=c;
@@ -88,13 +87,145 @@ export function originalReportPages(input:LayoutInput):OriginalPage[]{
  }
  const dimensionPayload={values:r.dimensiones||{},units:r.dimensionUnits||{}};
  add('dimensions','Control dimensional',dimensionPayload).usedHeight=HEIGHT;
- // Each optional intermediate body has its own page/table; no overlapping the original four.
- for(const name of intermediateControls(r).names){
-   const values=r.dimensiones?.[name]||{},units=r.dimensionUnits?.[name]||{};
+ // Multistage telescopic intermediate pieces (cuerpos intermedios y sobre-tapas / tapas de cuerpo por etapa)
+ const isMultistage=r.tipoCilindro===multistageCylinder;
+ const stages=Math.min(8,Math.max(2,Math.trunc(Number(r.numeroEtapas))||2));
+ const capacity=isMultistage?stages:0;
+ const allDimKeys=new Set([...Object.keys(r.dimensiones||{}),...Object.keys(r.dimensionUnits||{})]);
+
+ const stagePieces:{name:string;family:DimensionFamily;imageSrc:string}[]=[];
+ if(isMultistage){
+   const compTypes=(r.componentesEvaluados||[]).map(c=>({
+     tipo:(c.tipo||'').toLowerCase(),
+     pos:(c.posicion||''),
+     stage:(c.posicion||'').match(/\d+/)?.[0]||'1'
+   }));
+
+   for(let k=1;k<=capacity;k++){
+     const kStr=String(k);
+     // 1. Cuerpo intermedio (etapas intermedias < stages)
+     if(k < stages){
+       let cuerpoName=Array.from(allDimKeys).find(key=>
+         /cuerpo\s*intermedio/i.test(key)&&
+         (key.includes(`Etapa ${k}`)||(k===1&&!key.match(/\d+/))||key.endsWith(` ${k}`))
+       );
+       if(!cuerpoName){
+         const foundInComp=compTypes.find(c=>c.tipo.includes('cuerpo intermedio')&&c.stage===kStr);
+         if(foundInComp){
+           cuerpoName=`Cuerpo intermedio ${k} - Etapa ${k}`;
+         }else if(k<=intermediateControls(r).names.length){
+           cuerpoName=intermediateControls(r).names[k-1];
+         }
+       }
+       if(cuerpoName){
+         stagePieces.push({
+           name:cuerpoName,
+           family:'intermedio',
+           imageSrc:'/control-dim/CUERPO INTERMEDIO.png'
+         });
+       }
+     }
+
+     // 2. Tapa principal de etapa intermedia
+     let tapaPrincipalName=Array.from(allDimKeys).find(key=>
+       /tapa\s*principal\s*\d+/i.test(key)&&
+       (key.includes(`Etapa ${k}`)||key.endsWith(` ${k}`))
+     );
+     if(!tapaPrincipalName){
+       const foundInComp=compTypes.find(c=>
+         (c.tipo.includes(`tapa principal ${k}`)||(c.tipo.includes('tapa principal')&&c.stage===kStr&&c.tipo!=='tapa principal'))
+       );
+       if(foundInComp){
+         tapaPrincipalName=`Tapa principal ${k} - Etapa ${k}`;
+       }
+     }
+     if(tapaPrincipalName){
+       stagePieces.push({
+         name:tapaPrincipalName,
+         family:'tapa',
+         imageSrc:'/control-dim/TAPA PRINCIPAL.png'
+       });
+     }
+
+     // 3. Sobre-tapa / Porta-Tapa / Tapa de cuerpo
+     let tapaName=Array.from(allDimKeys).find(key=>
+       (/tapa\s*de\s*cuerpo/i.test(key)||/sobre\s*[- ]?tapa/i.test(key)||/sobretapa/i.test(key)||/porta\s*[- ]?tapa/i.test(key))&&
+       (key.includes(`Etapa ${k}`)||key.endsWith(` ${k}`))
+     );
+     if(!tapaName){
+       const foundInComp=compTypes.find(c=>
+         (c.tipo.includes('tapa de cuerpo')||c.tipo.includes('sobre tapa')||c.tipo.includes('sobretapa')||c.tipo.includes('sobre-tapa')||c.tipo.includes('porta-tapa'))&&
+         c.stage===kStr
+       );
+       if(foundInComp){
+         tapaName=foundInComp.tipo.includes('tapa de cuerpo')?`Tapa de cuerpo ${k} - Etapa ${k}`:`Sobre-tapa / Porta-Tapa ${k} - Etapa ${k}`;
+       }
+     }
+     if(tapaName){
+       stagePieces.push({
+         name:tapaName,
+         family:'tapa',
+         imageSrc:'/control-dim/SOBRE TAPA.png'
+       });
+     }
+   }
+ }
+
+ const standalonePieceDefs = [
+   {
+     match: (name: string) => /tapa\s*posterior|tapa\s*trasera|tapa\s*de\s*fondo/i.test(name),
+     defaultName: 'Tapa posterior',
+     family: 'tapa' as DimensionFamily,
+     imageSrc: '/control-dim/TAPA POSTERIOR.png'
+   },
+   {
+     match: (name: string) => /brida\s*roscada/i.test(name),
+     defaultName: 'Brida roscada',
+     family: 'tapa' as DimensionFamily,
+     imageSrc: '/control-dim/BRIDA ROSCADA.png'
+   },
+   {
+     match: (name: string) => !isMultistage && (/sobre\s*[- ]?tapa|sobretapa|porta\s*[- ]?tapa|tapa\s*de\s*cuerpo/i.test(name)),
+     defaultName: 'Sobre-tapa / Porta-Tapa',
+     family: 'tapa' as DimensionFamily,
+     imageSrc: '/control-dim/SOBRE TAPA.png'
+   }
+ ];
+
+ for (const def of standalonePieceDefs) {
+   const foundInDims = Array.from(allDimKeys).find(k => def.match(k));
+   const foundInComp = (r.componentesEvaluados || []).find(c => def.match(c.tipo || ''));
+   if (foundInDims || foundInComp) {
+     const pieceName = foundInDims || (foundInComp ? foundInComp.tipo : def.defaultName);
+     if (!stagePieces.some(p => p.name === pieceName)) {
+       stagePieces.push({
+         name: pieceName,
+         family: def.family,
+         imageSrc: def.imageSrc
+       });
+     }
+   }
+ }
+
+ for(const piece of stagePieces){
+   const values=r.dimensiones?.[piece.name]||{},units=r.dimensionUnits?.[piece.name]||{};
    let part=0;
-   const start=(image:boolean)=>{const page=add('dimensions',name,{name,values,units});page.id='dimensions:'+name+':'+part;page.continuation=part++;page.dimensionTable={name,image,rows:[]};page.usedHeight=image?220:48;return page;};
+   const start=(image:boolean)=>{
+     const page=add('dimensions',piece.name,{name:piece.name,values,units});
+     page.id='dimensions:'+piece.name+':'+part;
+     page.continuation=part++;
+     page.dimensionTable={
+       name:piece.name,
+       image,
+       imageSrc:piece.imageSrc,
+       family:piece.family,
+       rows:[]
+     };
+     page.usedHeight=image?220:48;
+     return page;
+   };
    let page=start(true);
-   for(const reading of dimensionGroups('intermedio',values,units).flatMap(group=>group.readings)){
+   for(const reading of dimensionGroups(piece.family,values,units).flatMap(group=>group.readings)){
      const label=reading.key.length<=2?reading.label:((reading.symbol?reading.symbol+' ':'')+reading.name);
      const cells=[label,reading.value,reading.unit].map((v,i)=>reportLines(v,dimensionTableWidths[i]-12,11));
      let remaining=Math.max(1,...cells.map(lines=>lines.length)),offset=0;
@@ -106,14 +237,6 @@ export function originalReportPages(input:LayoutInput):OriginalPage[]{
        page.usedHeight+=height;remaining-=count;offset+=count;
      }
    }
- }
- let dimensionExtra:OriginalPage|undefined;
- for(const component of new Set([...Object.keys(r.dimensiones||{}),...Object.keys(r.dimensionUnits||{})])){if(isIntermediate(component))continue;const rows=r.dimensiones?.[component]||{},units=r.dimensionUnits?.[component]||{};for(const key of new Set([...Object.keys(rows),...Object.keys(units)])){const value=rows[key]||'';
-   const standard=['Camisa','Vástago'].includes(component)?['A1','A2','A3','A4','B1','C','D','E','F','G','H','I']:['Tapa principal','Pistón'].includes(component)?['A','B','C','D']:[];
-   const unit=r.dimensionUnits?.[component]?.[key]||'';
-   const field=geometry.dimensionFields.find(f=>f.component===component&&f.key===key),overflow=!!field&&dimensionCell(value,field.rect[2]).overflow;
-   if(!standard.includes(key)||unit||overflow){dimensionExtra??=add('dimensions','Control dimensional · valores completos y unidades',dimensionPayload);dimensionExtra=text('dimensions','Control dimensional · valores completos y unidades',dimensionPayload,component+'.'+key,component+' · '+key,value+(unit?' '+unit:''),dimensionExtra);}
- }
  }
  let spares=add('spares','Listado de repuestos',r.repuestos||[]);spares.usedHeight=20;
  for(const row of r.repuestos||[]){

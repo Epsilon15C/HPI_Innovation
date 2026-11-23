@@ -2,8 +2,7 @@ import React from 'react';
 import {
   LayoutDashboard,
   ClipboardList,
-  Users,
-  History
+  Users
 } from 'lucide-react';
 import { PageId } from '../types/hpi';
 
@@ -16,8 +15,7 @@ interface SidebarProps {
 export const navigationItems = [
   { id: 'inicio' as PageId, label: 'Resumen', icon: LayoutDashboard },
   { id: 'evaluaciones' as PageId, label: 'Evaluaciones', icon: ClipboardList },
-  { id: 'maestros' as PageId, label: 'Gestión de datos', icon: Users },
-  { id: 'historial' as PageId, label: 'Historial', icon: History }
+  { id: 'maestros' as PageId, label: 'Gestión de datos', icon: Users }
 ];
 
 export const Sidebar: React.FC<SidebarProps> = ({

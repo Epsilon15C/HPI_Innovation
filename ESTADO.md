@@ -8,6 +8,8 @@ Pedido vigente: 19-10-2026, America/Lima. Crear clon y rama de desarrollo; anali
 
 Último pedido: relleno con clics, orientación por defecto para ocupar más área, controles debajo de las imágenes y Finalizado en guardados con edición bloqueada hasta Volver a editar. R44–R47 detallan el frente vigente.
 
+- [x] R191: Simplificación del ciclo de vida de borradores e historial de revisiones: los guardados de avance en estado `borrador` sobreescriben directamente el borrador existente (`saved_evaluations` y su réplica de trabajo) sin incrementar falsamente la versión (`revision` se mantiene constante en 1 o en la revisión actual de trabajo) y sin generar snapshots pesados acumulativos en `saved_evaluation_versions`. Se eliminó de la interfaz gráfica el badge confuso `V0015`/`V0029`, sustituyéndolo por pastillas claras de estado (`Borrador` en gris o `Finalizado · Rev. 01` en verde). Se depuraron 52 snapshots duplicados en la base de datos local PostgreSQL reduciendo el almacenamiento en más del 90%.
+- [x] R190: Asistente con IA para la selección de maquinados y recuperaciones (Sección 8) clasificadas **tal cual** (texto literal verbatim sin reescritura) y redacción de conclusiones técnicas diagnósticas (Sección 9) muy breves y sin suposiciones de causas no comprobadas, incorporando al final resoluciones técnicas condicionales para maquinados de taller y elementos sellantes/desgaste (ASD-STE100 adaptado). Endpoint `POST /api/local/generate-conclusions` (Gemini `gemini-3.8-flash` con fallback heurístico si no hay clave), modal interactivo `AiConclusionsModal` con previsualización, edición en vivo y modos de reemplazo o anexión; pruebas TDD en `backend/tests/conclusion-generation.test.ts`. 59 pruebas aprobadas, 0 fallidas.
 - [x] R44/R46: giro manual, ampliación hasta 300% y automático por defecto según área máxima. Guardar dimensiones, giro y modo automático/manual sin reescribir imágenes. Carga nueva vertical gira a 90° sin pulsar Acomodar; elección manual 0° persiste al recargar. Controles fuera de las 24 fotos, sin franja blanca superpuesta. [Captura](.local/validation/fotos-controles-fuera.jpg) y [visor](.local/validation/giro-fotografia-ampliada.jpg).
 - [x] R45: biblioteca desde corpus PostgreSQL para comentarios, recomendaciones, trabajos y conclusiones, con búsqueda, clic y Deshacer. Texto manual conservado, duplicados bloqueados y cuatro campos probados. Separar secciones/títulos/firmas, conservar negaciones y cifras negativas. Sin IA ni diagnóstico automático. [Prueba UI](.local/validation/quick-text-ui-check.json).
 - [x] R47: Finalizar/Volver a editar con una confirmación Aceptar/Cancelar, versión esperada e historial. Backend rechaza PUT 423 sobre Finalizado; reapertura explícita permite editar. Cancelar cierre conserva Borrador; Escape al reabrir conserva lector cerrado. Abrir desde Evaluaciones también respeta lectura, sin campos ni Guardar. [Prueba UI](.local/validation/finalization-ui-check.json), [listado](.local/validation/guardados-finalizado.jpg). Verificación final del ancho: tabla de 666 px sin desplazamiento horizontal, identificación y acciones visibles; [medidas](.local/validation/saved-layout-check.json).
@@ -1343,3 +1345,54 @@ Reporte del usuario tras merge/push: el paso de CI **«Contratos, PostgreSQL ais
   - Compilación backend (`npm --prefix backend run build`) y chequeo de tipos sobre las 3 suites con BD (`local-integration.test.ts`, `inspection-cases.test.ts`, `photo-suggestions.test.ts`): `0` errores.
   - Suite aislada completa en contenedor Docker contra PostgreSQL `test-db` (`docker compose -p hpi-ci-tests ... run --rm --no-deps api node tests/run-isolated.mjs`): **`253/253` pruebas aprobadas (`0` fallos, `0` omitidas)** en 8,54 s, incluyendo `local-integration.test.ts` completo (`54/54` subpruebas).
   - Auditoría de carga web en contenedor (`docker build --target audit -f frontend/Dockerfile.local`) y construcción final `frontend/Dockerfile.local` verificadas con `0` fallos.
+
+## Frente Control Dimensional, Recepción y Cierre Compacto · R188 · 18-11-2026
+
+Alineación completa de especificaciones, contratos y pruebas con el estado activo de la aplicación:
+
+- [x] **[SDD048](specs/048-edicion-cierre-y-control-dimensional.md)**: especificación de control dimensional (fuente 8pt, comillas `"` para pulgadas, no medidos sin unidad, pestañas sincronizadas), recepción (foto exclusiva sin comentario manual, centrado visual, firmas intactas en Word), repuestos (tachito y modal de confirmación con reenumeración) y cierre (recuadro único para maquinados y conclusiones).
+- [x] **Control dimensional (Sección 6)**:
+  - Eliminado bloque de advertencias artificiales de desborde y unidades no estándar.
+  - Inyección en tablas Word en fuente tamaño 8 (`<w:sz w:val="16"/>`).
+  - Formato de pulgadas estandarizado con comillas `"` (ej. `2"`).
+  - Valores con guión o no medidos (`-`, `--`, `–`, `—`, `N/A`) no inyectan unidad.
+  - Pestañas dimensionales estrictamente sincronizadas con los componentes evaluados en el reporte (filtradas a familias medibles del catálogo).
+- [x] **Recepción (Sección 4)**:
+  - Retirado el cuadro de texto de comentarios de llegada en el formulario; la sección se centra exclusivamente en la carga de la fotografía.
+  - Texto oficial de carátula conservado: *"Componente ingresa a instalaciones de HPI."*.
+  - Indicación de ayuda para el operador añadida bajo el título.
+  - Fotografía en Word exportada en tabla independiente sin alterar firmas ni nombres de carátula.
+- [x] **Listado de repuestos requeridos (Sección 7)**:
+  - Icono de papelera (`Trash2`) interactivo por fila.
+  - Modal de confirmación (`¿Eliminar repuesto?`) con detalle de descripción y N/P.
+  - Reindexación correlativa automática de ítems (`1, 2, 3...`) al confirmar.
+- [x] **Maquinados (Sección 8) y Conclusiones (Sección 9)**:
+  - Recuadro único (`AdaptiveTextarea` multilínea) por sección, reduciendo la altura vertical del formulario.
+  - Retirados botones de agregar fila, tachitos individuales y modales de confirmación para maquinados/conclusiones.
+  - Botón *Preparar desde recomendaciones* añade lo seleccionado al recuadro único respectivo por saltos de línea.
+  - Exportación a Word divide renglones en viñetas (`•`) independientes en sus respectivas tablas oficiales.
+- [x] **Suite de pruebas TDD ([word-report.test.ts](backend/tests/word-report.test.ts))**:
+  - Incorporadas 3 nuevas pruebas (`R184: CD01/CD02`, `R184: RP02`, `R184: MQ01/MQ03`) que validan la fuente 8pt y cotas con guión, la reindexación correlativa de repuestos y la división de maquinados multilínea.
+  - Total de pruebas en la suite unitaria: **55/55 aprobadas (100% de éxito)**.
+- [x] **Despliegue y verificación en Docker**:
+  - Compilación `tsc -b && vite build` y `build:local` aprobadas con 0 errores.
+  - Contenedores Docker `api`, `web`, `db` activos y saludables en `http://127.0.0.1:5183/`.
+
+## Frente Carga por Lotes y Clasificación Fotográfica Asistida · R189 · 18-11-2026
+
+Implementación de carga masiva de fotografías y clasificación automática mediante Gemini API para el evaluador de taller:
+
+- [x] **[SDD049](specs/049-clasificacion-fotografica-asistida.md)**: especificación de carga masiva (10–30 fotos), clasificación asistida con Gemini (`@google/genai`), mapeo a componentes de cilindros hidráulicos y distribución al borrador.
+- [x] **Backend Fastify (`POST /api/local/classify-photos`)**:
+  - Integrado `@google/genai` con `gemini-3.8-flash` y structured outputs.
+  - Clasificación en: `recepcion`, `cilindro_camisa`, `vastago`, `tapa_principal`, `piston`, `sellos_repuestos`.
+  - Tolerancia y degradación suave cuando no se configura `GEMINI_API_KEY`: retorna categorizaciones por defecto sin arrojar error 500.
+  - Soporte de payloads base64 multi-foto optimizado con canvas (JPEG 900px, <2MB por lote de 20 fotos).
+- [x] **Frontend UI (`BatchPhotoUploadModal.tsx` y `EvaluationFormView.tsx`)**:
+  - Botón *Subir lote de fotos con IA* en la cabecera de la Sección 5.
+  - Normalización diacrítica de etiquetas (remueve tildes para vincular automáticamente vástago y pistón a sus componentes existentes).
+  - Eliminación de redundancia visual con `formatComponentLabel`: pestañas y títulos muestran limpiamente `5.1 Cilindro / camisa`, `5.2 Vástago`, `5.3 Tapa principal`, `5.4 Pistón / émbolo`, `5.5 Sellos y repuestos` sin repetir sufijos redundantes (ej. `· Camisa`, `· Vástago`, `· Tapa delantera`).
+  - Botón *Distribuir fotos al informe*: inyecta automáticamente la foto de recepción en la Sección 4 y distribuye las fotos a los componentes evaluados en la Sección 5.
+- [x] **Suite de pruebas y verificación**:
+  - Nueva prueba [photo-classification.test.ts](backend/tests/photo-classification.test.ts) agregada y aprobada. Total de pruebas backend: **57/57 aprobadas (100%)**.
+  - Imágenes Docker `api` y `web` reconstruidas y en ejecución saludable en `http://127.0.0.1:5183/`.

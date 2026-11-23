@@ -1,11 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Share2, X, ExternalLink, Copy, Check, AlertCircle } from 'lucide-react';
 import type { Evaluation } from '../types/hpi';
 import { readSavedReport } from '../services/savedReports';
 import { DialogFrame } from './DialogFrame';
-import { OriginalReportPaper, type OriginalTemplate } from './OriginalReportPaper';
-import { originalReportPages } from '../../../shared/original-report-layout';
-import { createPreviewPdf } from '../utils/reportPdf';
 import { peruDateTime } from '../../../shared/calendar-date';
 import { CustomerPanelShare } from './CustomerPanelShare';
 import { normalizeOt } from '../utils/hpiRules';
@@ -48,7 +45,6 @@ export function ShareReportDialog({
   onClose: () => void;
 }) {
   const [report, setReport] = useState<Evaluation | null>(null);
-  const [template, setTemplate] = useState<OriginalTemplate | null>(null);
   const [deliveries, setDeliveries] = useState<Delivery[]>([]);
   const [days, setDays] = useState(30);
   const [busy, setBusy] = useState('Cargando…');
@@ -58,13 +54,11 @@ export function ShareReportDialog({
   const [revoke, setRevoke] = useState('');
   const [panelCustomer, setPanelCustomer] = useState('');
 
-  const source = useRef<HTMLDivElement>(null);
   const abort = useRef(new AbortController());
   const alive = useRef(true);
   const prepared = useRef<any>(null);
   const pdfId = useRef('');
 
-  const pages = useMemo(() => (report ? originalReportPages(report) : []), [report]);
   const base = '/api/local/saved-evaluations/' + encodeURIComponent(row.id);
   const preview = '/cliente/?vista=' + encodeURIComponent(row.id);
 
@@ -87,15 +81,11 @@ export function ShareReportDialog({
 
     Promise.all([
       readSavedReport(row.id),
-      fetch('/api/local/report-template/ot2321', { signal: controller.signal })
-        .then((res) => (res.ok ? res.json() : null))
-        .catch(() => null),
       refresh().catch(() => []),
     ])
-      .then(([r, t]) => {
+      .then(([r]) => {
         if (active) {
           setReport(r);
-          setTemplate(t);
           setBusy('');
         }
       })
@@ -119,42 +109,16 @@ export function ShareReportDialog({
     setCopied(false);
     try {
       if (!pdfId.current) {
-        if (!template || !source.current) {
-          throw new Error('La plantilla oficial del informe no está disponible en este entorno local para compilar el PDF.');
+        setBusy('Verificando archivo PDF…');
+        const files: any[] = await fetch(base + '/files', { signal: abort.current.signal })
+          .then((res) => (res.ok ? res.json() : []))
+          .catch(() => []);
+        const matchingPdf = files.find((f: any) => f.format === 'pdf');
+        if (matchingPdf) {
+          pdfId.current = matchingPdf.id;
+        } else {
+          throw new Error('Aún no se ha cargado el archivo PDF oficial. Sube el documento PDF en la sección "5. Gestión documental" del formulario antes de crear el enlace.');
         }
-        setBusy('Preparando PDF…');
-        const svgs = Array.from(source.current.querySelectorAll('svg'));
-        if (svgs.length !== pages.length) {
-          throw new Error('Espera a que cargue la vista del formato');
-        }
-        const bytes = await createPreviewPdf(
-          svgs,
-          report,
-          (message) => {
-            if (alive.current) setBusy(message);
-          },
-          abort.current.signal
-        );
-        const blob = new Blob([bytes as BlobPart], { type: 'application/pdf' });
-        const base64 = await new Promise<string>((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(String(reader.result).split(',')[1]);
-          reader.onerror = () => reject(new Error('No se pudo preparar el PDF'));
-          reader.readAsDataURL(blob);
-        });
-        const file = await answer(
-          await fetch(base + '/files', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              expectedRevision: report.savedRevision,
-              format: 'pdf',
-              base64,
-            }),
-            signal: abort.current.signal,
-          })
-        );
-        pdfId.current = file.id;
       }
 
       setBusy('Creando enlace…');
@@ -231,6 +195,7 @@ export function ShareReportDialog({
           maxWidth: '580px',
           width: '100%',
           maxHeight: '90vh',
+          overflowY: 'auto',
           display: 'flex',
           flexDirection: 'column',
           gap: '14px',
@@ -471,44 +436,77 @@ export function ShareReportDialog({
 
         {/* Historial de enlaces */}
         {deliveries.length > 0 && (
-          <div className="share-history" style={{ marginTop: '0', paddingTop: '8px' }}>
-            <h4 style={{ margin: '0 0 8px', fontSize: '13px', color: '#475569', fontWeight: 600 }}>
-              Enlaces generados previamente
-            </h4>
-            {deliveries.map((d) => (
-              <div
-                key={d.id}
+          <details
+            className="share-history-accordion"
+            style={{
+              marginTop: '0',
+              paddingTop: '8px',
+              borderTop: '1px solid #f1f5f9',
+            }}
+          >
+            <summary
+              style={{
+                margin: '0 0 8px',
+                fontSize: '13px',
+                color: '#475569',
+                fontWeight: 600,
+                cursor: 'pointer',
+                userSelect: 'none',
+                listStyle: 'none',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px',
+              }}
+            >
+              <span
+                className="accordion-chevron"
                 style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  padding: '6px 0',
-                  fontSize: '11px',
-                  borderBottom: '1px solid #f1f5f9',
+                  display: 'inline-block',
+                  transition: 'transform 0.2s ease',
+                  fontSize: '10px',
+                  color: '#64748b',
                 }}
               >
-                <span>
-                  V{String(d.revision).padStart(4, '0')} ·{' '}
-                  {d.revokedAt
-                    ? 'Revocado'
-                    : new Date(d.expiresAt) < new Date()
-                    ? 'Vencido'
-                    : 'Vence ' + peruDateTime(new Date(d.expiresAt))}
-                </span>
-                {!d.revokedAt && new Date(d.expiresAt) > new Date() && (
-                  <button
-                    type="button"
-                    className="outline"
-                    disabled={!!busy}
-                    onClick={() => setRevoke(d.id)}
-                    style={{ fontSize: '11px', padding: '3px 8px' }}
-                  >
-                    Revocar
-                  </button>
-                )}
-              </div>
-            ))}
-          </div>
+                ▶
+              </span>
+              <span>Enlaces generados previamente ({deliveries.length})</span>
+            </summary>
+            <div style={{ display: 'flex', flexDirection: 'column' }}>
+              {deliveries.map((d) => (
+                <div
+                  key={d.id}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    padding: '6px 0',
+                    fontSize: '11px',
+                    borderBottom: '1px solid #f1f5f9',
+                  }}
+                >
+                  <span>
+                    V{String(d.revision).padStart(4, '0')} ·{' '}
+                    {d.revokedAt
+                      ? 'Revocado'
+                      : new Date(d.expiresAt) < new Date()
+                      ? 'Vencido'
+                      : 'Vence ' + peruDateTime(new Date(d.expiresAt))}
+                  </span>
+                  {!d.revokedAt && new Date(d.expiresAt) > new Date() && (
+                    <button
+                      type="button"
+                      className="outline"
+                      disabled={!!busy}
+                      onClick={() => setRevoke(d.id)}
+                      style={{ fontSize: '11px', padding: '3px 8px' }}
+                    >
+                      Revocar
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          </details>
         )}
 
         {revoke && (
@@ -526,15 +524,6 @@ export function ShareReportDialog({
             </div>
           </div>
         )}
-
-        {/* Renderizado de páginas para exportación de PDF (oculto visualmente) */}
-        <div className="report-export-pages" ref={source} aria-hidden="true">
-          {report &&
-            template &&
-            pages.map((p) => (
-              <OriginalReportPaper key={p.id} page={p} report={report} template={template} />
-            ))}
-        </div>
       </section>
     </DialogFrame>
   );

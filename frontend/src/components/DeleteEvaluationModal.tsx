@@ -104,7 +104,7 @@ export const DeleteEvaluationModal: React.FC<DeleteEvaluationModalProps> = ({
   const showElevatedWarning = isFinalizado || activeLinks > 0;
   const displayVersion =
     persisted && revision > 0
-      ? `V${String(revision).padStart(4, "0")}`
+      ? (isFinalizado ? `Rev. ${String(revision).padStart(2, "0")}` : "Borrador")
       : "Local sin guardar";
 
   const handleClose = () => {
@@ -311,7 +311,7 @@ export const DeleteEvaluationModal: React.FC<DeleteEvaluationModalProps> = ({
           }}
         >
           {persisted
-            ? "El informe se retirará del listado de Evaluaciones, Resumen e Informes guardados, y también se eliminará la copia local de este navegador."
+            ? "El informe se retirará del listado de Evaluaciones y Resumen, y también se eliminará la copia local de este navegador."
             : "Este borrador solo existe en este navegador. Al confirmar se eliminará de forma permanente y no podrá recuperarse."}
         </p>
 

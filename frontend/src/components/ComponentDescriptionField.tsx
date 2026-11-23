@@ -63,7 +63,7 @@ export function ComponentDescriptionField({
     <>
       <div
         ref={containerRef}
-        className={`field field-${state} field-wide`}
+        className={`field field-${state}`}
         style={{ position: "relative" }}
       >
         <div
@@ -74,7 +74,7 @@ export function ComponentDescriptionField({
           }}
         >
           <span>
-            Descripción del componente
+            Descripción
             <small className="field-state">
               {filled ? "✓" : "Obligatorio"}
             </small>

@@ -13,7 +13,6 @@ interface EvaluationsListViewProps {
   onCreate: () => void;
   onOpen: (id: string) => void;
   onClone?: (evaluation: Evaluation) => void;
-  onView?: (evaluation: Evaluation) => void;
   onDelete?: (evaluation: Evaluation) => void;
   onStateChange?: (
     item: { id: string; documentCode?: string; ot: string; revision: number },
@@ -40,7 +39,6 @@ export const EvaluationsListView: React.FC<EvaluationsListViewProps> = ({
   onCreate,
   onOpen,
   onClone,
-  onView,
   onDelete,
   onStateChange,
 }) => {
@@ -122,7 +120,6 @@ export const EvaluationsListView: React.FC<EvaluationsListViewProps> = ({
           identities={identities}
           onOpen={onOpen}
           onClone={onClone}
-          onView={onView}
           onFiles={setFilesFor}
           onShare={setShareFor}
           onDelete={onDelete}
@@ -150,6 +147,7 @@ export const EvaluationsListView: React.FC<EvaluationsListViewProps> = ({
                 onChange={e => handlePageSizeChange(Number(e.target.value))}
               >
                 <option value={10}>10</option>
+                <option value={15}>15</option>
                 <option value={25}>25</option>
                 <option value={50}>50</option>
               </select>

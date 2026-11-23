@@ -10,7 +10,6 @@ import './report-overview.css';
 
 type DashboardProps = {
   onCreate: () => void;
-  onView: (r: Evaluation) => void;
   onEdit: (r: Evaluation) => void;
   onViewAll: () => void;
   onViewLocal?: () => void;
@@ -19,7 +18,6 @@ type DashboardProps = {
 
 export function DashboardView({
   onCreate,
-  onView,
   onEdit,
   onViewAll,
   refreshKey,
@@ -81,11 +79,7 @@ export function DashboardView({
     try {
       const report = await readSavedReport(id);
       if (mounted.current && openEpoch.current === epoch) {
-        if (report.savedEditingStatus === 'finalizado') {
-          onView(report);
-        } else {
-          onEdit(report);
-        }
+        onEdit(report);
       }
     } catch (e) {
       if (mounted.current && openEpoch.current === epoch) {
@@ -266,14 +260,16 @@ export function DashboardView({
                     <span
                       style={{
                         fontSize: '11px',
-                        background: '#f1f5f9',
-                        color: '#475569',
-                        padding: '2px 6px',
+                        background: row.editingStatus === 'finalizado' ? '#dcfce7' : '#f1f5f9',
+                        color: row.editingStatus === 'finalizado' ? '#166534' : '#475569',
+                        padding: '2px 8px',
                         borderRadius: '4px',
                         fontWeight: 600,
                       }}
                     >
-                      V{String(row.revision || 1).padStart(4, '0')}
+                      {row.editingStatus === 'finalizado'
+                        ? `Finalizado · Rev. ${String(row.revision || 1).padStart(2, '0')}`
+                        : 'Borrador'}
                     </span>
                   </div>
                   <div style={{ fontSize: '12px', color: '#64748b' }}>

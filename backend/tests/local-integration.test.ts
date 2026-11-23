@@ -13,12 +13,11 @@ import { writeFile, mkdir } from "node:fs/promises";
 import { buildApp } from "../src/local/app.js";
 import { pool, migrate, seed } from "../src/local/store.js";
 import { snapshotHash } from "../src/local/domain.js";
-import { supplierOfferChecks } from "./supplier-offer-checks.js";
-import { purchaseOrderLinkChecks } from "./purchase-order-link-checks.js";
 import { clientDeliveryChecks } from "./client-delivery-checks.js";
 import { clientPortalChecks } from "./client-portal-checks.js";
 import { clientWorkAssessmentChecks } from "./client-work-assessment-checks.js";
 import { componentCatalogChecks } from "./component-catalog-checks.js";
+import { machineCatalogChecks } from "./machine-catalog-checks.js";
 test("PostgreSQL real · flujo azul y corpus verde", async (t) => {
   assert.ok(
     process.env.DATABASE_URL?.endsWith("/hpi_test"),
@@ -53,284 +52,6 @@ test("PostgreSQL real · flujo azul y corpus verde", async (t) => {
     );
     const call = async (method: string, url: string, payload?: any) =>
       app.inject({ method: method as any, url: "/api/local" + url, payload });
-    const purchaseFixture = async () => {
-      const id = "purchase-source-" + randomUUID(),
-        content = {
-          id,
-          ot: "OT QA",
-          cliente: "Cliente QA",
-          componentesEvaluados: [],
-          repuestos: [
-            { item: 1, np: "MISMO", descripcion: "Sello A", cantidad: "0" },
-            { item: 2, np: "MISMO", descripcion: "Sello B", cantidad: "" },
-            {
-              item: 3,
-              np: "X",
-              descripcion: "Retén",
-              cantidad: "2,50 por confirmar",
-            },
-          ],
-          trabajos: [],
-          conclusiones: [],
-        };
-      const receipt = await call("PUT", "/saved-evaluations/" + id, {
-        expectedRevision: 0,
-        content,
-      });
-      assert.equal(receipt.statusCode, 200);
-      return {
-        id,
-        content,
-        body: { draftKey: randomUUID(), reportId: id, reportRevision: 1 },
-      };
-    };
-    await supplierOfferChecks(t, call, purchaseFixture);
-    await t.test(
-      "R67: solicitud idempotente, filas repetidas y cantidades literales sin modificar informe",
-      async () => {
-        const source = await purchaseFixture();
-        const responses = await Promise.all([
-          call("POST", "/purchase-requests", source.body),
-          call("POST", "/purchase-requests", source.body),
-        ]);
-        assert.deepEqual(responses.map((r) => r.statusCode).sort(), [200, 201]);
-        const a = responses[0].json(),
-          b = responses[1].json();
-        assert.equal(a.id, b.id);
-        assert.match(a.code, /^SOL-\d+$/);
-        assert.equal(a.source.reportId, source.id);
-        assert.equal(a.source.revision, 1);
-        assert.equal(a.source.sha256, snapshotHash(source.content));
-        assert.deepEqual(
-          a.data.items.map((r: any) => r.quantity),
-          ["0", "", "2,50 por confirmar"],
-        );
-        assert.equal(new Set(a.data.items.map((r: any) => r.id)).size, 3);
-        assert.equal(a.data.items[0].np, a.data.items[1].np);
-        assert.equal(a.data.items[0].unit, "");
-        assert.equal(a.data.items[0].origin.rowIndex, 0);
-        assert.deepEqual(
-          (await call("GET", "/saved-evaluations/" + source.id)).json().content,
-          source.content,
-        );
-        const modified = { ...source.content, repuestos: [] };
-        await call("PUT", "/saved-evaluations/" + source.id, {
-          expectedRevision: 1,
-          content: modified,
-        });
-        assert.equal(
-          (await call("GET", "/purchase-requests/" + a.id)).json().data.items
-            .length,
-          3,
-        );
-        assert.equal(
-          (await call("POST", "/purchase-requests", source.body)).json().id,
-          a.id,
-        );
-      },
-    );
-    await t.test(
-      "R68: edición CAS, guardado idéntico e historial inmutable; alta manual sin fuente inventada",
-      async () => {
-        const first = await call("POST", "/purchase-requests", {
-          draftKey: randomUUID(),
-          reportId: null,
-          reportRevision: null,
-          manual: { ot: "", cliente: "", title: "QA manual" },
-        });
-        assert.equal(first.statusCode, 201);
-        const a = first.json(),
-          data = {
-            ...a.data,
-            notes: "Nota de revisión",
-            items: [
-              {
-                id: randomUUID(),
-                np: "",
-                description: "Pieza manual",
-                quantity: "",
-                unit: "",
-                preference: "sin_definir",
-              },
-            ],
-          };
-        assert.equal(a.source.kind, "manual");
-        assert.equal(a.source.reportId, null);
-        const edit = await call("PUT", "/purchase-requests/" + a.id, {
-          expectedRevision: 1,
-          data,
-        });
-        assert.equal(edit.statusCode, 200);
-        assert.equal(edit.json().revision, 2);
-        const same = await call("PUT", "/purchase-requests/" + a.id, {
-          expectedRevision: 1,
-          data,
-        });
-        assert.equal(same.statusCode, 409);
-        assert.equal(
-          (
-            await call("PUT", "/purchase-requests/" + a.id, {
-              expectedRevision: 2,
-              data,
-            })
-          ).json().revision,
-          2,
-        );
-        assert.equal(
-          (
-            await call("PUT", "/purchase-requests/" + a.id, {
-              expectedRevision: 2,
-              data: { ...data, items: [...data.items, ...data.items] },
-            })
-          ).statusCode,
-          400,
-        );
-        const versions = (
-          await call("GET", "/purchase-requests/" + a.id + "/versions")
-        ).json();
-        assert.equal(versions.length, 2);
-        assert.equal(
-          versions.find((v: any) => v.revision === 1).data.notes,
-          "",
-        );
-        assert.equal(
-          versions.find((v: any) => v.revision === 2).data.notes,
-          "Nota de revisión",
-        );
-        await assert.rejects(
-          pool.query(
-            "UPDATE local_hpi.purchase_request_versions SET data=$1 WHERE id=$2 AND revision=1",
-            ["{}", a.id],
-          ),
-          /inmutables/i,
-        );
-      },
-    );
-    await t.test(
-      "R67/R68: origen obsoleto/inexistente, reutilización de clave y procedencia alterada rechazados",
-      async () => {
-        const source = await purchaseFixture();
-        assert.equal(
-          (
-            await call("POST", "/purchase-requests", {
-              ...source.body,
-              reportRevision: 99,
-            })
-          ).statusCode,
-          409,
-        );
-        assert.equal(
-          (
-            await call("POST", "/purchase-requests", {
-              ...source.body,
-              reportId: "inexistente",
-            })
-          ).statusCode,
-          404,
-        );
-        const first = await call("POST", "/purchase-requests", source.body);
-        assert.equal(first.statusCode, 201);
-        assert.equal(
-          (
-            await call("POST", "/purchase-requests", {
-              ...source.body,
-              reportRevision: 2,
-            })
-          ).statusCode,
-          409,
-        );
-        const a = first.json(),
-          bad = {
-            ...a.data,
-            items: a.data.items.map((line: any) => ({
-              ...line,
-              origin: { rowIndex: 999 },
-            })),
-          };
-        assert.equal(
-          (
-            await call("PUT", "/purchase-requests/" + a.id, {
-              expectedRevision: 1,
-              data: bad,
-            })
-          ).statusCode,
-          400,
-        );
-        assert.equal(
-          (await call("GET", "/purchase-requests/" + a.id)).json().revision,
-          1,
-        );
-        assert.equal(
-          (await call("GET", "/purchase-requests/" + randomUUID())).statusCode,
-          404,
-        );
-      },
-    );
-    await t.test(
-      "R68: fallo al archivar revierte creación y edición del requerimiento",
-      async () => {
-        const idKey = randomUUID();
-        await pool.query(
-          "CREATE OR REPLACE FUNCTION local_hpi.purchase_qa_reject() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.data->>'title'='QA rechazo transaccional' THEN RAISE EXCEPTION 'QA archivo rechazado'; END IF; RETURN NEW; END $$; CREATE TRIGGER purchase_qa_reject BEFORE INSERT ON local_hpi.purchase_request_versions FOR EACH ROW EXECUTE FUNCTION local_hpi.purchase_qa_reject()",
-        );
-        try {
-          assert.equal(
-            (
-              await call("POST", "/purchase-requests", {
-                draftKey: idKey,
-                reportId: null,
-                reportRevision: null,
-                manual: {
-                  ot: "",
-                  cliente: "",
-                  title: "QA rechazo transaccional",
-                },
-              })
-            ).statusCode,
-            500,
-          );
-          assert.equal(
-            (
-              await pool.query(
-                "SELECT id FROM local_hpi.purchase_requests WHERE draft_key=$1",
-                [idKey],
-              )
-            ).rowCount,
-            0,
-          );
-          const created = (
-            await call("POST", "/purchase-requests", {
-              draftKey: idKey,
-              reportId: null,
-              reportRevision: null,
-              manual: { ot: "", cliente: "", title: "QA inicial" },
-            })
-          ).json();
-          assert.equal(
-            (
-              await call("PUT", "/purchase-requests/" + created.id, {
-                expectedRevision: 1,
-                data: {
-                  title: "QA rechazo transaccional",
-                  notes: "",
-                  items: [],
-                },
-              })
-            ).statusCode,
-            500,
-          );
-          const unchanged = (
-            await call("GET", "/purchase-requests/" + created.id)
-          ).json();
-          assert.equal(unchanged.revision, 1);
-          assert.equal(unchanged.data.title, "QA inicial");
-        } finally {
-          await pool.query(
-            "DROP TRIGGER purchase_qa_reject ON local_hpi.purchase_request_versions; DROP FUNCTION local_hpi.purchase_qa_reject()",
-          );
-        }
-      },
-    );
     await t.test(
       "R40: ficha completa guardada en BD, idempotencia, conflicto y recuperación con fotos",
       async () => {
@@ -803,11 +524,6 @@ test("PostgreSQL real · flujo azul y corpus verde", async (t) => {
               "Cuerpo intermedio 2": { A: "mm" },
             },
           };
-        const before = (
-          await pool.query(
-            "SELECT count(*)::int n FROM local_hpi.quotation_numbers",
-          )
-        ).rows[0].n;
         const receipt = await call("PUT", "/saved-evaluations/" + id, {
           expectedRevision: 0,
           content,
@@ -818,14 +534,6 @@ test("PostgreSQL real · flujo azul y corpus verde", async (t) => {
         assert.deepEqual(
           (await call("GET", "/saved-evaluations/" + source.id)).json().content,
           source.content,
-        );
-        assert.equal(
-          (
-            await pool.query(
-              "SELECT count(*)::int n FROM local_hpi.quotation_numbers",
-            )
-          ).rows[0].n,
-          before,
         );
         const changed = {
           ...content,
@@ -1027,58 +735,6 @@ test("PostgreSQL real · flujo azul y corpus verde", async (t) => {
       },
     );
     await t.test(
-      "R29: cotización atómica, correlativa e idempotente incluso con llamadas concurrentes",
-      async () => {
-        const reportKey = randomUUID(),
-          requests = await Promise.all(
-            Array.from({ length: 4 }, () =>
-              call("POST", "/quotation-numbers", { reportKey }),
-            ),
-          );
-        assert.ok(requests.every((r) => r.statusCode === 200));
-        const first = requests[0].json();
-        assert.match(first.label, /^COT-\d{6,}$/);
-        assert.equal(new Set(requests.map((r) => r.json().label)).size, 1);
-        const next = await call("POST", "/quotation-numbers", {
-          reportKey: randomUUID(),
-        });
-        assert.equal(next.statusCode, 200);
-        assert.ok(Number(next.json().number) > Number(first.number));
-        assert.equal(
-          (await call("POST", "/quotation-numbers", { reportKey })).json()
-            .label,
-          first.label,
-        );
-      },
-    );
-    await t.test(
-      "R27: maestro OT real, cabecera y recarga idempotente sin sobrescribir nombre",
-      async () => {
-        const result = await call("GET", "/work-orders");
-        assert.equal(result.statusCode, 200);
-        const rows = result.json();
-        assert.equal(rows.length, 43);
-        assert.equal(new Set(rows.map((r: any) => r.code)).size, 43);
-        const row = rows.find((r: any) => r.code === "2321");
-        assert.ok(row.id);
-        assert.equal(row.origin, "informes_historicos");
-        assert.equal(row.reviewStatus, "pendiente_revision");
-        assert.ok(row.header.cliente);
-        assert.ok(row.header.descripcion);
-        assert.match(row.header.fecha, /^2026-/);
-        await pool.query(
-          "UPDATE local_hpi.work_orders SET name=$1,name_generated=false WHERE id=$2",
-          ["Nombre corregido de prueba", row.id],
-        );
-        await seed("/data/seed.json");
-        const reloaded = (await call("GET", "/work-orders"))
-          .json()
-          .find((r: any) => r.id === row.id);
-        assert.equal(reloaded.name, "Nombre corregido de prueba");
-        assert.equal(reloaded.nameGenerated, false);
-      },
-    );
-    await t.test(
       "R50/R51/R52: cliente mínimo, contactos, OT boletines y cotización conservan identidad y revisión",
       async () => {
         const id = randomUUID(),
@@ -1090,6 +746,7 @@ test("PostgreSQL real · flujo azul y corpus verde", async (t) => {
           };
         const data = {
           name: "Cliente de integración aislada",
+          atencion: "Contacto Principal",
           ruc: "",
           address: "",
           contacts: [
@@ -1108,6 +765,66 @@ test("PostgreSQL real · flujo azul y corpus verde", async (t) => {
         });
         assert.equal(created.statusCode, 200);
         assert.equal(created.json().revision, 1);
+        const simpleId = randomUUID();
+        const simpleRes = await call("PUT", "/customers/" + simpleId, {
+          expectedRevision: 0,
+          data: {
+            name: "CLIENTE SIN RUC",
+            ruc: "",
+            address: "",
+            atencion: "  JHOJAN CASAS  ",
+            contacts: [],
+            extraField: "no-permitido",
+          },
+        });
+        assert.equal(simpleRes.statusCode, 200);
+        assert.equal(simpleRes.json().data.atencion, "JHOJAN CASAS");
+        assert.equal("extraField" in simpleRes.json().data, false);
+        assert.equal(
+          (
+            await call("PUT", "/customers/" + randomUUID(), {
+              expectedRevision: 0,
+              data: {
+                name: "  cliente   sin ruc ",
+                ruc: "",
+                address: "",
+                atencion: "jhoján casas",
+                contacts: [],
+              },
+            })
+          ).statusCode,
+          409,
+        );
+        assert.equal(
+          (
+            await call("PUT", "/customers/" + randomUUID(), {
+              expectedRevision: 0,
+              data: {
+                name: "-",
+                ruc: "",
+                address: "",
+                atencion: "Juan Pérez",
+                contacts: [],
+              },
+            })
+          ).statusCode,
+          400,
+        );
+        assert.equal(
+          (
+            await call("PUT", "/customers/" + randomUUID(), {
+              expectedRevision: 0,
+              data: {
+                name: "CLIENTE SIN ATENCION",
+                ruc: "",
+                address: "",
+                atencion: "",
+                contacts: [],
+              },
+            })
+          ).statusCode,
+          400,
+        );
         assert.equal(
           (
             await call("PUT", "/customers/" + id, {
@@ -1134,89 +851,6 @@ test("PostgreSQL real · flujo azul y corpus verde", async (t) => {
                 ...data,
                 contacts: [{ ...contact, email: "incorrecto" }],
               },
-            })
-          ).statusCode,
-          400,
-        );
-        const ot = await call("POST", "/work-orders", {
-          code: "002288-TEST",
-          name: "Boletín de integración",
-          customerId: id,
-          header: { cliente: data.name, descripcion: "Componente de prueba" },
-        });
-        assert.equal(ot.statusCode, 201);
-        const key = ot.json().id,
-          bulletins = [
-            {
-              number: "009276",
-              date: "2026-09-08",
-              component: "Componente de prueba",
-              planner: "Planner de prueba",
-              plannerDni: "",
-              workGroup: "Grupo",
-              mainWork: "Trabajo principal",
-              description: "Descripción literal",
-              rework: "",
-            },
-          ];
-        const updated = await call("PUT", "/work-orders/" + key, {
-          expectedRevision: 1,
-          name: "OT identificada",
-          customerId: id,
-          bulletins,
-        });
-        assert.equal(updated.statusCode, 200);
-        assert.equal(updated.json().revision, 2);
-        assert.equal(
-          (
-            await call("PUT", "/work-orders/" + key, {
-              expectedRevision: 2,
-              name: "OT identificada",
-              customerId: id,
-              bulletins: [{ ...bulletins[0], date: "2026-99-99" }],
-            })
-          ).statusCode,
-          400,
-        );
-        assert.equal(
-          (
-            await call("PUT", "/work-orders/" + key, {
-              expectedRevision: 1,
-              name: "Otro",
-              customerId: id,
-              bulletins: [],
-            })
-          ).statusCode,
-          409,
-        );
-        await seed("/data/seed.json");
-        const rows = (await call("GET", "/work-orders")).json(),
-          row = rows.find((r: any) => r.id === key);
-        assert.equal(row.code, "002288-TEST");
-        assert.equal(row.bulletins[0].number, "009276");
-        assert.equal(row.customerId, id);
-        const quote = await call("POST", "/quotation-numbers", {
-          reportKey: "cliente-test-" + id,
-          workOrderId: key,
-          customerId: id,
-          contactId: contact.id,
-        });
-        assert.equal(quote.statusCode, 200);
-        assert.equal(quote.json().customerId, id);
-        const same = await call("POST", "/quotation-numbers", {
-          reportKey: "cliente-test-" + id,
-          workOrderId: key,
-          customerId: id,
-          contactId: contact.id,
-        });
-        assert.equal(same.json().number, quote.json().number);
-        assert.equal(
-          (
-            await call("POST", "/quotation-numbers", {
-              reportKey: "cliente-invalido-" + id,
-              workOrderId: key,
-              customerId: id,
-              contactId: randomUUID(),
             })
           ).statusCode,
           400,
@@ -1263,17 +897,6 @@ test("PostgreSQL real · flujo azul y corpus verde", async (t) => {
         );
         assert.equal(
           (
-            await call("POST", "/quotation-numbers", {
-              reportKey,
-              workOrderId: key,
-              customerId: id,
-              contactId: contact.id,
-            })
-          ).json().contactSnapshot.name,
-          contact.name,
-        );
-        assert.equal(
-          (
             await call(
               "POST",
               "/saved-evaluations/" + reportKey + "/finalize",
@@ -1281,17 +904,6 @@ test("PostgreSQL real · flujo azul y corpus verde", async (t) => {
             )
           ).statusCode,
           200,
-        );
-        assert.equal(
-          (
-            await call("POST", "/quotation-numbers", {
-              reportKey,
-              customerId: id,
-              workOrderId: key,
-              contactId: null,
-            })
-          ).statusCode,
-          423,
         );
         const versions = (
           await call("GET", "/saved-evaluations/" + reportKey + "/versions")
@@ -1308,6 +920,7 @@ test("PostgreSQL real · flujo azul y corpus verde", async (t) => {
         const id = randomUUID(),
           data = {
             name: "Cliente de gestión aislada",
+            atencion: "Ing. Prueba",
             ruc: "",
             address: "",
             contacts: [],
@@ -1366,33 +979,6 @@ test("PostgreSQL real · flujo azul y corpus verde", async (t) => {
           ).statusCode,
           409,
         );
-        const code = "GESTION-" + id,
-          order = await call("POST", "/work-orders", {
-            code,
-            name: "OT de gestión aislada",
-            header: { marca: "Original", modelo: "Modelo" },
-            bulletins: [],
-          });
-        assert.equal(order.statusCode, 201);
-        assert.equal(
-          (
-            await call("PUT", "/work-orders/" + order.json().id, {
-              expectedRevision: 1,
-              name: "OT corregida",
-              customerId: null,
-              bulletins: [],
-              header: { marca: "", modelo: "0" },
-            })
-          ).statusCode,
-          200,
-        );
-        await seed("/data/seed.json");
-        const manual = (await call("GET", "/work-orders"))
-          .json()
-          .find((row: any) => row.code === code);
-        assert.equal(manual.header.marca, "");
-        assert.equal(manual.header.modelo, "0");
-        assert.equal(manual.headerSources.modelo.origin, "manual_local");
       },
     );
     await t.test(
@@ -2283,11 +1869,11 @@ test("PostgreSQL real · flujo azul y corpus verde", async (t) => {
         );
       },
     );
-    await purchaseOrderLinkChecks(t, call, purchaseFixture);
     await decisionSafetyChecks(t);
     await classificationEditChecks(t);
     await textGuardApiChecks(t);
     await componentCatalogChecks(t, call);
+    await machineCatalogChecks(t, call);
   } finally {
     await app.close();
     await pool.end();

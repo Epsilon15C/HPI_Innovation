@@ -9,21 +9,28 @@ test('R80: nombres y símbolos proceden de la pieza, con A1–A4 juntos y ambig�
  assert.equal(dimensionLabel('tapa','B'),'B — Ø apoyo de sello principal');
  assert.equal(dimensionLabel('piston','B'),'B — Ø interior');
  assert.equal(dimensionLabel('vastago','D'),'D — Longitud de cromado');
- for(const piece of ['camisa','vastago'] as const)assert.deepEqual(dimensionGroups(piece)[0].readings.map(row=>row.key),['A1','A2','A3','A4']);
+ assert.deepEqual(dimensionGroups('camisa')[0].readings.map(row=>row.key),['A1','A2','A3','A4','C','B1','B2']);
+ assert.deepEqual(dimensionGroups('vastago')[0].readings.map(row=>row.key),['A1','A2','A3','A4','C','B1','B2']);
  assert.equal(dimensionLabel('vastago','A1'),'A1 — Ø de vástago','La plantilla de Darwin aclara el nombre del diámetro');
  assert.equal(diagramAnchor('camisa','B1')?.ref,'B');
  assert.equal(diagramAnchor('vastago','D'),null,'No inventar ubicación de una longitud sin rótulo en el recorte');
+ assert.deepEqual(dimensionGroups('tapa').map(g=>g.id),['diametros','otras']);
+ assert.deepEqual(dimensionGroups('tapa')[0].readings.map(r=>r.key),['A','B','C']);
+ assert.deepEqual(dimensionGroups('tapa')[1].readings.map(r=>r.key),['D','luz_sellados']);
+ assert.deepEqual(dimensionGroups('piston').map(g=>g.id),['diametros','otras']);
+ assert.deepEqual(dimensionGroups('piston')[0].readings.map(r=>r.key),['A','B','C']);
+ assert.deepEqual(dimensionGroups('piston')[1].readings.map(r=>r.key),['D','luz_sellados_piston']);
 });
 
 test('R82: cuerpo intermedio conserva referencias A–E y campos sin letra de la plantilla, con lecturas independientes',()=>{
  const values={A:'0',B:'152.40','Dureza':'Por medir','Personalizada':'Sin criterio'},units={A:'mm','Espesor de Cr':'µm'};
  const before=JSON.stringify({values,units}),groups=dimensionGroups('intermedio' as any,values,units),rows=groups.flatMap(g=>g.readings);
- assert.deepEqual(groups[0].readings.map(r=>r.key),['A','B']);
+ assert.deepEqual(groups[0].readings.map(r=>r.key),['A','B','Sellado para tapa','Diámetro de sellado']);
  assert.equal(dimensionLabel('intermedio' as any,'A'),'A — Ø exterior cromado');
  assert.equal(dimensionLabel('intermedio' as any,'D'),'D — Longitud bruñida');
  assert.equal(rows.find(r=>r.key==='A')?.value,'0');
  assert.equal(rows.find(r=>r.key==='Espesor de Cr')?.unit,'µm');
- assert.ok(rows.some(r=>r.key==='Pestaña de apoyo del sello principal'));
+ assert.ok(rows.some(r=>r.key==='Diámetro de sellado'));
  assert.ok(rows.some(r=>r.key==='Sellado para tapa'));
  assert.equal(rows.find(r=>r.key==='Personalizada')?.additional,true);
  assert.equal(JSON.stringify({values,units}),before);

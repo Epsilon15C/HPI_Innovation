@@ -151,17 +151,17 @@ export const PLANTILLAS_CONFIG: Record<PlantillaDimensional, PlantillaDimensiona
     diagramaUrl: '/diagramas/tapa.png',
     grupos: [
       {
-        titulo: 'Dimensiones Principales',
+        titulo: 'Diámetros',
         campos: [
           { key: 'A', label: 'Ø exterior (A)', placeholder: '0.00' },
           { key: 'B', label: 'Ø apoyo sello principal (B)', placeholder: '0.00' },
-          { key: 'C', label: 'Ø de sellado (C)', placeholder: '0.00' },
-          { key: 'D', label: 'Long. total (D)', placeholder: '0.00' }
+          { key: 'C', label: 'Ø de sellado (C)', placeholder: '0.00' }
         ]
       },
       {
-        titulo: 'Ajuste y Tolerancia de Sellado',
+        titulo: 'Otras medidas',
         campos: [
+          { key: 'D', label: 'Long. total (D)', placeholder: '0.00' },
           { key: 'luz_sellados', label: 'Luz entre sellados de tapa/Cilindro', placeholder: '0.00' }
         ]
       }
@@ -174,17 +174,17 @@ export const PLANTILLAS_CONFIG: Record<PlantillaDimensional, PlantillaDimensiona
     diagramaUrl: '/diagramas/piston.png',
     grupos: [
       {
-        titulo: 'Dimensiones Principales',
+        titulo: 'Diámetros',
         campos: [
           { key: 'A', label: 'Ø exterior (A)', placeholder: '0.00' },
           { key: 'B', label: 'Ø Interior (B)', placeholder: '0.00' },
-          { key: 'C', label: 'Ø de sellado (C)', placeholder: '0.00' },
-          { key: 'D', label: 'Long. total (D)', placeholder: '0.00' }
+          { key: 'C', label: 'Ø de sellado (C)', placeholder: '0.00' }
         ]
       },
       {
-        titulo: 'Ajuste y Tolerancia de Sellado',
+        titulo: 'Otras medidas',
         campos: [
+          { key: 'D', label: 'Long. total (D)', placeholder: '0.00' },
           { key: 'luz_sellados', label: 'Luz entre sellados de pistón/Vástago', placeholder: '0.00' }
         ]
       }

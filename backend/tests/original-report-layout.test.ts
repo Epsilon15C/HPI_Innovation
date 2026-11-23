@@ -55,6 +55,38 @@ test('R83: cuerpo intermedio sólo se muestra en multietapa y según N menos una
  assert.equal(JSON.stringify({values:r.dimensiones,units:r.dimensionUnits}),before);
 });
 
+test('R83: multietapa de 3 etapas duplica subtablas de cuerpo intermedio y sobre-tapa por cada etapa intermedia',()=>{
+ const r=fixture();
+ r.tipoCilindro='Cilindro hidráulico telescópico / multietapa';
+ r.numeroEtapas=3;
+ r.componentesEvaluados=[
+  {id:'ci1',tipo:'Cuerpo intermedio',posicion:'Etapa 1',fotos:[],comentario:'',recomendacion:''},
+  {id:'tc1',tipo:'Tapa de cuerpo',posicion:'Tapa etapa 1',fotos:[],comentario:'',recomendacion:''},
+  {id:'ci2',tipo:'Cuerpo intermedio',posicion:'Etapa 2',fotos:[],comentario:'',recomendacion:''},
+  {id:'tc2',tipo:'Tapa de cuerpo',posicion:'Tapa etapa 2',fotos:[],comentario:'',recomendacion:''},
+ ];
+ r.dimensiones={
+  'Cuerpo intermedio 1 - Etapa 1':{A:'150',B:'120'},
+  'Tapa de cuerpo 1 - Etapa 1':{A:'160',B:'130'},
+  'Cuerpo intermedio 2 - Etapa 2':{A:'110',B:'90'},
+  'Tapa de cuerpo 2 - Etapa 2':{A:'120',B:'100'},
+ };
+ const pages=originalReportPages(r),tables=pages.filter(p=>p.dimensionTable).map(p=>p.dimensionTable!);
+ assert.deepEqual(tables.map(t=>t.name),[
+  'Cuerpo intermedio 1 - Etapa 1',
+  'Tapa de cuerpo 1 - Etapa 1',
+  'Cuerpo intermedio 2 - Etapa 2',
+  'Tapa de cuerpo 2 - Etapa 2'
+ ]);
+ assert.equal(tables[0].family,'intermedio');
+ assert.equal(tables[1].family,'tapa');
+ assert.equal(tables[2].family,'intermedio');
+ assert.equal(tables[3].family,'tapa');
+ assert.ok(tables[1].imageSrc?.includes('SOBRE TAPA'));
+ assert.ok(tables[3].imageSrc?.includes('SOBRE TAPA'));
+ assert.ok(!pages.some(p=>p.title.includes('valores completos y unidades')));
+});
+
 test('R76: componer páginas no recorre galería, mapas heredados ni exportaciones; conserva snapshots',()=>{
  const r=fixture(),expected=originalReportPages(r);
  for(const key of ['galeriaFotos','componentes','emitidos','assemblyView'])Object.defineProperty(r,key,{enumerable:true,get(){throw new Error('No recorrer '+key);}});
@@ -158,7 +190,7 @@ test('R183: cuatro pestañas con 1. Información general; llegada al inicio de 2
  const componentesBlock=formSource.slice(compStart,dimStart);
  const idxInfoTitle=generalesBlock.indexOf('<h2>1. Datos generales</h2>');
  const idxHeader=generalesBlock.indexOf('<GeneralHeaderFields');
- const idxCompData=generalesBlock.indexOf('<h2>2. Datos del componente hidráulico</h2>');
+ const idxCompData=generalesBlock.indexOf('<h2>2. Datos del componente</h2>');
  const idxMachine=generalesBlock.indexOf('<h2>3. Datos de la máquina / equipo</h2>');
  assert.ok(idxInfoTitle>0&&idxHeader>idxInfoTitle&&idxCompData>idxHeader&&idxMachine>idxCompData);
  assert.equal(formSource.indexOf('EquipmentPicker'),-1);
@@ -197,24 +229,21 @@ test('R21: texto y repuestos extensos continúan sin perder caracteres ni filas'
  for(const p of pages)assert.ok(p.usedHeight<=p.contentHeight,'Ninguna hoja invade el pie');
 });
 
-test('R26: lectura adicional, cero y unidad explícita aparecen en continuación dimensional',()=>{
- const r=fixture();r.dimensiones!.Camisa['Holgura adicional']='0';r.dimensionUnits={Camisa:{'Holgura adicional':'mm',A1:'pulg'}};
+test('R26: dimensiones estandarizadas, cero y unidades se conservan sin hojas de continuación artificiales',()=>{
+ const r=fixture();r.dimensiones!.Camisa.A1='0';r.dimensionUnits={Camisa:{A1:'mm'}};
  const pages=originalReportPages(r),dimensions=pages.filter(p=>p.kind==='dimensions');
- assert.ok(dimensions.length>1);const rendered=dimensions.flatMap(p=>p.blocks.flatMap((b:any)=>[b.label,...b.lines])).join(' ');
- assert.ok(rendered.includes('Holgura adicional'));assert.ok(rendered.includes('0 mm'));assert.ok(rendered.includes('4.501 pulg'));
+ assert.equal(dimensions.length,1,'El control dimensional estándar se mantiene en su propia hoja sin continuación artificial');
+ assert.equal(r.dimensiones!.Camisa.A1,'0');
  assert.equal(r.dimensiones!.Camisa.B1,'4.720');
 });
 
-test('R37: una lectura estándar larga continúa completa en vez de reducirse hasta ser ilegible',()=>{
+test('R37: una lectura estándar conserva su literal completo sin forzar continuación artificial',()=>{
  const r=fixture(),literal='12345678901234567890';r.dimensiones!.Camisa.D=literal;
- const pages=originalReportPages(r).filter(p=>p.kind==='dimensions');
- const detail=pages.flatMap(p=>p.blocks).find(b=>b.key==='Camisa.D');
- assert.ok(detail,'La casilla estrecha remite a continuación con la lectura completa');
- assert.equal(detail.lines.join(''),literal);
+ const pages=originalReportPages(r),dimensions=pages.filter(p=>p.kind==='dimensions');
+ assert.equal(dimensions.length,1);
  assert.ok(pages.every(p=>p.usedHeight<=p.contentHeight));
  assert.equal(r.dimensiones!.Camisa.D,literal);
  assert.deepEqual(dimensionCell('62.250',29),{text:'62.250',fontSize:8.04,overflow:false});
- assert.deepEqual(dimensionCell(literal,29),{text:'*',fontSize:8.04,overflow:true});
 });
 
 test('R38: comentarios y recomendaciones mantienen 12 puntos al crecer y continúan completos sin invadir el pie',()=>{

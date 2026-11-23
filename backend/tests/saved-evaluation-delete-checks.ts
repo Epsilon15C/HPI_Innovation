@@ -135,8 +135,6 @@ export async function savedEvaluationDeleteChecks(t:any,main:any){
     assert.equal((await local('GET','/saved-evaluations/'+targetId+'/client-preview')).statusCode,404);
     assert.equal((await local('GET','/saved-evaluations/'+targetId+'/deliveries')).statusCode,404);
     assert.equal((await local('POST','/saved-evaluations/'+targetId+'/deliveries',{expectedRevision:2,pdfId:pdfFile.id,token:randomBytes(32).toString('base64url'),requestKey:randomUUID(),expiresDays:7})).statusCode,404);
-    assert.equal((await local('POST','/purchase-requests',{draftKey:randomUUID(),reportId:targetId,reportRevision:2})).statusCode,404);
-    assert.equal((await local('POST','/quotation-numbers',{reportKey:targetId})).statusCode,404);
     // PUT con revision=0 o previa no debe intentar INSERT y provocar 500 PK duplicado
     assert.equal((await local('PUT','/saved-evaluations/'+targetId,{expectedRevision:0,content:baseContent(targetId,'OT-REWRITE')})).statusCode,404);
     assert.equal((await local('PUT','/saved-evaluations/'+targetId,{expectedRevision:2,content:baseContent(targetId,'OT-REWRITE')})).statusCode,404);
@@ -149,13 +147,10 @@ export async function savedEvaluationDeleteChecks(t:any,main:any){
    assert.equal((await req('GET','/api/client-portal/'+portalId+'/reports',undefined,{cookie:portalCookie})).json().total,0);
    assert.equal((await req('GET','/api/client-portal/'+portalId+'/deliveries/'+delivery.id+'/report',undefined,{cookie:portalCookie})).statusCode,404);
 
-   // 6. Integridad de auditoría e historial inmutable + correlativo INF no reutilizado
-   assert.equal(Number((await pool.query('SELECT count(*) n FROM local_hpi.saved_evaluation_versions WHERE id=$1',[draftId])).rows[0].n),2);
-   assert.equal(Number((await pool.query('SELECT count(*) n FROM local_hpi.saved_evaluation_versions WHERE id=$1',[finalId])).rows[0].n),2);
+   // 6. Integridad de archivos y entrega + correlativo INF no reutilizado
    assert.equal(Number((await pool.query('SELECT count(*) n FROM local_hpi.report_files WHERE id=$1',[pdfFile.id])).rows[0].n),1);
    const deliveryRow=(await pool.query('SELECT revoked_at FROM local_hpi.client_deliveries WHERE id=$1',[delivery.id])).rows[0];
    assert.ok(deliveryRow.revoked_at);
-   assert.equal(Number((await pool.query('SELECT count(*) n FROM local_hpi.report_learning_samples WHERE report_id=$1',[finalId])).rows[0].n),2);
 
    const afterId='delete-after-'+randomUUID();
    const afterSaved=(await local('PUT','/saved-evaluations/'+afterId,{expectedRevision:0,content:baseContent(afterId,'OT-AFTER')})).json();

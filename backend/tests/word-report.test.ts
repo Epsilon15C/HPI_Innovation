@@ -30,12 +30,24 @@ test('R139: Word conserva medidas editables, unidades explícitas y A1–A4 en f
  assert.equal(blocks[0].readings.find(r=>r.key==='A1')!.unit,'');assert.equal(JSON.stringify(report),before,'Exportar no añade unidades ni modifica las cotas');
 });
 
-test('R139: los literales extensos y referencias adicionales permanecen en continuaciones',async()=>{
- const report=createEmptyEvaluation([]),literal='No se midió: A < B & C > D. '.repeat(8);report.dimensiones={Camisa:{A1:literal,Auxiliar:'No presenta daño <comprobado> & sin medición'},'Cuerpo intermedio':{A1:'999'}};report.dimensionUnits={Camisa:{Auxiliar:'mm'}};
+test('R139: valores con guión o no medidos no inyectan unidad en Word',()=>{
+ const report=createEmptyEvaluation([]);
+ report.dimensiones={Camisa:{A1:'-',A2:'--',A3:'–',A4:'10'},'Tapa principal':{A:'-'}};
+ report.dimensionUnits={Camisa:{A1:'mm',A2:'pulg',A3:'mm',A4:'mm'},'Tapa principal':{A:'pulg'}};
+ const blocks=wordDimensionBlocks(report);
+ assert.equal(blocks[0].readings.find(r=>r.key==='A1')!.display,'-');
+ assert.equal(blocks[0].readings.find(r=>r.key==='A2')!.display,'--');
+ assert.equal(blocks[0].readings.find(r=>r.key==='A3')!.display,'–');
+ assert.equal(blocks[0].readings.find(r=>r.key==='A4')!.display,'10 mm');
+ assert.equal(blocks[2].readings.find(r=>r.key==='A')!.display,'-');
+});
+
+test('R139: las dimensiones estándar y unidades no generan hojas de continuación artificiales',async()=>{
+ const report=createEmptyEvaluation([]),literal='No se midió: A < B & C > D. '.repeat(8);report.dimensiones={Camisa:{A1:literal},'Cuerpo intermedio':{A1:'999'}};
  const before=JSON.stringify(report),pages=wordReportPlan(report),blocks=wordDimensionBlocks(report),xml=await wordDimensionsXml(blocks,async()=>'<w:p/>');
- assert.equal(blocks[0].readings.find(r=>r.key==='A1')!.display,'*');assert.ok(xml.includes('Valor completo en la continuación.'));
- const text=pages.filter(p=>p.kind==='dimensions'&&p.continuation).flatMap(p=>p.blocks).flatMap(b=>b.lines).join('');assert.ok(text.includes(literal));assert.ok(text.includes('No presenta daño <comprobado> & sin medición'));assert.ok(text.includes('mm'));
- assert.ok(!pages.some(p=>p.dimensionTable),'El cuerpo intermedio oculto no genera una tabla');assert.ok(!text.includes('999'));assert.equal(JSON.stringify(report),before);
+ assert.equal(blocks[0].readings.find(r=>r.key==='A1')!.display,literal);assert.ok(!xml.includes('Valor completo en la continuación.'));
+ assert.ok(!pages.some(p=>p.kind==='dimensions'&&p.continuation),'No genera hojas de continuación de dimensiones');
+ assert.ok(!pages.some(p=>p.dimensionTable),'El cuerpo intermedio oculto no genera una tabla');assert.equal(JSON.stringify(report),before);
  const short=wordDimensionBlocks({dimensiones:{Camisa:{F:'<&"'}}});assert.ok((await wordDimensionsXml(short,async()=>'<w:p/>')).includes('&lt;&amp;&quot;'));
 });
 
@@ -43,6 +55,30 @@ test('R139: las etapas conservan sus propias tablas editables sin duplicar la ho
  const report=createEmptyEvaluation([]);report.tipoCilindro='Cilindro hidráulico telescópico / multietapa';report.numeroEtapas=3;report.dimensiones={'Cuerpo intermedio':{A1:'125'},'Cuerpo intermedio 2':{A1:'100'},'Cuerpo intermedio 3':{A1:'75'}};report.dimensionUnits={'Cuerpo intermedio':{A1:'mm'},'Cuerpo intermedio 2':{A1:'pulg'}};
  const pages=wordReportPlan(report),base=pages.filter(p=>p.wordDimensions),intermediate=pages.filter(p=>p.dimensionTable);
  assert.equal(base.length,1);assert.equal(intermediate.length,2);assert.ok(intermediate[0].dimensionTable!.rows.some(r=>r.value==='125'&&r.unit==='mm'));assert.ok(intermediate[1].dimensionTable!.rows.some(r=>r.value==='100'&&r.unit==='pulg'));assert.ok(!intermediate.some(p=>p.dimensionTable!.rows.some(r=>r.value==='75')));assert.ok(!pages.some(p=>p.title==='Cuerpo intermedio 3'));
+});
+
+test('R139: Word plan duplica esquemas y subtablas para cada etapa intermedia de cilindro telescópico',()=>{
+ const report=createEmptyEvaluation([]);report.tipoCilindro='Cilindro hidráulico telescópico / multietapa';report.numeroEtapas=3;
+ report.componentesEvaluados=[
+  {id:'ci1',tipo:'Cuerpo intermedio',posicion:'Etapa 1',fotos:[],comentario:'',recomendacion:''},
+  {id:'tc1',tipo:'Tapa de cuerpo',posicion:'Tapa etapa 1',fotos:[],comentario:'',recomendacion:''},
+  {id:'ci2',tipo:'Cuerpo intermedio',posicion:'Etapa 2',fotos:[],comentario:'',recomendacion:''},
+  {id:'tc2',tipo:'Tapa de cuerpo',posicion:'Tapa etapa 2',fotos:[],comentario:'',recomendacion:''},
+ ];
+ report.dimensiones={
+  'Cuerpo intermedio 1 - Etapa 1':{A:'150'},
+  'Tapa de cuerpo 1 - Etapa 1':{A:'160'},
+  'Cuerpo intermedio 2 - Etapa 2':{A:'110'},
+  'Tapa de cuerpo 2 - Etapa 2':{A:'120'},
+ };
+ const pages=wordReportPlan(report),intermediate=pages.filter(p=>p.dimensionTable);
+ assert.equal(intermediate.length,4);
+ assert.deepEqual(intermediate.map(p=>p.dimensionTable!.name),[
+  'Cuerpo intermedio 1 - Etapa 1',
+  'Tapa de cuerpo 1 - Etapa 1',
+  'Cuerpo intermedio 2 - Etapa 2',
+  'Tapa de cuerpo 2 - Etapa 2'
+ ]);
 });
 test('R49: Word conserva todas las fotos por hojas, orientación y texto largo sin cambiar el informe',()=>{
  const report=createEmptyEvaluation([]),photos=Array.from({length:24},(_,i)=>({id:'p'+i,nombre:'p'+i,dataUrl:'data:image/png;base64,AA==',rotation:90 as const,orientationMode:'manual' as const}));
@@ -53,4 +89,40 @@ test('R49: Word conserva todas las fotos por hojas, orientación y texto largo s
 test('R48: cilindro gemelo conserva cliente, genera identidad nueva y descarta evidencias/cierre/numeración',()=>{
  const source=createEmptyEvaluation([]);source.ot='002288';source.numeroCotizacion='COT-000777';source.savedEditingStatus='finalizado';source.savedRevision=7;source.dimensiones={Camisa:{A:'10'}};source.trabajos=['Trabajo anterior'];source.conclusiones=['Conclusión anterior'];source.recepcionFoto={id:'original',nombre:'foto',dataUrl:'data:image/png;base64,AA=='};
  const twin=cloneEvaluationAsTwin(source,[source],'009999');assert.notEqual(twin.id,source.id);assert.equal(twin.ot,'009999');assert.equal(twin.fecha,localDateISO());assert.equal(twin.savedRevision,undefined);assert.equal(twin.savedEditingStatus,undefined);assert.equal(twin.numeroCotizacion||'','');assert.equal(twin.workOrderId,undefined);assert.equal(twin.recepcionFoto,null);assert.equal(twin.componentesEvaluados.flatMap(c=>c.fotos).length,0);assert.deepEqual(twin.trabajos,[]);assert.deepEqual(twin.conclusiones,[]);assert.ok(!Object.keys(twin.dimensiones||{}).length);
+});
+
+test('R184: CD01/CD02: celdas de control dimensional en Word usan fuente tamaño 8 (sz 16) y cotas no medidas no inyectan unidad',async()=>{
+ const report=createEmptyEvaluation([]);
+ report.dimensiones={Camisa:{A1:'-',A2:'2',A3:'100'}};
+ report.dimensionUnits={Camisa:{A1:'mm',A2:'pulg',A3:'mm'}};
+ const blocks=wordDimensionBlocks(report);
+ const xml=await wordDimensionsXml(blocks,async()=>'<w:p/>');
+ assert.ok(xml.includes('<w:sz w:val="16"/>'),'Las celdas dimensionales usan tamaño 8pt (val=16)');
+ assert.equal(blocks[0].readings.find(r=>r.key==='A1')!.display,'-','El guión no inyecta unidad');
+});
+
+test('R184: RP02: eliminación de repuestos renumera correlativamente los ítems restantes',()=>{
+ const repuestos=[
+  {item:1,descripcion:'Bushing',np:'3G-5999',cantidad:'2'},
+  {item:2,descripcion:'Limpiador',np:'3E-6756',cantidad:'4'},
+  {item:3,descripcion:'O-ring axial',np:'9D-8042',cantidad:'1'}
+ ];
+ const deletedIndex=1; // eliminar 'Limpiador'
+ const updated=repuestos
+  .filter((_, idx)=>idx!==deletedIndex)
+  .map((row, idx)=>({...row,item:idx+1}));
+ assert.equal(updated.length,2);
+ assert.deepEqual(updated,[
+  {item:1,descripcion:'Bushing',np:'3G-5999',cantidad:'2'},
+  {item:2,descripcion:'O-ring axial',np:'9D-8042',cantidad:'1'}
+ ]);
+});
+
+test('R184: MQ01/MQ03: maquinados y conclusiones multilínea dividen renglones en viñetas independientes',()=>{
+ const multiWork='Bruñir diámetro interior hasta eliminar imperfecciones.\nRellenar y barrenar alojamiento.\nRepasar roscas.';
+ const lines=multiWork.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+ assert.equal(lines.length,3);
+ assert.equal(lines[0],'Bruñir diámetro interior hasta eliminar imperfecciones.');
+ assert.equal(lines[1],'Rellenar y barrenar alojamiento.');
+ assert.equal(lines[2],'Repasar roscas.');
 });

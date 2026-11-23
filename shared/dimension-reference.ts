@@ -21,21 +21,84 @@ type Definition={key:string;name:string;group:string;symbol:''|'Ø'};
 export type DimensionReading=Definition&{value:string;unit:string;additional:boolean;label:string};
 const item=(key:string,name:string,group:string,symbol:''|'Ø'=''):Definition=>({key,name,group,symbol});
 const stations=(name='interior')=>['A1','A2','A3','A4'].map(key=>item(key,name,'diametros','Ø'));
-const eye=()=>[item('F','interior de ojo / horquilla','union','Ø'),item('G','interior de cojinete / rótula','union','Ø'),item('H','Ancho de ojo / horquilla','union'),item('I','Longitud entre caras interiores','union')];
 const definitions:Record<DimensionFamily,Definition[]>={
- camisa:[...stations(),item('B1','de sellado','cuerpo','Ø'),item('C','exterior','cuerpo','Ø'),item('D','Longitud de bruñido','cuerpo'),item('E','Longitud total','cuerpo'),...eye()],
- vastago:[...stations('de vástago'),item('B1','espiga','cuerpo','Ø'),item('B2','Referencia del esquema','cuerpo'),item('C','Referencia del esquema','cuerpo'),item('D','Longitud de cromado','longitudes'),item('E','Longitud total','longitudes'),...eye()],
- tapa:[item('A','exterior','cuerpo','Ø'),item('B','apoyo de sello principal','cuerpo','Ø'),item('C','de sellado','cuerpo','Ø'),item('D','Longitud total','cuerpo')],
- intermedio:[item('A','exterior cromado','diametros','Ø'),item('B','interior bruñido','diametros','Ø'),item('C','Longitud cromada','longitudes'),item('D','Longitud bruñida','longitudes'),item('E','Longitud total','longitudes'),item('Pestaña de apoyo del sello principal','Pestaña de apoyo del sello principal','otras'),item('Sellado para tapa','de sellado para tapa','otras','Ø'),item('Flexión','Flexión','otras'),item('Diámetro de sellado','de sellado','otras','Ø'),item('Espesor de Cr','Espesor de cromo','otras'),item('Dureza','Dureza','otras')],
- piston:[item('A','exterior','cuerpo','Ø'),item('B','interior','cuerpo','Ø'),item('C','de sellado','cuerpo','Ø'),item('D','Longitud total','cuerpo')]
+ camisa:[
+  ...stations(),
+  item('C','exterior','diametros','Ø'),
+  item('B1','de sellado','diametros','Ø'),
+  item('B2','de sellado','diametros','Ø'),
+  item('D','Longitud de bruñido','longitudes'),
+  item('E','Longitud total','longitudes'),
+  item('F','interior de ojo / horquilla','union','Ø'),
+  item('G','interior de cojinete / rótula','union','Ø'),
+  item('H','Ancho de ojo / horquilla','union'),
+  item('I','Long. caras int. de horquilla','union'),
+  item('flexion','Flexión','deformacion')
+ ],
+ vastago:[
+  ...stations('de vástago'),
+  item('C','espiga','diametros','Ø'),
+  item('B1','de espiga','diametros','Ø'),
+  item('B2','de espiga','diametros','Ø'),
+  item('D','Longitud de cromado','longitudes'),
+  item('E','Longitud total','longitudes'),
+  item('F','interior de ojo / horquilla','union','Ø'),
+  item('G','interior de cojinete / rótula','union','Ø'),
+  item('H','Ancho de ojo / horquilla','union'),
+  item('I','Long. caras int. de horquilla','union'),
+  item('flexion','Flexión','caracterizacion'),
+  item('espesor_cr','Capa de cromo','caracterizacion'),
+  item('dureza','Dureza','caracterizacion')
+ ],
+ tapa:[
+  item('A','exterior','diametros','Ø'),
+  item('B','apoyo de sello principal','diametros','Ø'),
+  item('C','de sellado','diametros','Ø'),
+  item('D','Longitud total','otras'),
+  item('luz_sellados','Luz entre sellados de tapa/cilindro','otras')
+ ],
+ intermedio:[
+  item('A','exterior cromado','diametros','Ø'),
+  item('B','interior bruñido','diametros','Ø'),
+  item('Sellado para tapa','de sellado para tapa','diametros','Ø'),
+  item('Diámetro de sellado','de sellado','diametros','Ø'),
+  item('C','Longitud cromada','longitudes'),
+  item('D','Longitud bruñida','longitudes'),
+  item('E','Longitud total','longitudes'),
+  item('Flexión','Flexión','caracterizacion'),
+  item('Espesor de Cr','Espesor de Cr','caracterizacion'),
+  item('Dureza','Dureza','caracterizacion')
+ ],
+ piston:[
+  item('A','exterior','diametros','Ø'),
+  item('B','interior','diametros','Ø'),
+  item('C','de sellado','diametros','Ø'),
+  item('D','Longitud total','otras'),
+  item('luz_sellados_piston','Luz entre sellados de pistón/vástago','otras')
+ ]
 };
-const titles:Record<string,string>={diametros:'Diámetros',cuerpo:'Cuerpo',longitudes:'Longitudes',union:'Cáncamo / horquilla',otras:'Otras medidas',adicionales:'Lecturas adicionales'};
-export function dimensionLabel(piece:DimensionFamily,key:string){const definition=definitions[piece].find(row=>row.key===key);return definition?`${key.length<=3?key+' — ':''}${definition.symbol?definition.symbol+' ':''}${definition.name}`:key;}
+const titles:Record<string,string>={diametros:'Diámetros',cuerpo:'Cuerpo',longitudes:'Longitudes',union:'Cáncamo / horquilla',deformacion:'Deformación Mecánica',caracterizacion:'Caracterización mecánica y dimensional',otras:'Otras medidas',adicionales:'Lecturas adicionales'};
+const camisaTitles:Record<string,string>={diametros:'Diámetros Interiores y Exteriores',longitudes:'Longitudes y Medidas de Carrera',union:'Cáncamo / Horquilla Posterior',deformacion:'Deformación Mecánica',adicionales:'Lecturas adicionales'};
+const fallbackLabels:Record<string,string>={I:'Longitud entre caras interiores'};
+export function dimensionLabel(piece:DimensionFamily,key:string){
+ const definition=definitions[piece].find(row=>row.key===key);
+ if(definition)return `${key.length<=3?key+' — ':''}${definition.symbol?definition.symbol+' ':''}${definition.name}`;
+ if(fallbackLabels[key])return `${key} — ${fallbackLabels[key]}`;
+ return key;
+}
 export function dimensionGroups(piece:DimensionFamily,values:Record<string,string>={},units:Record<string,string>={}){
  const fields=[...definitions[piece]],known=new Set(fields.map(field=>field.key));
  for(const key of new Set([...Object.keys(values),...Object.keys(units)]))if(!known.has(key))fields.push(item(key,key==='B'&&piece==='camisa'?'Referencia B conservada':'Lectura adicional','adicionales'));
  const groups:{id:string;title:string;readings:DimensionReading[]}[]=[];
- for(const definition of fields){let group=groups.find(row=>row.id===definition.group);if(!group){group={id:definition.group,title:titles[definition.group],readings:[]};groups.push(group);}group.readings.push({...definition,value:values[definition.key]??'',unit:units[definition.key]??'',additional:!known.has(definition.key),label:dimensionLabel(piece,definition.key)});}
+ for(const definition of fields){
+  let group=groups.find(row=>row.id===definition.group);
+  if(!group){
+   const title=(piece==='camisa'&&camisaTitles[definition.group])||titles[definition.group]||definition.group;
+   group={id:definition.group,title,readings:[]};
+   groups.push(group);
+  }
+  group.readings.push({...definition,value:values[definition.key]??'',unit:units[definition.key]??'',additional:!known.has(definition.key),label:dimensionLabel(piece,definition.key)});
+ }
  return groups;
 }
 
@@ -49,12 +112,12 @@ export const dimensionDiagram:Record<DimensionFamily,Diagram>={
  tapa:{width:501,height:273,note:'',labels:labels([['A',85,145],['B',140,145],['C',418,145],['D',264,38]])},
  piston:{width:522,height:280,note:'',labels:labels([['A',88,175],['B',275,175],['C',419,175],['D',259,40]])}
 };
-export function diagramAnchor(piece:DimensionFamily,key:string){const ref=piece==='camisa'&&key==='B1'?'B':key;return dimensionDiagram[piece].labels.find(label=>label.ref===ref)||null;}
+export function diagramAnchor(piece:DimensionFamily,key:string){const ref=piece==='camisa'&&(key==='B1'||key==='B2')?'B':key;return dimensionDiagram[piece].labels.find(label=>label.ref===ref)||null;}
 
 /** New readings use mm. Explicit and historical units are preserved without conversion. */
 export function updateDimensionReading(values:Record<string,string>,units:Record<string,string>,key:string,value:string){
  const nextUnits={...units};
- if(!values[key]?.trim()&&value.trim()&&units[key]===undefined)nextUnits[key]='mm';
+ if(!values[key]?.trim()&&value.trim()&&units[key]===undefined)nextUnits[key]=key.toLowerCase()==='dureza'?'HRC':'mm';
  return {values:{...values,[key]:value},units:nextUnits};
 }
 
@@ -105,7 +168,7 @@ type InlinePosition={x:number;y:number;rotation:number;span:number;fontSize:numb
 const inline=(x:number,y:number,rotation=-90,span=96,fontSize=12,textAnchor:'middle'|'start'='middle'):InlinePosition=>({x,y,rotation,span,fontSize,textAnchor});
 // Text positions beside the original dimension lines, in source-image pixels. No CAD scale.
 const inlinePositions:Record<DimensionFamily,Record<string,InlinePosition>>={
- camisa:{A1:inline(98,124),A2:inline(144,124),A3:inline(190,124),A4:inline(238,124),B1:inline(64,124),B:inline(52,124),C:inline(15,124,-90,94),D:inline(202,55,0,110,12,'start'),E:inline(202,35,0,110,12,'start'),F:inline(377,90,-90,70),G:inline(390,148,-90,64),H:inline(670,118),I:inline(607,119,-90,70)},
+ camisa:{A1:inline(98,124),A2:inline(144,124),A3:inline(190,124),A4:inline(238,124),B1:inline(64,124),B2:inline(64,140),B:inline(52,124),C:inline(15,124,-90,94),D:inline(202,55,0,110,12,'start'),E:inline(202,35,0,110,12,'start'),F:inline(377,90,-90,70),G:inline(390,148,-90,64),H:inline(670,118),I:inline(607,119,-90,70)},
  vastago:{A1:inline(133,99,-90,74),A2:inline(180,99,-90,74),A3:inline(234,99,-90,74),A4:inline(281,99,-90,74),B1:inline(70,50,0,90),B2:inline(70,140,0,90),C:inline(16,99,-90,76),F:inline(411,65),G:inline(417,128,-90,70),H:inline(660,107,-90,86),I:inline(637,110,-90,60)},
  tapa:{A:inline(65,145,-90,140,12),B:inline(114,145,-90,84,11),C:inline(455,145,-90,130,12),D:inline(282,39,0,116,12,'start')},
  piston:{A:inline(145,175,-90,155,12),B:inline(316,172,-90,70),C:inline(449,172,-90,94,11),D:inline(285,43,0,110,12,'start')},

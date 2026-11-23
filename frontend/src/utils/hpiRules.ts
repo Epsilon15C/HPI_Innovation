@@ -23,14 +23,13 @@ export const CATALOGO_COMPONENTES_DISPONIBLES: DefinicionComponenteCatalogo[] = 
   { tipo: 'Tapa principal', categoria: 'Principales', descripcion: 'Tapa delantera / guía de vástago' },
   { tipo: 'Tapa posterior', categoria: 'Principales', descripcion: 'Tapa de fondo o culata' },
   { tipo: 'Pistón / émbolo', categoria: 'Principales', descripcion: 'Pistón porta sellos' },
+  { tipo: 'Sobre-tapa / Porta-Tapa', categoria: 'Principales', descripcion: 'Tapa de retención o protección secundaria' },
+  { tipo: 'Brida roscada', categoria: 'Principales', descripcion: 'Brida de retención' },
   { tipo: 'Sellos y repuestos', categoria: 'Principales', descripcion: 'Conjunto de sellos, empaquetaduras, pernos, conectores y repuestos desmontados' },
 
   // Intermedios (Cilindros telescópicos / multietapa)
   { tipo: 'Cuerpo intermedio', categoria: 'Intermedios', descripcion: 'Cuerpo / camisa de etapa intermedia telescópica' },
-  { tipo: 'Tapa de cuerpo', categoria: 'Intermedios', descripcion: 'Tapa de guiado de cuerpo telescópico' },
   { tipo: 'Tapa roscada', categoria: 'Intermedios', descripcion: 'Tapa con acople roscado' },
-  { tipo: 'Sobretapa', categoria: 'Intermedios', descripcion: 'Tapa de retención o protección secundaria' },
-  { tipo: 'Anillo porta sello', categoria: 'Intermedios', descripcion: 'Anillo intermedio de retención de empaquetadura' },
 
   // Elementos mecánicos asociados
   { tipo: 'Cáncamo', categoria: 'Mecánicos', descripcion: 'Ojo / oreja de anclaje de cilindro o vástago' },
@@ -166,17 +165,19 @@ export function generarPresetComponentes(
     // 1. Cilindro / Camisa exterior (Etapa 1 o Base)
     lista.push(crearComponenteEvaluado('Cilindro / camisa', 'Principales', 'Exterior / Camisa base'));
 
-    // 2. Cuerpos intermedios según etapas (Etapas intermedias)
+    // 2. Cuerpos intermedios, tapas principales y sobre-tapas por cada etapa intermedia
     for (let i = 1; i < etapas; i++) {
       lista.push(crearComponenteEvaluado('Cuerpo intermedio', 'Intermedios', `Etapa ${i}`));
-      lista.push(crearComponenteEvaluado('Tapa de cuerpo', 'Intermedios', `Tapa etapa ${i}`));
+      lista.push(crearComponenteEvaluado(`Tapa principal ${i}`, 'Principales', `Etapa ${i}`));
+      lista.push(crearComponenteEvaluado(`Sobre-tapa / Porta-Tapa ${i}`, 'Principales', `Etapa ${i}`));
     }
 
-    // 3. Vástago final
+    // 3. Vástago final y su tapa/sobre-tapa de la última etapa
     lista.push(crearComponenteEvaluado('Vástago', 'Principales', `Etapa final (${etapas})`));
+    lista.push(crearComponenteEvaluado(`Tapa principal ${etapas}`, 'Principales', `Etapa ${etapas}`));
+    lista.push(crearComponenteEvaluado(`Sobre-tapa / Porta-Tapa ${etapas}`, 'Principales', `Etapa ${etapas}`));
 
-    // 4. Tapas y pistones
-    lista.push(crearComponenteEvaluado('Tapa principal', 'Principales', 'Tapa exterior'));
+    // 4. Pistones
     lista.push(crearComponenteEvaluado('Pistón / émbolo', 'Principales', 'Pistón conjunto'));
 
     // 5. Sellos y repuestos (sección oficial 5.5 HPI-OP-F004)
@@ -208,12 +209,48 @@ export function generarPresetComponentes(
 
   // Por defecto: Cilindro hidráulico simple (5 secciones oficiales HPI-OP-F004)
   return [
-    crearComponenteEvaluado('Cilindro / camisa', 'Principales', 'Camisa'),
-    crearComponenteEvaluado('Vástago', 'Principales', 'Vástago'),
-    crearComponenteEvaluado('Tapa principal', 'Principales', 'Tapa delantera'),
-    crearComponenteEvaluado('Pistón / émbolo', 'Principales', 'Pistón'),
-    crearComponenteEvaluado('Sellos y repuestos', 'Principales', 'Sellos, pernos y repuestos')
+    crearComponenteEvaluado('Cilindro / camisa', 'Principales', ''),
+    crearComponenteEvaluado('Vástago', 'Principales', ''),
+    crearComponenteEvaluado('Tapa principal', 'Principales', ''),
+    crearComponenteEvaluado('Pistón / émbolo', 'Principales', ''),
+    crearComponenteEvaluado('Sellos y repuestos', 'Principales', '')
   ];
+}
+
+/**
+ * Formatea el nombre visual del componente evitando redundancias obvias:
+ * - "Cilindro / camisa" + "Camisa" -> "Cilindro / camisa"
+ * - "Vástago" + "Vástago" -> "Vástago"
+ * - "Tapa principal" + "Tapa delantera" -> "Tapa principal"
+ * - "Pistón / émbolo" + "Pistón" -> "Pistón / émbolo"
+ * - "Sellos y repuestos" + "Sellos, pernos y repuestos" -> "Sellos y repuestos"
+ * Si la posición aporta diferenciación real (ej. "Etapa 1", "Posterior", "Horquilla"), se conserva: "tipo · posicion".
+ */
+export function formatComponentLabel(tipo: string, posicion?: string): string {
+  if (!posicion || !posicion.trim()) return tipo;
+
+  const normalize = (s: string) =>
+    s
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .trim()
+      .toLowerCase();
+
+  const normTipo = normalize(tipo);
+  const normPos = normalize(posicion);
+
+  if (normTipo === normPos || normTipo.includes(normPos) || normPos.includes(normTipo)) {
+    return tipo;
+  }
+
+  // Redundancias típicas de familias de cilindros hidráulicos
+  if (normTipo.includes('tapa') && normPos.includes('tapa')) return tipo;
+  if (normTipo.includes('piston') && normPos.includes('piston')) return tipo;
+  if (normTipo.includes('camisa') && normPos.includes('camisa')) return tipo;
+  if (normTipo.includes('vastago') && normPos.includes('vastago')) return tipo;
+  if (normTipo.includes('sello') && normPos.includes('sello')) return tipo;
+
+  return `${tipo} · ${posicion}`;
 }
 
 /**
@@ -308,10 +345,12 @@ export function createEmptyEvaluation(_existingRecords: Evaluation[] = []): Eval
     maquinaModelo: '',
     maquinaMarca: '',
     maquinaSerie: '',
+    maquinaReferencia: '',
     horometro: '',
     estado: 'Borrador',
     revision: 1,
     recepcionFoto: null,
+    recepcionComentario: 'Componente ingresa a instalaciones de HPI.',
 
     componentesEvaluados,
     componentes: syncLegacyComponentsMap(componentesEvaluados),
@@ -345,8 +384,8 @@ export function generalStepProgress(r: Evaluation): {complete:boolean;missing:st
 
 export function formStepProgress(r:Evaluation,step:string):{complete:boolean;missing:string[];next:string|null;automatic:boolean}{
   const all=getMissingRequirements(r);
-  const missing=step==='generales'?generalStepProgress(r).missing:step==='componentes'?all.filter(item=>/^[45]\./.test(item)||item.includes('(#')):step==='repuestos'?all.filter(item=>/^[7-9]\./.test(item)):[];
-  const next:Record<string,string>={generales:'componentes',componentes:'dimensiones',dimensiones:'repuestos'};
+  const missing=step==='generales'?generalStepProgress(r).missing:step==='componentes'?all.filter(item=>/^[45]\./.test(item)||item.includes('(#')):step==='repuestos'?all.filter(item=>/^[7-9]\./.test(item)):step==='documentos'?(!r.pdf?.trim()?['Cargar el informe final en formato PDF']:[]):[];
+  const next:Record<string,string>={generales:'componentes',componentes:'dimensiones',dimensiones:'repuestos',repuestos:'documentos'};
   return {complete:missing.length===0,missing,next:next[step]||null,automatic:false};
 }
 
@@ -356,6 +395,7 @@ export function formStepSummary(r:Evaluation,step:string):string[]{
  if(step==='componentes')return [r.recepcionFoto?.dataUrl?'Foto de llegada cargada':'Foto de llegada pendiente',`${comps.length} componentes`,`${comps.reduce((n,c)=>n+c.fotos.length,0)} fotografías`];
  if(step==='dimensiones'){const readings=Object.values(r.dimensiones||{}).flatMap(rows=>Object.values(rows)).filter(value=>String(value).trim());return [readings.length?`${readings.length} lecturas registradas`:'Sin lecturas registradas','Unidades según ingreso manual'];}
  if(step==='repuestos'){const count=(n:number,one:string,many:string)=>`${n} ${n===1?one:many}`;return [count(r.repuestos.filter(s=>s.descripcion.trim()).length,'repuesto','repuestos'),count(r.trabajos.filter(t=>t.trim()).length,'trabajo','trabajos'),count(r.conclusiones.filter(t=>t.trim()).length,'conclusión','conclusiones')];}
+ if(step==='documentos'){return [r.docxBaseGenerado?`Word base: ${r.docxBaseGenerado}`:'Word base pendiente',r.pdf?`PDF oficial: ${r.pdf}`:'PDF pendiente de carga'];}
  const missing=getMissingRequirements(r);return [missing.length?`${missing.length} requisitos pendientes`:'Requisitos mínimos completos','Pendiente de revisión técnica'];
 }
 
@@ -438,9 +478,9 @@ export function findDuplicateEvaluation(
   return undefined;
 }
 
-// Compatibility for the retained main document/stepper views; editor has four capture tabs.
+// Compatibility for the retained main document/stepper views; editor has five capture tabs.
 export function getDetailedMissingRequirements(report:Evaluation):import('../types/hpi').MissingRequirementItem[]{
- return (['generales','componentes','dimensiones','repuestos'] as const).flatMap(tab=>formStepProgress(report,tab).missing.map((label,index)=>({id:tab+'-'+index,label,sectionTitle:tab,tab})));
+ return (['generales','componentes','dimensiones','repuestos','documentos'] as const).flatMap(tab=>formStepProgress(report,tab).missing.map((label,index)=>({id:tab+'-'+index,label,sectionTitle:tab,tab})));
 }
 export function cloneEvaluationAsTwin(source:Evaluation,records:Evaluation[],newOt?:string):Evaluation{
  const fresh=createEmptyEvaluation(records);

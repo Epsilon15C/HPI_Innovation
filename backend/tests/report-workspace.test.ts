@@ -78,3 +78,16 @@ test('R181: remove limpia fila y baseline sin ensuciar los demás informes',()=>
  assert.equal(workspace.isDirtyId('r'),false);
  assert.equal(workspace.records[0].savedAt,second.savedAt);
 });
+
+test('R191: guardar avance sucesivo en borrador conserva misma revisión y limpia cambios pendientes',()=>{
+ const before={...fixture(),savedRevision:1},workspace=new ReportWorkspace([before]);
+ workspace.acceptSaved(before,receipt(1));
+ assert.equal(workspace.isDirtyId('r'),false);
+ const edited=workspace.update(latest=>latest.map(r=>({...r,cliente:'Cliente Editado'})))[0];
+ assert.equal(workspace.isDirtyId('r'),true);
+ const accepted=workspace.acceptSaved(edited,{...receipt(1),savedAt:new Date(Date.now()+1000).toISOString()});
+ assert.ok(accepted.saved);
+ assert.equal(workspace.records[0].savedRevision,1);
+ assert.equal(workspace.isDirtyId('r'),false);
+ assert.equal(workspace.hasUnsaved(),false);
+});

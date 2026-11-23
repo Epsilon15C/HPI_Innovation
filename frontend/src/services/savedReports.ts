@@ -4,7 +4,7 @@ export type SavedReportRow={id:string;documentCode:string;revision:number;savedA
 export type SaveReceipt={id:string;documentCode:string;revision:number;savedAt:string;sha256:string;editingStatus:'borrador'|'finalizado'};
 const base='/api/local/saved-evaluations';
 export class SavedReportApiError extends Error{constructor(message:string,public readonly status:number){super(message);}}
-export type DeleteSavedReportReceipt={id:string;documentCode:string;revision:number;deletedAt:string};
+export type DeleteSavedReportReceipt={id:string;documentCode:string;revision:number;deletedAt?:string};
 async function responseJson(response:Response){const body=await response.json().catch(()=>null);if(!response.ok)throw new SavedReportApiError(body?.error||'No se pudo completar la operación',response.status);return body;}
 export async function deleteSavedReport(item:{id:string;revision:number}):Promise<DeleteSavedReportReceipt>{return responseJson(await fetch(base+'/'+encodeURIComponent(item.id),{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({expectedRevision:item.revision}),signal:AbortSignal.timeout(20000)}));}
 export async function listSavedReports():Promise<SavedReportRow[]>{return responseJson(await fetch(base,{signal:AbortSignal.timeout(10000)}));}

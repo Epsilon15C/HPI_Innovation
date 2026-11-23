@@ -84,11 +84,23 @@ export async function componentCatalogChecks(
           descripcion: "-",
           marca: "KOMATSU",
           modelo: "K3",
-          parte: "",
-          aplicacion: "",
+          parte: "123",
+          aplicacion: "Levante",
         },
       });
       assert.equal(emptyDesc.statusCode, 400);
+
+      const emptyField = await call("PUT", "/component-catalog/" + randomUUID(), {
+        expectedRevision: 0,
+        data: {
+          descripcion: "CILINDRO HIDRAULICO",
+          marca: "KOMATSU",
+          modelo: "K3",
+          parte: "123",
+          aplicacion: "",
+        },
+      });
+      assert.equal(emptyField.statusCode, 400);
 
       const stale = await call("PUT", "/component-catalog/" + id, {
         expectedRevision: 99,

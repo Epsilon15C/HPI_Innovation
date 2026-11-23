@@ -1,5 +1,3 @@
-import {linkWorkClassification} from './work-classification.js';
-
 const reportSuggestionsSchema = { type: 'array' } as const;
 function validateRawReportSuggestions(content: any) {
  if (content?.appliedReportSuggestions && !Array.isArray(content.appliedReportSuggestions)) {
@@ -34,23 +32,33 @@ function validate(content:any,key:string){
  const clean={...content};delete clean.savedRevision;delete clean.savedAt;delete clean.savedEditingStatus;delete clean.documentCode;delete clean.formatCode;delete clean.formatDate;delete clean.nombreOt;delete clean.workOrderNameGenerated;return clean;
 }
 export function registerSavedEvaluations(app:FastifyInstance){
- app.get('/api/local/saved-evaluations/:key/versions',{schema:{params:keySchema}},async req=>{const key=(req.params as any).key,state=(await pool.query('SELECT deleted_at AS "deletedAt" FROM local_hpi.saved_evaluations WHERE id=$1',[key])).rows[0];if(state?.deletedAt)reject('Informe guardado no encontrado',404);return (await pool.query(`SELECT id,revision,sha256,saved_at AS "savedAt",editing_status AS "editingStatus" FROM local_hpi.saved_evaluation_versions WHERE id=$1 ORDER BY revision DESC`,[key])).rows;});
- app.get('/api/local/saved-evaluations',async()=> (await pool.query(`SELECT ${metadata},content->>'ot' AS ot,content->>'cliente' AS cliente,content->>'descripcion' AS descripcion FROM local_hpi.saved_evaluations WHERE deleted_at IS NULL ORDER BY saved_at DESC,id`)).rows);
+ app.get('/api/local/saved-evaluations/:key/versions',{schema:{params:keySchema}},async req=>{const key=(req.params as any).key;const row=(await pool.query(`SELECT id,revision,sha256,saved_at AS "savedAt",editing_status AS "editingStatus" FROM local_hpi.saved_evaluations WHERE id=$1`,[key])).rows[0];if(!row)reject('Informe guardado no encontrado',404);return [row];});
+ app.get('/api/local/saved-evaluations',async()=> (await pool.query(`SELECT ${metadata},content->>'ot' AS ot,content->>'cliente' AS cliente,content->>'descripcion' AS descripcion FROM local_hpi.saved_evaluations ORDER BY saved_at DESC,id`)).rows);
  app.get('/api/local/saved-evaluations/next-code',async()=>{
   const res=await pool.query(`SELECT 'INF-' || lpad((CASE WHEN is_called THEN last_value + 1 ELSE last_value END)::text, GREATEST(6, length((CASE WHEN is_called THEN last_value + 1 ELSE last_value END)::text)), '0') AS "nextCode" FROM local_hpi.saved_evaluations_number_seq`);
   return res.rows[0]||{nextCode:'INF-000001'};
  });
  app.get('/api/local/saved-evaluations/:key',{schema:{params:keySchema}},async req=>{
-   const row=(await pool.query(`SELECT ${metadata},content FROM local_hpi.saved_evaluations WHERE id=$1 AND deleted_at IS NULL`,[(req.params as any).key])).rows[0];if(!row)reject('Informe guardado no encontrado',404);return row;
+   const row=(await pool.query(`SELECT ${metadata},content FROM local_hpi.saved_evaluations WHERE id=$1`,[(req.params as any).key])).rows[0];if(!row)reject('Informe guardado no encontrado',404);return row;
  });
  app.put('/api/local/saved-evaluations/:key',{bodyLimit:40*1024*1024,preValidation:async req=>{validateRawAssemblyVectors((req.body as any)?.content);validateRawReportSuggestions((req.body as any)?.content);},schema:{params:keySchema,body:{type:'object',additionalProperties:false,required:['expectedRevision','content'],properties:{expectedRevision:{type:'integer',minimum:0},content:{type:'object',properties:{assemblyView:assemblyViewSchema,appliedReportSuggestions:reportSuggestionsSchema}}}}}},async req=>{
    const key=(req.params as any).key,b=req.body as {expectedRevision:number;content:any};
    return transaction(c=>persistSavedEvaluation(c,key,b.expectedRevision,b.content));
  });
- app.delete('/api/local/saved-evaluations/:key',{schema:{params:keySchema,body:{type:'object',additionalProperties:false,required:['expectedRevision'],properties:{expectedRevision:{type:'integer',minimum:1}}}}},async req=>{const key=(req.params as any).key,{expectedRevision}=req.body as {expectedRevision:number};return transaction(async c=>{await c.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',['saved-evaluation:'+key]);const current=(await c.query('SELECT id,document_code AS "documentCode",revision,deleted_at AS "deletedAt" FROM local_hpi.saved_evaluations WHERE id=$1 FOR UPDATE',[key])).rows[0];if(!current||current.deletedAt)reject('Informe guardado no encontrado',404);if(current.revision!==expectedRevision)reject('Existe otra versión. Actualiza el listado antes de continuar.',409);const row=(await c.query('UPDATE local_hpi.saved_evaluations SET deleted_at=now() WHERE id=$1 AND deleted_at IS NULL RETURNING id,document_code AS "documentCode",revision,deleted_at AS "deletedAt"',[key])).rows[0];await c.query('UPDATE local_hpi.client_deliveries SET revoked_at=coalesce(revoked_at,now()) WHERE report_id=$1 AND revoked_at IS NULL',[key]);return row;});});
+ app.delete('/api/local/saved-evaluations/:key',{schema:{params:keySchema,body:{type:'object',additionalProperties:false,required:['expectedRevision'],properties:{expectedRevision:{type:'integer',minimum:1}}}}},async req=>{
+  const key=(req.params as any).key,{expectedRevision}=req.body as {expectedRevision:number};
+  return transaction(async c=>{
+    await c.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',['saved-evaluation:'+key]);
+    const current=(await c.query('SELECT id,document_code AS "documentCode",revision FROM local_hpi.saved_evaluations WHERE id=$1 FOR UPDATE',[key])).rows[0];
+    if(!current)reject('Informe guardado no encontrado',404);
+    if(current.revision!==expectedRevision)reject('Existe otra versión. Actualiza el listado antes de continuar.',409);
+    await c.query('DELETE FROM local_hpi.saved_evaluations WHERE id=$1',[key]);
+    return {id:current.id,documentCode:current.documentCode,revision:current.revision};
+  });
+});
  for(const [action,status] of [['finalize','finalizado'],['reopen','borrador']] as const)app.post('/api/local/saved-evaluations/:key/'+action,{schema:{params:keySchema,body:{type:'object',additionalProperties:false,required:['expectedRevision'],properties:{expectedRevision:{type:'integer',minimum:1}}}}},async req=>{
    const key=(req.params as any).key,{expectedRevision}=req.body as {expectedRevision:number};
-   return transaction(async c=>{await c.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',['saved-evaluation:'+key]);const current=(await c.query(`SELECT ${metadata},content FROM local_hpi.saved_evaluations WHERE id=$1 AND deleted_at IS NULL FOR UPDATE`,[key])).rows[0];if(!current)reject('Informe guardado no encontrado',404);if(current.editingStatus===status){const {content,...receipt}=current;return receipt;}if(current.revision!==expectedRevision)reject('Existe otra versión. Actualiza el listado antes de continuar.',409);const row=(await c.query(`UPDATE local_hpi.saved_evaluations SET editing_status=$2,revision=revision+1,saved_at=now() WHERE id=$1 RETURNING ${metadata}`,[key,status])).rows[0];await c.query('INSERT INTO local_hpi.saved_evaluation_versions(id,revision,content,sha256,saved_at,editing_status) VALUES($1,$2,$3,$4,$5,$6)',[key,row.revision,current.content,current.sha256,row.savedAt,status]);await linkWorkClassification(c,current.content,row.revision);return row;});
+   return transaction(async c=>{await c.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',['saved-evaluation:'+key]);const current=(await c.query(`SELECT ${metadata},content FROM local_hpi.saved_evaluations WHERE id=$1 FOR UPDATE`,[key])).rows[0];if(!current)reject('Informe guardado no encontrado',404);if(current.editingStatus===status){const {content,...receipt}=current;return receipt;}if(current.revision!==expectedRevision)reject('Existe otra versión. Actualiza el listado antes de continuar.',409);const row=(await c.query(`UPDATE local_hpi.saved_evaluations SET editing_status=$2,saved_at=now() WHERE id=$1 RETURNING ${metadata}`,[key,status])).rows[0];return row;});
  });
 }
 
@@ -61,12 +69,12 @@ export async function persistSavedEvaluation(c:PoolClient,key:string,expectedRev
  const current=(await c.query(`SELECT ${metadata},jsonb_build_object(
   'appliedReportSuggestions',content->'appliedReportSuggestions',
   'componentesEvaluados',(SELECT coalesce(jsonb_agg(jsonb_build_object('id',item->'id','appliedAiSuggestions',item->'appliedAiSuggestions')),'[]'::jsonb) FROM jsonb_array_elements(content->'componentesEvaluados') AS components(item))
- ) AS previous_proposals,deleted_at AS "deletedAt",content->'originLink' AS origin_link,content->>'sourceId' AS source_id,content->'sourceDocument' AS source_document FROM local_hpi.saved_evaluations WHERE id=$1 FOR UPDATE`,[key])).rows[0];if(current?.deletedAt)reject('El informe fue eliminado y ya no está disponible.',404);
+ ) AS previous_proposals,content->'originLink' AS origin_link,content->>'sourceId' AS source_id,content->'sourceDocument' AS source_document FROM local_hpi.saved_evaluations WHERE id=$1 FOR UPDATE`,[key])).rows[0];
  if(current?.editingStatus==='finalizado')reject('El informe está finalizado. Usa Volver a editar antes de modificarlo.',423);
  if(!allowOriginLink&&(snapshotHash(content.originLink??null)!==snapshotHash(current?.origin_link??null)||current?.origin_link&&(content.sourceId!==current.source_id||snapshotHash(content.sourceDocument??null)!==snapshotHash(current.source_document??null))))reject('El vínculo de origen sólo se modifica desde su revisión.',409);
- if(current?.sha256===sha256){const {origin_link,source_id,source_document,previous_proposals,deletedAt,...receipt}=current;return receipt;}
+ if(current?.sha256===sha256){const {origin_link,source_id,source_document,previous_proposals,...receipt}=current;return receipt;}
  if((current?.revision||0)!==expectedRevision)reject('Existe una versión más reciente. Abre el informe guardado antes de reemplazarlo.',409);
- const revision=(current?.revision||0)+1;
- const row=current?(await c.query(`UPDATE local_hpi.saved_evaluations SET revision=$2,content=$3,sha256=$4,saved_at=now() WHERE id=$1 RETURNING ${metadata}`,[key,revision,content,sha256])).rows[0]:(await c.query(`INSERT INTO local_hpi.saved_evaluations(id,revision,content,sha256) VALUES($1,$2,$3,$4) RETURNING ${metadata}`,[key,revision,content,sha256])).rows[0];
- await c.query('INSERT INTO local_hpi.saved_evaluation_versions(id,revision,content,sha256,saved_at) VALUES($1,$2,$3,$4,$5)',[key,revision,content,sha256,row.savedAt]);await linkWorkClassification(c,content,revision);await linkRagProposals(c,content,current?.previous_proposals);return row;
+ const revision=current?current.revision:1;
+ const row=current?(await c.query(`UPDATE local_hpi.saved_evaluations SET content=$2,sha256=$3,saved_at=now() WHERE id=$1 RETURNING ${metadata}`,[key,content,sha256])).rows[0]:(await c.query(`INSERT INTO local_hpi.saved_evaluations(id,revision,content,sha256) VALUES($1,$2,$3,$4) RETURNING ${metadata}`,[key,revision,content,sha256])).rows[0];
+ return row;
 }
