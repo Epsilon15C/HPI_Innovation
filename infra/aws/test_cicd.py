@@ -104,15 +104,15 @@ class CiInputIsolation(unittest.TestCase):
             with self.assertRaises(ValueError):
                 fixture.prepare(destination)
             self.assertFalse(destination.exists())
-    def test_unowned_seed_is_never_overwritten(self):
+    def test_isolated_mounts_do_not_create_a_seed_or_credentials(self):
         with tempfile.TemporaryDirectory(dir=release.test_tmp()) as folder:
             root=Path(folder)/'ci-fixture'
-            (root/'data').mkdir(parents=True)
-            source=root/'data/seed.json'
-            source.write_bytes(b'not our fixture')
-            with self.assertRaises(ValueError):
-                fixture.prepare(root)
-            self.assertEqual(source.read_bytes(),b'not our fixture')
+            target=fixture.prepare(root)
+            volumes=json.loads(target.read_text())['services']['api']['volumes']
+            self.assertEqual([mount['target'] for mount in volumes],['/data','/run/hpi-auth'])
+            self.assertTrue(all(mount['read_only'] for mount in volumes))
+            self.assertEqual(list((root/'data').iterdir()),[])
+            self.assertEqual(list((root/'auth').iterdir()),[])
 
 @unittest.skipUnless(sys.platform=='linux','EC2 release controller uses Linux flock/symlinks')
 class HostDeployment(unittest.TestCase):

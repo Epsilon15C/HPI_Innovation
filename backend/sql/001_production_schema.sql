@@ -20,6 +20,24 @@ CREATE TABLE IF NOT EXISTS local_hpi.saved_evaluations (
   editing_status text NOT NULL DEFAULT 'borrador' CHECK(editing_status IN ('borrador', 'finalizado'))
 );
 
+-- Preserve history and tombstones created by earlier releases.
+ALTER TABLE local_hpi.saved_evaluations ADD COLUMN IF NOT EXISTS deleted_at timestamptz;
+
+CREATE TABLE IF NOT EXISTS local_hpi.saved_evaluation_versions (
+  id text NOT NULL REFERENCES local_hpi.saved_evaluations(id),
+  revision integer NOT NULL CHECK(revision > 0),
+  content jsonb NOT NULL CHECK(jsonb_typeof(content) = 'object'),
+  sha256 text NOT NULL,
+  saved_at timestamptz NOT NULL DEFAULT now(),
+  editing_status text NOT NULL DEFAULT 'borrador' CHECK(editing_status IN ('borrador', 'finalizado')),
+  PRIMARY KEY(id, revision)
+);
+
+INSERT INTO local_hpi.saved_evaluation_versions (id, revision, content, sha256, saved_at, editing_status)
+SELECT id, revision, content, sha256, saved_at, editing_status
+FROM local_hpi.saved_evaluations
+ON CONFLICT (id, revision) DO NOTHING;
+
 CREATE UNIQUE INDEX IF NOT EXISTS saved_document_code_unique ON local_hpi.saved_evaluations(document_code);
 CREATE INDEX IF NOT EXISTS saved_evaluations_saved_at ON local_hpi.saved_evaluations(saved_at DESC);
 
@@ -30,16 +48,17 @@ CREATE INDEX IF NOT EXISTS saved_evaluations_saved_at ON local_hpi.saved_evaluat
 CREATE TABLE IF NOT EXISTS local_hpi.report_files (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   number bigint GENERATED ALWAYS AS IDENTITY,
-  code text GENERATED ALWAYS AS ('ARC-' || lpad(number::text, GREATEST(6, length(number::text)), '0')) STORED,
-  report_id text NOT NULL REFERENCES local_hpi.saved_evaluations(id) ON DELETE CASCADE,
+  code text GENERATED ALWAYS AS ('ARC-' || lpad(number::text, GREATEST(6, length(number::text)), '0')) STORED UNIQUE,
+  report_id text NOT NULL,
   revision integer NOT NULL CHECK(revision > 0),
   format text NOT NULL CHECK(format IN ('docx', 'pdf')),
   filename text NOT NULL,
   sha256 text NOT NULL CHECK(length(sha256) = 64),
-  size integer NOT NULL CHECK(size > 0),
+  size integer NOT NULL CHECK(size > 0 AND size <= 31457280),
   bytes bytea NOT NULL,
   created_at timestamptz NOT NULL DEFAULT now(),
-  UNIQUE(report_id, format)
+  FOREIGN KEY(report_id, revision) REFERENCES local_hpi.saved_evaluation_versions(id, revision),
+  UNIQUE(report_id, revision, format, sha256)
 );
 
 CREATE INDEX IF NOT EXISTS report_files_report_idx ON local_hpi.report_files(report_id, created_at DESC);
@@ -110,9 +129,9 @@ CREATE TABLE IF NOT EXISTS local_hpi.field_dictionary (
 CREATE TABLE IF NOT EXISTS local_hpi.client_deliveries (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   request_key uuid NOT NULL UNIQUE,
-  report_id text NOT NULL REFERENCES local_hpi.saved_evaluations(id) ON DELETE CASCADE,
+  report_id text NOT NULL REFERENCES local_hpi.saved_evaluations(id),
   revision integer NOT NULL,
-  pdf_id uuid NOT NULL REFERENCES local_hpi.report_files(id) ON DELETE CASCADE,
+  pdf_id uuid NOT NULL REFERENCES local_hpi.report_files(id),
   projection jsonb NOT NULL,
   sha256 text NOT NULL,
   token_hash text NOT NULL UNIQUE CHECK(length(token_hash) = 64),
@@ -132,7 +151,7 @@ CREATE TABLE IF NOT EXISTS local_hpi.client_portals (
 );
 
 CREATE TABLE IF NOT EXISTS local_hpi.client_portal_deliveries (
-  delivery_id uuid PRIMARY KEY REFERENCES local_hpi.client_deliveries(id) ON DELETE CASCADE,
+  delivery_id uuid PRIMARY KEY REFERENCES local_hpi.client_deliveries(id),
   portal_id uuid NOT NULL REFERENCES local_hpi.client_portals(id),
   issued_by text NOT NULL,
   created_at timestamptz NOT NULL DEFAULT now()
@@ -167,7 +186,7 @@ CREATE TABLE IF NOT EXISTS local_hpi.access_sessions (
   token_hash text PRIMARY KEY CHECK(length(token_hash) = 64),
   role text NOT NULL CHECK(role IN ('worker', 'client')),
   username text,
-  delivery_id uuid REFERENCES local_hpi.client_deliveries(id) ON DELETE CASCADE,
+  delivery_id uuid REFERENCES local_hpi.client_deliveries(id),
   expires_at timestamptz NOT NULL,
   CHECK((role = 'worker' AND delivery_id IS NULL) OR (role = 'client' AND delivery_id IS NOT NULL))
 );
@@ -180,14 +199,14 @@ CREATE INDEX IF NOT EXISTS access_sessions_expiry ON local_hpi.access_sessions(e
 
 CREATE OR REPLACE FUNCTION local_hpi.immutable_delivery() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
-  IF (to_jsonb(NEW) - 'revoked_at') IS DISTINCT FROM (to_jsonb(OLD) - 'revoked_at') THEN
+  IF TG_OP = 'DELETE' OR (to_jsonb(NEW) - 'revoked_at') IS DISTINCT FROM (to_jsonb(OLD) - 'revoked_at') THEN
     RAISE EXCEPTION 'Entregas inmutables';
   END IF;
   RETURN NEW;
 END $$;
 
 DROP TRIGGER IF EXISTS client_deliveries_immutable ON local_hpi.client_deliveries;
-CREATE TRIGGER client_deliveries_immutable BEFORE UPDATE ON local_hpi.client_deliveries
+CREATE TRIGGER client_deliveries_immutable BEFORE UPDATE OR DELETE ON local_hpi.client_deliveries
   FOR EACH ROW EXECUTE FUNCTION local_hpi.immutable_delivery();
 
 CREATE OR REPLACE FUNCTION local_hpi.immutable_portal_membership() RETURNS trigger LANGUAGE plpgsql AS $$
@@ -196,7 +215,7 @@ BEGIN
 END $$;
 
 DROP TRIGGER IF EXISTS portal_membership_immutable ON local_hpi.client_portal_deliveries;
-CREATE TRIGGER portal_membership_immutable BEFORE UPDATE ON local_hpi.client_portal_deliveries
+CREATE TRIGGER portal_membership_immutable BEFORE UPDATE OR DELETE ON local_hpi.client_portal_deliveries
   FOR EACH ROW EXECUTE FUNCTION local_hpi.immutable_portal_membership();
 
 DROP TRIGGER IF EXISTS portal_identity_immutable ON local_hpi.client_portals;
@@ -204,5 +223,15 @@ CREATE TRIGGER portal_identity_immutable BEFORE UPDATE OR DELETE ON local_hpi.cl
   FOR EACH ROW EXECUTE FUNCTION local_hpi.immutable_portal_membership();
 
 DROP TRIGGER IF EXISTS portal_links_immutable ON local_hpi.client_portal_links;
-CREATE TRIGGER portal_links_immutable BEFORE UPDATE ON local_hpi.client_portal_links
+CREATE TRIGGER portal_links_immutable BEFORE UPDATE OR DELETE ON local_hpi.client_portal_links
   FOR EACH ROW EXECUTE FUNCTION local_hpi.immutable_delivery();
+
+CREATE OR REPLACE FUNCTION local_hpi.immutable_export() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN RAISE EXCEPTION 'Exportaciones inmutables'; END $$;
+DROP TRIGGER IF EXISTS report_files_immutable ON local_hpi.report_files;
+CREATE TRIGGER report_files_immutable BEFORE UPDATE OR DELETE ON local_hpi.report_files
+  FOR EACH ROW EXECUTE FUNCTION local_hpi.immutable_export();
+
+DROP TRIGGER IF EXISTS learning_source_immutable ON local_hpi.saved_evaluation_versions;
+CREATE TRIGGER learning_source_immutable BEFORE UPDATE OR DELETE ON local_hpi.saved_evaluation_versions
+  FOR EACH ROW EXECUTE FUNCTION local_hpi.immutable_export();
