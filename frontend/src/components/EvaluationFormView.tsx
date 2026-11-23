@@ -53,6 +53,7 @@ import {
 import { DimensionalControl, getDimensionalPieces } from "./DimensionalControl";
 import { GeneralHeaderFields } from "./GeneralHeaderFields";
 import { ComponentDescriptionField } from "./ComponentDescriptionField";
+import { CadSectionView } from "./CadSectionView";
 import { DialogFrame } from "./DialogFrame";
 import { AdaptiveTextarea } from "./AdaptiveTextarea";
 import { CylinderViewerButton } from "./CylinderViewerButton";
@@ -1058,6 +1059,7 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
               ["dimensiones", "3. Control dimensional"],
               ["repuestos", "4. Repuestos y cierre"],
               ["documentos", "5. Gestión documental"],
+              ["cad", "6. Modelo 3D (CAD)"],
             ].map(([id, label]) => (
               <button
                 key={id}
@@ -2585,6 +2587,13 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                       </div>
                     </div>
                   </>
+                )}
+                {tab === "cad" && (
+                  <CadSectionView
+                    current={current}
+                    onUpdate={onUpdate}
+                    onNotify={(msg) => setUploadSuccess(msg)}
+                  />
                 )}
                 {sectionNext}
               </>

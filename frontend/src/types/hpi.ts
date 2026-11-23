@@ -174,15 +174,30 @@ export interface Evaluation {
   pdf: string;
   docxBaseGenerado?:string;
   docxBaseFecha?:string;
+  cadModel?: CadModelInfo;
   motivo: string;
   emitidos: string[];
   // UI review of current page content; does not grant technical approval.
   pageReviews?: Record<string,{checked:boolean;fingerprint:string;notApplicable?:boolean}>;
 }
 
+export interface CadModelInfo {
+  id?: string;
+  filename: string;
+  sha256?: string;
+  size?: number;
+  dataUrl?: string;
+  fileUrl?: string;
+  uploadedAt?: string;
+  designer?: string;
+  drawingCode?: string;
+  software?: string;
+  notes?: string;
+}
+
 export type PageId = 'inicio' | 'evaluaciones' | 'formulario' | 'documentos' | 'revision' | 'maestros' | 'rag';
 
-export type FormTab = 'generales' | 'componentes' | 'dimensiones' | 'repuestos' | 'documentos';
+export type FormTab = 'generales' | 'componentes' | 'dimensiones' | 'repuestos' | 'documentos' | 'cad';
 export type PlantillaDimensional='camisa'|'vastago'|'cuerpo_intermedio'|'tapa'|'piston';
 export interface ComponenteDimensional {id:string;nombre:string;plantilla:PlantillaDimensional;medidas:Record<string,string>}
 export interface MissingRequirementItem {id:string;label:string;sectionTitle:string;tab:FormTab;targetId?:string;compIndex?:number;compId?:string}
