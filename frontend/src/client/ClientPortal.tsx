@@ -7,8 +7,13 @@ import { photoDisplayRotation, photoImageFrame } from '../../../shared/photo-pre
 import { ClientDashboard } from './ClientDashboard';
 import { useTabMotion } from '../components/useReportMotion';
 import { Download, ExternalLink, FileText } from 'lucide-react';
-import { CadModelViewer } from '../components/CadModelViewer';
+import { DeferredNotice, deferredComponent } from '../components/DeferredFeature';
 import './client-portal.css';
+
+const CadModelViewer = deferredComponent(
+  () => import('../components/CadModelViewer').then(({ CadModelViewer }) => ({ default: CadModelViewer })),
+  (_props, failed, retry) => <DeferredNotice name="el visor 3D" failed={failed} retry={retry} />,
+);
 
 function backQuery() {
   const params = new URLSearchParams(location.search);
