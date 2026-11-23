@@ -153,7 +153,7 @@ test('R183: información general consolida cabecera, componente y máquina; lleg
  r.cliente='';assert.equal(generalStepProgress(r).complete,false);
 });
 
-test('R183: cinco pestañas con recepción en Componentes evaluados y Gestión documental al final',async()=>{
+test('R183: seis pestañas con recepción en Componentes evaluados y CAD opcional al final',async()=>{
  const r=fixture();
  assert.equal(formStepProgress(r,'generales').complete,true);
  assert.equal(formStepProgress(r,'generales').next,'componentes');
@@ -163,10 +163,13 @@ test('R183: cinco pestañas con recepción en Componentes evaluados y Gestión d
  assert.equal(formStepProgress(r,'dimensiones').next,'repuestos');
  r.conclusiones=[];assert.equal(formStepProgress(r,'repuestos').complete,false);
  r.conclusiones=['Pendiente de revisión humana.'];assert.equal(formStepProgress(r,'repuestos').next,'documentos');
- assert.equal(formStepProgress(r,'documentos').next,null);
+ assert.equal(formStepProgress(r,'documentos').next,'cad');
+ assert.equal(formStepProgress(r,'cad').next,null);
+ assert.equal(formStepProgress(r,'cad').complete,true);
+ assert.deepEqual(formStepProgress(r,'cad').missing,[]);
  assert.equal(formStepProgress(r,'documentos').complete,false);
  r.pdf='informe-final.pdf';assert.equal(formStepProgress(r,'documentos').complete,true);
- for(const step of ['generales','componentes','dimensiones','repuestos','documentos'])assert.equal(formStepProgress(r,step).automatic,false);
+ for(const step of ['generales','componentes','dimensiones','repuestos','documentos','cad'])assert.equal(formStepProgress(r,step).automatic,false);
  const summary=formStepSummary(r,'generales');
  assert.ok(summary.includes('Cliente de prueba'));
  assert.ok(summary.some(v=>v.includes('Modelo de prueba')));
@@ -185,6 +188,7 @@ test('R183: cinco pestañas con recepción en Componentes evaluados y Gestión d
  assert.ok(formSource.includes('"3. Control dimensional"'));
  assert.ok(formSource.includes('"4. Repuestos y cierre"'));
  assert.ok(formSource.includes('"5. Gestión documental"'));
+ assert.ok(formSource.includes('["cad", "6. Modelo 3D (CAD)"]'));
  const genStart=formSource.indexOf('if (tab === "generales")');
  const genEnd=formSource.indexOf('{sectionNext}',genStart);
  const compStart=formSource.indexOf('{tab === "componentes" && (');

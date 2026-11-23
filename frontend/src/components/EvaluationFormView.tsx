@@ -54,7 +54,7 @@ import {
 import { DimensionalControl, getDimensionalPieces } from "./DimensionalControl";
 import { GeneralHeaderFields } from "./GeneralHeaderFields";
 import { ComponentDescriptionField } from "./ComponentDescriptionField";
-import { CadSectionView } from "./CadSectionView";
+import { DeferredNotice, deferredComponent } from "./DeferredFeature";
 import { DialogFrame } from "./DialogFrame";
 import { AdaptiveTextarea } from "./AdaptiveTextarea";
 import {
@@ -71,6 +71,11 @@ import { orientPhoto } from "../utils/photoOrientation";
 import { BatchPhotoUploadModal } from "./BatchPhotoUploadModal";
 import { AiConclusionsModal } from "./AiConclusionsModal";
 import { WorkshopEvaluationChecklist } from "./WorkshopEvaluationChecklist";
+
+const CadSectionView = deferredComponent(
+  () => import("./CadSectionView"),
+  (_props, failed, retry) => <DeferredNotice name="la sección CAD" failed={failed} retry={retry} />,
+);
 
 interface EvaluationFormViewProps {
   identity?: string;
