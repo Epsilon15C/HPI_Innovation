@@ -44,3 +44,19 @@ test('R-CAD-01: Proyección de entrega al cliente incluye gemelo digital CAD 3D 
  assert.equal(out.cadModel.notes, 'Ensamble de 3 etapas');
  assert.equal(out.cadModel.secretInternalHash, undefined, 'campos no autorizados no se deben filtrar');
 });
+
+test('R-CAD-02: Proyección de entrega no incluye cadModel cuando no se ha cargado ensamble CAD',()=>{
+ const report={
+  id: 'ev-sin-cad',
+  ot: 'OT-4023',
+  cliente: 'Minera HPI',
+  fecha: '2026-11-23',
+  componentesEvaluados: [],
+  repuestos: [],
+  trabajos: [],
+  conclusiones: ['Evaluación conforme']
+ };
+
+ const out = clientProjection(report, { documentCode: 'INF-4023', revision: 1 });
+ assert.equal(out.cadModel, undefined, 'cadModel debe ser undefined cuando no existe');
+});

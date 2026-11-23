@@ -1,7 +1,7 @@
 import React, { useState, useRef, useMemo } from 'react';
 import type { Evaluation, CadModelInfo } from '../types/hpi';
 import { CadModelViewer, type CadModelStats, familyDisplayNames } from './CadModelViewer';
-import { Box, Upload, CheckCircle2, Trash2, FileCode, Layers, Info, RefreshCw, Cpu, User, FileText } from 'lucide-react';
+import { Box, Upload, CheckCircle2, Trash2, FileCode, Layers, RefreshCw, Cpu, User, FileText } from 'lucide-react';
 import { peruDateTime } from '../../../shared/calendar-date';
 import { workAssessmentColors, workAssessmentLabels } from '../../../shared/cylinder-viewer';
 
@@ -154,32 +154,11 @@ export const CadSectionView: React.FC<CadSectionViewProps> = ({ current, onUpdat
           </div>
           <div>
             <h2 style={{ margin: 0, fontSize: '18px', color: '#0f172a', fontWeight: 700 }}>
-              6. Modelo 3D / Gemelo CAD (Autodesk Inventor)
+              Modelo 3D / Gemelo CAD (Autodesk Inventor)
             </h2>
             <p style={{ margin: 0, fontSize: '13px', color: '#64748b' }}>
               Ensamble tridimensional de fabricación levantado por el departamento de ingeniería de HPI.
             </p>
-          </div>
-        </div>
-
-        <div
-          style={{
-            background: '#f8fafc',
-            border: '1px solid #e2e8f0',
-            borderRadius: '6px',
-            padding: '12px 16px',
-            fontSize: '12.5px',
-            color: '#334155',
-            lineHeight: 1.5,
-            display: 'flex',
-            gap: '10px',
-            alignItems: 'flex-start',
-            marginTop: '12px',
-          }}
-        >
-          <Info size={18} style={{ color: '#007e91', flexShrink: 0, marginTop: '2px' }} />
-          <div>
-            <strong>Funcionamiento híbrido:</strong> Si cargas un ensamble <code>.glb</code> de Inventor, el cliente y el taller verán este modelo con su geometría y detalles reales de fabricación. Si no se carga ningún archivo, el sistema utilizará de forma transparente el <strong>modelo esquemático de taller</strong>.
           </div>
         </div>
       </div>

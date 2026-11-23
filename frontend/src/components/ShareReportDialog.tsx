@@ -117,7 +117,7 @@ export function ShareReportDialog({
         if (matchingPdf) {
           pdfId.current = matchingPdf.id;
         } else {
-          throw new Error('Aún no se ha cargado el archivo PDF oficial. Sube el documento PDF en la sección "5. Gestión documental" del formulario antes de crear el enlace.');
+          throw new Error('Aún no se ha cargado el archivo PDF oficial. Sube el documento PDF en la sección "Gestión documental" del formulario antes de crear el enlace.');
         }
       }
 

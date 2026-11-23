@@ -9,7 +9,6 @@ import {
   type DimensionFamily,
   type DimensionReading,
 } from "../../../shared/dimension-reference";
-import { CylinderViewerButton } from "./CylinderViewerButton";
 import { DimensionDiagram } from "./DimensionDiagram";
 import { DimensionUnitField } from "./DimensionUnitField";
 import "./dimensional-control.css";
@@ -608,11 +607,6 @@ export function DimensionalControl({
     <div className="section form-section dimensional-control">
       <div className="dimension-heading">
         <h2>6. Control dimensional</h2>
-        <CylinderViewerButton
-          current={current}
-          initialPiece={family === "intermedio" ? undefined : family}
-          onUpdate={onUpdate}
-        />
       </div>
       <div
         className="dimension-piece-tabs"

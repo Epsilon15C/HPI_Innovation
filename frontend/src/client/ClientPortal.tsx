@@ -1,25 +1,14 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Evaluation, PhotoItem } from '../types/hpi';
 import { peruDateTime } from '../../../shared/calendar-date';
 import { clientReportPhotos, selectClientPhotos, type ClientPhotoEntry } from '../../../shared/client-report-presentation';
 import { ClientPhotoDetail } from './ClientPhotoDetail';
-import type { PhotoDetailProps } from '../components/AssemblyViewerCore';
 import { photoDisplayRotation, photoImageFrame } from '../../../shared/photo-presentation';
 import { ClientDashboard } from './ClientDashboard';
-import { deferredComponent, DeferredNotice } from '../components/DeferredFeature';
 import { useTabMotion } from '../components/useReportMotion';
-import { Download, ExternalLink, FileText, Box, Layers } from 'lucide-react';
+import { Download, ExternalLink, FileText } from 'lucide-react';
 import { CadModelViewer } from '../components/CadModelViewer';
 import './client-portal.css';
-
-const Assembly = deferredComponent<ComponentProps<typeof import('../components/AssemblyViewerCore').default>>(
-  () => import('../components/AssemblyViewerCore'),
-  (props, failed, retry) => (
-    <div className={props.embedded ? 'client-inspection-loading' : undefined}>
-      <DeferredNotice name="el visor 3D" failed={failed} retry={retry} onClose={props.embedded ? undefined : props.onClose} />
-    </div>
-  )
-);
 
 function backQuery() {
   const params = new URLSearchParams(location.search);
@@ -58,6 +47,7 @@ function ReportPhoto({
   const frame = photoImageFrame({ x: 0, y: 0, width: 420, height: 280 }, photoDisplayRotation(entry.photo));
   return (
     <button
+      type="button"
       className={'client-evidence-photo' + (cover ? ' client-cover-photo' : '')}
       onClick={() => onOpen(entry.photo)}
       aria-label={'Ampliar fotografía de ' + entry.componentLabel}
@@ -73,10 +63,6 @@ function ReportPhoto({
           transform={`rotate(${frame.rotation} ${frame.cx} ${frame.cy})`}
         />
       </svg>
-      <span>
-        {entry.componentLabel}
-        <span aria-hidden="true">↗</span>
-      </span>
     </button>
   );
 }
@@ -94,19 +80,8 @@ export function ClientReport({
 } = {}) {
   const [data, setData] = useState<Package | null>(null);
   const [error, setError] = useState('');
-  const [tab, setTab] = useState('inspeccion');
-  const [open3d, setOpen3d] = useState(new URLSearchParams(location.search).get('modo') === '3d');
-  const [viewer3dMode, setViewer3dMode] = useState<'cad' | 'workshop'>('cad');
+  const [tab, setTab] = useState<'inspeccion' | 'resumen' | 'informe'>('resumen');
   const [photo, setPhoto] = useState<PhotoItem | null>(null);
-  const [inspectionFocus, setInspectionFocus] = useState({ componentId: '', pointId: '' });
-
-  const rememberInspection = useCallback(
-    (componentId: string, pointId: string) =>
-      setInspectionFocus((old) =>
-        old.componentId === componentId && old.pointId === pointId ? old : { componentId, pointId }
-      ),
-    []
-  );
 
   const tabRef = useRef<HTMLElement>(null);
   useTabMotion(tabRef, tab + ':' + (data?.delivery.revision || ''));
@@ -158,6 +133,26 @@ export function ClientReport({
   const report = data?.report;
   const photos = useMemo(() => (report ? clientReportPhotos(report) : []), [report]);
 
+  const hasCadModel = Boolean(report?.cadModel && (report.cadModel.dataUrl || report.cadModel.fileUrl));
+
+  useEffect(() => {
+    if (hasCadModel) {
+      setTab('inspeccion');
+    } else {
+      setTab('resumen');
+    }
+  }, [hasCadModel]);
+
+  const availableTabs = useMemo(() => {
+    const list: [string, string][] = [];
+    if (hasCadModel) {
+      list.push(['inspeccion', 'Inspección 3D']);
+    }
+    list.push(['resumen', 'Resumen']);
+    list.push(['informe', 'Informe']);
+    return list;
+  }, [hasCadModel]);
+
   const componentAssessments = useMemo(() => {
     const map: Record<string, 'good' | 'minor' | 'work' | 'pending'> = {};
     (report?.componentesEvaluados || []).forEach((c) => {
@@ -177,15 +172,6 @@ export function ClientReport({
     });
     return map;
   }, [report?.componentesEvaluados]);
-
-  const renderDetail = (detail: PhotoDetailProps) => <ClientPhotoDetail key={detail.detailKey} {...detail} />;
-
-  function openPhotos(componentId: string) {
-    const entries = selectClientPhotos(photos, componentId);
-    if (entries.length > 0) {
-      setPhoto(entries[0].photo);
-    }
-  }
 
   const title = report?.descripcion || 'Informe de evaluación';
   const facts = report
@@ -252,115 +238,55 @@ export function ClientReport({
           </section>
 
           <nav ref={tabRef} className="client-tabs" aria-label="Vista del informe">
-            {[
-              ['inspeccion', 'Inspección'],
-              ['resumen', 'Resumen'],
-              ['informe', 'Informe'],
-            ].map(([id, label]) => (
-              <button key={id} aria-pressed={tab === id} onClick={() => setTab(id)}>
+            {availableTabs.map(([id, label]) => (
+              <button key={id} aria-pressed={tab === id} onClick={() => setTab(id as any)}>
                 {label}
               </button>
             ))}
           </nav>
 
-          {tab === 'inspeccion' && (
+          {tab === 'inspeccion' && hasCadModel && report.cadModel && (
             <div className="client-inspection-wrapper">
-              {report.cadModel && (
-                <div
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    marginBottom: '14px',
-                    padding: '8px 14px',
-                    background: '#f8fafc',
-                    borderRadius: '8px',
-                    border: '1px solid #e2e8f0',
-                    flexWrap: 'wrap',
-                    gap: '10px',
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <span style={{ fontSize: '12px', fontWeight: 600, color: '#475569' }}>Modelo:</span>
-                    <button
-                      type="button"
-                      className={viewer3dMode === 'cad' ? 'primary' : 'outline'}
-                      style={{ fontSize: '12px', padding: '5px 12px', display: 'flex', alignItems: 'center', gap: '6px' }}
-                      onClick={() => setViewer3dMode('cad')}
-                    >
-                      <Box size={14} /> Gemelo CAD (Inventor)
-                    </button>
-                    <button
-                      type="button"
-                      className={viewer3dMode === 'workshop' ? 'primary' : 'outline'}
-                      style={{ fontSize: '12px', padding: '5px 12px', display: 'flex', alignItems: 'center', gap: '6px' }}
-                      onClick={() => setViewer3dMode('workshop')}
-                    >
-                      <Layers size={14} /> Esquema de Taller
-                    </button>
-                  </div>
-
-                  {viewer3dMode === 'cad' && report.cadModel.drawingCode && (
-                    <div style={{ fontSize: '12px', color: '#64748b' }}>
-                      Plano: <strong style={{ color: '#0f172a' }}>{report.cadModel.drawingCode}</strong>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {report.cadModel && viewer3dMode === 'cad' ? (
-                <div className="client-cad-container" style={{ marginBottom: '24px' }}>
-                  <CadModelViewer
-                    src={report.cadModel.dataUrl || report.cadModel.fileUrl || ''}
-                    filename={report.cadModel.filename}
-                    assessments={componentAssessments}
-                    components={report.componentesEvaluados}
-                    renderMode="assessment"
-                    height="540px"
-                    showControls
-                  />
-                  {(report.cadModel.designer || report.cadModel.software || report.cadModel.notes) && (
-                    <div
-                      style={{
-                        marginTop: '10px',
-                        padding: '10px 14px',
-                        background: '#ffffff',
-                        border: '1px solid #e2e8f0',
-                        borderRadius: '6px',
-                        fontSize: '12px',
-                        color: '#475569',
-                        display: 'flex',
-                        gap: '16px',
-                        flexWrap: 'wrap',
-                      }}
-                    >
-                      {report.cadModel.software && (
-                        <span>Software: <strong>{report.cadModel.software}</strong></span>
-                      )}
-                      {report.cadModel.designer && (
-                        <span>Proyectista: <strong>{report.cadModel.designer}</strong></span>
-                      )}
-                      {report.cadModel.notes && (
-                        <span>Observaciones: <em>{report.cadModel.notes}</em></span>
-                      )}
-                    </div>
-                  )}
-                </div>
-              ) : (
-                <Assembly
-                  current={report}
-                  assetBase={data!.assetBase}
-                  embedded
-                  presentation="client"
-                  initialComponentId={inspectionFocus.componentId || undefined}
-                  initialPointId={inspectionFocus.pointId || undefined}
-                  onSelectionChange={rememberInspection}
-                  onExpand={() => setOpen3d(true)}
-                  onPhotos={openPhotos}
-                  renderDetail={renderDetail}
-                  onClose={() => setTab('resumen')}
+              <div className="client-cad-container" style={{ marginBottom: '24px' }}>
+                <CadModelViewer
+                  src={report.cadModel.dataUrl || report.cadModel.fileUrl || ''}
+                  filename={report.cadModel.filename}
+                  assessments={componentAssessments}
+                  components={report.componentesEvaluados}
+                  renderMode="assessment"
+                  height="540px"
+                  showControls
                 />
-              )}
+                {(report.cadModel.designer || report.cadModel.software || report.cadModel.notes || report.cadModel.drawingCode) && (
+                  <div
+                    style={{
+                      marginTop: '10px',
+                      padding: '10px 14px',
+                      background: '#ffffff',
+                      border: '1px solid #e2e8f0',
+                      borderRadius: '6px',
+                      fontSize: '12px',
+                      color: '#475569',
+                      display: 'flex',
+                      gap: '16px',
+                      flexWrap: 'wrap',
+                    }}
+                  >
+                    {report.cadModel.drawingCode && (
+                      <span>Plano / Ensamble: <strong style={{ color: '#0f172a' }}>{report.cadModel.drawingCode}</strong></span>
+                    )}
+                    {report.cadModel.software && (
+                      <span>Software: <strong>{report.cadModel.software}</strong></span>
+                    )}
+                    {report.cadModel.designer && (
+                      <span>Proyectista: <strong>{report.cadModel.designer}</strong></span>
+                    )}
+                    {report.cadModel.notes && (
+                      <span>Observaciones: <em>{report.cadModel.notes}</em></span>
+                    )}
+                  </div>
+                )}
+              </div>
             </div>
           )}
 
@@ -409,11 +335,6 @@ export function ClientReport({
                             <h4>Recomendación</h4>
                             <p>{component.recomendacion}</p>
                           </div>
-                        )}
-                        {entries.length > 0 && (
-                          <button className="client-text-action" onClick={() => setPhoto(entries[0].photo)}>
-                            Ver fotos de esta pieza ({entries.length}) <span aria-hidden="true">→</span>
-                          </button>
                         )}
                       </div>
                     </article>
@@ -486,7 +407,7 @@ export function ClientReport({
                   </p>
                   {data.preview && (
                     <p className="client-preview-hint">
-                      (Modo vista previa: Recuerda subir el archivo PDF final desde la sección <strong>5. Gestión documental</strong> del formulario para que esté disponible aquí).
+                      (Modo vista previa: Recuerda subir el archivo PDF final desde la sección <strong>Gestión documental</strong> del formulario para que esté disponible aquí).
                     </p>
                   )}
                 </div>
@@ -494,19 +415,6 @@ export function ClientReport({
             </section>
           )}
         </main>
-      )}
-
-      {open3d && report && (
-        <Assembly
-          current={report}
-          assetBase={data!.assetBase}
-          presentation="client"
-          initialComponentId={inspectionFocus.componentId || undefined}
-          initialPointId={inspectionFocus.pointId || undefined}
-          onSelectionChange={rememberInspection}
-          renderDetail={renderDetail}
-          onClose={() => setOpen3d(false)}
-        />
       )}
 
       {photo && <ClientPhotoDetail detailKey={photo.id} photo={photo} onClose={() => setPhoto(null)} />}
