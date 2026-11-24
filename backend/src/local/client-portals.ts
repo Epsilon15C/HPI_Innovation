@@ -4,6 +4,7 @@ import { pool, transaction } from './store.js';
 import { readToken, sessionCookie, tokenHash, rejectAccess } from './worker-auth.js';
 import { clientAsset, clientReportPackage, clientPdf } from './client-deliveries.js';
 import { UUID_PATTERN as uuid, TOKEN_PATTERN as tokenPattern } from './http-utils.js';
+import { extractProjectionMediaIds, sendMediaAsset } from './media-assets.js';
 const missing = (): never =>
   rejectAccess('El panel no está disponible o el acceso ha vencido', 404);
 const linkFields =
@@ -285,5 +286,13 @@ export function registerClientPortals(
   app.get(base + '/assets/:name', async (req, reply) => {
     await delivered(req);
     return clientAsset(options.dataRoot, (req.params as any).name, reply);
+  });
+  app.get(base + '/media/:assetId', async (req, reply) => {
+    const d = await delivered(req);
+    return sendMediaAsset(
+      (req.params as any).assetId,
+      reply,
+      extractProjectionMediaIds(d.projection),
+    );
   });
 }

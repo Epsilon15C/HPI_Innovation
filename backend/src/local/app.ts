@@ -8,6 +8,7 @@ import { registerOverview } from './overview.js';
 import { registerCustomers } from './customers.js';
 import { registerManagement } from './management.js';
 import { registerReportFiles } from './report-files.js';
+import { registerMediaAssets } from './media-assets.js';
 import { registerInspectionCases } from './inspection-cases.js';
 import { registerConclusionGeneration } from './conclusion-generation.js';
 import { registerWorkerAuth, type WorkerAuth } from './worker-auth.js';
@@ -42,6 +43,7 @@ export function buildApp(options: { rag?: any; auth?: WorkerAuth } = {}) {
   registerCustomers(app);
   registerManagement(app);
   registerReportFiles(app);
+  registerMediaAssets(app);
   registerInspectionCases(app, { root: resolve(dataRoot, 'inspection-cases/v1') });
   registerConclusionGeneration(app);
   registerCatalogRoutes(app);

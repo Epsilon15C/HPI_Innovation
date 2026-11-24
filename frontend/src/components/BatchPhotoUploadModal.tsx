@@ -12,13 +12,17 @@ import {
   Eye,
 } from 'lucide-react';
 import type { Evaluation, ComponenteEvaluado, EvaluatedPhotoItem, PhotoItem } from '../types/hpi';
-import { processImageFile } from '../utils/imageUtils';
+import { uploadProcessedPhoto } from '../services/mediaAssets';
 import { formatComponentLabel } from '../utils/hpiRules';
 
 interface StagedPhoto {
   id: string;
   name: string;
   dataUrl: string;
+  assetId?: string;
+  sha256?: string;
+  mimeType?: string;
+  size?: number;
   targetComponent: string; // '' = sin asignar, 'recepcion', comp.id, o key de creación ('camisa', etc.)
   label: string;
   confidence?: number;
@@ -64,6 +68,10 @@ export const BatchPhotoUploadModal: React.FC<BatchPhotoUploadModalProps> = ({
         id: gf.id,
         name: gf.nombre || 'Fotografía',
         dataUrl: gf.dataUrl,
+        assetId: gf.assetId,
+        sha256: gf.sha256,
+        mimeType: gf.mimeType,
+        size: gf.size,
         targetComponent: gf.asignadoAComponenteId || '',
         label: gf.componenteSugerido || '',
         naturalWidth: gf.naturalWidth,
@@ -79,8 +87,15 @@ export const BatchPhotoUploadModal: React.FC<BatchPhotoUploadModalProps> = ({
         id: current.recepcionFoto.id,
         name: current.recepcionFoto.nombre || 'Foto de recepción',
         dataUrl: current.recepcionFoto.dataUrl,
+        assetId: current.recepcionFoto.assetId,
+        sha256: current.recepcionFoto.sha256,
+        mimeType: current.recepcionFoto.mimeType,
+        size: current.recepcionFoto.size,
         targetComponent: 'recepcion',
         label: 'Recepción',
+        naturalWidth: current.recepcionFoto.naturalWidth,
+        naturalHeight: current.recepcionFoto.naturalHeight,
+        rotation: current.recepcionFoto.rotation,
       });
     }
 
@@ -93,8 +108,15 @@ export const BatchPhotoUploadModal: React.FC<BatchPhotoUploadModalProps> = ({
             id: f.id,
             name: f.nombre || c.tipo,
             dataUrl: f.dataUrl,
+            assetId: f.assetId,
+            sha256: f.sha256,
+            mimeType: f.mimeType,
+            size: f.size,
             targetComponent: c.id,
             label: c.tipo,
+            naturalWidth: f.naturalWidth,
+            naturalHeight: f.naturalHeight,
+            rotation: f.rotation,
           });
         }
       });
@@ -133,11 +155,15 @@ export const BatchPhotoUploadModal: React.FC<BatchPhotoUploadModalProps> = ({
       const processed = await Promise.all(
         validFiles.map(async (file, index) => {
           try {
-            const photoItem = await processImageFile(file);
+            const photoItem = await uploadProcessedPhoto(file);
             return {
               id: `gal-${Date.now()}-${index}-${Math.random().toString(36).substring(2, 6)}`,
               name: file.name,
               dataUrl: photoItem.dataUrl,
+              assetId: photoItem.assetId,
+              sha256: photoItem.sha256,
+              mimeType: photoItem.mimeType,
+              size: photoItem.size,
               targetComponent: defaultTarget,
               label: defaultLabel,
               naturalWidth: photoItem.naturalWidth,
@@ -164,6 +190,10 @@ export const BatchPhotoUploadModal: React.FC<BatchPhotoUploadModalProps> = ({
       id: p.id,
       nombre: p.name,
       dataUrl: p.dataUrl,
+      ...(p.assetId ? { assetId: p.assetId } : {}),
+      ...(p.sha256 ? { sha256: p.sha256 } : {}),
+      ...(p.mimeType ? { mimeType: p.mimeType } : {}),
+      ...(p.size ? { size: p.size } : {}),
       naturalWidth: p.naturalWidth,
       naturalHeight: p.naturalHeight,
       orientationMode: 'auto',
@@ -177,6 +207,12 @@ export const BatchPhotoUploadModal: React.FC<BatchPhotoUploadModalProps> = ({
         id: p.id,
         nombre: p.name,
         dataUrl: p.dataUrl,
+        ...(p.assetId || existingGf?.assetId ? { assetId: p.assetId || existingGf?.assetId } : {}),
+        ...(p.sha256 || existingGf?.sha256 ? { sha256: p.sha256 || existingGf?.sha256 } : {}),
+        ...(p.mimeType || existingGf?.mimeType
+          ? { mimeType: p.mimeType || existingGf?.mimeType }
+          : {}),
+        ...(p.size || existingGf?.size ? { size: p.size || existingGf?.size } : {}),
         naturalWidth: p.naturalWidth ?? existingGf?.naturalWidth,
         naturalHeight: p.naturalHeight ?? existingGf?.naturalHeight,
         orientationMode: existingGf?.orientationMode || 'auto',

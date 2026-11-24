@@ -144,7 +144,7 @@ export const CadModelViewer: React.FC<CadModelViewerProps> = ({
         if (src.startsWith('data:')) {
           arrayBuffer = dataUriToArrayBuffer(src);
         } else {
-          const res = await fetch(src);
+          const res = await fetch(src, { credentials: 'same-origin' });
           if (!res.ok) throw new Error(`HTTP ${res.status}: ${res.statusText}`);
           arrayBuffer = await res.arrayBuffer();
         }

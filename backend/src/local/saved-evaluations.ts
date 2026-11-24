@@ -9,6 +9,7 @@ import {
 } from './assembly-view.js';
 import { snapshotHash } from './domain.js';
 import { httpError as reject } from './http-utils.js';
+import { externalizeEvaluationMedia, isValidPhotoRefOrDataUrl } from './media-assets.js';
 
 function validateRawReportSuggestions(content: any) {
   if (content?.appliedReportSuggestions && !Array.isArray(content.appliedReportSuggestions)) {
@@ -37,15 +38,7 @@ function validate(content: any, key: string) {
   for (const field of ['trabajos', 'conclusiones'])
     if (content[field].some((v: any) => typeof v !== 'string')) reject('Texto inválido');
   const photo = (p: any) => {
-    if (
-      !p ||
-      typeof p.id !== 'string' ||
-      typeof p.nombre !== 'string' ||
-      typeof p.dataUrl !== 'string' ||
-      (!/^data:image\/(png|jpeg|svg\+xml);base64,[a-zA-Z0-9+/=\r\n]+$/.test(p.dataUrl) &&
-        !/^data:image\/svg\+xml;charset=utf-8,/.test(p.dataUrl))
-    )
-      reject('Fotografía inválida');
+    if (!isValidPhotoRefOrDataUrl(p)) reject('Fotografía inválida');
   };
   if (content.recepcionFoto) photo(content.recepcionFoto);
   for (const c of content.componentesEvaluados) {
@@ -295,8 +288,9 @@ export async function persistSavedEvaluation(
   raw: any,
   allowOriginLink = false,
 ) {
-  const content = validate(raw, key),
-    sha256 = snapshotHash(content);
+  const validated = validate(raw, key);
+  const content = await externalizeEvaluationMedia(c, validated);
+  const sha256 = snapshotHash(content);
   await c.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))', [
     'saved-evaluation:' + key,
   ]);

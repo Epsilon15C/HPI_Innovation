@@ -64,6 +64,23 @@ CREATE TABLE IF NOT EXISTS local_hpi.report_files (
 CREATE INDEX IF NOT EXISTS report_files_report_idx ON local_hpi.report_files(report_id, created_at DESC);
 
 -- ============================================================================
+-- 2B. ACTIVOS BINARIOS DEDUPLICADOS (Fotografías y modelos CAD .glb)
+-- ============================================================================
+
+CREATE TABLE IF NOT EXISTS local_hpi.media_assets (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  sha256 text NOT NULL UNIQUE CHECK(length(sha256) = 64),
+  kind text NOT NULL CHECK(kind IN ('photo', 'cad_glb')),
+  mime_type text NOT NULL CHECK(mime_type IN ('image/jpeg', 'image/png', 'image/svg+xml', 'model/gltf-binary')),
+  filename text NOT NULL CHECK(length(filename) BETWEEN 1 AND 255),
+  size integer NOT NULL CHECK(size > 0 AND size <= 36700160),
+  bytes bytea NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS media_assets_kind_created_idx ON local_hpi.media_assets(kind, created_at DESC);
+
+-- ============================================================================
 -- 3. CLIENTES Y DIRECTORIO
 -- ============================================================================
 
@@ -234,4 +251,8 @@ CREATE TRIGGER report_files_immutable BEFORE UPDATE OR DELETE ON local_hpi.repor
 
 DROP TRIGGER IF EXISTS learning_source_immutable ON local_hpi.saved_evaluation_versions;
 CREATE TRIGGER learning_source_immutable BEFORE UPDATE OR DELETE ON local_hpi.saved_evaluation_versions
+  FOR EACH ROW EXECUTE FUNCTION local_hpi.immutable_export();
+
+DROP TRIGGER IF EXISTS media_assets_immutable ON local_hpi.media_assets;
+CREATE TRIGGER media_assets_immutable BEFORE UPDATE OR DELETE ON local_hpi.media_assets
   FOR EACH ROW EXECUTE FUNCTION local_hpi.immutable_export();

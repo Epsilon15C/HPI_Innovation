@@ -8,13 +8,18 @@ import { snapshotHash } from './domain.js';
 import { clientProjection } from './client-projection.js';
 import { readToken, sessionCookie, tokenHash, rejectAccess } from './worker-auth.js';
 import { UUID_PATTERN as uuid, TOKEN_PATTERN as tokenPattern } from './http-utils.js';
+import {
+  extractProjectionMediaIds,
+  rewriteProjectionMediaUrls,
+  sendMediaAsset,
+} from './media-assets.js';
 const meta =
   'id,revision,client_name AS "clientName",created_at AS "createdAt",expires_at AS "expiresAt",revoked_at AS "revokedAt"';
 const unavailable = () => rejectAccess('El enlace no está disponible o ha vencido', 404);
 export function clientReportPackage(d: any, base: string) {
   return {
     preview: false,
-    report: d.projection,
+    report: rewriteProjectionMediaUrls(d.projection, base),
     delivery: {
       id: d.id,
       revision: d.revision,
@@ -335,6 +340,14 @@ export function registerClientDeliveries(
   app.get('/api/client/:deliveryId/assets/:name', async (req, reply) => {
     await delivery(req);
     return asset((req.params as any).name, reply);
+  });
+  app.get('/api/client/:deliveryId/media/:assetId', async (req, reply) => {
+    const d = await delivery(req);
+    return sendMediaAsset(
+      (req.params as any).assetId,
+      reply,
+      extractProjectionMediaIds(d.projection),
+    );
   });
   app.get('/api/local/client-assets/:name', async (req, reply) =>
     asset((req.params as any).name, reply),

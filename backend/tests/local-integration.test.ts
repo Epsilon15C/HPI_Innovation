@@ -89,7 +89,19 @@ test("PostgreSQL real · flujo de informes sin RAG", async (t) => {
         );
         const read = (await call("GET", "/saved-evaluations/" + key)).json();
         assert.equal(read.content.cliente, "Cliente corregido");
-        assert.equal(read.content.recepcionFoto.dataUrl, photo);
+        assert.match(
+          read.content.recepcionFoto.dataUrl,
+          /^\/api\/local\/media\/[0-9a-f-]{36}$/,
+        );
+        const mediaFetch = await app.inject({
+          method: "GET",
+          url: read.content.recepcionFoto.dataUrl,
+        });
+        assert.equal(mediaFetch.statusCode, 200);
+        assert.equal(
+          "data:image/png;base64," + mediaFetch.rawPayload.toString("base64"),
+          photo,
+        );
         assert.equal(read.content.recepcionFoto.rotation, 90);
         assert.equal(read.content.recepcionFoto.naturalWidth, 1);
         assert.equal(

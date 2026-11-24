@@ -17,7 +17,11 @@ export type EstadoComponente =
 export interface PhotoItem {
   id: string;
   nombre: string;
-  dataUrl: string; // Base64 o URL para previsualización real
+  dataUrl: string; // URL autenticada (/api/.../media/<assetId>) o Data URL temporal
+  assetId?: string;
+  sha256?: string;
+  mimeType?: string;
+  size?: number;
   rotation?: 0 | 90 | 180 | 270;
   orientationMode?: 'auto' | 'manual';
   naturalWidth?: number;
@@ -218,9 +222,11 @@ export interface Evaluation {
 
 export interface CadModelInfo {
   id?: string;
+  assetId?: string;
   filename: string;
   sha256?: string;
   size?: number;
+  mimeType?: string;
   dataUrl?: string;
   fileUrl?: string;
   uploadedAt?: string;

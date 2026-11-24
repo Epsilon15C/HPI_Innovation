@@ -87,6 +87,15 @@ function reportPhotos(content: any) {
     fail('Esta revisión admite hasta 200 fotos. Revisa el origen con una selección acotada.', 422);
   const result = new Map<string, { id: string; sha256: string }>();
   for (const photo of photos) {
+    if (
+      typeof photo.sha256 === 'string' &&
+      /^[a-f0-9]{64}$/.test(photo.sha256) &&
+      photo.mimeType !== 'image/svg+xml'
+    ) {
+      const item = { id: String(photo.id), sha256: photo.sha256 };
+      result.set(JSON.stringify(item), item);
+      continue;
+    }
     const match =
       typeof photo.dataUrl === 'string' &&
       photo.dataUrl.match(/^data:image\/(?:png|jpeg);base64,([a-zA-Z0-9+/=\r\n]+)$/u);

@@ -1,9 +1,43 @@
+import { extractAssetIdFromRef, LOCAL_MEDIA_URL_REGEX } from './media-assets.js';
+
 const pick = (value: any, keys: string[]) =>
   Object.fromEntries(
     keys.filter((k) => value?.[k] !== undefined).map((k) => [k, structuredClone(value[k])]),
   );
 function photo(value: any) {
   if (!value) return null;
+  const assetId = extractAssetIdFromRef(value);
+  if (assetId) {
+    if (value.mimeType === 'image/svg+xml') {
+      throw Object.assign(new Error('Guarda fotografías JPEG/PNG antes de compartir'), {
+        statusCode: 400,
+      });
+    }
+    if (
+      value.dataUrl !== undefined &&
+      (typeof value.dataUrl !== 'string' || !LOCAL_MEDIA_URL_REGEX.test(value.dataUrl))
+    ) {
+      throw Object.assign(new Error('Guarda fotografías JPEG/PNG antes de compartir'), {
+        statusCode: 400,
+      });
+    }
+    return {
+      ...pick(value, [
+        'id',
+        'nombre',
+        'assetId',
+        'sha256',
+        'mimeType',
+        'size',
+        'rotation',
+        'orientationMode',
+        'naturalWidth',
+        'naturalHeight',
+      ]),
+      assetId,
+      dataUrl: `/api/local/media/${assetId}`,
+    };
+  }
   if (
     typeof value.dataUrl !== 'string' ||
     !/^data:image\/(png|jpeg);base64,[a-zA-Z0-9+/=\r\n]+$/.test(value.dataUrl)
@@ -140,17 +174,26 @@ export function clientProjection(
       const value = content.assemblyView.points[index].workAssessmentIndependent;
       if (typeof value === 'boolean') point.workAssessmentIndependent = value;
     });
-  if (content.cadModel)
+  if (content.cadModel) {
+    const cadAssetId = extractAssetIdFromRef(content.cadModel);
     out.cadModel = pick(content.cadModel, [
+      'assetId',
       'filename',
       'sha256',
       'size',
-      'dataUrl',
+      'mimeType',
+      'fileUrl',
+      ...(cadAssetId ? [] : ['dataUrl']),
       'uploadedAt',
       'designer',
       'drawingCode',
       'software',
       'notes',
     ]);
+    if (cadAssetId) {
+      out.cadModel.assetId = cadAssetId;
+      out.cadModel.fileUrl = `/api/local/media/${cadAssetId}`;
+    }
+  }
   return out;
 }

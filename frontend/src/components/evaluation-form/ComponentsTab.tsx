@@ -13,7 +13,7 @@ import {
   syncLegacyComponentsMap,
 } from '../../utils/hpiRules';
 import { clearCopiedAssessment } from '../../services/classificationState';
-import { processImageFile } from '../../utils/imageUtils';
+import { uploadProcessedPhoto } from '../../services/mediaAssets';
 import { orientPhoto } from '../../utils/photoOrientation';
 import { workAssessmentColors, workAssessmentLabels } from '../../../../shared/cylinder-viewer';
 import { PhotoPresentation } from '../PhotoPresentation';
@@ -159,7 +159,7 @@ export const ComponentsTab: React.FC<ComponentsTabProps> = ({
       setProcessingPhoto(true);
       setPhotoError('');
       setPhotoProgress('Cargando fotografía…');
-      const photoItem = await processImageFile(file);
+      const photoItem = await uploadProcessedPhoto(file);
       onUpdate({ recepcionFoto: photoItem });
     } catch (err) {
       console.error('Error procesando imagen de recepción:', err);
@@ -196,7 +196,7 @@ export const ComponentsTab: React.FC<ComponentsTabProps> = ({
       const photos: PhotoItem[] = [];
       for (const [index, file] of filesToUpload.entries()) {
         setPhotoProgress(`Cargando foto ${index + 1} de ${filesToUpload.length}…`);
-        photos.push(await processImageFile(file));
+        photos.push(await uploadProcessedPhoto(file));
       }
       updateComponenteEvaluado(comp.id, (latest) => ({
         fotos: [...latest.fotos, ...photos],

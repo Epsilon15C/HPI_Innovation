@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { peruDateTime } from '../../../shared/calendar-date';
 import { workAssessmentColors, workAssessmentLabels } from '../../../shared/cylinder-viewer';
+import { uploadMediaAsset } from '../services/mediaAssets';
 
 interface CadSectionViewProps {
   current: Evaluation;
@@ -24,6 +25,7 @@ interface CadSectionViewProps {
 
 export const CadSectionView: React.FC<CadSectionViewProps> = ({ current, onUpdate, onNotify }) => {
   const [dragActive, setDragActive] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [stats, setStats] = useState<CadModelStats | null>(null);
   const [localBlobUrl, setLocalBlobUrl] = useState<string | null>(null);
@@ -76,8 +78,9 @@ export const CadSectionView: React.FC<CadSectionViewProps> = ({ current, onUpdat
     }
 
     setError(null);
+    setUploading(true);
 
-    // Instant local preview
+    // Instant local preview while uploading binary to PostgreSQL media_assets
     if (localBlobUrl) {
       URL.revokeObjectURL(localBlobUrl);
     }
@@ -85,25 +88,15 @@ export const CadSectionView: React.FC<CadSectionViewProps> = ({ current, onUpdat
     setLocalBlobUrl(blobUrl);
 
     try {
-      // Compute SHA-256 hash
-      const arrayBuffer = await file.arrayBuffer();
-      const hashBuffer = await crypto.subtle.digest('SHA-256', arrayBuffer);
-      const hashArray = Array.from(new Uint8Array(hashBuffer));
-      const sha256 = hashArray.map((b) => b.toString(16).padStart(2, '0')).join('');
-
-      // Create base64 Data URL for persistent offline storage in evaluation JSONB
-      const base64 = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result || ''));
-        reader.onerror = () => reject(new Error('Error al procesar el archivo'));
-        reader.readAsDataURL(file);
-      });
+      const uploaded = await uploadMediaAsset(file, file.name, 'cad_glb');
 
       const updatedModel: CadModelInfo = {
+        assetId: uploaded.assetId,
         filename: file.name,
-        size: file.size,
-        sha256,
-        dataUrl: base64,
+        size: uploaded.size,
+        sha256: uploaded.sha256,
+        mimeType: uploaded.mimeType,
+        fileUrl: uploaded.url,
         uploadedAt: new Date().toISOString(),
         software: cadModel?.software || 'Autodesk Inventor',
         designer: cadModel?.designer || '',
@@ -114,7 +107,11 @@ export const CadSectionView: React.FC<CadSectionViewProps> = ({ current, onUpdat
       onUpdate({ cadModel: updatedModel });
       onNotify?.(`Ensamble 3D de Inventor cargado correctamente: ${file.name}`);
     } catch (e: any) {
+      URL.revokeObjectURL(blobUrl);
+      setLocalBlobUrl(null);
       setError(e.message || 'Error al cargar el archivo 3D');
+    } finally {
+      setUploading(false);
     }
   };
 
@@ -324,10 +321,11 @@ export const CadSectionView: React.FC<CadSectionViewProps> = ({ current, onUpdat
                 <button
                   type="button"
                   className="outline"
+                  disabled={uploading}
                   style={{ fontSize: '12px', padding: '6px 12px', gap: '6px' }}
                   onClick={() => fileInputRef.current?.click()}
                 >
-                  <RefreshCw size={13} /> Reemplazar .glb
+                  <RefreshCw size={13} /> {uploading ? 'Subiendo .glb…' : 'Reemplazar .glb'}
                 </button>
                 <button
                   type="button"

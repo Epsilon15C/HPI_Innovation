@@ -12,7 +12,7 @@ import {
   Filter,
 } from 'lucide-react';
 import { EvaluatedPhotoItem, ComponenteEvaluado, PhotoItem } from '../types/hpi';
-import { processImageFile } from '../utils/imageUtils';
+import { uploadProcessedPhoto } from '../services/mediaAssets';
 import { formatComponentLabel } from '../utils/hpiRules';
 
 interface PhotoHubManagerProps {
@@ -61,7 +61,7 @@ export const PhotoHubManager: React.FC<PhotoHubManagerProps> = ({
       for (let i = 0; i < fileList.length; i++) {
         const file = fileList[i];
         setProgressText(`Procesando foto ${i + 1} de ${fileList.length}: ${file.name}...`);
-        const item = await processImageFile(file);
+        const item = await uploadProcessedPhoto(file);
         processedItems.push({
           ...item,
           componenteSugerido: 'Por clasificar',
@@ -98,16 +98,26 @@ export const PhotoHubManager: React.FC<PhotoHubManagerProps> = ({
     });
 
     // Si se asigna a un componente, añadir a sus fotos
+    const photoRef: PhotoItem = {
+      id: foto.id,
+      nombre: foto.nombre,
+      dataUrl: foto.dataUrl,
+      ...(foto.assetId ? { assetId: foto.assetId } : {}),
+      ...(foto.sha256 ? { sha256: foto.sha256 } : {}),
+      ...(foto.mimeType ? { mimeType: foto.mimeType } : {}),
+      ...(foto.size ? { size: foto.size } : {}),
+      ...(foto.rotation !== undefined ? { rotation: foto.rotation } : {}),
+      ...(foto.orientationMode ? { orientationMode: foto.orientationMode } : {}),
+      ...(foto.naturalWidth ? { naturalWidth: foto.naturalWidth } : {}),
+      ...(foto.naturalHeight ? { naturalHeight: foto.naturalHeight } : {}),
+    };
     if (componenteId && componenteId !== 'recepcion') {
       const comp = componentes.find((c) => c.id === componenteId);
       if (comp && !comp.fotos.some((f) => f.id === foto.id)) {
-        onUpdateComponenteFotos(comp.id, [
-          ...comp.fotos,
-          { id: foto.id, nombre: foto.nombre, dataUrl: foto.dataUrl },
-        ]);
+        onUpdateComponenteFotos(comp.id, [...comp.fotos, photoRef]);
       }
     } else if (componenteId === 'recepcion') {
-      onSetRecepcionFoto({ id: foto.id, nombre: foto.nombre, dataUrl: foto.dataUrl });
+      onSetRecepcionFoto(photoRef);
     } else if (!componenteId && foto.asignadoAComponenteId) {
       // Retirar del componente anterior
       if (foto.asignadoAComponenteId === 'recepcion') {
