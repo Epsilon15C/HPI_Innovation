@@ -1,0 +1,81 @@
+/* Portal de clientes: pestaña de documento PDF oficial */
+.client-report-doc-view {
+  background: var(--surface-card);
+  border: 1px solid #d6e4e6;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  margin: 16px 0 40px;
+  box-shadow: 0 4px 18px rgba(23, 60, 68, 0.05);
+}
+.client-doc-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 24px;
+  background: #f8fbfb;
+  border-bottom: 1px solid #d6e4e6;
+  flex-wrap: wrap;
+}
+.client-doc-info h2 {
+  margin: 0;
+  font-size: 19px;
+  color: var(--hpi-ink);
+}
+.client-doc-meta {
+  font-size: 13px;
+  color: #526b71;
+  display: block;
+  margin-top: 4px;
+}
+.client-doc-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.client-doc-actions a,
+.client-doc-actions button {
+  font-size: 13px;
+  padding: 9px 16px;
+  font-weight: 600;
+  border-radius: var(--radius-sm);
+}
+.client-pdf-frame-wrapper {
+  width: 100%;
+  height: 82vh;
+  min-height: 720px;
+  background: #525659;
+}
+.client-pdf-frame {
+  width: 100%;
+  height: 100%;
+  border: none;
+  display: block;
+}
+.client-doc-empty {
+  text-align: center;
+  padding: 60px 24px;
+  max-width: 600px;
+  margin: 0 auto;
+}
+.client-doc-empty h3 {
+  font-size: 20px;
+  color: var(--hpi-ink);
+  margin: 0 0 10px;
+}
+.client-doc-empty p {
+  color: #618087;
+  font-size: 14px;
+  line-height: 1.6;
+  margin: 0 0 12px;
+}
+.client-preview-hint {
+  font-size: 13px;
+  color: var(--hpi-teal);
+  background: var(--success-bg);
+  border: 1px solid #bbf7d0;
+  padding: 10px 16px;
+  border-radius: var(--radius-md);
+  margin-top: 16px !important;
+}

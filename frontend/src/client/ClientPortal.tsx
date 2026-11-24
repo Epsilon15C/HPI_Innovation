@@ -373,7 +373,7 @@ export function ClientReport({
 
           {tab === 'inspeccion' && hasCadModel && report.cadModel && (
             <div className="client-inspection-wrapper">
-              <div className="client-cad-container" style={{ marginBottom: '24px' }}>
+              <div className="client-cad-container">
                 <CadModelViewer
                   src={report.cadModel.dataUrl || report.cadModel.fileUrl || ''}
                   filename={report.cadModel.filename}
@@ -387,24 +387,10 @@ export function ClientReport({
                   report.cadModel.software ||
                   report.cadModel.notes ||
                   report.cadModel.drawingCode) && (
-                  <div
-                    style={{
-                      marginTop: '10px',
-                      padding: '10px 14px',
-                      background: '#ffffff',
-                      border: '1px solid #e2e8f0',
-                      borderRadius: '6px',
-                      fontSize: '12px',
-                      color: '#475569',
-                      display: 'flex',
-                      gap: '16px',
-                      flexWrap: 'wrap',
-                    }}
-                  >
+                  <div className="client-cad-meta">
                     {report.cadModel.drawingCode && (
                       <span>
-                        Plano / Ensamble:{' '}
-                        <strong style={{ color: '#0f172a' }}>{report.cadModel.drawingCode}</strong>
+                        Plano / Ensamble: <strong>{report.cadModel.drawingCode}</strong>
                       </span>
                     )}
                     {report.cadModel.software && (

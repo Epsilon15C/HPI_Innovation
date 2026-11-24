@@ -138,30 +138,12 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
               <h1>
                 {current.documentCode || identity || 'Borrador'}
                 {!current.documentCode && !identity?.startsWith('INF-') && (
-                  <span
-                    className="counter status-draft"
-                    style={{
-                      marginLeft: '12px',
-                      fontSize: '11px',
-                      fontWeight: 600,
-                      verticalAlign: 'middle',
-                    }}
-                  >
+                  <span className="counter status-draft form-draft-badge">
                     Borrador local no persistido
                   </span>
                 )}
               </h1>
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  flexWrap: 'wrap',
-                  marginTop: '6px',
-                  fontSize: '13px',
-                  color: '#526e79',
-                }}
-              >
+              <div className="form-head-meta">
                 <span>{current.ot ? `OT ${normalizeOt(current.ot)}` : 'Sin OT asignada'}</span>
                 <span>·</span>
                 <span>{current.tipoCilindro || 'Clasificación pendiente'}</span>
@@ -170,14 +152,13 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
                   className={`counter ${
                     current.savedEditingStatus === 'finalizado' ? 'status-approved' : ''
                   }`}
-                  style={{ padding: '2px 8px', fontSize: '11px', fontWeight: 600 }}
                 >
                   {current.savedEditingStatus === 'finalizado' ? 'Finalizado' : 'Borrador'}
                 </span>
                 {current.savedAt && (
                   <>
                     <span>·</span>
-                    <span style={{ color: '#64748b' }} title="Fecha y hora del último guardado">
+                    <span className="form-head-saved-at" title="Fecha y hora del último guardado">
                       Guardado: {peruDateTime(new Date(current.savedAt))}
                     </span>
                   </>
@@ -205,32 +186,12 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
           </div>
 
           {downloadError && (
-            <div
-              className="banner error-banner"
-              style={{
-                margin: '0 0 16px 0',
-                padding: '10px 14px',
-                background: '#fef2f2',
-                border: '1px solid #f87171',
-                borderRadius: '6px',
-                color: '#991b1b',
-                fontSize: '13px',
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-              }}
-            >
+            <div className="banner error-banner form-banner form-banner-top form-banner-error">
               <span>{downloadError}</span>
               <button
                 type="button"
+                className="form-banner-close"
                 onClick={() => setDownloadError('')}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  color: '#991b1b',
-                  cursor: 'pointer',
-                  fontWeight: 700,
-                }}
               >
                 ✕
               </button>
@@ -252,32 +213,12 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
           </div>
 
           {uploadError && (
-            <div
-              className="banner error-banner"
-              style={{
-                margin: '12px 0',
-                padding: '10px 14px',
-                background: '#fef2f2',
-                border: '1px solid #f87171',
-                borderRadius: '6px',
-                color: '#991b1b',
-                fontSize: '13px',
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-              }}
-            >
+            <div className="banner error-banner form-banner form-banner-error">
               <span>{uploadError}</span>
               <button
                 type="button"
+                className="form-banner-close"
                 onClick={() => setUploadError('')}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  color: '#991b1b',
-                  cursor: 'pointer',
-                  fontWeight: 700,
-                }}
               >
                 ✕
               </button>
@@ -285,32 +226,12 @@ export const EvaluationFormView: React.FC<EvaluationFormViewProps> = ({
           )}
 
           {uploadSuccess && (
-            <div
-              className="banner success-banner"
-              style={{
-                margin: '12px 0',
-                padding: '10px 14px',
-                background: '#f0fdf4',
-                border: '1px solid #86efac',
-                borderRadius: '6px',
-                color: '#166534',
-                fontSize: '13px',
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-              }}
-            >
+            <div className="banner success-banner form-banner form-banner-success">
               <span>{uploadSuccess}</span>
               <button
                 type="button"
+                className="form-banner-close"
                 onClick={() => setUploadSuccess('')}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  color: '#166534',
-                  cursor: 'pointer',
-                  fontWeight: 700,
-                }}
               >
                 ✕
               </button>

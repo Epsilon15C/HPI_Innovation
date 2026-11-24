@@ -17,48 +17,13 @@ export const ReportClosingCard: React.FC<ReportClosingCardProps> = ({
   const isFinalized = current.savedEditingStatus === 'finalizado';
 
   return (
-    <div
-      className="report-finish-action"
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '14px',
-        background: '#f8fafc',
-        border: '1px solid #e2e8f0',
-        borderRadius: '10px',
-        padding: '16px 20px',
-        marginTop: '16px',
-      }}
-    >
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: '12px',
-        }}
-      >
+    <div className="report-finish-action">
+      <div className="report-closing-row">
         <div>
-          <strong style={{ fontSize: '14px', color: '#1e293b' }}>
-            Cierre y Trazabilidad del Informe
-          </strong>
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              flexWrap: 'wrap',
-              marginTop: '4px',
-              fontSize: '12px',
-              color: '#64748b',
-            }}
-          >
+          <strong className="report-closing-title">Cierre y Trazabilidad del Informe</strong>
+          <div className="report-closing-meta">
             <span>Estado:</span>
-            <span
-              className={`counter ${isFinalized ? 'status-approved' : ''}`}
-              style={{ padding: '2px 8px', fontSize: '11px', fontWeight: 600 }}
-            >
+            <span className={`counter ${isFinalized ? 'status-approved' : ''}`}>
               {isFinalized ? 'Finalizado' : 'Borrador'}
             </span>
             {current.savedAt && (
@@ -67,13 +32,11 @@ export const ReportClosingCard: React.FC<ReportClosingCardProps> = ({
               </span>
             )}
             {current.pdf && (
-              <span style={{ color: '#16a34a', fontWeight: 600 }}>
-                · PDF oficial listo para compartir
-              </span>
+              <span className="report-closing-pdf-ready">· PDF oficial listo para compartir</span>
             )}
           </div>
         </div>
-        <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
+        <div className="report-closing-actions">
           <button className="outline" onClick={onSave} title="Guardar avance en la base de datos">
             <Save size={16} /> Guardar avance
           </button>
