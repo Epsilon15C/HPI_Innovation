@@ -1,9 +1,3 @@
-const reportSuggestionsSchema = { type: 'array' } as const;
-function validateRawReportSuggestions(content: any) {
-  if (content?.appliedReportSuggestions && !Array.isArray(content.appliedReportSuggestions)) {
-    throw Object.assign(new Error('Formato de sugerencias inválido'), { statusCode: 400 });
-  }
-}
 import type { FastifyInstance } from 'fastify';
 import type { PoolClient } from 'pg';
 import { pool, transaction } from './store.js';
@@ -14,7 +8,15 @@ import {
   validateRawAssemblyVectors,
 } from './assembly-view.js';
 import { snapshotHash } from './domain.js';
+import { httpError as reject } from './http-utils.js';
 
+function validateRawReportSuggestions(content: any) {
+  if (content?.appliedReportSuggestions && !Array.isArray(content.appliedReportSuggestions)) {
+    reject('Formato de sugerencias inválido', 400);
+  }
+}
+
+const reportSuggestionsSchema = { type: 'array' } as const;
 const keySchema = {
   type: 'object',
   required: ['key'],
@@ -22,9 +24,6 @@ const keySchema = {
 };
 const metadata =
   'id,document_code AS "documentCode",revision,sha256,saved_at AS "savedAt",editing_status AS "editingStatus"';
-function reject(message: string, statusCode = 400): never {
-  throw Object.assign(new Error(message), { statusCode });
-}
 function validate(content: any, key: string) {
   if (
     !content ||

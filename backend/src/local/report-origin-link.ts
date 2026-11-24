@@ -6,11 +6,11 @@ import type { PoolClient } from 'pg';
 import { pool, transaction } from './store.js';
 import { snapshotHash } from './domain.js';
 import { persistSavedEvaluation } from './saved-evaluations.js';
+import { httpError, UUID_REGEX as uuid } from './http-utils.js';
 function fail(message: string, statusCode = 409): never {
-  throw Object.assign(Error(message), { statusCode });
+  httpError(message, statusCode);
 }
-const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/u,
-  sha = /^[a-f0-9]{64}$/u;
+const sha = /^[a-f0-9]{64}$/u;
 const hash = (b: Buffer) => createHash('sha256').update(b).digest('hex');
 const only = (v: any, keys: string[]) =>
   v &&

@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { pool, transaction } from './store.js';
 import { cleanCatalog, normalizeCatalog, usableCatalog } from './catalog.js';
+import { httpError as reject, uuidIdParamsSchema as params } from './http-utils.js';
 
 export const customFieldsSchema = {
   type: 'array',
@@ -15,9 +16,6 @@ export const customFieldsSchema = {
     },
   },
 };
-const reject = (message: string, statusCode = 400): never => {
-  throw Object.assign(new Error(message), { statusCode });
-};
 export function validateCustomFields(data: any) {
   if (!data.customFields) return;
   const labels = new Set<string>();
@@ -28,13 +26,6 @@ export function validateCustomFields(data: any) {
     labels.add(key);
   }
 }
-const uuid = '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$';
-const params = {
-  type: 'object',
-  required: ['id'],
-  additionalProperties: false,
-  properties: { id: { type: 'string', pattern: uuid } },
-};
 const str = (maxLength = 300) => ({ type: 'string', maxLength });
 const componentFields = 'id,code,revision,data,updated_at AS "updatedAt"';
 const componentSchema = {

@@ -2,16 +2,11 @@ import type { FastifyInstance } from 'fastify';
 import { pool, transaction } from './store.js';
 import { cleanCatalog, normalizeCatalog, usableCatalog } from './catalog.js';
 import { customFieldsSchema, validateCustomFields } from './management.js';
-const reject = (message: string, statusCode = 400): never => {
-  throw Object.assign(new Error(message), { statusCode });
-};
-const uuid = '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$';
-const params = {
-  type: 'object',
-  required: ['id'],
-  additionalProperties: false,
-  properties: { id: { type: 'string', pattern: uuid } },
-};
+import {
+  httpError as reject,
+  UUID_PATTERN as uuid,
+  uuidIdParamsSchema as params,
+} from './http-utils.js';
 const str = (maxLength = 300) => ({ type: 'string', maxLength });
 const fields = 'id,code,revision,data,updated_at AS "updatedAt"';
 const contact = {

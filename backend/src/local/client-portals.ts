@@ -3,9 +3,7 @@ import { randomBytes } from 'node:crypto';
 import { pool, transaction } from './store.js';
 import { readToken, sessionCookie, tokenHash, rejectAccess } from './worker-auth.js';
 import { clientAsset, clientReportPackage, clientPdf } from './client-deliveries.js';
-
-const uuid = '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$';
-const tokenPattern = '^[A-Za-z0-9_-]{43}$';
+import { UUID_PATTERN as uuid, TOKEN_PATTERN as tokenPattern } from './http-utils.js';
 const missing = (): never =>
   rejectAccess('El panel no está disponible o el acceso ha vencido', 404);
 const linkFields =

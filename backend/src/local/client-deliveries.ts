@@ -7,8 +7,7 @@ import { pool, transaction } from './store.js';
 import { snapshotHash } from './domain.js';
 import { clientProjection } from './client-projection.js';
 import { readToken, sessionCookie, tokenHash, rejectAccess } from './worker-auth.js';
-const uuid = '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$',
-  tokenPattern = '^[A-Za-z0-9_-]{43}$';
+import { UUID_PATTERN as uuid, TOKEN_PATTERN as tokenPattern } from './http-utils.js';
 const meta =
   'id,revision,client_name AS "clientName",created_at AS "createdAt",expires_at AS "expiresAt",revoked_at AS "revokedAt"';
 const unavailable = () => rejectAccess('El enlace no está disponible o ha vencido', 404);
