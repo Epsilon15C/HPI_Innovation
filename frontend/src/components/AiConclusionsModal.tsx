@@ -512,3 +512,5 @@ export const AiConclusionsModal: React.FC<AiConclusionsModalProps> = ({
     </DialogFrame>
   );
 };
+
+export default AiConclusionsModal;

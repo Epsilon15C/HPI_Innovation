@@ -2,7 +2,19 @@ import React, { useState } from 'react';
 import { Plus, Sparkles, Trash2 } from 'lucide-react';
 import type { Evaluation } from '../../types/hpi';
 import { AdaptiveTextarea } from '../AdaptiveTextarea';
-import { AiConclusionsModal } from '../AiConclusionsModal';
+import { DeferredNotice, deferredComponent } from '../DeferredFeature';
+
+const AiConclusionsModal = deferredComponent(
+  () => import('../AiConclusionsModal'),
+  (props, failed, retry) => (
+    <DeferredNotice
+      name="el asistente de conclusiones"
+      failed={failed}
+      retry={retry}
+      onClose={props.onClose}
+    />
+  ),
+);
 
 interface PartsAndClosingTabProps {
   current: Evaluation;

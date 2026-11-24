@@ -17,9 +17,21 @@ import { processImageFile } from '../../utils/imageUtils';
 import { orientPhoto } from '../../utils/photoOrientation';
 import { workAssessmentColors, workAssessmentLabels } from '../../../../shared/cylinder-viewer';
 import { PhotoPresentation } from '../PhotoPresentation';
-import { BatchPhotoUploadModal } from '../BatchPhotoUploadModal';
+import { DeferredNotice, deferredComponent } from '../DeferredFeature';
 import { AddComponentModal } from './AddComponentModal';
 import { ComponentEditorCard } from './ComponentEditorCard';
+
+const BatchPhotoUploadModal = deferredComponent(
+  () => import('../BatchPhotoUploadModal'),
+  (props, failed, retry) => (
+    <DeferredNotice
+      name="la galería de fotos"
+      failed={failed}
+      retry={retry}
+      onClose={props.onClose}
+    />
+  ),
+);
 
 interface ComponentsTabProps {
   current: Evaluation;

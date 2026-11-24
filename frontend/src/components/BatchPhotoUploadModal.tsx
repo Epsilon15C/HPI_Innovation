@@ -929,3 +929,5 @@ export const BatchPhotoUploadModal: React.FC<BatchPhotoUploadModalProps> = ({
     </DialogFrame>
   );
 };
+
+export default BatchPhotoUploadModal;
