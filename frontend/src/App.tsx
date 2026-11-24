@@ -1,9 +1,15 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useRef, useCallback } from 'react';
 import { Info } from 'lucide-react';
 import { Evaluation, PageId } from './types/hpi';
 import { createEmptyEvaluation, getMissingRequirements } from './utils/hpiRules';
-import { loadEvaluations, readLegacyDrafts, deleteEvaluationDraft } from './utils/storage';
+import { deleteEvaluationDraft } from './utils/storage';
 import { useDraftStorage } from './components/useDraftStorage';
+import {
+  useAutoSaveDraft,
+  useBeforeUnloadGuard,
+  useInitialDrafts,
+  useMobileSidebarGuard,
+} from './components/useWorkspaceGuards';
 import { DraftStorageStatus } from './components/DraftStorageStatus';
 import { Sidebar } from './components/Sidebar';
 import { Topbar } from './components/Topbar';
@@ -53,29 +59,7 @@ const EvaluationFormView = deferredComponent<
 );
 
 export const App: React.FC = () => {
-  const [initial, setInitial] = useState<{
-    records: Evaluation[];
-    error: string;
-  } | null>(null);
-  useEffect(() => {
-    let active = true;
-    loadEvaluations()
-      .then((records) => {
-        if (active) setInitial({ records, error: '' });
-      })
-      .catch((e) => {
-        let records: Evaluation[] = [];
-        try {
-          records = readLegacyDrafts(globalThis.localStorage);
-        } catch {
-          /* Keep unreadable legacy data untouched and allow access to PostgreSQL. */
-        }
-        if (active) setInitial({ records, error: (e as Error).message });
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
+  const initial = useInitialDrafts();
   return initial ? (
     <WorkspaceApp initialRecords={initial.records} initialError={initial.error} />
   ) : (
@@ -122,59 +106,25 @@ const WorkspaceApp: React.FC<{
     localDraftRef = useRef(localDraft);
   localDraftRef.current = localDraft;
   const identities = useReportIdentities(records, savedRefresh);
-  useEffect(() => {
-    const mobile = window.matchMedia('(max-width:780px)');
-    const closeSidebar = (event: MediaQueryListEvent) => {
-      if (event.matches) {
-        const focused = document
-          .getElementById('workspace-sidebar')
-          ?.contains(document.activeElement);
-        setSidebarOpen(false);
-        if (focused) document.getElementById('show-workspace-sidebar')?.focus();
-      }
-    };
-    mobile.addEventListener('change', closeSidebar);
-    return () => {
-      mobile.removeEventListener('change', closeSidebar);
-    };
-  }, []);
+  useMobileSidebarGuard(setSidebarOpen);
 
   const current = records.find((r) => r.id === selectedId) || records[0];
   const currentTitle = current
     ? identities.values.get(current.id)?.primary || current.documentCode || 'Informe'
     : '';
-  // Auto-guardado periódico en la base de datos (cada 8 minutos)
-  const autoSaveBusy = useRef(false);
-  useEffect(() => {
-    if (activePage !== 'formulario' || !current || current.savedEditingStatus === 'finalizado') {
-      return;
-    }
-    const interval = setInterval(
-      () => {
-        if (workspace.current && workspace.current.isDirty(current) && !autoSaveBusy.current) {
-          autoSaveBusy.current = true;
-          persistReport(current)
-            .then(() => {
-              showToast('Avance guardado automáticamente en el servidor.');
-            })
-            .catch((err) => {
-              console.warn('Auto-guardado en servidor postergado:', err);
-            })
-            .finally(() => {
-              autoSaveBusy.current = false;
-            });
-        }
-      },
-      8 * 60 * 1000,
-    ); // 8 minutos
-
-    return () => clearInterval(interval);
-  }, [activePage, current]);
 
   const showToast = (message: string) => {
     setNotice(message);
     window.setTimeout(() => setNotice(''), 4500);
   };
+
+  useAutoSaveDraft({
+    enabled: activePage === 'formulario',
+    report: current,
+    isDirty: (report) => Boolean(workspace.current?.isDirty(report)),
+    onPersist: (report) => persistReport(report),
+    onSaved: () => showToast('Avance guardado automáticamente en el servidor.'),
+  });
 
   const handleUpdate = (
     changes: Partial<Evaluation> | ((latest: Evaluation) => Partial<Evaluation>),
@@ -219,22 +169,11 @@ const WorkspaceApp: React.FC<{
     }
     handleNavigate(page);
   };
-  useEffect(() => {
-    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
-      if (
-        activePage === 'formulario' &&
-        current &&
-        workspace.current &&
-        workspace.current.isDirtyId(current.id)
-      ) {
-        event.preventDefault();
-        event.returnValue = 'Hay cambios pendientes de guardar en esta evaluación.';
-        return 'Hay cambios pendientes de guardar en esta evaluación.';
-      }
-    };
-    window.addEventListener('beforeunload', handleBeforeUnload);
-    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
-  }, [activePage, current]);
+  useBeforeUnloadGuard(
+    () =>
+      activePage === 'formulario' &&
+      Boolean(current && workspace.current && workspace.current.isDirtyId(current.id)),
+  );
 
   const handleOpenEvaluation = async (id: string) => {
     const original = records.find((row) => row.id === id);
