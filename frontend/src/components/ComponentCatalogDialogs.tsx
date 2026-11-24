@@ -75,15 +75,11 @@ export function ComponentCatalogDialog({
         const saved = await saveComponentCatalog(
           component?.id || crypto.randomUUID(),
           component?.revision || 0,
-          clean
+          clean,
         );
         onSaved(saved);
       }}
-      onUseLocal={
-        onUseLocal
-          ? (values) => onUseLocal(cleanComponentData(values))
-          : undefined
-      }
+      onUseLocal={onUseLocal ? (values) => onUseLocal(cleanComponentData(values)) : undefined}
     />
   );
 }

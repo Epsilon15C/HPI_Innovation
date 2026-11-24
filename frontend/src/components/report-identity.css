@@ -1,1 +1,20 @@
-.evaluation-identity-secondary{display:block;margin-top:5px;color:#526c75;font-size:11px;line-height:1.45;overflow-wrap:anywhere;max-width:260px}.identity-index-error{font-size:12px;line-height:1.5;color:#715615;background:#fff8e7;padding:10px 12px;border-radius:7px}.identity-index-error button{font:inherit}
+.evaluation-identity-secondary {
+  display: block;
+  margin-top: 5px;
+  color: #526c75;
+  font-size: 11px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  max-width: 260px;
+}
+.identity-index-error {
+  font-size: 12px;
+  line-height: 1.5;
+  color: #715615;
+  background: #fff8e7;
+  padding: 10px 12px;
+  border-radius: 7px;
+}
+.identity-index-error button {
+  font: inherit;
+}

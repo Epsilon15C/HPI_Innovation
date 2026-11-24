@@ -90,14 +90,20 @@ describe('ClientReport (ClientPortal)', () => {
 
     const firstCardLists = within(articles[0]).getAllByRole('list');
     expect(firstCardLists).toHaveLength(2); // observation + recommendation
-    expect(within(firstCardLists[0]).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+    expect(
+      within(firstCardLists[0])
+        .getAllByRole('listitem')
+        .map((li) => li.textContent),
+    ).toEqual([
       'Superficie bruñida presenta rayaduras leves.',
       'Diámetro interior fuera de tolerancia.',
     ]);
     // Single-line recommendation ALSO renders as a bulleted <li>
-    expect(within(firstCardLists[1]).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
-      'Realizar bruñido mínimo en diámetro interior.',
-    ]);
+    expect(
+      within(firstCardLists[1])
+        .getAllByRole('listitem')
+        .map((li) => li.textContent),
+    ).toEqual(['Realizar bruñido mínimo en diámetro interior.']);
 
     // Second card: single-line observation & single-line recommendation BOTH have bullets
     const secondCardLists = within(articles[1]).getAllByRole('list');

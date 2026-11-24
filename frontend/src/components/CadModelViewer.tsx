@@ -3,16 +3,12 @@ import { Canvas, useThree, type ThreeEvent } from '@react-three/fiber';
 import { OrbitControls, Html } from '@react-three/drei';
 import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { RotateCw, Play, Pause, AlertCircle, Loader2, Sliders, X } from 'lucide-react';
 import {
-  RotateCw,
-  Play,
-  Pause,
-  AlertCircle,
-  Loader2,
-  Sliders,
-  X,
-} from 'lucide-react';
-import { workAssessmentColors, workAssessmentLabels, type WorkAssessmentStatus } from '../../../shared/cylinder-viewer';
+  workAssessmentColors,
+  workAssessmentLabels,
+  type WorkAssessmentStatus,
+} from '../../../shared/cylinder-viewer';
 
 export interface CadModelStats {
   meshCount: number;
@@ -66,14 +62,41 @@ export interface CadModelViewerProps {
 // Map common names from Autodesk Inventor to cylinder parts
 export function detectComponentFamily(name: string): string | null {
   if (!name) return null;
-  const n = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-  if (n.includes('camisa') || n.includes('barrel') || n.includes('cilindro') || n.includes('tubo') || n.includes('cylinder_body')) return 'camisa';
-  if (n.includes('vastago') || n.includes('rod') || n.includes('eje') || n.includes('piston_rod') || n.includes('cancamo')) return 'vastago';
-  if (n.includes('tapa_post') || n.includes('tapa post') || n.includes('rear_cap') || n.includes('fondo') || n.includes('culata')) return 'tapa_posterior';
-  if (n.includes('tapa') || n.includes('cap') || n.includes('gland') || n.includes('head')) return 'tapa';
+  const n = name
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+  if (
+    n.includes('camisa') ||
+    n.includes('barrel') ||
+    n.includes('cilindro') ||
+    n.includes('tubo') ||
+    n.includes('cylinder_body')
+  )
+    return 'camisa';
+  if (
+    n.includes('vastago') ||
+    n.includes('rod') ||
+    n.includes('eje') ||
+    n.includes('piston_rod') ||
+    n.includes('cancamo')
+  )
+    return 'vastago';
+  if (
+    n.includes('tapa_post') ||
+    n.includes('tapa post') ||
+    n.includes('rear_cap') ||
+    n.includes('fondo') ||
+    n.includes('culata')
+  )
+    return 'tapa_posterior';
+  if (n.includes('tapa') || n.includes('cap') || n.includes('gland') || n.includes('head'))
+    return 'tapa';
   if (n.includes('piston') || n.includes('embolo')) return 'piston';
-  if (n.includes('sobretapa') || n.includes('sobre-tapa') || n.includes('front_cover')) return 'sobretapa';
-  if (n.includes('intermedio') || n.includes('intermediate') || n.includes('etapa')) return 'intermedio';
+  if (n.includes('sobretapa') || n.includes('sobre-tapa') || n.includes('front_cover'))
+    return 'sobretapa';
+  if (n.includes('intermedio') || n.includes('intermediate') || n.includes('etapa'))
+    return 'intermedio';
   return null;
 }
 
@@ -185,7 +208,7 @@ const LoadedScene: React.FC<LoadedSceneProps> = ({
       let offsetVal = 0;
 
       if (fam === 'vastago') {
-        offsetVal = dir * maxDim * 0.90 * factor;
+        offsetVal = dir * maxDim * 0.9 * factor;
       } else if (fam === 'tapa' || fam === 'sobretapa') {
         offsetVal = dir * maxDim * 0.45 * factor;
       } else if (fam === 'piston') {
@@ -199,7 +222,7 @@ const LoadedScene: React.FC<LoadedSceneProps> = ({
         const childBox = new THREE.Box3().setFromObject(child);
         const centerCoord = (childBox.min[axis] + childBox.max[axis]) / 2;
         const sign = centerCoord >= center[axis] ? 1 : -1;
-        offsetVal = sign * dir * maxDim * 0.20 * factor;
+        offsetVal = sign * dir * maxDim * 0.2 * factor;
       }
 
       const nextPos = origPos.clone();
@@ -353,7 +376,12 @@ interface SceneSetupProps {
   resetSignal: number;
 }
 
-const SceneSetup: React.FC<SceneSetupProps> = ({ cameraDistance, autoRotate, cameraView, resetSignal }) => {
+const SceneSetup: React.FC<SceneSetupProps> = ({
+  cameraDistance,
+  autoRotate,
+  cameraView,
+  resetSignal,
+}) => {
   const { camera, invalidate } = useThree();
   const controlsRef = useRef<any>(null);
 
@@ -426,7 +454,7 @@ export const CadModelViewer: React.FC<CadModelViewerProps> = ({
   const [cameraDistance, setCameraDistance] = useState(6);
   // Default to assessment mode if assessments are provided, otherwise original
   const [activeRenderMode, setActiveRenderMode] = useState<CadRenderMode>(
-    renderMode || (assessments && Object.keys(assessments).length > 0 ? 'assessment' : 'original')
+    renderMode || (assessments && Object.keys(assessments).length > 0 ? 'assessment' : 'original'),
   );
   const [separation, setSeparation] = useState(0); // 0 to 100%
   const [isRotating, setIsRotating] = useState(autoRotate);
@@ -545,7 +573,7 @@ export const CadModelViewer: React.FC<CadModelViewerProps> = ({
             setErrorMsg(msg);
             onError?.(msg);
             setLoading(false);
-          }
+          },
         );
       } catch (err: any) {
         if (!isMounted) return;
@@ -641,7 +669,13 @@ export const CadModelViewer: React.FC<CadModelViewerProps> = ({
               <button
                 type="button"
                 className={activeRenderMode === 'assessment' ? 'primary' : 'outline'}
-                style={{ fontSize: '11px', padding: '4px 9px', display: 'flex', alignItems: 'center', gap: '5px' }}
+                style={{
+                  fontSize: '11px',
+                  padding: '4px 9px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '5px',
+                }}
                 onClick={() => setActiveRenderMode('assessment')}
                 title="Semáforo de daños HPI (Verde/Amarillo/Rojo)"
               >
@@ -713,7 +747,9 @@ export const CadModelViewer: React.FC<CadModelViewerProps> = ({
               style={{ width: '100px', cursor: 'pointer', accentColor: '#007e91' }}
               title="Desliza para separar las piezas en vista explosionada"
             />
-            <span style={{ minWidth: '32px', textAlign: 'right', fontWeight: 700, color: '#38bdf8' }}>
+            <span
+              style={{ minWidth: '32px', textAlign: 'right', fontWeight: 700, color: '#38bdf8' }}
+            >
               {separation}%
             </span>
             <button
@@ -752,7 +788,13 @@ export const CadModelViewer: React.FC<CadModelViewerProps> = ({
             <button
               type="button"
               className="outline"
-              style={{ fontSize: '11px', padding: '4px 8px', display: 'flex', alignItems: 'center', gap: '4px' }}
+              style={{
+                fontSize: '11px',
+                padding: '4px 8px',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '4px',
+              }}
               onClick={() => setIsRotating(!isRotating)}
               title={isRotating ? 'Pausar giro automático' : 'Giro continuo de exhibición'}
             >
@@ -821,7 +863,11 @@ export const CadModelViewer: React.FC<CadModelViewerProps> = ({
               background: 'rgba(15, 23, 42, 0.75)',
             }}
           >
-            <Loader2 size={32} className="animate-spin" style={{ color: '#007e91', marginBottom: '8px' }} />
+            <Loader2
+              size={32}
+              className="animate-spin"
+              style={{ color: '#007e91', marginBottom: '8px' }}
+            />
             <span style={{ fontSize: '13px' }}>Cargando ensamble 3D de Inventor...</span>
           </div>
         )}
@@ -843,7 +889,9 @@ export const CadModelViewer: React.FC<CadModelViewerProps> = ({
           >
             <AlertCircle size={36} style={{ marginBottom: '10px' }} />
             <b style={{ fontSize: '14px', marginBottom: '4px' }}>Error al visualizar modelo 3D</b>
-            <span style={{ fontSize: '12px', color: '#94a3b8', maxWidth: '380px' }}>{errorMsg}</span>
+            <span style={{ fontSize: '12px', color: '#94a3b8', maxWidth: '380px' }}>
+              {errorMsg}
+            </span>
           </div>
         )}
 
@@ -851,7 +899,10 @@ export const CadModelViewer: React.FC<CadModelViewerProps> = ({
           <Canvas
             shadows
             dpr={[1, 1.5]}
-            camera={{ position: [cameraDistance * 0.85, cameraDistance * 0.65, cameraDistance * 1.15], fov: 42 }}
+            camera={{
+              position: [cameraDistance * 0.85, cameraDistance * 0.65, cameraDistance * 1.15],
+              fov: 42,
+            }}
             style={{ width: '100%', height: '100%' }}
           >
             <ambientLight intensity={0.9} />
@@ -885,7 +936,11 @@ export const CadModelViewer: React.FC<CadModelViewerProps> = ({
             />
 
             {/* Sombra de piso suave */}
-            <mesh position={[0, -cameraDistance * 0.4, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+            <mesh
+              position={[0, -cameraDistance * 0.4, 0]}
+              rotation={[-Math.PI / 2, 0, 0]}
+              receiveShadow
+            >
               <planeGeometry args={[cameraDistance * 8, cameraDistance * 8]} />
               <shadowMaterial transparent opacity={0.35} />
             </mesh>
@@ -911,7 +966,14 @@ export const CadModelViewer: React.FC<CadModelViewerProps> = ({
               fontSize: '12px',
             }}
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                marginBottom: '6px',
+              }}
+            >
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                 <span
                   style={{
@@ -945,7 +1007,8 @@ export const CadModelViewer: React.FC<CadModelViewerProps> = ({
               Estado taller:{' '}
               <strong
                 style={{
-                  color: workAssessmentColors[assessments?.[selectedFamily] || 'pending'] || '#cbd5e1',
+                  color:
+                    workAssessmentColors[assessments?.[selectedFamily] || 'pending'] || '#cbd5e1',
                 }}
               >
                 {workAssessmentLabels[assessments?.[selectedFamily] || 'pending']}
@@ -972,7 +1035,9 @@ export const CadModelViewer: React.FC<CadModelViewerProps> = ({
                 <div style={{ fontSize: '10.5px', color: '#64748b', marginBottom: '4px' }}>
                   Fotos de inspección ({selectedComponentDetail.fotos.length}):
                 </div>
-                <div style={{ display: 'flex', gap: '6px', overflowX: 'auto', paddingBottom: '4px' }}>
+                <div
+                  style={{ display: 'flex', gap: '6px', overflowX: 'auto', paddingBottom: '4px' }}
+                >
                   {selectedComponentDetail.fotos.map((photo) => (
                     <img
                       key={photo.id}
@@ -1070,9 +1135,7 @@ export const CadModelViewer: React.FC<CadModelViewerProps> = ({
             fontSize: '11px',
           }}
         >
-          <span style={{ color: '#64748b', fontWeight: 600, flexShrink: 0 }}>
-            Mapeo Semáforo:
-          </span>
+          <span style={{ color: '#64748b', fontWeight: 600, flexShrink: 0 }}>Mapeo Semáforo:</span>
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'nowrap' }}>
             {assessmentSummaryList.map((item) => {
               const isSelected = selectedFamily === item.family;
@@ -1137,7 +1200,8 @@ export const CadModelViewer: React.FC<CadModelViewerProps> = ({
           )}
         </span>
         <span>
-          Clic en pieza para inspección · Desliza &quot;Despiece&quot; para explosión · Orbitar con botón izquierdo
+          Clic en pieza para inspección · Desliza &quot;Despiece&quot; para explosión · Orbitar con
+          botón izquierdo
         </span>
       </div>
     </div>

@@ -1,5 +1,16 @@
 import React, { useState } from 'react';
-import { FileText, FileCheck2, Upload, Download, AlertTriangle, Info, Loader2, Check, Clock, History } from 'lucide-react';
+import {
+  FileText,
+  FileCheck2,
+  Upload,
+  Download,
+  AlertTriangle,
+  Info,
+  Loader2,
+  Check,
+  Clock,
+  History,
+} from 'lucide-react';
 import { Evaluation, PageId } from '../types/hpi';
 import { normalizeOt } from '../utils/hpiRules';
 import { getStatusClass } from './EvaluationsTable';
@@ -18,7 +29,7 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
   onUpdate,
   onNotify,
   onNavigate,
-  onOpenHistoryModal
+  onOpenHistoryModal,
 }) => {
   const [isGenerating, setIsGenerating] = useState(false);
 
@@ -26,20 +37,26 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
     setIsGenerating(true);
     onNotify('Generando documento Word oficial HPI en el navegador...');
     try {
-      const {generateHpiDocxClient,triggerDocxDownload}=await import('../utils/docxClientGenerator');
+      const { generateHpiDocxClient, triggerDocxDownload } =
+        await import('../utils/docxClientGenerator');
       const blob = await generateHpiDocxClient(current);
       const safeOt = (current.ot || 'HPI').replace(/[^a-zA-Z0-9_-]/g, '_');
       const fileName = `Informe_${safeOt}_R${String(current.revision || 1).padStart(2, '0')}.docx`;
       const timestamp = new Date().toLocaleString('es-PE', {
-        day: '2-digit', month: '2-digit', year: 'numeric',
-        hour: '2-digit', minute: '2-digit'
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
       });
       triggerDocxDownload(blob, fileName);
       onUpdate({
         docxBaseGenerado: fileName,
-        docxBaseFecha: timestamp
+        docxBaseFecha: timestamp,
       });
-      onNotify(`¡Word base "${fileName}" descargado! Ajusta el formato visual en Word si lo requieres y luego sube aquí tu versión final (.docx y .pdf).`);
+      onNotify(
+        `¡Word base "${fileName}" descargado! Ajusta el formato visual en Word si lo requieres y luego sube aquí tu versión final (.docx y .pdf).`,
+      );
     } catch (err: any) {
       console.error('Error al generar documento Word en el navegador:', err);
       onNotify(`Error al generar documento Word: ${err.message || 'Error desconocido'}`);
@@ -48,7 +65,6 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
     }
   };
 
-
   return (
     <>
       <div className="page-head form-head">
@@ -56,16 +72,18 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
           <button className="back" onClick={() => onNavigate('evaluaciones')}>
             ← Volver a evaluaciones
           </button>
-          <h1>{current.documentCode || "Informe"} · Maquetación Documental</h1>
+          <h1>{current.documentCode || 'Informe'} · Maquetación Documental</h1>
           <p>
             {current.ot ? `OT ${normalizeOt(current.ot)}` : 'Sin OT asignada'} · Revisión R
-            {String(current.revision).padStart(2, '0')} · {current.tipoCilindro || 'Cilindro simple'}
+            {String(current.revision).padStart(2, '0')} ·{' '}
+            {current.tipoCilindro || 'Cilindro simple'}
           </p>
         </div>
-        <div className="form-head-right" style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-          <span className={`status ${getStatusClass(current.estado)}`}>
-            {current.estado}
-          </span>
+        <div
+          className="form-head-right"
+          style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}
+        >
+          <span className={`status ${getStatusClass(current.estado)}`}>{current.estado}</span>
           {onOpenHistoryModal && (
             <button
               type="button"
@@ -92,9 +110,10 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
           <div>
             <strong>Regla confirmada: Word solo para ajustes de presentación</strong>
             <p>
-              El archivo DOCX descargable es para afinar fotografías, saltos de página y presentación visual.
-              Cualquier modificación a valores dimensionales, repuestos o recomendaciones técnicas debe
-              realizarse en el formulario del sistema y volverse a generar.
+              El archivo DOCX descargable es para afinar fotografías, saltos de página y
+              presentación visual. Cualquier modificación a valores dimensionales, repuestos o
+              recomendaciones técnicas debe realizarse en el formulario del sistema y volverse a
+              generar.
             </p>
           </div>
         </div>
@@ -108,24 +127,32 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
             {current.docx ? (
               <div className="doc-status-badge doc-status-success">
                 <Check size={14} />
-                <span>Word final cargado: <strong>{current.docx}</strong></span>
+                <span>
+                  Word final cargado: <strong>{current.docx}</strong>
+                </span>
               </div>
             ) : current.docxBaseGenerado ? (
               <div className="doc-status-badge doc-status-pending">
                 <Clock size={14} />
-                <span>Base generado: <strong>{current.docxBaseGenerado}</strong></span>
-                <small>Descargado el {current.docxBaseFecha}. Pendiente de subir versión con formato final.</small>
+                <span>
+                  Base generado: <strong>{current.docxBaseGenerado}</strong>
+                </span>
+                <small>
+                  Descargado el {current.docxBaseFecha}. Pendiente de subir versión con formato
+                  final.
+                </small>
               </div>
             ) : (
               <small>Ningún archivo .docx generado ni cargado</small>
             )}
 
             <label className="upload-button">
-              <Upload size={16} /> {current.docx ? 'Reemplazar Word final (.docx)' : 'Subir Word final ajustado (.docx)'}
+              <Upload size={16} />{' '}
+              {current.docx ? 'Reemplazar Word final (.docx)' : 'Subir Word final ajustado (.docx)'}
               <input
                 type="file"
                 accept=".docx"
-                onChange={e => {
+                onChange={(e) => {
                   const file = e.target.files?.[0];
                   if (file) {
                     onUpdate({ docx: file.name });
@@ -144,18 +171,21 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
             {current.pdf ? (
               <div className="doc-status-badge doc-status-success">
                 <Check size={14} />
-                <span>PDF final cargado: <strong>{current.pdf}</strong></span>
+                <span>
+                  PDF final cargado: <strong>{current.pdf}</strong>
+                </span>
               </div>
             ) : (
               <small>Pendiente de subir el PDF exportado desde Word</small>
             )}
 
             <label className="upload-button">
-              <Upload size={16} /> {current.pdf ? 'Reemplazar PDF oficial (.pdf)' : 'Subir PDF exportado (.pdf)'}
+              <Upload size={16} />{' '}
+              {current.pdf ? 'Reemplazar PDF oficial (.pdf)' : 'Subir PDF exportado (.pdf)'}
               <input
                 type="file"
                 accept=".pdf"
-                onChange={e => {
+                onChange={(e) => {
                   const file = e.target.files?.[0];
                   if (file) {
                     onUpdate({ pdf: file.name });
@@ -170,15 +200,14 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
         <div className="upload-disclaimer">
           <Info size={18} style={{ flexShrink: 0 }} />
           <span>
-            <strong>Flujo de maquetación oficial HPI:</strong> 1. Descarga el Word base oficial con el botón inferior. ➔ 2. Abre el archivo en Word y afina saltos de página o espaciados visuales. ➔ 3. Exporta a PDF y carga ambos archivos finales arriba para habilitar la aprobación técnica.
+            <strong>Flujo de maquetación oficial HPI:</strong> 1. Descarga el Word base oficial con
+            el botón inferior. ➔ 2. Abre el archivo en Word y afina saltos de página o espaciados
+            visuales. ➔ 3. Exporta a PDF y carga ambos archivos finales arriba para habilitar la
+            aprobación técnica.
           </span>
         </div>
 
-        <button
-          className="primary"
-          onClick={handleDownloadWord}
-          disabled={isGenerating}
-        >
+        <button className="primary" onClick={handleDownloadWord} disabled={isGenerating}>
           {isGenerating ? (
             <>
               <Loader2 size={16} className="animate-spin" /> Generando informe Word...

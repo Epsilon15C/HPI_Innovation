@@ -22,8 +22,7 @@ export function CustomerEditorDialog({
   const saveLabel = isEditing ? 'Guardar cambios' : 'Guardar y usar';
   const defaultName = customer?.data?.name ?? initialName;
   const defaultAtencion =
-    customer?.data?.atencion ??
-    (customer?.data?.contacts?.[0]?.name ?? initialAtencion);
+    customer?.data?.atencion ?? customer?.data?.contacts?.[0]?.name ?? initialAtencion;
 
   return (
     <QuickCreateDialog

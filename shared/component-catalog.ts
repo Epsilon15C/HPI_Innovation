@@ -15,15 +15,17 @@ export interface HydraulicComponent {
 }
 
 export const normalizeComponentText = (value: unknown): string =>
-  String(value ?? "")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/\s+/g, " ")
+  String(value ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, ' ')
     .trim()
-    .toLocaleLowerCase("es");
+    .toLocaleLowerCase('es');
 
 const cleanField = (value: unknown): string =>
-  String(value ?? "").replace(/\s+/g, " ").trim();
+  String(value ?? '')
+    .replace(/\s+/g, ' ')
+    .trim();
 
 export const cleanComponentData = (
   data: Partial<HydraulicComponentData> | undefined,
@@ -35,9 +37,7 @@ export const cleanComponentData = (
   aplicacion: cleanField(data?.aplicacion),
 });
 
-export const componentSignature = (
-  data: Partial<HydraulicComponentData> | undefined,
-): string => {
+export const componentSignature = (data: Partial<HydraulicComponentData> | undefined): string => {
   const clean = cleanComponentData(data);
   return [
     normalizeComponentText(clean.descripcion),
@@ -45,26 +45,21 @@ export const componentSignature = (
     normalizeComponentText(clean.modelo),
     normalizeComponentText(clean.parte),
     normalizeComponentText(clean.aplicacion),
-  ].join("|");
+  ].join('|');
 };
 
-export const componentSubtitle = (
-  data: Partial<HydraulicComponentData> | undefined,
-): string => {
+export const componentSubtitle = (data: Partial<HydraulicComponentData> | undefined): string => {
   const clean = cleanComponentData(data);
-  const brandModel = [clean.marca, clean.modelo].filter(Boolean).join(" · ");
-  const extras = [
-    clean.parte ? `N/P ${clean.parte}` : "",
-    clean.aplicacion,
-  ].filter(Boolean);
-  return [brandModel, ...extras].filter(Boolean).join(" · ");
+  const brandModel = [clean.marca, clean.modelo].filter(Boolean).join(' · ');
+  const extras = [clean.parte ? `N/P ${clean.parte}` : '', clean.aplicacion].filter(Boolean);
+  return [brandModel, ...extras].filter(Boolean).join(' · ');
 };
 
 export const filterComponentCatalog = (
   items: HydraulicComponent[],
   query: string,
 ): HydraulicComponent[] => {
-  const terms = normalizeComponentText(query).split(" ").filter(Boolean);
+  const terms = normalizeComponentText(query).split(' ').filter(Boolean);
   if (!terms.length) return items;
   return items.filter((item) => {
     const haystack = normalizeComponentText(
@@ -75,16 +70,14 @@ export const filterComponentCatalog = (
         item.data.modelo,
         item.data.parte,
         item.data.aplicacion,
-      ].join(" "),
+      ].join(' '),
     );
     return terms.every((term) => haystack.includes(term));
   });
 };
 
 // Solo rellena los 5 campos acordados; N° de serie y Tipo de cilindro permanecen sin alterar.
-export const componentPatch = (
-  data: HydraulicComponentData,
-): HydraulicComponentData => ({
+export const componentPatch = (data: HydraulicComponentData): HydraulicComponentData => ({
   descripcion: data.descripcion,
   marca: data.marca,
   modelo: data.modelo,

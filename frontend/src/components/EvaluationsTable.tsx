@@ -9,7 +9,7 @@ import {
   Share2,
   CheckCircle2,
   RotateCcw,
-  Trash2
+  Trash2,
 } from 'lucide-react';
 import { Evaluation, Status } from '../types/hpi';
 import { normalizeOt } from '../utils/hpiRules';
@@ -25,7 +25,7 @@ interface EvaluationsTableProps {
   onDelete?: (evaluation: Evaluation) => void;
   onStateChange?: (
     item: { id: string; documentCode?: string; ot: string; revision: number },
-    target: 'borrador' | 'finalizado'
+    target: 'borrador' | 'finalizado',
   ) => void;
 }
 
@@ -108,8 +108,11 @@ export const EvaluationsTable: React.FC<EvaluationsTableProps> = ({
   };
 
   const activeRow = menuAnchor?.row;
-  const activeIdentity = activeRow ? identities?.get(activeRow.id) || reportIdentity(activeRow) : null;
-  const activeStatus = activeRow && activeIdentity ? reportListStatus(activeRow, activeIdentity) : '';
+  const activeIdentity = activeRow
+    ? identities?.get(activeRow.id) || reportIdentity(activeRow)
+    : null;
+  const activeStatus =
+    activeRow && activeIdentity ? reportListStatus(activeRow, activeIdentity) : '';
   const isFinalizadoActive = activeStatus === 'Finalizado';
 
   return (
@@ -138,9 +141,7 @@ export const EvaluationsTable: React.FC<EvaluationsTableProps> = ({
                   <td>
                     <b>{identity.primary}</b>
                     {identity.secondary && (
-                      <small className="evaluation-identity-secondary">
-                        {identity.secondary}
-                      </small>
+                      <small className="evaluation-identity-secondary">{identity.secondary}</small>
                     )}
                   </td>
                   <td>{r.ot ? `OT ${normalizeOt(r.ot)}` : '—'}</td>
@@ -234,8 +235,7 @@ export const EvaluationsTable: React.FC<EvaluationsTableProps> = ({
               background: '#ffffff',
               border: '1px solid #e2e8f0',
               borderRadius: '8px',
-              boxShadow:
-                '0 10px 25px -5px rgba(0,0,0,0.15), 0 8px 10px -6px rgba(0,0,0,0.1)',
+              boxShadow: '0 10px 25px -5px rgba(0,0,0,0.15), 0 8px 10px -6px rgba(0,0,0,0.1)',
               minWidth: '210px',
               zIndex: 9999,
               padding: '6px 0',
@@ -304,7 +304,7 @@ export const EvaluationsTable: React.FC<EvaluationsTableProps> = ({
                           ot: activeRow.ot,
                           revision: activeRow.savedRevision || 1,
                         },
-                        'borrador'
+                        'borrador',
                       );
                     }}
                   >
@@ -323,7 +323,7 @@ export const EvaluationsTable: React.FC<EvaluationsTableProps> = ({
                           ot: activeRow.ot,
                           revision: activeRow.savedRevision || 1,
                         },
-                        'finalizado'
+                        'finalizado',
                       );
                     }}
                   >
@@ -355,7 +355,7 @@ export const EvaluationsTable: React.FC<EvaluationsTableProps> = ({
               </>
             )}
           </div>,
-          document.body
+          document.body,
         )}
     </div>
   );

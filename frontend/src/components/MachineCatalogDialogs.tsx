@@ -61,15 +61,11 @@ export function MachineCatalogDialog({
         const saved = await saveMachineCatalog(
           machine?.id || crypto.randomUUID(),
           machine?.revision || 0,
-          clean
+          clean,
         );
         onSaved(saved);
       }}
-      onUseLocal={
-        onUseLocal
-          ? (values) => onUseLocal(cleanMachineData(values))
-          : undefined
-      }
+      onUseLocal={onUseLocal ? (values) => onUseLocal(cleanMachineData(values)) : undefined}
     />
   );
 }

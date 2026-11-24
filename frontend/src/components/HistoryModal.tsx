@@ -15,7 +15,7 @@ export const HistoryModal: React.FC<HistoryModalProps> = ({
   isOpen,
   onClose,
   evaluation,
-  onOpenReopenModal
+  onOpenReopenModal,
 }) => {
   if (!isOpen || !evaluation) return null;
 
@@ -23,11 +23,29 @@ export const HistoryModal: React.FC<HistoryModalProps> = ({
 
   return (
     <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: '560px' }}>
+      <div
+        className="modal-content"
+        onClick={(e) => e.stopPropagation()}
+        style={{ maxWidth: '560px' }}
+      >
         {/* Cabecera del modal */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '16px' }}>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'flex-start',
+            marginBottom: '16px',
+          }}
+        >
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <div style={{ background: '#e0f2fe', color: '#0284c7', padding: '8px', borderRadius: '50%' }}>
+            <div
+              style={{
+                background: '#e0f2fe',
+                color: '#0284c7',
+                padding: '8px',
+                borderRadius: '50%',
+              }}
+            >
               <History size={22} />
             </div>
             <div>
@@ -35,7 +53,9 @@ export const HistoryModal: React.FC<HistoryModalProps> = ({
                 Historial y Trazabilidad de la Orden
               </h3>
               <small style={{ color: '#64748b' }}>
-                {evaluation.documentCode || "Informe"} · {evaluation.ot ? `OT ${normalizeOt(evaluation.ot)}` : 'Sin OT asignada'} · Revisión R{String(evaluation.revision).padStart(2, '0')}
+                {evaluation.documentCode || 'Informe'} ·{' '}
+                {evaluation.ot ? `OT ${normalizeOt(evaluation.ot)}` : 'Sin OT asignada'} · Revisión
+                R{String(evaluation.revision).padStart(2, '0')}
               </small>
             </div>
           </div>
@@ -50,20 +70,29 @@ export const HistoryModal: React.FC<HistoryModalProps> = ({
         </div>
 
         {/* Resumen del estado actual */}
-        <div style={{
-          background: '#f8fafc',
-          border: '1px solid #e2e8f0',
-          borderRadius: '8px',
-          padding: '12px 14px',
-          marginBottom: '18px',
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: '8px'
-        }}>
+        <div
+          style={{
+            background: '#f8fafc',
+            border: '1px solid #e2e8f0',
+            borderRadius: '8px',
+            padding: '12px 14px',
+            marginBottom: '18px',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: '8px',
+          }}
+        >
           <div>
-            <div style={{ fontSize: '11px', color: '#64748b', textTransform: 'uppercase', fontWeight: 700 }}>
+            <div
+              style={{
+                fontSize: '11px',
+                color: '#64748b',
+                textTransform: 'uppercase',
+                fontWeight: 700,
+              }}
+            >
               Estado Actual de la Orden
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '4px' }}>
@@ -77,14 +106,29 @@ export const HistoryModal: React.FC<HistoryModalProps> = ({
           </div>
 
           {evaluation.fecha && (
-            <div style={{ fontSize: '12px', color: '#64748b', display: 'flex', alignItems: 'center', gap: '4px' }}>
+            <div
+              style={{
+                fontSize: '12px',
+                color: '#64748b',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '4px',
+              }}
+            >
               <Calendar size={14} /> Fecha: {evaluation.fecha}
             </div>
           )}
         </div>
 
         {/* Línea de tiempo de eventos */}
-        <div style={{ maxHeight: '320px', overflowY: 'auto', paddingRight: '6px', marginBottom: '18px' }}>
+        <div
+          style={{
+            maxHeight: '320px',
+            overflowY: 'auto',
+            paddingRight: '6px',
+            marginBottom: '18px',
+          }}
+        >
           {/* Revisión activa */}
           <div className="history-entry">
             <div className="timeline-dot" style={{ background: '#0284c7' }} />
@@ -96,15 +140,17 @@ export const HistoryModal: React.FC<HistoryModalProps> = ({
                 Fase actual: <strong>{evaluation.estado}</strong>
               </p>
               {evaluation.motivo && (
-                <div style={{
-                  marginTop: '6px',
-                  background: '#fffbeb',
-                  border: '1px solid #fde68a',
-                  padding: '8px 10px',
-                  borderRadius: '6px',
-                  color: '#92400e',
-                  fontSize: '12px'
-                }}>
+                <div
+                  style={{
+                    marginTop: '6px',
+                    background: '#fffbeb',
+                    border: '1px solid #fde68a',
+                    padding: '8px 10px',
+                    borderRadius: '6px',
+                    color: '#92400e',
+                    fontSize: '12px',
+                  }}
+                >
                   <strong>Motivo de reapertura registrado:</strong>
                   <div style={{ marginTop: '2px' }}>{evaluation.motivo}</div>
                 </div>
@@ -118,7 +164,15 @@ export const HistoryModal: React.FC<HistoryModalProps> = ({
               <div key={idx} className="history-entry">
                 <div className="timeline-dot" style={{ background: '#10b981' }} />
                 <div>
-                  <b style={{ color: '#065f46', fontSize: '13px', display: 'flex', alignItems: 'center', gap: '5px' }}>
+                  <b
+                    style={{
+                      color: '#065f46',
+                      fontSize: '13px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '5px',
+                    }}
+                  >
                     <CheckCircle2 size={14} style={{ color: '#10b981' }} /> {em}
                   </b>
                   <p style={{ margin: '2px 0 0 0', fontSize: '12px', color: '#64748b' }}>
@@ -128,14 +182,30 @@ export const HistoryModal: React.FC<HistoryModalProps> = ({
               </div>
             ))
           ) : !evaluation.motivo ? (
-            <div style={{ padding: '8px 12px 14px 25px', fontSize: '12px', color: '#64748b', fontStyle: 'italic' }}>
-              Esta evaluación se encuentra en su primera edición (R01). Aún no tiene emisiones históricas archivadas.
+            <div
+              style={{
+                padding: '8px 12px 14px 25px',
+                fontSize: '12px',
+                color: '#64748b',
+                fontStyle: 'italic',
+              }}
+            >
+              Esta evaluación se encuentra en su primera edición (R01). Aún no tiene emisiones
+              históricas archivadas.
             </div>
           ) : null}
         </div>
 
         {/* Acciones y pie del modal */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid #e2e8f0', paddingTop: '14px' }}>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            borderTop: '1px solid #e2e8f0',
+            paddingTop: '14px',
+          }}
+        >
           <div>
             {canReopen && onOpenReopenModal && (
               <button
@@ -151,7 +221,7 @@ export const HistoryModal: React.FC<HistoryModalProps> = ({
                   fontSize: '12px',
                   display: 'flex',
                   alignItems: 'center',
-                  gap: '6px'
+                  gap: '6px',
                 }}
               >
                 <RotateCcw size={14} /> Corregir / Reabrir

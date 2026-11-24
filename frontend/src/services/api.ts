@@ -15,14 +15,14 @@ export async function checkBackendHealth(): Promise<ApiStatus> {
   try {
     const res = await fetch('/api/local/health', {
       method: 'GET',
-      headers: { 'Accept': 'application/json' },
-      signal: AbortSignal.timeout(2000) // Timeout de 2s para no demorar la UI
+      headers: { Accept: 'application/json' },
+      signal: AbortSignal.timeout(2000), // Timeout de 2s para no demorar la UI
     });
     if (res.ok) {
       const data = await res.json();
       return {
         online: true,
-        message: data.database==='connected'?'Base local conectada':'Comprobando base local'
+        message: data.database === 'connected' ? 'Base local conectada' : 'Comprobando base local',
       };
     }
   } catch {
@@ -30,7 +30,7 @@ export async function checkBackendHealth(): Promise<ApiStatus> {
   }
   return {
     online: false,
-    message: 'BD local sin conexión · Borrador en este navegador'
+    message: 'BD local sin conexión · Borrador en este navegador',
   };
 }
 
@@ -40,8 +40,8 @@ export async function checkBackendHealth(): Promise<ApiStatus> {
 export async function getEvaluationsApi(): Promise<{ data: Evaluation[]; isRemote: boolean }> {
   try {
     const res = await fetch(`${API_BASE_URL}/evaluations`, {
-      headers: { 'Accept': 'application/json' },
-      signal: AbortSignal.timeout(2500)
+      headers: { Accept: 'application/json' },
+      signal: AbortSignal.timeout(2500),
     });
     if (res.ok) {
       const rows = await res.json();
@@ -60,14 +60,14 @@ export async function getEvaluationsApi(): Promise<{ data: Evaluation[]; isRemot
  * Guarda o actualiza un borrador técnico.
  */
 export async function saveDraftApi(
-  evaluation: Evaluation
+  evaluation: Evaluation,
 ): Promise<{ success: boolean; isRemote: boolean; ev?: string }> {
   try {
     const res = await fetch(`${API_BASE_URL}/drafts/${evaluation.id}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(evaluation),
-      signal: AbortSignal.timeout(3000)
+      signal: AbortSignal.timeout(3000),
     });
     if (res.ok) {
       return { success: true, isRemote: true };
@@ -78,9 +78,9 @@ export async function saveDraftApi(
 
   // Guardar en localStorage
   const currentList = await loadEvaluations();
-  const exists = currentList.some(r => r.id === evaluation.id);
+  const exists = currentList.some((r) => r.id === evaluation.id);
   const updatedList = exists
-    ? currentList.map(r => (r.id === evaluation.id ? evaluation : r))
+    ? currentList.map((r) => (r.id === evaluation.id ? evaluation : r))
     : [evaluation, ...currentList];
   await saveEvaluations(updatedList);
 
@@ -92,14 +92,14 @@ export async function saveDraftApi(
  */
 export async function submitToReviewApi(
   id: string,
-  payload: Evaluation
+  payload: Evaluation,
 ): Promise<{ success: boolean; missing?: string[]; error?: string }> {
   try {
     const res = await fetch(`${API_BASE_URL}/drafts/${id}/submit`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(3000)
+      signal: AbortSignal.timeout(3000),
     });
     const data = await res.json();
     if (!res.ok) {
@@ -117,14 +117,14 @@ export async function submitToReviewApi(
  */
 export async function reopenEvaluationApi(
   id: string,
-  reason: string
+  reason: string,
 ): Promise<{ success: boolean; newRevision?: number; error?: string }> {
   try {
     const res = await fetch(`${API_BASE_URL}/evaluations/${id}/reopen`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ reason }),
-      signal: AbortSignal.timeout(3000)
+      signal: AbortSignal.timeout(3000),
     });
     const data = await res.json();
     if (!res.ok) {
@@ -135,5 +135,3 @@ export async function reopenEvaluationApi(
     return { success: true };
   }
 }
-
-

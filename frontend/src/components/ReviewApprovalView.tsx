@@ -18,9 +18,9 @@ export const ReviewApprovalView: React.FC<ReviewApprovalViewProps> = ({
   onSelectEvaluation,
   onSubmitToReview,
   onApprove,
-  onIssue
+  onIssue,
 }) => {
-  const current = records.find(r => r.id === selectedId) || records[0];
+  const current = records.find((r) => r.id === selectedId) || records[0];
   const missing = getMissingRequirements(current);
   const docsCount = Number(!!current.docx) + Number(!!current.pdf);
 
@@ -39,11 +39,8 @@ export const ReviewApprovalView: React.FC<ReviewApprovalViewProps> = ({
       <div className="section form-section">
         <label className="field max-width">
           <span>Seleccionar evaluación</span>
-          <select
-            value={current.id}
-            onChange={e => onSelectEvaluation(e.target.value)}
-          >
-            {records.map(r => (
+          <select value={current.id} onChange={(e) => onSelectEvaluation(e.target.value)}>
+            {records.map((r) => (
               <option key={r.id} value={r.id}>
                 {r.ev} · {r.ot || 'Sin OT'} · {r.estado}
               </option>
@@ -93,25 +90,21 @@ export const ReviewApprovalView: React.FC<ReviewApprovalViewProps> = ({
 
         {/* Acciones principales */}
         <div className="button-row">
-          <button 
-            className="outline" 
+          <button
+            className="outline"
             onClick={onSubmitToReview}
             disabled={current.estado !== 'Borrador'}
           >
             <ListChecks size={16} /> Enviar a revisión
           </button>
-          <button 
-            className="primary" 
+          <button
+            className="primary"
             onClick={onApprove}
             disabled={current.estado !== 'En revisión'}
           >
             <Check size={16} /> Aprobar evaluación
           </button>
-          <button 
-            className="outline" 
-            onClick={onIssue}
-            disabled={current.estado !== 'Aprobada'}
-          >
+          <button className="outline" onClick={onIssue} disabled={current.estado !== 'Aprobada'}>
             <FileCheck2 size={16} /> Emitir oficialmente
           </button>
         </div>
@@ -119,8 +112,8 @@ export const ReviewApprovalView: React.FC<ReviewApprovalViewProps> = ({
         <div className="notice-security" style={{ marginTop: '22px' }}>
           <Info size={18} />
           <span>
-            Cualquier usuario con acceso puede aprobar o emitir.
-            No se aplica firma electrónica individual.
+            Cualquier usuario con acceso puede aprobar o emitir. No se aplica firma electrónica
+            individual.
           </span>
         </div>
       </div>

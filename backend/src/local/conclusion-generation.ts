@@ -1,5 +1,5 @@
-import type { FastifyInstance, FastifyRequest, FastifyReply } from "fastify";
-import { GoogleGenAI } from "@google/genai";
+import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
+import { GoogleGenAI } from '@google/genai';
 
 export interface ComponentInput {
   tipo: string;
@@ -25,8 +25,8 @@ function heuristicExtraction(componentes: ComponentInput[]) {
   const conclusiones: string[] = [];
 
   for (const c of componentes) {
-    const name = [c.tipo, c.posicion].filter(Boolean).join(" · ");
-    const reco = c.recomendacion ? c.recomendacion.trim() : "";
+    const name = [c.tipo, c.posicion].filter(Boolean).join(' · ');
+    const reco = c.recomendacion ? c.recomendacion.trim() : '';
 
     if (reco) {
       const sentences = reco
@@ -34,10 +34,7 @@ function heuristicExtraction(componentes: ComponentInput[]) {
         .map((s) => s.trim())
         .filter(Boolean);
       for (const sent of sentences) {
-        if (
-          MACHINING_PATTERN.test(sent) &&
-          !REPLACEMENT_ONLY_PATTERN.test(sent)
-        ) {
+        if (MACHINING_PATTERN.test(sent) && !REPLACEMENT_ONLY_PATTERN.test(sent)) {
           // Colocar tal cual fue escrita en la recomendación
           if (!maquinados.includes(sent)) {
             maquinados.push(sent);
@@ -49,7 +46,7 @@ function heuristicExtraction(componentes: ComponentInput[]) {
     if (c.comentario && c.comentario.trim()) {
       const comTrim = c.comentario.trim();
       // Conclusiones muy cortas y factuales, sin especular causas
-      const cleanCom = comTrim.endsWith(".") ? comTrim.slice(0, -1) : comTrim;
+      const cleanCom = comTrim.endsWith('.') ? comTrim.slice(0, -1) : comTrim;
       conclusiones.push(`${name}: ${cleanCom}.`);
     }
   }
@@ -57,14 +54,14 @@ function heuristicExtraction(componentes: ComponentInput[]) {
   // Conclusión de resolución sobre maquinados (condicional a presencia de operaciones mecánicas)
   if (maquinados.length > 0) {
     conclusiones.push(
-      "Ejecutar los maquinados y trabajos mecánicos indicados para restablecer las tolerancias operativas del cilindro.",
+      'Ejecutar los maquinados y trabajos mecánicos indicados para restablecer las tolerancias operativas del cilindro.',
     );
   }
 
   // Conclusión de resolución sobre sellos y elementos de desgaste (condicional a su presencia en evaluación)
   const hasSealOrWearIssue = componentes.some((c) => {
     const text =
-      `${c.tipo} ${c.posicion || ""} ${c.comentario || ""} ${c.recomendacion || ""}`.toLowerCase();
+      `${c.tipo} ${c.posicion || ''} ${c.comentario || ''} ${c.recomendacion || ''}`.toLowerCase();
     return /sello|o-ring|empaquetadura|desgaste|buje|bocina|guía|reemplazar kit|cambiar kit/i.test(
       text,
     );
@@ -72,7 +69,7 @@ function heuristicExtraction(componentes: ComponentInput[]) {
 
   if (hasSealOrWearIssue) {
     conclusiones.push(
-      "Reemplazar la totalidad de los elementos sellantes y piezas de desgaste para asegurar la estanqueidad hidráulica.",
+      'Reemplazar la totalidad de los elementos sellantes y piezas de desgaste para asegurar la estanqueidad hidráulica.',
     );
   }
 
@@ -110,7 +107,7 @@ Responde ÚNICAMENTE con un objeto JSON válido con este formato:
 
 export function registerConclusionGeneration(app: FastifyInstance) {
   app.post(
-    "/api/local/generate-conclusions",
+    '/api/local/generate-conclusions',
     async (
       req: FastifyRequest<{
         Body: {
@@ -123,37 +120,35 @@ export function registerConclusionGeneration(app: FastifyInstance) {
       const componentes = req.body?.componentes || [];
 
       if (!componentes.length) {
-        return reply
-          .status(400)
-          .send({ error: "No se enviaron componentes para procesar" });
+        return reply.status(400).send({ error: 'No se enviaron componentes para procesar' });
       }
 
       if (!apiKey) {
         const { maquinados, conclusiones } = heuristicExtraction(componentes);
         return reply.send({
           configured: false,
-          model: "heuristic-rules",
+          model: 'heuristic-rules',
           maquinados,
           conclusiones,
         });
       }
 
-      const modelName = process.env.GEMINI_MODEL || "gemini-3.8-flash";
+      const modelName = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
 
       try {
         const ai = new GoogleGenAI({ apiKey });
 
         const promptData = componentes.map((c) => ({
-          pieza: [c.tipo, c.posicion].filter(Boolean).join(" · "),
-          observacion: c.comentario || "Sin observación específica",
-          recomendacion: c.recomendacion || "Sin recomendación",
+          pieza: [c.tipo, c.posicion].filter(Boolean).join(' · '),
+          observacion: c.comentario || 'Sin observación específica',
+          recomendacion: c.recomendacion || 'Sin recomendación',
         }));
 
         const response = await ai.models.generateContent({
           model: modelName,
           contents: [
             {
-              role: "user",
+              role: 'user',
               parts: [
                 {
                   text: `${SYSTEM_PROMPT}\n\nDatos de los componentes evaluados:\n${JSON.stringify(promptData, null, 2)}`,
@@ -163,22 +158,22 @@ export function registerConclusionGeneration(app: FastifyInstance) {
           ],
           config: {
             temperature: 0.1,
-            responseMimeType: "application/json",
+            responseMimeType: 'application/json',
             thinkingConfig: {
               thinkingBudget: 0, // Desactiva el tiempo de pensamiento previo
             },
           },
         });
 
-        const rawText = response.text || "";
+        const rawText = response.text || '';
         let parsed: { maquinados?: string[]; conclusiones?: string[] } = {};
 
         try {
-          const cleaned = rawText.replace(/```json\n?|```/g, "").trim();
+          const cleaned = rawText.replace(/```json\n?|```/g, '').trim();
           parsed = JSON.parse(cleaned);
         } catch (parseErr) {
           console.warn(
-            "[generate-conclusions] Error al parsear JSON de Gemini, aplicando fallback heurístico:",
+            '[generate-conclusions] Error al parsear JSON de Gemini, aplicando fallback heurístico:',
             rawText,
           );
           const fallback = heuristicExtraction(componentes);
@@ -239,13 +234,11 @@ export function registerConclusionGeneration(app: FastifyInstance) {
         // Conclusión de resolución sobre maquinados (condicional a presencia de operaciones mecánicas)
         if (finalMaquinados.length > 0) {
           const alreadyHasMachiningResolution = finalConclusiones.some((c) =>
-            /maquinados|trabajos mecánicos|tolerancias operativas|recuperable/i.test(
-              c,
-            ),
+            /maquinados|trabajos mecánicos|tolerancias operativas|recuperable/i.test(c),
           );
           if (!alreadyHasMachiningResolution) {
             finalConclusiones.push(
-              "Ejecutar los maquinados y trabajos mecánicos indicados para restablecer las tolerancias operativas del cilindro.",
+              'Ejecutar los maquinados y trabajos mecánicos indicados para restablecer las tolerancias operativas del cilindro.',
             );
           }
         }
@@ -253,7 +246,7 @@ export function registerConclusionGeneration(app: FastifyInstance) {
         // Conclusión de resolución sobre sellos y elementos de desgaste (condicional a su presencia en evaluación)
         const hasSealOrWearIssue = componentes.some((c) => {
           const text =
-            `${c.tipo} ${c.posicion || ""} ${c.comentario || ""} ${c.recomendacion || ""}`.toLowerCase();
+            `${c.tipo} ${c.posicion || ''} ${c.comentario || ''} ${c.recomendacion || ''}`.toLowerCase();
           return /sello|o-ring|empaquetadura|desgaste|buje|bocina|guía|reemplazar kit|cambiar kit/i.test(
             text,
           );
@@ -261,13 +254,11 @@ export function registerConclusionGeneration(app: FastifyInstance) {
 
         if (hasSealOrWearIssue) {
           const alreadyHasSealResolution = finalConclusiones.some((c) =>
-            /elementos sellantes|piezas de desgaste|estanqueidad|estanquidad/i.test(
-              c,
-            ),
+            /elementos sellantes|piezas de desgaste|estanqueidad|estanquidad/i.test(c),
           );
           if (!alreadyHasSealResolution) {
             finalConclusiones.push(
-              "Reemplazar la totalidad de los elementos sellantes y piezas de desgaste para asegurar la estanqueidad hidráulica.",
+              'Reemplazar la totalidad de los elementos sellantes y piezas de desgaste para asegurar la estanqueidad hidráulica.',
             );
           }
         }
@@ -279,15 +270,12 @@ export function registerConclusionGeneration(app: FastifyInstance) {
           conclusiones: finalConclusiones,
         });
       } catch (err: any) {
-        console.error(
-          "[generate-conclusions] Error llamando a Gemini API:",
-          err,
-        );
+        console.error('[generate-conclusions] Error llamando a Gemini API:', err);
         const fallback = heuristicExtraction(componentes);
         return reply.send({
           configured: false,
-          model: "fallback-error",
-          error: err?.message || "Error en Gemini API",
+          model: 'fallback-error',
+          error: err?.message || 'Error en Gemini API',
           maquinados: fallback.maquinados,
           conclusiones: fallback.conclusiones,
         });

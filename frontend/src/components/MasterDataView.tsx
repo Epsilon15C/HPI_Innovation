@@ -14,26 +14,11 @@ import {
   X,
 } from 'lucide-react';
 import type { Customer } from '../../../shared/customer';
-import {
-  filterComponentCatalog,
-  type HydraulicComponent,
-} from '../../../shared/component-catalog';
-import {
-  filterMachineCatalog,
-  type MachineCatalogItem,
-} from '../../../shared/machine-catalog';
-import {
-  listCustomers,
-  deleteCustomer,
-} from '../services/customers';
-import {
-  listComponentCatalog,
-  deleteComponentCatalog,
-} from '../services/componentCatalog';
-import {
-  listMachineCatalog,
-  deleteMachineCatalog,
-} from '../services/machineCatalog';
+import { filterComponentCatalog, type HydraulicComponent } from '../../../shared/component-catalog';
+import { filterMachineCatalog, type MachineCatalogItem } from '../../../shared/machine-catalog';
+import { listCustomers, deleteCustomer } from '../services/customers';
+import { listComponentCatalog, deleteComponentCatalog } from '../services/componentCatalog';
+import { listMachineCatalog, deleteMachineCatalog } from '../services/machineCatalog';
 import { DialogFrame } from './DialogFrame';
 import { CustomerEditorDialog } from './CustomerEditorDialog';
 import { ComponentCatalogEditorDialog } from './ComponentCatalogDialogs';
@@ -131,8 +116,8 @@ export function MasterDataView() {
     tab === 'clientes'
       ? setCustomerEditor(null)
       : tab === 'componentes'
-      ? setComponentEditor(null)
-      : setMachineEditor(null);
+        ? setComponentEditor(null)
+        : setMachineEditor(null);
 
   const handleTabChange = (newTab: Tab) => {
     setTab(newTab);
@@ -154,7 +139,12 @@ export function MasterDataView() {
   };
 
   const filteredCustomers = customers.filter((c) =>
-    matches(c.code, c.data.name, c.data.atencion, ...c.data.contacts.map((contact) => contact.name))
+    matches(
+      c.code,
+      c.data.name,
+      c.data.atencion,
+      ...c.data.contacts.map((contact) => contact.name),
+    ),
   );
   const filteredComponents = filterComponentCatalog(components, query);
   const filteredMachines = filterMachineCatalog(machines, query);
@@ -163,8 +153,8 @@ export function MasterDataView() {
     tab === 'clientes'
       ? filteredCustomers
       : tab === 'componentes'
-      ? filteredComponents
-      : filteredMachines;
+        ? filteredComponents
+        : filteredMachines;
 
   const totalRows = currentList.length;
   const totalPages = Math.max(1, Math.ceil(totalRows / pageSize));
@@ -208,9 +198,7 @@ export function MasterDataView() {
       <div className="page-head">
         <div>
           <h1>Gestión de datos</h1>
-          <p>
-            Organiza clientes, componentes hidráulicos y equipos para completar tus informes.
-          </p>
+          <p>Organiza clientes, componentes hidráulicos y equipos para completar tus informes.</p>
         </div>
         <button className="outline" disabled={loading} onClick={() => void refresh()}>
           Actualizar
@@ -249,8 +237,8 @@ export function MasterDataView() {
             {tab === 'clientes'
               ? 'Nuevo cliente'
               : tab === 'componentes'
-              ? 'Nuevo componente'
-              : 'Nuevo equipo'}
+                ? 'Nuevo componente'
+                : 'Nuevo equipo'}
           </button>
         </div>
 
@@ -276,8 +264,8 @@ export function MasterDataView() {
                     {(tab === 'clientes'
                       ? ['CÓDIGO', 'CLIENTE / RAZÓN SOCIAL', 'ATENCIÓN SR.', '']
                       : tab === 'componentes'
-                      ? ['CÓDIGO', 'COMPONENTE', 'MARCA / MODELO', 'N° PARTE / APLICACIÓN', '']
-                      : ['CÓDIGO', 'DESCRIPCIÓN DE LA MÁQUINA', 'MARCA', 'MODELO', '']
+                        ? ['CÓDIGO', 'COMPONENTE', 'MARCA / MODELO', 'N° PARTE / APLICACIÓN', '']
+                        : ['CÓDIGO', 'DESCRIPCIÓN DE LA MÁQUINA', 'MARCA', 'MODELO', '']
                     ).map((label, i) => (
                       <th key={i}>{label}</th>
                     ))}
@@ -344,8 +332,9 @@ export function MasterDataView() {
                           <b>{component.data.descripcion}</b>
                         </td>
                         <td>
-                          {[component.data.marca, component.data.modelo].filter(Boolean).join(' · ') ||
-                            'Sin especificar'}
+                          {[component.data.marca, component.data.modelo]
+                            .filter(Boolean)
+                            .join(' · ') || 'Sin especificar'}
                         </td>
                         <td>
                           {[
@@ -454,8 +443,11 @@ export function MasterDataView() {
               <div className="pagination-info">
                 {totalRows > 0 ? (
                   <>
-                    Mostrando <strong>{startIndex + 1}–{endIndex}</strong> de{' '}
-                    <strong>{totalRows}</strong> {entityLabel}
+                    Mostrando{' '}
+                    <strong>
+                      {startIndex + 1}–{endIndex}
+                    </strong>{' '}
+                    de <strong>{totalRows}</strong> {entityLabel}
                     {query.trim() && ' (filtrados)'}
                   </>
                 ) : (
@@ -513,7 +505,7 @@ export function MasterDataView() {
                         >
                           {pageNum}
                         </button>
-                      )
+                      ),
                     )}
 
                     <button
@@ -558,7 +550,14 @@ export function MasterDataView() {
             onClick={(e) => e.stopPropagation()}
             style={{ maxWidth: '480px', padding: '24px' }}
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '16px' }}>
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'flex-start',
+                marginBottom: '16px',
+              }}
+            >
               <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                 <div
                   style={{
@@ -590,7 +589,13 @@ export function MasterDataView() {
                   setDeleteTarget(null);
                   setDeleteError('');
                 }}
-                style={{ padding: '4px', border: 'none', background: 'transparent', cursor: 'pointer', color: '#64748b' }}
+                style={{
+                  padding: '4px',
+                  border: 'none',
+                  background: 'transparent',
+                  cursor: 'pointer',
+                  color: '#64748b',
+                }}
                 title="Cerrar"
               >
                 <X size={18} />
@@ -607,15 +612,21 @@ export function MasterDataView() {
               }}
             >
               <div style={{ fontSize: '13px', color: '#334155', marginBottom: '4px' }}>
-                <strong>Código:</strong> <span style={{ fontFamily: 'monospace', color: '#0369a1' }}>{deleteTarget.code}</span>
+                <strong>Código:</strong>{' '}
+                <span style={{ fontFamily: 'monospace', color: '#0369a1' }}>
+                  {deleteTarget.code}
+                </span>
               </div>
               <div style={{ fontSize: '13px', color: '#334155' }}>
                 <strong>Descripción / Razón:</strong> {deleteTarget.name}
               </div>
             </div>
 
-            <p style={{ fontSize: '13px', color: '#475569', lineHeight: 1.5, margin: '0 0 16px 0' }}>
-              Esta acción eliminará el registro del catálogo de gestión. Los informes técnicos previamente guardados o exportados conservan sus datos e historial de forma inmutable.
+            <p
+              style={{ fontSize: '13px', color: '#475569', lineHeight: 1.5, margin: '0 0 16px 0' }}
+            >
+              Esta acción eliminará el registro del catálogo de gestión. Los informes técnicos
+              previamente guardados o exportados conservan sus datos e historial de forma inmutable.
             </p>
 
             {deleteError && (
@@ -636,7 +647,9 @@ export function MasterDataView() {
               </div>
             )}
 
-            <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end', marginTop: '8px' }}>
+            <div
+              style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end', marginTop: '8px' }}
+            >
               <button
                 type="button"
                 className="outline"

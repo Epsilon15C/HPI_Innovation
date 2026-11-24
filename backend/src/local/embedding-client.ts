@@ -12,11 +12,19 @@ export type EmbeddingProfile = {
 
 export interface EmbeddingClient {
   status(): Promise<{ ready: boolean; error?: string; profile: EmbeddingProfile }>;
-  embed(texts: string[], mode: 'query' | 'passage'): Promise<{ profile: EmbeddingProfile; vectors: number[][] }>;
+  embed(
+    texts: string[],
+    mode: 'query' | 'passage',
+  ): Promise<{ profile: EmbeddingProfile; vectors: number[][] }>;
 }
 
 export function validateVector(vector: number[], dimensions: number) {
-  if (!Array.isArray(vector) || vector.length !== dimensions || vector.some((x) => !Number.isFinite(x)) || Math.abs(Math.hypot(...vector) - 1) > 0.02) {
+  if (
+    !Array.isArray(vector) ||
+    vector.length !== dimensions ||
+    vector.some((x) => !Number.isFinite(x)) ||
+    Math.abs(Math.hypot(...vector) - 1) > 0.02
+  ) {
     throw Error('Embedding inválido: dimensiones, finitud o norma');
   }
 }
@@ -26,7 +34,11 @@ export class LocalEmbeddings implements EmbeddingClient {
   async status() {
     const response = await fetch(this.url + '/health', { signal: AbortSignal.timeout(5000) });
     if (!response.ok) throw Error('Vectorizador local no disponible');
-    return response.json() as Promise<{ ready: boolean; error?: string; profile: EmbeddingProfile }>;
+    return response.json() as Promise<{
+      ready: boolean;
+      error?: string;
+      profile: EmbeddingProfile;
+    }>;
   }
   async embed(texts: string[], mode: 'query' | 'passage') {
     let response: Response | undefined;
@@ -35,14 +47,20 @@ export class LocalEmbeddings implements EmbeddingClient {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ texts, mode }),
-        signal: AbortSignal.timeout(60000)
+        signal: AbortSignal.timeout(60000),
       });
       if (response.status !== 429) break;
       await new Promise((resolve) => setTimeout(resolve, 500 * (attempt + 1)));
     }
-    if (!response?.ok) throw Error('No se confirmó la vectorización local (' + (response?.status || 'sin conexión') + '). Revisa el modelo y reintenta.');
+    if (!response?.ok)
+      throw Error(
+        'No se confirmó la vectorización local (' +
+          (response?.status || 'sin conexión') +
+          '). Revisa el modelo y reintenta.',
+      );
     const result = (await response.json()) as { profile: EmbeddingProfile; vectors: number[][] };
-    if (result.profile?.dimensions !== 384 || result.vectors?.length !== texts.length) throw Error('Perfil vectorial inesperado');
+    if (result.profile?.dimensions !== 384 || result.vectors?.length !== texts.length)
+      throw Error('Perfil vectorial inesperado');
     result.vectors.forEach((v) => validateVector(v, result.profile.dimensions));
     return result;
   }

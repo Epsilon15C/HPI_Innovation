@@ -1,15 +1,15 @@
 import React, { useState, useRef } from 'react';
-import { 
-  Upload, 
-  Check, 
-  X, 
-  ChevronDown, 
-  ChevronRight, 
-  Loader2, 
+import {
+  Upload,
+  Check,
+  X,
+  ChevronDown,
+  ChevronRight,
+  Loader2,
   AlertCircle,
   Camera,
   Trash2,
-  Filter
+  Filter,
 } from 'lucide-react';
 import { EvaluatedPhotoItem, ComponenteEvaluado, PhotoItem } from '../types/hpi';
 import { processImageFile } from '../utils/imageUtils';
@@ -30,7 +30,7 @@ export const PhotoHubManager: React.FC<PhotoHubManagerProps> = ({
   recepcionFoto,
   onUpdateGaleria,
   onUpdateComponenteFotos,
-  onSetRecepcionFoto
+  onSetRecepcionFoto,
 }) => {
   const [isOpen, setIsOpen] = useState(true);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -51,7 +51,9 @@ export const PhotoHubManager: React.FC<PhotoHubManagerProps> = ({
     setIsProcessing(true);
     setErrorMessage(null);
     setSuccessMessage(null);
-    setProgressText(`Optimizando y redimensionando ${fileList.length} fotografías en el navegador...`);
+    setProgressText(
+      `Optimizando y redimensionando ${fileList.length} fotografías en el navegador...`,
+    );
 
     try {
       // 1. Optimizar y comprimir imágenes en paralelo en el navegador
@@ -66,13 +68,15 @@ export const PhotoHubManager: React.FC<PhotoHubManagerProps> = ({
           zonaDetectada: 'General',
           hallazgosDetectados: [],
           descripcionVisual: file.name,
-          asignadoAComponenteId: null
+          asignadoAComponenteId: null,
         });
       }
 
       // Local manual mode: keep uploads unclassified; no request to a model.
-      onUpdateGaleria([...galeriaFotos,...processedItems]);
-      setSuccessMessage(`${processedItems.length} fotos cargadas. Selecciona su componente manualmente.`);
+      onUpdateGaleria([...galeriaFotos, ...processedItems]);
+      setSuccessMessage(
+        `${processedItems.length} fotos cargadas. Selecciona su componente manualmente.`,
+      );
       setTimeout(() => setSuccessMessage(null), 5000);
     } catch (err: any) {
       console.error('Error en carga masiva de fotos:', err);
@@ -86,7 +90,7 @@ export const PhotoHubManager: React.FC<PhotoHubManagerProps> = ({
 
   // Asignar o desasignar una foto específica manualmente a un componente
   const handleToggleAsignacion = (foto: EvaluatedPhotoItem, componenteId: string | null) => {
-    const nuevaGaleria = galeriaFotos.map(f => {
+    const nuevaGaleria = galeriaFotos.map((f) => {
       if (f.id === foto.id) {
         return { ...f, asignadoAComponenteId: componenteId };
       }
@@ -95,9 +99,12 @@ export const PhotoHubManager: React.FC<PhotoHubManagerProps> = ({
 
     // Si se asigna a un componente, añadir a sus fotos
     if (componenteId && componenteId !== 'recepcion') {
-      const comp = componentes.find(c => c.id === componenteId);
-      if (comp && !comp.fotos.some(f => f.id === foto.id)) {
-        onUpdateComponenteFotos(comp.id, [...comp.fotos, { id: foto.id, nombre: foto.nombre, dataUrl: foto.dataUrl }]);
+      const comp = componentes.find((c) => c.id === componenteId);
+      if (comp && !comp.fotos.some((f) => f.id === foto.id)) {
+        onUpdateComponenteFotos(comp.id, [
+          ...comp.fotos,
+          { id: foto.id, nombre: foto.nombre, dataUrl: foto.dataUrl },
+        ]);
       }
     } else if (componenteId === 'recepcion') {
       onSetRecepcionFoto({ id: foto.id, nombre: foto.nombre, dataUrl: foto.dataUrl });
@@ -106,9 +113,12 @@ export const PhotoHubManager: React.FC<PhotoHubManagerProps> = ({
       if (foto.asignadoAComponenteId === 'recepcion') {
         onSetRecepcionFoto(null);
       } else {
-        const comp = componentes.find(c => c.id === foto.asignadoAComponenteId);
+        const comp = componentes.find((c) => c.id === foto.asignadoAComponenteId);
         if (comp) {
-          onUpdateComponenteFotos(comp.id, comp.fotos.filter(f => f.id !== foto.id));
+          onUpdateComponenteFotos(
+            comp.id,
+            comp.fotos.filter((f) => f.id !== foto.id),
+          );
         }
       }
     }
@@ -117,20 +127,20 @@ export const PhotoHubManager: React.FC<PhotoHubManagerProps> = ({
   };
 
   const handleEliminarFotoDeGaleria = (fotoId: string) => {
-    const foto = galeriaFotos.find(f => f.id === fotoId);
+    const foto = galeriaFotos.find((f) => f.id === fotoId);
     if (!foto) return;
 
     if (foto.asignadoAComponenteId) {
       handleToggleAsignacion(foto, null);
     }
 
-    onUpdateGaleria(galeriaFotos.filter(f => f.id !== fotoId));
+    onUpdateGaleria(galeriaFotos.filter((f) => f.id !== fotoId));
   };
 
   // Filtros dinámicos
   const categoriasFiltro = React.useMemo(() => {
     const counts: Record<string, number> = { todos: galeriaFotos.length, sin_asignar: 0 };
-    galeriaFotos.forEach(f => {
+    galeriaFotos.forEach((f) => {
       if (!f.asignadoAComponenteId) counts['sin_asignar'] = (counts['sin_asignar'] || 0) + 1;
       const comp = f.componenteSugerido || 'Otro';
       counts[comp] = (counts[comp] || 0) + 1;
@@ -140,23 +150,26 @@ export const PhotoHubManager: React.FC<PhotoHubManagerProps> = ({
 
   const fotosFiltradas = React.useMemo(() => {
     if (selectedFilter === 'todos') return galeriaFotos;
-    if (selectedFilter === 'sin_asignar') return galeriaFotos.filter(f => !f.asignadoAComponenteId);
-    return galeriaFotos.filter(f => f.componenteSugerido === selectedFilter);
+    if (selectedFilter === 'sin_asignar')
+      return galeriaFotos.filter((f) => !f.asignadoAComponenteId);
+    return galeriaFotos.filter((f) => f.componenteSugerido === selectedFilter);
   }, [galeriaFotos, selectedFilter]);
 
-  const totalAsignadas = galeriaFotos.filter(f => f.asignadoAComponenteId).length;
+  const totalAsignadas = galeriaFotos.filter((f) => f.asignadoAComponenteId).length;
 
   return (
-    <div style={{
-      background: '#ffffff',
-      border: '1px solid #bae6fd',
-      borderRadius: '8px',
-      marginBottom: '20px',
-      boxShadow: '0 2px 6px rgba(2, 132, 199, 0.08)',
-      overflow: 'hidden'
-    }}>
+    <div
+      style={{
+        background: '#ffffff',
+        border: '1px solid #bae6fd',
+        borderRadius: '8px',
+        marginBottom: '20px',
+        boxShadow: '0 2px 6px rgba(2, 132, 199, 0.08)',
+        overflow: 'hidden',
+      }}
+    >
       {/* Cabecera del Gestor de Fotos */}
-      <div 
+      <div
         onClick={() => setIsOpen(!isOpen)}
         style={{
           display: 'flex',
@@ -166,24 +179,30 @@ export const PhotoHubManager: React.FC<PhotoHubManagerProps> = ({
           background: 'linear-gradient(90deg, #f0f9ff 0%, #e0f2fe 100%)',
           cursor: 'pointer',
           userSelect: 'none',
-          borderBottom: isOpen ? '1px solid #bae6fd' : 'none'
+          borderBottom: isOpen ? '1px solid #bae6fd' : 'none',
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          {isOpen ? <ChevronDown size={20} color="#0284c7" /> : <ChevronRight size={20} color="#0284c7" />}
+          {isOpen ? (
+            <ChevronDown size={20} color="#0284c7" />
+          ) : (
+            <ChevronRight size={20} color="#0284c7" />
+          )}
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <span style={{ fontSize: '15px', fontWeight: 700, color: '#0369a1' }}>
                 Bandeja de Fotografías de la Orden (Carga Masiva WhatsApp)
               </span>
-              <span style={{
-                fontSize: '11px',
-                background: '#0284c7',
-                color: '#ffffff',
-                padding: '2px 8px',
-                borderRadius: '12px',
-                fontWeight: 600
-              }}>
+              <span
+                style={{
+                  fontSize: '11px',
+                  background: '#0284c7',
+                  color: '#ffffff',
+                  padding: '2px 8px',
+                  borderRadius: '12px',
+                  fontWeight: 600,
+                }}
+              >
                 Asignación manual
               </span>
             </div>
@@ -195,7 +214,10 @@ export const PhotoHubManager: React.FC<PhotoHubManagerProps> = ({
           </div>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }} onClick={e => e.stopPropagation()}>
+        <div
+          style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
+          onClick={(e) => e.stopPropagation()}
+        >
           <input
             ref={fileInputRef}
             type="file"
@@ -208,7 +230,13 @@ export const PhotoHubManager: React.FC<PhotoHubManagerProps> = ({
           <button
             type="button"
             className="btn btn-primary"
-            style={{ fontSize: '12px', padding: '6px 12px', display: 'flex', alignItems: 'center', gap: '6px' }}
+            style={{
+              fontSize: '12px',
+              padding: '6px 12px',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
+            }}
             onClick={() => fileInputRef.current?.click()}
             disabled={isProcessing}
           >
@@ -222,51 +250,57 @@ export const PhotoHubManager: React.FC<PhotoHubManagerProps> = ({
         <div style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
           {/* Mensajes de Estado */}
           {isProcessing && (
-            <div style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '10px',
-              background: '#f0f9ff',
-              border: '1px solid #7dd3fc',
-              padding: '10px 14px',
-              borderRadius: '6px',
-              color: '#0369a1',
-              fontSize: '13px'
-            }}>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '10px',
+                background: '#f0f9ff',
+                border: '1px solid #7dd3fc',
+                padding: '10px 14px',
+                borderRadius: '6px',
+                color: '#0369a1',
+                fontSize: '13px',
+              }}
+            >
               <Loader2 size={18} className="animate-spin" />
               <span>{progressText}</span>
             </div>
           )}
 
           {errorMessage && (
-            <div style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              background: '#fef2f2',
-              border: '1px solid #fecaca',
-              padding: '8px 12px',
-              borderRadius: '6px',
-              color: '#b91c1c',
-              fontSize: '13px'
-            }}>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                background: '#fef2f2',
+                border: '1px solid #fecaca',
+                padding: '8px 12px',
+                borderRadius: '6px',
+                color: '#b91c1c',
+                fontSize: '13px',
+              }}
+            >
               <AlertCircle size={16} />
               <span>{errorMessage}</span>
             </div>
           )}
 
           {successMessage && (
-            <div style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              background: '#f0fdf4',
-              border: '1px solid #bbf7d0',
-              padding: '8px 12px',
-              borderRadius: '6px',
-              color: '#15803d',
-              fontSize: '13px'
-            }}>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                background: '#f0fdf4',
+                border: '1px solid #bbf7d0',
+                padding: '8px 12px',
+                borderRadius: '6px',
+                color: '#15803d',
+                fontSize: '13px',
+              }}
+            >
               <Check size={16} />
               <span>{successMessage}</span>
             </div>
@@ -274,15 +308,37 @@ export const PhotoHubManager: React.FC<PhotoHubManagerProps> = ({
 
           {/* Barra de Acciones y Filtros */}
           {galeriaFotos.length > 0 && (
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                flexWrap: 'wrap',
+                gap: '10px',
+              }}
+            >
               {/* Filtros por componente */}
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center' }}>
-                <span style={{ fontSize: '12px', color: '#64748b', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '4px' }}>
+                <span
+                  style={{
+                    fontSize: '12px',
+                    color: '#64748b',
+                    fontWeight: 600,
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '4px',
+                  }}
+                >
                   <Filter size={13} /> Filtrar:
                 </span>
                 {Object.entries(categoriasFiltro).map(([cat, count]) => {
                   if (count === 0 && cat !== 'todos') return null;
-                  const label = cat === 'todos' ? `Todas (${count})` : cat === 'sin_asignar' ? `Sin Asignar (${count})` : `${cat} (${count})`;
+                  const label =
+                    cat === 'todos'
+                      ? `Todas (${count})`
+                      : cat === 'sin_asignar'
+                        ? `Sin Asignar (${count})`
+                        : `${cat} (${count})`;
                   const isActive = selectedFilter === cat;
 
                   return (
@@ -298,7 +354,7 @@ export const PhotoHubManager: React.FC<PhotoHubManagerProps> = ({
                         cursor: 'pointer',
                         fontWeight: isActive ? 700 : 500,
                         background: isActive ? '#0284c7' : '#f1f5f9',
-                        color: isActive ? '#ffffff' : '#334155'
+                        color: isActive ? '#ffffff' : '#334155',
                       }}
                     >
                       {label}
@@ -309,13 +365,21 @@ export const PhotoHubManager: React.FC<PhotoHubManagerProps> = ({
 
               {/* Botón de Auto-Distribución con IA */}
               <div style={{ display: 'flex', gap: '8px' }}>
-
                 <button
                   type="button"
                   className="outline"
-                  style={{ fontSize: '11px', padding: '6px 10px', color: '#b91c1c', borderColor: '#fca5a5' }}
+                  style={{
+                    fontSize: '11px',
+                    padding: '6px 10px',
+                    color: '#b91c1c',
+                    borderColor: '#fca5a5',
+                  }}
                   onClick={() => {
-                    if (window.confirm('¿Deseas vaciar la bandeja de fotos? (Las fotos ya asignadas a componentes se mantendrán).')) {
+                    if (
+                      window.confirm(
+                        '¿Deseas vaciar la bandeja de fotos? (Las fotos ya asignadas a componentes se mantendrán).',
+                      )
+                    ) {
                       onUpdateGaleria([]);
                     }
                   }}
@@ -328,17 +392,22 @@ export const PhotoHubManager: React.FC<PhotoHubManagerProps> = ({
 
           {/* Grilla de Fotografías */}
           {fotosFiltradas.length > 0 ? (
-            <div style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))',
-              gap: '12px',
-              maxHeight: '480px',
-              overflowY: 'auto',
-              padding: '4px'
-            }}>
-              {fotosFiltradas.map(f => {
-                const componenteAsignado = componentes.find(c => c.id === f.asignadoAComponenteId);
-                const esCaratula = f.asignadoAComponenteId === 'recepcion' || recepcionFoto?.id === f.id;
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))',
+                gap: '12px',
+                maxHeight: '480px',
+                overflowY: 'auto',
+                padding: '4px',
+              }}
+            >
+              {fotosFiltradas.map((f) => {
+                const componenteAsignado = componentes.find(
+                  (c) => c.id === f.asignadoAComponenteId,
+                );
+                const esCaratula =
+                  f.asignadoAComponenteId === 'recepcion' || recepcionFoto?.id === f.id;
 
                 return (
                   <div
@@ -351,24 +420,26 @@ export const PhotoHubManager: React.FC<PhotoHubManagerProps> = ({
                       display: 'flex',
                       flexDirection: 'column',
                       boxShadow: '0 1px 3px rgba(0,0,0,0.06)',
-                      position: 'relative'
+                      position: 'relative',
                     }}
                   >
                     {/* Badge de Evidencia de Daño */}
                     {f.esEvidenciaDeHallazgo && (
-                      <div style={{
-                        position: 'absolute',
-                        top: '6px',
-                        left: '6px',
-                        background: '#0284c7',
-                        color: '#ffffff',
-                        fontSize: '9px',
-                        fontWeight: 700,
-                        padding: '2px 6px',
-                        borderRadius: '4px',
-                        zIndex: 2,
-                        boxShadow: '0 1px 2px rgba(0,0,0,0.2)'
-                      }}>
+                      <div
+                        style={{
+                          position: 'absolute',
+                          top: '6px',
+                          left: '6px',
+                          background: '#0284c7',
+                          color: '#ffffff',
+                          fontSize: '9px',
+                          fontWeight: 700,
+                          padding: '2px 6px',
+                          borderRadius: '4px',
+                          zIndex: 2,
+                          boxShadow: '0 1px 2px rgba(0,0,0,0.2)',
+                        }}
+                      >
                         🎯 Evidencia de Daño
                       </div>
                     )}
@@ -391,7 +462,7 @@ export const PhotoHubManager: React.FC<PhotoHubManagerProps> = ({
                         alignItems: 'center',
                         justifyContent: 'center',
                         cursor: 'pointer',
-                        zIndex: 2
+                        zIndex: 2,
                       }}
                       title="Eliminar de la galería"
                     >
@@ -399,9 +470,17 @@ export const PhotoHubManager: React.FC<PhotoHubManagerProps> = ({
                     </button>
 
                     {/* Imagen miniatura */}
-                    <div 
+                    <div
                       onClick={() => setPreviewPhoto(f)}
-                      style={{ height: '120px', background: '#f8fafc', cursor: 'zoom-in', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                      style={{
+                        height: '120px',
+                        background: '#f8fafc',
+                        cursor: 'zoom-in',
+                        overflow: 'hidden',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
                     >
                       <img
                         src={f.dataUrl}
@@ -411,8 +490,23 @@ export const PhotoHubManager: React.FC<PhotoHubManagerProps> = ({
                     </div>
 
                     {/* Ficha técnica del componente */}
-                    <div style={{ padding: '8px', display: 'flex', flexDirection: 'column', gap: '4px', flex: 1, fontSize: '11px' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <div
+                      style={{
+                        padding: '8px',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '4px',
+                        flex: 1,
+                        fontSize: '11px',
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                        }}
+                      >
                         <span style={{ fontWeight: 700, color: '#0369a1' }}>
                           {f.componenteSugerido || 'Componente'}
                         </span>
@@ -423,14 +517,39 @@ export const PhotoHubManager: React.FC<PhotoHubManagerProps> = ({
                         )}
                       </div>
 
-                      <div style={{ color: '#475569', fontSize: '10px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={f.zonaDetectada}>
+                      <div
+                        style={{
+                          color: '#475569',
+                          fontSize: '10px',
+                          whiteSpace: 'nowrap',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                        }}
+                        title={f.zonaDetectada}
+                      >
                         {f.zonaDetectada || 'Zona general'}
                       </div>
 
                       {f.hallazgosDetectados && f.hallazgosDetectados.length > 0 && (
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '2px', marginTop: '2px' }}>
+                        <div
+                          style={{
+                            display: 'flex',
+                            flexWrap: 'wrap',
+                            gap: '2px',
+                            marginTop: '2px',
+                          }}
+                        >
                           {f.hallazgosDetectados.slice(0, 2).map((h, i) => (
-                            <span key={i} style={{ background: '#fef3c7', color: '#92400e', fontSize: '9px', padding: '1px 4px', borderRadius: '3px' }}>
+                            <span
+                              key={i}
+                              style={{
+                                background: '#fef3c7',
+                                color: '#92400e',
+                                fontSize: '9px',
+                                padding: '1px 4px',
+                                borderRadius: '3px',
+                              }}
+                            >
                               {h}
                             </span>
                           ))}
@@ -438,10 +557,24 @@ export const PhotoHubManager: React.FC<PhotoHubManagerProps> = ({
                       )}
 
                       {/* Estado de Asignación */}
-                      <div style={{ marginTop: 'auto', paddingTop: '6px', borderTop: '1px solid #f1f5f9' }}>
+                      <div
+                        style={{
+                          marginTop: 'auto',
+                          paddingTop: '6px',
+                          borderTop: '1px solid #f1f5f9',
+                        }}
+                      >
                         {esCaratula ? (
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                            <span style={{ color: '#15803d', fontWeight: 600, fontSize: '10px' }}>✓ Carátula</span>
+                          <div
+                            style={{
+                              display: 'flex',
+                              justifyContent: 'space-between',
+                              alignItems: 'center',
+                            }}
+                          >
+                            <span style={{ color: '#15803d', fontWeight: 600, fontSize: '10px' }}>
+                              ✓ Carátula
+                            </span>
                             <button
                               type="button"
                               className="outline"
@@ -452,8 +585,25 @@ export const PhotoHubManager: React.FC<PhotoHubManagerProps> = ({
                             </button>
                           </div>
                         ) : componenteAsignado ? (
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                            <span style={{ color: '#15803d', fontWeight: 600, fontSize: '10px', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap', maxWidth: '100px' }} title={componenteAsignado.tipo}>
+                          <div
+                            style={{
+                              display: 'flex',
+                              justifyContent: 'space-between',
+                              alignItems: 'center',
+                            }}
+                          >
+                            <span
+                              style={{
+                                color: '#15803d',
+                                fontWeight: 600,
+                                fontSize: '10px',
+                                textOverflow: 'ellipsis',
+                                overflow: 'hidden',
+                                whiteSpace: 'nowrap',
+                                maxWidth: '100px',
+                              }}
+                              title={componenteAsignado.tipo}
+                            >
                               ✓ {componenteAsignado.tipo}
                             </span>
                             <button
@@ -468,8 +618,14 @@ export const PhotoHubManager: React.FC<PhotoHubManagerProps> = ({
                         ) : (
                           <select
                             value=""
-                            onChange={e => handleToggleAsignacion(f, e.target.value)}
-                            style={{ width: '100%', fontSize: '10px', padding: '3px 4px', borderRadius: '4px', borderColor: '#cbd5e1' }}
+                            onChange={(e) => handleToggleAsignacion(f, e.target.value)}
+                            style={{
+                              width: '100%',
+                              fontSize: '10px',
+                              padding: '3px 4px',
+                              borderRadius: '4px',
+                              borderColor: '#cbd5e1',
+                            }}
                           >
                             <option value="">+ Asignar a...</option>
                             <option value="recepcion">Carátula de Recepción</option>
@@ -497,24 +653,38 @@ export const PhotoHubManager: React.FC<PhotoHubManagerProps> = ({
                 textAlign: 'center',
                 background: '#f8fafc',
                 cursor: 'pointer',
-                transition: 'all 0.2s ease'
+                transition: 'all 0.2s ease',
               }}
             >
-              <div style={{ display: 'inline-flex', padding: '12px', background: '#e0f2fe', borderRadius: '50%', color: '#0284c7', marginBottom: '10px' }}>
+              <div
+                style={{
+                  display: 'inline-flex',
+                  padding: '12px',
+                  background: '#e0f2fe',
+                  borderRadius: '50%',
+                  color: '#0284c7',
+                  marginBottom: '10px',
+                }}
+              >
                 <Camera size={28} />
               </div>
               <h4 style={{ margin: '0 0 6px 0', fontSize: '15px', color: '#0f172a' }}>
                 Carga de Fotos en Lote (WhatsApp o Desarme)
               </h4>
               <p style={{ margin: 0, fontSize: '13px', color: '#64748b' }}>
-                Arrastra aquí las 20 a 40 fotos del desarme descargadas de WhatsApp o haz clic para seleccionarlas de una sola vez.
+                Arrastra aquí las 20 a 40 fotos del desarme descargadas de WhatsApp o haz clic para
+                seleccionarlas de una sola vez.
               </p>
-              <div style={{ marginTop: '10px', fontSize: '11px', color: '#0284c7', fontWeight: 600 }}>
+              <div
+                style={{ marginTop: '10px', fontSize: '11px', color: '#0284c7', fontWeight: 600 }}
+              >
                 Las imágenes quedan sin clasificar hasta tu revisión.
               </div>
             </div>
           ) : (
-            <div style={{ padding: '20px', textAlign: 'center', color: '#64748b', fontSize: '13px' }}>
+            <div
+              style={{ padding: '20px', textAlign: 'center', color: '#64748b', fontSize: '13px' }}
+            >
               No hay fotos para el filtro seleccionado "{selectedFilter}".
             </div>
           )}
@@ -536,21 +706,30 @@ export const PhotoHubManager: React.FC<PhotoHubManagerProps> = ({
             alignItems: 'center',
             justifyContent: 'center',
             zIndex: 9999,
-            padding: '20px'
+            padding: '20px',
           }}
         >
           <div
-            onClick={e => e.stopPropagation()}
+            onClick={(e) => e.stopPropagation()}
             style={{
               background: '#ffffff',
               borderRadius: '8px',
               maxWidth: '800px',
               width: '100%',
               overflow: 'hidden',
-              boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.5)'
+              boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.5)',
             }}
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 16px', background: '#f8fafc', borderBottom: '1px solid #e2e8f0' }}>
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                padding: '12px 16px',
+                background: '#f8fafc',
+                borderBottom: '1px solid #e2e8f0',
+              }}
+            >
               <div>
                 <strong style={{ color: '#0369a1', fontSize: '14px' }}>
                   {previewPhoto.componenteSugerido || 'Componente'} · {previewPhoto.zonaDetectada}
@@ -560,13 +739,27 @@ export const PhotoHubManager: React.FC<PhotoHubManagerProps> = ({
               <button
                 type="button"
                 onClick={() => setPreviewPhoto(null)}
-                style={{ background: 'transparent', border: 'none', cursor: 'pointer', color: '#64748b' }}
+                style={{
+                  background: 'transparent',
+                  border: 'none',
+                  cursor: 'pointer',
+                  color: '#64748b',
+                }}
               >
                 <X size={20} />
               </button>
             </div>
 
-            <div style={{ maxHeight: '70vh', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0f172a' }}>
+            <div
+              style={{
+                maxHeight: '70vh',
+                overflow: 'hidden',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                background: '#0f172a',
+              }}
+            >
               <img
                 src={previewPhoto.dataUrl}
                 alt={previewPhoto.nombre}
@@ -574,16 +767,39 @@ export const PhotoHubManager: React.FC<PhotoHubManagerProps> = ({
               />
             </div>
 
-            <div style={{ padding: '12px 16px', fontSize: '12px', background: '#ffffff', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div
+              style={{
+                padding: '12px 16px',
+                fontSize: '12px',
+                background: '#ffffff',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+              }}
+            >
               <div>
-                <div style={{ fontWeight: 600, color: '#334155' }}>Descripción técnica detectada:</div>
-                <div style={{ color: '#64748b' }}>{previewPhoto.descripcionVisual || 'Sin descripción'}</div>
+                <div style={{ fontWeight: 600, color: '#334155' }}>
+                  Descripción técnica detectada:
+                </div>
+                <div style={{ color: '#64748b' }}>
+                  {previewPhoto.descripcionVisual || 'Sin descripción'}
+                </div>
               </div>
 
               {previewPhoto.hallazgosDetectados && previewPhoto.hallazgosDetectados.length > 0 && (
                 <div style={{ display: 'flex', gap: '4px' }}>
                   {previewPhoto.hallazgosDetectados.map((h, i) => (
-                    <span key={i} style={{ background: '#fef3c7', color: '#92400e', fontSize: '11px', padding: '2px 8px', borderRadius: '4px', fontWeight: 600 }}>
+                    <span
+                      key={i}
+                      style={{
+                        background: '#fef3c7',
+                        color: '#92400e',
+                        fontSize: '11px',
+                        padding: '2px 8px',
+                        borderRadius: '4px',
+                        fontWeight: 600,
+                      }}
+                    >
                       {h}
                     </span>
                   ))}
