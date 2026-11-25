@@ -111,7 +111,13 @@ export async function saveReport(report: Evaluation): Promise<SaveReceipt> {
     ...(content.galeriaFotos || []),
   ].filter(Boolean);
   for (const photo of photos) {
-    if (photo.dataUrl.startsWith('data:image/')) continue;
+    if (
+      photo.dataUrl.startsWith('data:image/') ||
+      /^\/api\/local\/media\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+        photo.dataUrl,
+      )
+    )
+      continue;
     const url = new URL(photo.dataUrl, location.origin);
     if (url.origin !== location.origin || !url.pathname.startsWith('/api/local/'))
       throw new Error('La fotografía debe pertenecer al informe local');
