@@ -97,7 +97,7 @@ export const DeleteEvaluationModal: React.FC<DeleteEvaluationModalProps> = ({
   const displayVersion =
     persisted && revision > 0
       ? isFinalizado
-        ? `Rev. ${String(revision).padStart(2, '0')}`
+        ? 'Finalizado'
         : 'Borrador'
       : 'Local sin guardar';
 

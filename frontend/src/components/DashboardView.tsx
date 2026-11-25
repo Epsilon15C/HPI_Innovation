@@ -277,20 +277,6 @@ export function DashboardView({ onCreate, onEdit, onViewAll, refreshKey }: Dashb
                     <span style={{ color: '#64748b', fontSize: '12px' }}>
                       {row.ot ? `· OT ${normalizeOt(row.ot)}` : '· Sin OT'}
                     </span>
-                    <span
-                      style={{
-                        fontSize: '11px',
-                        background: row.editingStatus === 'finalizado' ? '#dcfce7' : '#f1f5f9',
-                        color: row.editingStatus === 'finalizado' ? '#166534' : '#475569',
-                        padding: '2px 8px',
-                        borderRadius: '4px',
-                        fontWeight: 600,
-                      }}
-                    >
-                      {row.editingStatus === 'finalizado'
-                        ? `Finalizado · Rev. ${String(row.revision || 1).padStart(2, '0')}`
-                        : 'Borrador'}
-                    </span>
                   </div>
                   <div style={{ fontSize: '12px', color: '#64748b' }}>
                     {row.cliente || 'Sin cliente asignado'}
