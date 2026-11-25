@@ -8,6 +8,7 @@ Pedido vigente: 19-10-2026, America/Lima. Crear clon y rama de desarrollo; anali
 
 Último pedido: relleno con clics, orientación por defecto para ocupar más área, controles debajo de las imágenes y Finalizado en guardados con edición bloqueada hasta Volver a editar. R44–R47 detallan el frente vigente.
 
+- [x] R193 (24-11-2026): Eliminación del historial duplicado de formularios ([SDD 052](specs/052-sin-historial-versiones.md)): retirada la tabla `local_hpi.saved_evaluation_versions`, su trigger y la ruta `GET /api/local/saved-evaluations/:key/versions`. Cada informe conserva **1 sola fila vigente** en `local_hpi.saved_evaluations` (manteniendo `revision` únicamente como contador interno de concurrencia optimista CAS/`409`), `report_files` apunta directamente a `saved_evaluations(id)` con `technical_sha256` para integridad del PDF oficial en entregas, y `media_assets` deduplica binarios por `sha256`.
 - [x] R192 (24-11-2026): Refactorización integral SDD + TDD de la web app en rama `refactor/arquitectura-hpi` (Fases 0–5):
   - **Fase 0**: arnés Vitest + React Testing Library + Prettier y pruebas de caracterización frontend.
   - **Fase 1**: limpieza de código muerto backend/frontend (retiro de prototipo `/local.html` y módulos heredados fuera de `backend/src/local/`), extracción de rutas (`catalog-routes.ts`, `template-routes.ts`) y utilidades compartidas (`http-utils.ts`).

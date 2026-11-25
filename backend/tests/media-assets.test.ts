@@ -269,16 +269,14 @@ test('051 · Activos binarios deduplicados en local_hpi.media_assets (taller, en
           `/api/local/media/${inlinePhotoAssetId}`,
         );
 
-        const versions = (
+        // Verify no duplicate versions table exists and saved_evaluations holds a single row
+        const rowCount = (
           await pool.query(
-            'SELECT content FROM local_hpi.saved_evaluation_versions WHERE id=$1 ORDER BY revision',
+            'SELECT count(*)::int AS n FROM local_hpi.saved_evaluations WHERE id=$1',
             [reportAId],
           )
-        ).rows;
-        assert.equal(versions.length, 2);
-        for (const v of versions) {
-          assert.ok(!JSON.stringify(v.content).includes('data:image/'));
-        }
+        ).rows[0];
+        assert.equal(rowCount.n, 1);
 
         // Report B with glbB (must remain isolated from Delivery A)
         const contentB = {

@@ -1,5 +1,7 @@
 # Plan de implementación local
 
+R193, 24-11-2026: eliminación de `local_hpi.saved_evaluation_versions` y `/versions` ([SDD 052](specs/052-sin-historial-versiones.md)). Cada informe conserva una única fila en `saved_evaluations` (estado `borrador`/`finalizado` + CAS interno), `report_files` valida integridad de PDF con `technical_sha256` sin snapshots duplicados y `media_assets` deduplica `.glb` y fotos.
+
 R192, 24-11-2026: refactorización integral SDD + TDD en 7 fases (Fases 0–6, rama `refactor/arquitectura-hpi`): Vitest + Prettier, purga de legacy y `/local.html`, descomposición de `EvaluationFormView` y `CadModelViewer`, CSS modular con tokens HPI, code-splitting de vendors/modales en Vite, externalización deduplicada de `.glb`/fotografías en `local_hpi.media_assets` ([SDD 051](specs/051-activos-binarios-media-assets.md)) y poda final de 55 archivos dormidos y pruebas obsoletas. Suite verificada en `test-db` (233 pruebas backend) + Vitest (7 suites / 17 pruebas frontend) + Docker + `harness/backup-local.ps1`.
 
 R176,27-10-2026: CI/CD main→EC2 con OIDC, ECR por digest, S3 privado, SSM limitado, backup y salud. Respeta22:00–06:00 Perú y reintenta pendientes06:15. Operativo desde main3556031: PR#2 autorizado/fusionado, CI remoto verde, OIDC/ECR/S3/SSM y cinco servicios/digests/login verificados.13contratos/376pruebas, ciclo real de parada/arranque con53tablas/10secuencias/modelo idénticos. DNS/TLS y datos reales pendientes. [Hito68](docs/HITO-68-ci-cd-ec2.md). [Guía](docs/CI-CD-EC2.md) y [SDD040](specs/040-github-actions-ec2.md).

@@ -107,26 +107,6 @@ function validate(content: any, key: string) {
 }
 export function registerSavedEvaluations(app: FastifyInstance) {
   app.get(
-    '/api/local/saved-evaluations/:key/versions',
-    { schema: { params: keySchema } },
-    async (req) => {
-      const key = (req.params as any).key,
-        state = (
-          await pool.query(
-            'SELECT deleted_at AS "deletedAt" FROM local_hpi.saved_evaluations WHERE id=$1',
-            [key],
-          )
-        ).rows[0];
-      if (state?.deletedAt) reject('Informe guardado no encontrado', 404);
-      return (
-        await pool.query(
-          `SELECT id,revision,sha256,saved_at AS "savedAt",editing_status AS "editingStatus" FROM local_hpi.saved_evaluation_versions WHERE id=$1 ORDER BY revision DESC`,
-          [key],
-        )
-      ).rows;
-    },
-  );
-  app.get(
     '/api/local/saved-evaluations',
     async () =>
       (
@@ -270,10 +250,6 @@ export function registerSavedEvaluations(app: FastifyInstance) {
               [key, status],
             )
           ).rows[0];
-          await c.query(
-            'INSERT INTO local_hpi.saved_evaluation_versions(id,revision,content,sha256,saved_at,editing_status) VALUES($1,$2,$3,$4,$5,$6)',
-            [key, row.revision, current.content, current.sha256, row.savedAt, status],
-          );
           return row;
         });
       },
@@ -332,9 +308,5 @@ export async function persistSavedEvaluation(
           [key, revision, content, sha256],
         )
       ).rows[0];
-  await c.query(
-    'INSERT INTO local_hpi.saved_evaluation_versions(id,revision,content,sha256,saved_at) VALUES($1,$2,$3,$4,$5)',
-    [key, revision, content, sha256, row.savedAt],
-  );
   return row;
 }
