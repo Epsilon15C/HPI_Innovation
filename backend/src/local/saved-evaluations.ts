@@ -2,11 +2,15 @@ import type { FastifyInstance } from 'fastify';
 import type { PoolClient } from 'pg';
 import { pool, transaction } from './store.js';
 import {
-  assemblyViewSchema,
   validateWorkAssessments,
   validateAssemblyReferences,
   validateRawAssemblyVectors,
 } from './assembly-view.js';
+import {
+  EvaluationKeyParamsSchema,
+  ExpectedRevisionBodySchema,
+  SaveEvaluationBodySchema,
+} from './schemas/saved-evaluation.js';
 import { snapshotHash } from './domain.js';
 import { httpError as reject } from './http-utils.js';
 import { externalizeEvaluationMedia, isValidPhotoRefOrDataUrl } from './media-assets.js';
@@ -17,12 +21,7 @@ function validateRawReportSuggestions(content: any) {
   }
 }
 
-const reportSuggestionsSchema = { type: 'array' } as const;
-const keySchema = {
-  type: 'object',
-  required: ['key'],
-  properties: { key: { type: 'string', minLength: 1, maxLength: 100 } },
-};
+const keySchema = EvaluationKeyParamsSchema;
 const metadata =
   'id,document_code AS "documentCode",revision,sha256,saved_at AS "savedAt",editing_status AS "editingStatus"';
 function validate(content: any, key: string) {
@@ -141,21 +140,7 @@ export function registerSavedEvaluations(app: FastifyInstance) {
       },
       schema: {
         params: keySchema,
-        body: {
-          type: 'object',
-          additionalProperties: false,
-          required: ['expectedRevision', 'content'],
-          properties: {
-            expectedRevision: { type: 'integer', minimum: 0 },
-            content: {
-              type: 'object',
-              properties: {
-                assemblyView: assemblyViewSchema,
-                appliedReportSuggestions: reportSuggestionsSchema,
-              },
-            },
-          },
-        },
+        body: SaveEvaluationBodySchema,
       },
     },
     async (req) => {
@@ -169,12 +154,7 @@ export function registerSavedEvaluations(app: FastifyInstance) {
     {
       schema: {
         params: keySchema,
-        body: {
-          type: 'object',
-          additionalProperties: false,
-          required: ['expectedRevision'],
-          properties: { expectedRevision: { type: 'integer', minimum: 1 } },
-        },
+        body: ExpectedRevisionBodySchema,
       },
     },
     async (req) => {

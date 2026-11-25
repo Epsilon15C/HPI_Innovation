@@ -1,3 +1,5 @@
+import { AssemblyViewSchema } from './schemas/assembly-view.js';
+
 export function validateWorkAssessments(value: any) {
   const source = value.workAssessmentSource;
   if (
@@ -37,13 +39,6 @@ export function validateWorkAssessments(value: any) {
   )
     throw new Error('Niveles del semáforo inválidos');
 }
-const id = { type: 'string', minLength: 1, maxLength: 200 },
-  vector = {
-    type: 'array',
-    minItems: 3,
-    maxItems: 3,
-    items: { type: 'number', minimum: -100, maximum: 100 },
-  };
 // Before AJV coercion: null/string coordinates must never silently become zero/numbers.
 export function validateRawAssemblyVectors(content: any) {
   const state = content?.assemblyView;
@@ -80,57 +75,7 @@ export function validateRawAssemblyVectors(content: any) {
       }
     });
 }
-export const assemblyViewSchema = {
-  type: 'object',
-  additionalProperties: false,
-  required: ['schemaVersion', 'modelVersion', 'parts', 'points'],
-  properties: {
-    schemaVersion: { const: 1 },
-    modelVersion: { const: 'basic-v1' },
-    parts: {
-      type: 'array',
-      maxItems: 32,
-      items: {
-        type: 'object',
-        additionalProperties: false,
-        required: ['id', 'family', 'label', 'offset'],
-        properties: {
-          id,
-          componentId: id,
-          family: { enum: ['camisa', 'vastago', 'tapa', 'piston', 'intermedio'] },
-          label: { type: 'string', maxLength: 200 },
-          offset: vector,
-        },
-      },
-    },
-    points: {
-      type: 'array',
-      maxItems: 2000,
-      items: {
-        type: 'object',
-        additionalProperties: false,
-        required: ['id', 'partId', 'position', 'photoIds', 'observation'],
-        properties: {
-          id,
-          partId: id,
-          position: vector,
-          photoIds: { type: 'array', minItems: 1, maxItems: 200, uniqueItems: true, items: id },
-          observation: { type: 'string', maxLength: 20000 },
-          workAssessment: { enum: ['good', 'minor', 'work'] },
-          workAssessmentIndependent: { type: 'boolean' },
-          workAssessmentSource: { type: 'object', additionalProperties: true },
-          workAssessments: {
-            type: 'array',
-            minItems: 1,
-            maxItems: 2,
-            uniqueItems: true,
-            items: { enum: ['good', 'minor', 'work'] },
-          },
-        },
-      },
-    },
-  },
-};
+export const assemblyViewSchema = AssemblyViewSchema;
 export function validateAssemblyReferences(content: any) {
   const state = content.assemblyView;
   if (!state) return;

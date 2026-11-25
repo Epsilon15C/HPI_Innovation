@@ -14,6 +14,7 @@ COPY frontend/src/utils/photoOrientation.ts /frontend/src/utils/photoOrientation
 COPY frontend/src/utils/imageUtils.ts /frontend/src/utils/imageUtils.ts
 COPY frontend/src/utils/storage.ts /frontend/src/utils/storage.ts
 COPY frontend/src/services /frontend/src/services
+RUN ln -s /app/node_modules /frontend/node_modules
 RUN npm run build
 ENV NODE_ENV=production DATA_DIR=/data
 EXPOSE 3000
