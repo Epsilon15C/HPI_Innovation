@@ -191,53 +191,6 @@ export function registerManagement(app: FastifyInstance) {
       }
     },
   );
-  app.put(
-    '/api/local/catalog/:id',
-    {
-      schema: {
-        params,
-        body: {
-          type: 'object',
-          additionalProperties: false,
-          required: ['expectedRevision', 'value', 'brand'],
-          properties: {
-            expectedRevision: { type: 'integer', minimum: 1 },
-            value: { type: 'string', minLength: 1, maxLength: 250 },
-            brand: str(250),
-          },
-        },
-      },
-    },
-    async (req) => {
-      const { id } = req.params as { id: string },
-        b = req.body as any,
-        value = cleanCatalog(b.value);
-      if (!usableCatalog(value)) reject('Introduce un valor válido');
-      try {
-        return await transaction(async (c) => {
-          const old = (
-            await c.query(
-              'SELECT kind,revision FROM local_hpi.field_dictionary WHERE id=$1 FOR UPDATE',
-              [id],
-            )
-          ).rows[0];
-          if (!old) reject('Valor no encontrado', 404);
-          if (old.revision !== b.expectedRevision)
-            reject('El valor cambió. Actualiza el diccionario.', 409);
-          const brand = old.kind.startsWith('modelo_') ? cleanCatalog(b.brand) : '';
-          return (
-            await c.query(
-              `UPDATE local_hpi.field_dictionary SET value=$2,normalized=$3,brand=$4,brand_key=$5,revision=revision+1 WHERE id=$1 RETURNING id,kind,value,normalized,brand,brand_key AS "brandKey",revision,occurrences,source_ots AS "sourceOts",origin`,
-              [id, value, normalizeCatalog(value), brand, normalizeCatalog(brand)],
-            )
-          ).rows[0];
-        });
-      } catch (e: any) {
-        if (e.code === '23505') reject('Ese valor ya existe en el diccionario', 409);
-        throw e;
-      }
-    },
-  );
   app.delete('/api/local/component-catalog/:id', { schema: { params } }, async (req) => {
     const { id } = req.params as { id: string };
     try {

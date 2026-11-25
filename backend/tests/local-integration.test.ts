@@ -520,56 +520,13 @@ test("PostgreSQL real · flujo de informes sin RAG", async (t) => {
       },
     );
     await t.test(
-      "R36: catálogo PostgreSQL, alta idempotente y conservación de valores al reiniciar el esquema",
+      "SDD 058: local_hpi.field_dictionary y /api/local/catalog fueron retirados",
       async () => {
-        await pool.query(
-          "INSERT INTO local_hpi.field_dictionary(kind,value,normalized,origin,source_ots) VALUES ('marca','Caterpillar','caterpillar','informes',ARRAY['2321'])",
+        const tbl = await pool.query(
+          "SELECT to_regclass('local_hpi.field_dictionary') AS tbl",
         );
-        const response = await call("GET", "/catalog");
-        assert.equal(response.statusCode, 200);
-        const entries = response.json();
-        assert.ok(entries.length >= 1);
-        assert.ok(
-          entries.some(
-            (row: any) =>
-              row.kind === "marca" &&
-              row.normalized === "caterpillar" &&
-              row.sourceOts.includes("2321"),
-          ),
-        );
-        const body = {
-          kind: "modelo_componente",
-          value: "MODELO DE PRUEBA CATÁLOGO",
-          brand: "MARCA DE PRUEBA CATÁLOGO",
-        };
-        const added = await call("POST", "/catalog", body);
-        assert.equal(added.statusCode, 200);
-        const again = await call("POST", "/catalog", {
-          ...body,
-          value: " modelo de prueba catalogo ",
-          brand: "marca de prueba catalogo",
-        });
-        assert.equal(again.json().id, added.json().id);
-        await migrate();
-        assert.ok(
-          (await call("GET", "/catalog"))
-            .json()
-            .some((row: any) => row.id === added.json().id),
-        );
-        assert.equal(
-          (await call("POST", "/catalog", { kind: "marca", value: "-" }))
-            .statusCode,
-          400,
-        );
-        assert.equal(
-          (
-            await call("POST", "/catalog", {
-              kind: "inexistente",
-              value: "No crear",
-            })
-          ).statusCode,
-          400,
-        );
+        assert.equal(tbl.rows[0].tbl, null);
+        assert.equal((await call("GET", "/catalog")).statusCode, 404);
       },
     );
     await t.test(
@@ -790,30 +747,6 @@ test("PostgreSQL real · flujo de informes sin RAG", async (t) => {
           .find((r: any) => r.id === id);
         assert.deepEqual(client.data.customFields, data.customFields);
         assert.equal(client.data.notes, data.notes);
-        const entry = (
-          await call("POST", "/catalog", {
-            kind: "marca",
-            value: "Marca de gestión aislada",
-          })
-        ).json();
-        assert.equal(entry.revision, 1);
-        const corrected = await call("PUT", "/catalog/" + entry.id, {
-          expectedRevision: entry.revision,
-          value: "Marca corregida aislada",
-          brand: "",
-        });
-        assert.equal(corrected.statusCode, 200, corrected.body);
-        assert.equal(corrected.json().revision, 2);
-        assert.equal(
-          (
-            await call("PUT", "/catalog/" + entry.id, {
-              expectedRevision: 1,
-              value: "Obsoleto",
-              brand: "",
-            })
-          ).statusCode,
-          409,
-        );
       },
     );
     await t.test(

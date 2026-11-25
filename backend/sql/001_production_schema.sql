@@ -109,21 +109,6 @@ CREATE TABLE IF NOT EXISTS local_hpi.machine_catalog (
 
 CREATE INDEX IF NOT EXISTS machine_catalog_updated_idx ON local_hpi.machine_catalog(updated_at DESC);
 
-CREATE TABLE IF NOT EXISTS local_hpi.field_dictionary (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  revision integer NOT NULL DEFAULT 1,
-  kind text NOT NULL CHECK(kind IN ('marca', 'modelo_componente', 'modelo_maquina', 'descripcion_componente', 'descripcion_maquina', 'aplicacion')),
-  value text NOT NULL CHECK(length(trim(value)) BETWEEN 1 AND 250),
-  normalized text NOT NULL,
-  brand text NOT NULL DEFAULT '',
-  brand_key text NOT NULL DEFAULT '',
-  occurrences integer NOT NULL DEFAULT 0 CHECK(occurrences >= 0),
-  source_ots text[] NOT NULL DEFAULT '{}',
-  origin text NOT NULL CHECK(origin IN ('informes', 'manual')),
-  created_at timestamptz NOT NULL DEFAULT now(),
-  UNIQUE(kind, normalized, brand_key)
-);
-
 -- ============================================================================
 -- 5. ENTREGAS A CLIENTE Y PORTAL DIGITAL
 -- ============================================================================

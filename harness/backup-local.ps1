@@ -24,7 +24,6 @@ SELECT jsonb_object_agg(name,fingerprint ORDER BY name) FROM (
  SELECT 'customers' name,md5(coalesce(string_agg(row_to_json(t)::text,'|' ORDER BY id),'')) fingerprint FROM local_hpi.customers t
  UNION ALL SELECT 'component_catalog',md5(coalesce(string_agg(row_to_json(t)::text,'|' ORDER BY id),'')) FROM local_hpi.component_catalog t
  UNION ALL SELECT 'machine_catalog',md5(coalesce(string_agg(row_to_json(t)::text,'|' ORDER BY id),'')) FROM local_hpi.machine_catalog t
- UNION ALL SELECT 'field_dictionary',md5(coalesce(string_agg(row_to_json(t)::text,'|' ORDER BY id),'')) FROM local_hpi.field_dictionary t
  UNION ALL SELECT 'saved_evaluations',md5(coalesce(string_agg(row_to_json(t)::text,'|' ORDER BY id),'')) FROM local_hpi.saved_evaluations t
  UNION ALL SELECT 'report_files',md5(coalesce(string_agg(row_to_json(t)::text,'|' ORDER BY id),'')) FROM local_hpi.report_files t
  UNION ALL SELECT 'media_assets',md5(coalesce(string_agg(id::text || ':' || sha256 || ':' || size::text || ':' || encode(bytes,'hex'),'|' ORDER BY id),'')) FROM local_hpi.media_assets t

@@ -13,7 +13,6 @@ import { registerConclusionGeneration } from './conclusion-generation.js';
 import { registerWorkerAuth, type WorkerAuth } from './worker-auth.js';
 import { registerClientDeliveries } from './client-deliveries.js';
 import { registerClientPortals } from './client-portals.js';
-import { registerCatalogRoutes } from './routes/catalog-routes.js';
 import { registerTemplateRoutes } from './routes/template-routes.js';
 
 export function buildApp(options: { auth?: WorkerAuth } = {}) {
@@ -44,7 +43,6 @@ export function buildApp(options: { auth?: WorkerAuth } = {}) {
   registerReportFiles(app);
   registerMediaAssets(app);
   registerConclusionGeneration(app);
-  registerCatalogRoutes(app);
   registerTemplateRoutes(app, { dataRoot });
 
   app.get('/api/local/text-library', async () => []);
