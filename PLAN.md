@@ -1,6 +1,6 @@
 # Plan de implementación local
 
-R194, 25-11-2026: retiro del subsistema de realce fotográfico y Web Workers (`PhotoInspection`, `photo-inspection.worker.ts`, `photo-suggestions.worker.ts`, `inspection-cases.ts`, `shared/photo-inspection.ts`, `shared/photo-suggestions.ts`, `shared/localized-photo.ts`, 14 archivos) según [SDD 053](specs/053-retiro-realce-fotografico.md). Conserva `PhotoPresentation` (zoom/giro/orientación) en taller y `ClientPhotoDetail` en cliente. Verificado con 208 pruebas backend (`test-db`), 18 pruebas Vitest y Docker.
+R194, 25-11-2026: retiro completo del subsistema de realce fotográfico, Web Workers y `photoViews`/`PhotoRecipe` (`PhotoInspection`, `photo-inspection.worker.ts`, `photo-suggestions.worker.ts`, `inspection-cases.ts`, `shared/photo-inspection.ts`, `shared/photo-suggestions.ts`, `shared/localized-photo.ts`, 15 archivos) según [SDD 053](specs/053-retiro-realce-fotografico.md). Conserva `PhotoPresentation` (zoom/giro/orientación) en taller y `ClientPhotoDetail` en cliente. Verificado con 204 pruebas backend (`test-db`), 18 pruebas Vitest y Docker.
 
 R193, 24-11-2026: eliminación de `local_hpi.saved_evaluation_versions` y `/versions` ([SDD 052](specs/052-sin-historial-versiones.md)). Cada informe conserva una única fila en `saved_evaluations` (estado `borrador`/`finalizado` + CAS interno), `report_files` valida integridad de PDF con `technical_sha256` sin snapshots duplicados y `media_assets` deduplica `.glb` y fotos.
 

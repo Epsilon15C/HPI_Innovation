@@ -288,98 +288,6 @@ export function pointZone(piece: CylinderPiece, axial: number, radius: number) {
   return piece === 'piston' && t > 0.16 && t < 0.82 ? 'ranuras' : zones[0].id;
 }
 
-export type PhotoToolId =
-  'contrast' | 'gamma' | 'grayscale' | 'edges' | 'local-contrast' | 'dark-marks' | 'scratches';
-export type PhotoStep = {
-  tool: PhotoToolId;
-  amount: number;
-  radius?: number;
-  minArea?: number;
-  direction?: 'horizontal' | 'vertical' | 'both';
-};
-export type EdgeStyle = {
-  mode: 'overlay' | 'isolated' | 'outline';
-  color: string;
-  background: string;
-  threshold: number;
-};
-export type PhotoRecipe = {
-  version: 1;
-  source?: { id: string; name?: string; rotation?: number };
-  roi?: { x: number; y: number; width: number; height: number };
-  steps: PhotoStep[];
-  edgeStyle?: EdgeStyle;
-};
-const PHOTO_TOOL_RANGES: Record<PhotoToolId, [number, number]> = {
-  'local-contrast': [0, 1],
-  'dark-marks': [0, 1],
-  scratches: [0, 1],
-  contrast: [0, 1],
-  gamma: [0.25, 3],
-  grayscale: [0, 1],
-  edges: [0, 1],
-};
-function clonePhotoRecipe(recipe: PhotoRecipe): PhotoRecipe {
-  if (!recipe || recipe.version !== 1 || !Array.isArray(recipe.steps) || recipe.steps.length > 8)
-    throw new Error('Receta no compatible');
-  for (const step of recipe.steps) {
-    const range = PHOTO_TOOL_RANGES[step?.tool];
-    if (
-      !range ||
-      !Number.isFinite(step.amount) ||
-      step.amount < range[0] ||
-      step.amount > range[1] ||
-      (step.radius !== undefined &&
-        (!Number.isInteger(step.radius) || step.radius < 1 || step.radius > 32)) ||
-      (step.minArea !== undefined &&
-        (!Number.isInteger(step.minArea) || step.minArea < 1 || step.minArea > 10000)) ||
-      (step.direction !== undefined && !['horizontal', 'vertical', 'both'].includes(step.direction))
-    )
-      throw new Error('Parámetro de realce inválido');
-  }
-  if (
-    recipe.source &&
-    (typeof recipe.source.id !== 'string' ||
-      recipe.source.id.length > 300 ||
-      (recipe.source.name !== undefined && typeof recipe.source.name !== 'string') ||
-      (recipe.source.rotation !== undefined && ![0, 90, 180, 270].includes(recipe.source.rotation)))
-  )
-    throw new Error('Referencia de fotografía inválida');
-  if (recipe.roi) {
-    const r = recipe.roi;
-    if (
-      ![r.x, r.y, r.width, r.height].every(Number.isFinite) ||
-      r.x < 0 ||
-      r.y < 0 ||
-      r.width <= 0 ||
-      r.height <= 0 ||
-      r.x + r.width > 1.00000001 ||
-      r.y + r.height > 1.00000001
-    )
-      throw new Error('Zona fuera de la imagen');
-  }
-  if (recipe.edgeStyle !== undefined) {
-    const style = recipe.edgeStyle;
-    if (
-      !style ||
-      !['overlay', 'isolated', 'outline'].includes(style.mode) ||
-      ![style.color, style.background].every(
-        (color) => typeof color === 'string' && /^#[0-9a-f]{6}$/i.test(color),
-      ) ||
-      !Number.isFinite(style.threshold) ||
-      style.threshold < 0 ||
-      style.threshold > 0.95
-    )
-      throw new Error('Estilo de bordes inválido');
-  }
-  return {
-    version: 1,
-    ...(recipe.source ? { source: { ...recipe.source } } : {}),
-    ...(recipe.roi ? { roi: { ...recipe.roi } } : {}),
-    steps: recipe.steps.map((step) => ({ ...step })),
-    ...(recipe.edgeStyle ? { edgeStyle: { ...recipe.edgeStyle } } : {}),
-  };
-}
 export type BasicPiece = CylinderPiece | 'intermedio';
 export type AssemblyVector = [number, number, number];
 export type AssemblyPart = {
@@ -456,7 +364,6 @@ export type AssemblyPoint = AssessmentState & {
   position: AssemblyVector;
   photoIds: string[];
   observation: string;
-  photoViews?: { photoId: string; recipe: PhotoRecipe }[];
 };
 export type AssemblyView = {
   schemaVersion: 1;
@@ -567,58 +474,13 @@ export function makeAssemblyPoint(
     input.photoIds.some((id) => !component.fotos.some((photo) => photo.id === id))
   )
     throw new Error('Selecciona fotos de esta pieza.');
-  validatePointPhotoViews(input);
   return { ...input, position: [...input.position], photoIds: [...new Set(input.photoIds)] };
 }
-export function validatePointPhotoViews(point: AssemblyPoint) {
-  if (point.photoViews === undefined) return;
-  if (!Array.isArray(point.photoViews) || point.photoViews.length > 200)
-    throw new Error('Vistas de fotografía inválidas');
-  const seen = new Set<string>();
-  for (const view of point.photoViews) {
-    if (
-      !view ||
-      typeof view.photoId !== 'string' ||
-      !point.photoIds.includes(view.photoId) ||
-      seen.has(view.photoId) ||
-      view.recipe?.source?.id !== view.photoId
-    )
-      throw new Error('La vista requiere una foto propia del punto y una fuente coincidente');
-    seen.add(view.photoId);
-    clonePhotoRecipe(view.recipe);
-  }
-}
-export function pointPhotoRecipe(point: AssemblyPoint, photoId: string) {
-  const view = point.photoViews?.find((view) => view.photoId === photoId);
-  return view ? clonePhotoRecipe(view.recipe) : undefined;
-}
-export function rememberPointPhotoView(
-  point: AssemblyPoint,
-  photoId: string,
-  recipe: PhotoRecipe,
-): AssemblyPoint {
-  const views =
-    point.photoViews
-      ?.filter((view) => view.photoId !== photoId)
-      .map((view) => ({ photoId: view.photoId, recipe: clonePhotoRecipe(view.recipe) })) || [];
-  const next = { ...point, photoViews: [...views, { photoId, recipe: clonePhotoRecipe(recipe) }] };
-  validatePointPhotoViews(next);
-  return next;
-}
 export function pointWithPhotos(point: AssemblyPoint, photoIds: string[]): AssemblyPoint {
-  const next = {
+  return {
     ...point,
     photoIds: [...new Set(photoIds)],
-    ...(point.photoViews
-      ? {
-          photoViews: point.photoViews
-            .filter((view) => photoIds.includes(view.photoId))
-            .map((view) => ({ photoId: view.photoId, recipe: clonePhotoRecipe(view.recipe) })),
-        }
-      : {}),
   };
-  validatePointPhotoViews(next);
-  return next;
 }
 export function assemblyPointDetails(
   state: AssemblyView,

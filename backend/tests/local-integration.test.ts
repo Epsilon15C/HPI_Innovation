@@ -298,53 +298,15 @@ test("PostgreSQL real · flujo de informes sin RAG", async (t) => {
       },
     );
     await t.test(
-      "R109/R110: recetas por punto/foto persisten completas, independientes y con revisión/cierre",
+      "SDD 053: assemblyView.points descarta photoViews obsoleto y no lo persiste en PostgreSQL",
       async () => {
-        const id = "point-views-" + randomUUID(),
+        const id = "point-views-retired-" + randomUUID(),
           dataUrl =
-            "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l+0AAAAASUVORK5CYII=",
-          recipe = {
-            version: 1,
-            source: { id: "photo1", name: "camisa.png", rotation: 90 },
-            roi: { x: 0.1, y: 0.2, width: 0.4, height: 0.5 },
-            steps: [{ tool: "edges", amount: 0.8 }],
-            edgeStyle: {
-              mode: "isolated",
-              color: "#00d9ff",
-              background: "#101820",
-              threshold: 0.25,
-            },
-          };
-        const point = {
-            id: "p1",
-            partId: "piece1",
-            position: [0.5, 1, 0],
-            photoIds: ["photo1"],
-            observation: "Nota",
-            photoViews: [{ photoId: "photo1", recipe }],
-          },
-          other = {
-            ...point,
-            id: "p2",
-            photoViews: [
-              {
-                photoId: "photo1",
-                recipe: {
-                  ...recipe,
-                  roi: { x: 0, y: 0, width: 1, height: 1 },
-                  steps: [
-                    { tool: "local-contrast", amount: 0.4, radius: 12 },
-                    { tool: "dark-marks", amount: 0.7, radius: 5, minArea: 12 },
-                  ],
-                  edgeStyle: { ...recipe.edgeStyle, mode: "outline" },
-                },
-              },
-            ],
-          };
-        const content = {
+            "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l+0AAAAASUVORK5CYII=";
+        const payload = {
           id,
-          ev: "EV QA vistas",
-          ot: "OT QA vistas",
+          ev: "EV QA sin realce",
+          ot: "OT QA sin realce",
           cliente: "QA aislada",
           componentesEvaluados: [
             {
@@ -370,133 +332,29 @@ test("PostgreSQL real · flujo de informes sin RAG", async (t) => {
                 offset: [0, 0, 0],
               },
             ],
-            points: [point, other],
-          },
-        };
-        assert.equal(
-          (
-            await call("PUT", "/saved-evaluations/" + id, {
-              expectedRevision: 0,
-              content,
-            })
-          ).statusCode,
-          200,
-        );
-        assert.deepEqual(
-          (await call("GET", "/saved-evaluations/" + id)).json().content
-            .assemblyView,
-          content.assemblyView,
-        );
-        for (const views of [
-          [
-            {
-              photoId: "photo1",
-              recipe: {
-                ...recipe,
-                edgeStyle: { ...recipe.edgeStyle, threshold: "0.25" },
-              },
-            },
-          ],
-          [
-            {
-              photoId: "photo1",
-              recipe: {
-                ...recipe,
-                edgeStyle: { ...recipe.edgeStyle, color: "red" },
-              },
-            },
-          ],
-          [
-            {
-              photoId: "photo1",
-              recipe: { ...recipe, source: { id: "another" } },
-            },
-          ],
-          [{ photoId: "another", recipe }],
-          point.photoViews.concat(point.photoViews),
-        ]) {
-          const bad = {
-            ...content,
-            assemblyView: {
-              ...content.assemblyView,
-              points: [{ ...point, photoViews: views }, other],
-            },
-          };
-          assert.equal(
-            (
-              await call("PUT", "/saved-evaluations/" + id, {
-                expectedRevision: 1,
-                content: bad,
-              })
-            ).statusCode,
-            400,
-          );
-        }
-        const edited = {
-          ...content,
-          assemblyView: {
-            ...content.assemblyView,
             points: [
               {
-                ...point,
-                photoViews: [
-                  {
-                    photoId: "photo1",
-                    recipe: {
-                      ...recipe,
-                      edgeStyle: { ...recipe.edgeStyle, background: "#ffffff" },
-                    },
-                  },
-                ],
+                id: "p1",
+                partId: "piece1",
+                position: [0.5, 1, 0],
+                photoIds: ["photo1"],
+                observation: "Nota",
+                photoViews: [{ photoId: "photo1", recipe: { version: 1, source: { id: "photo1" }, steps: [] } }],
               },
-              other,
             ],
           },
         };
         assert.equal(
           (
             await call("PUT", "/saved-evaluations/" + id, {
-              expectedRevision: 1,
-              content: edited,
-            })
-          ).json().revision,
-          2,
-        );
-        assert.equal(
-          (
-            await call("PUT", "/saved-evaluations/" + id, {
-              expectedRevision: 1,
-              content,
-            })
-          ).statusCode,
-          409,
-        );
-        assert.equal(
-          (
-            await pool.query(
-              "SELECT revision FROM local_hpi.saved_evaluations WHERE id=$1",
-              [id],
-            )
-          ).rows[0].revision,
-          2,
-        );
-        assert.equal(
-          (
-            await call("POST", "/saved-evaluations/" + id + "/finalize", {
-              expectedRevision: 2,
+              expectedRevision: 0,
+              content: payload,
             })
           ).statusCode,
           200,
         );
-        assert.equal(
-          (
-            await call("PUT", "/saved-evaluations/" + id, {
-              expectedRevision: 3,
-              content,
-            })
-          ).statusCode,
-          423,
-        );
+        const saved = (await call("GET", "/saved-evaluations/" + id)).json();
+        assert.equal(saved.content.assemblyView.points[0].photoViews, undefined);
       },
     );
     await t.test(

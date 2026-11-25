@@ -7,9 +7,9 @@ En taller el técnico evalúa el componente físicamente; las fotografías cumpl
 ## Alcance retirado
 
 - **Frontend**: `PhotoInspection.tsx`, `DeferredPhotoInspection.tsx`, `photo-inspection.css`, `services/photoSuggestions.ts`, `workers/photo-inspection.worker.ts`, `workers/photo-suggestions.worker.ts` y la acción «Ver detalle / realce» en `PhotoPresentation.tsx`.
-- **Backend**: `inspection-cases.ts` y su registro en `app.ts` (`/api/local/inspection-cases/*` pasa a no existir / responder `404` a trabajadores).
-- **Shared**: `photo-inspection.ts`, `photo-suggestions.ts`, `localized-photo.ts`.
-- **Pruebas obsoletas**: `inspection-cases.test.ts`, `photo-inspection.test.ts`, `photo-suggestions.test.ts`, `localized-photo.test.ts`.
+- **Backend**: `inspection-cases.ts` y su registro en `app.ts` (`/api/local/inspection-cases/*` pasa a no existir / responder `404` a trabajadores), más el retiro completo de `photoViews`/`photoRecipeSchema` en `assembly-view.ts` y `client-projection.ts`.
+- **Shared**: `photo-inspection.ts`, `photo-suggestions.ts`, `localized-photo.ts`, más `PhotoRecipe`/`photoViews` en `cylinder-viewer.ts`.
+- **Pruebas obsoletas**: `inspection-cases.test.ts`, `photo-inspection.test.ts`, `photo-suggestions.test.ts`, `localized-photo.test.ts`, `point-photo-views.test.ts`.
 
 ## Capacidades conservadas
 

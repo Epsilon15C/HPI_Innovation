@@ -128,8 +128,8 @@ export function clientProjection(
       parts: content.assemblyView.parts.map((p: any) =>
         pick(p, ['id', 'componentId', 'family', 'label', 'offset']),
       ),
-      points: content.assemblyView.points.map((p: any) => ({
-        ...pick(p, [
+      points: content.assemblyView.points.map((p: any) =>
+        pick(p, [
           'id',
           'partId',
           'position',
@@ -138,36 +138,7 @@ export function clientProjection(
           'workAssessment',
           'workAssessments',
         ]),
-        ...(p.photoViews
-          ? {
-              photoViews: p.photoViews.map((v: any) => ({
-                photoId: v.photoId,
-                recipe: {
-                  version: 1,
-                  ...(v.recipe.source
-                    ? { source: pick(v.recipe.source, ['id', 'name', 'rotation']) }
-                    : {}),
-                  ...(v.recipe.roi
-                    ? { roi: pick(v.recipe.roi, ['x', 'y', 'width', 'height']) }
-                    : {}),
-                  steps: v.recipe.steps.map((s: any) =>
-                    pick(s, ['tool', 'amount', 'radius', 'minArea', 'direction']),
-                  ),
-                  ...(v.recipe.edgeStyle
-                    ? {
-                        edgeStyle: pick(v.recipe.edgeStyle, [
-                          'mode',
-                          'color',
-                          'background',
-                          'threshold',
-                        ]),
-                      }
-                    : {}),
-                },
-              })),
-            }
-          : {}),
-      })),
+      ),
     };
   if (out.assemblyView)
     out.assemblyView.points.forEach((point: any, index: number) => {
