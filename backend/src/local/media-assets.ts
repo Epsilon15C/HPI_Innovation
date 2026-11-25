@@ -185,13 +185,7 @@ export function isValidPhotoRefOrDataUrl(p: any): boolean {
   const refId = extractAssetIdFromRef(p);
   if (refId) {
     if (p.dataUrl !== undefined && typeof p.dataUrl !== 'string') return false;
-    if (
-      typeof p.dataUrl === 'string' &&
-      !LOCAL_MEDIA_URL_REGEX.test(p.dataUrl) &&
-      !PHOTO_DATA_URL_REGEX.test(p.dataUrl) &&
-      !SVG_UTF8_DATA_URL_REGEX.test(p.dataUrl)
-    )
-      return false;
+    if (typeof p.dataUrl === 'string' && !LOCAL_MEDIA_URL_REGEX.test(p.dataUrl)) return false;
     return true;
   }
   if (typeof p.dataUrl !== 'string') return false;
