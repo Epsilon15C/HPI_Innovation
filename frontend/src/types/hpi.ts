@@ -239,8 +239,6 @@ export interface CadModelInfo {
 export interface PhotoDetailProps {
   detailKey: string;
   photo: PhotoItem;
-  initialRecipe?: import('../../../shared/photo-inspection').PhotoRecipe;
-  onRemember?: (recipe: import('../../../shared/photo-inspection').PhotoRecipe) => void;
   onClose: () => void;
 }
 

@@ -9,7 +9,6 @@ import {
 } from '../../../shared/photo-presentation';
 import { orientPhoto } from '../utils/photoOrientation';
 import './photo-presentation.css';
-import { DeferredPhotoInspection as PhotoInspection } from './DeferredPhotoInspection';
 export function PhotoPresentation({
   photo,
   onChange,
@@ -18,7 +17,6 @@ export function PhotoPresentation({
   onChange: (value: Partial<PhotoItem>) => void;
 }) {
   const [open, setOpen] = useState(false),
-    [inspect, setInspect] = useState(false),
     [zoom, setZoom] = useState('100'),
     [busy, setBusy] = useState(false),
     [error, setError] = useState('');
@@ -134,7 +132,6 @@ export function PhotoPresentation({
                 </button>
               </header>
               <div className="photo-viewer-actions">
-                <button onClick={() => setInspect(true)}>Ver detalle / realce</button>
                 <button
                   onClick={() =>
                     onChange({
@@ -174,7 +171,6 @@ export function PhotoPresentation({
           </div>,
           document.body,
         )}
-      {inspect && <PhotoInspection photo={photo} onClose={() => setInspect(false)} />}
     </>
   );
 }

@@ -24,6 +24,7 @@ export async function clientDeliveryChecks(t:any,main:any){await t.test('R114–
   const exchange=await req('POST','/api/client/session',{token});assert.equal(exchange.statusCode,200);assert.equal(exchange.json().deliveryId,delivery.id);assert.ok(String(exchange.headers['set-cookie']).includes('Path='+clientBase+'/'));const client=String(exchange.headers['set-cookie']).split(';')[0];assert.match(String(exchange.headers['set-cookie']),/HttpOnly; SameSite=Strict/);
   assert.equal((await req('GET','/api/local/saved-evaluations',undefined,client)).statusCode,401);
   assert.equal((await req('GET','/api/local/inspection-cases/suggestions',undefined,client)).statusCode,401);
+  assert.equal((await local('GET','/inspection-cases/suggestions')).statusCode,404);
   const view=await req('GET',clientBase+'/report',undefined,client);assert.equal(view.statusCode,200);assert.deepEqual(view.json().report.conclusiones,['Texto original']);assert.ok(!view.body.includes('PRIVATE'));assert.equal(view.json().report.savedRevision,2);
   assert.deepEqual((await req('GET',clientBase+'/pdf',undefined,client)).rawPayload,pdf);assert.equal((await req('GET',clientBase+'/assets/source-1.png',undefined,client)).statusCode,404);
   const otherToken=randomBytes(32).toString('base64url'),other=(await local('POST','/saved-evaluations/'+id+'/deliveries',{...ready,token:otherToken,requestKey:randomUUID()})).json(),otherSession=await req('POST','/api/client/session',{token:otherToken}),otherCookie=String(otherSession.headers['set-cookie']).split(';')[0];
