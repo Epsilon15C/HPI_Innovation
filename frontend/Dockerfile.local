@@ -5,7 +5,6 @@ RUN npm ci --ignore-scripts
 COPY frontend/ ./
 COPY brand ./public/brand
 COPY shared /shared
-COPY backend/src/local/text-safety.ts /backend/src/local/text-safety.ts
 COPY backend/src/local/report-overview.ts /backend/src/local/report-overview.ts
 ENV VITE_API_URL=/api/original-disabled
 FROM source AS audit
