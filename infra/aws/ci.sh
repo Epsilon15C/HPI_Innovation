@@ -15,7 +15,9 @@ trap 'echo "::error title=CI HPI::Falló $stage"' ERR
 python3 -m unittest discover -s infra/aws -p 'test_*.py'
 
 stage="build de PostgreSQL y API"
-docker build --pull -f backend/Dockerfile.db -t "$db" .
+db_base="postgres:17-alpine@sha256:742f40ea20b9ff2ff31db5458d127452988a2164df9e17441e191f3b72252193"
+docker pull "$db_base"
+docker tag "$db_base" "$db"
 docker build --pull -f backend/Dockerfile.local -t "$api" .
 
 stage="pruebas en PostgreSQL aislado"
