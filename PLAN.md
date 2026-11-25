@@ -1,5 +1,7 @@
 # Plan de implementación local
 
+R197, 25-11-2026: migración de runtime a **Node.js 26 LTS** (`node:26-alpine` en `backend/Dockerfile.local` y `frontend/Dockerfile.local`, [SDD 057](specs/057-migracion-node-26-lts.md)), validada en host (`v26.13.1`), Docker y `test-db`.
+
 R196, 25-11-2026: refactorización de `DraftStore` sobre `idb` ([SDD 055](specs/055-draft-store-idb.md)) y unificación de esquemas JSON Schema + TypeScript de `assemblyView` y `saved-evaluations` con `@sinclair/typebox` en `backend/src/local/schemas/` ([SDD 056](specs/056-esquemas-typebox.md)).
 
 R195, 25-11-2026: retiro de `pdf-lib`, `backend/Dockerfile.db` (`pgvector`), servicios `pool-*` en `compose.yaml`, residuos `rag` y 23 scripts/helpers huérfanos en `harness/` y `backend/tests/` ([SDD 054](specs/054-retiro-pdf-lib-y-pgvector.md)). Se usa `postgres:17-alpine` oficial y se conserva exportación Word (`pizzip`) + subida/visualización nativa de PDF.
