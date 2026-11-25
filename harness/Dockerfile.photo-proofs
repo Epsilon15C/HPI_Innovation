@@ -1,5 +1,0 @@
-FROM python:3.12-slim@sha256:cb33f7f771ecec2ef1225cf39b159591a040391bd73e4c01f00fdfc4c47611d2
-WORKDIR /workspace
-COPY harness/build-source-photo-proofs.py /workspace/build-source-photo-proofs.py
-ENV PYTHONDONTWRITEBYTECODE=1
-ENTRYPOINT ["python", "/workspace/build-source-photo-proofs.py"]

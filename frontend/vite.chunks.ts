@@ -39,13 +39,6 @@ export function hpiManualChunks(id: string): string | undefined {
     return 'vendor-r3f';
   }
 
-  if (
-    normalized.includes('/node_modules/pdf-lib/') ||
-    normalized.includes('/node_modules/@pdf-lib/')
-  ) {
-    return 'vendor-pdf';
-  }
-
   if (normalized.includes('/node_modules/pizzip/')) {
     return 'vendor-word';
   }

@@ -1,10 +1,7 @@
 name: hpi-informes-local
 services:
   db:
-    image: hpi-informes-local-db-vector
-    build:
-      context: .
-      dockerfile: backend/Dockerfile.db
+    image: postgres:17-alpine@sha256:742f40ea20b9ff2ff31db5458d127452988a2164df9e17441e191f3b72252193
     command: [postgres, -c, timezone=America/Lima]
     environment:
       POSTGRES_DB: hpi_local
@@ -58,37 +55,6 @@ services:
     volumes:
       - ./harness:/harness:ro
       - ./.local/auth:/auth
-  photo-proof-index:
-    profiles: [tools]
-    build:
-      context: .
-      dockerfile: harness/Dockerfile.photo-proofs
-    network_mode: none
-    read_only: true
-    volumes:
-      - ./.local/data:/data
-  pool-python:
-    profiles: [tools]
-    build:
-      context: .
-      dockerfile: harness/Dockerfile.pool
-    network_mode: none
-    volumes:
-      - ./harness:/workspace/harness:ro
-      - ./shared:/workspace/shared:ro
-      - ./brand:/workspace/brand:ro
-      - ./.local/data:/workspace/.local/data:ro
-      - ./.local/data/inspection-cases:/workspace/.local/data/inspection-cases
-  pool-render:
-    profiles: [tools]
-    image: hpi-informes-local-api
-    command:
-      [node, --import, tsx, /harness/render-inspection-pool.ts, /pool/job.json]
-    network_mode: none
-    volumes:
-      - ./harness:/harness:ro
-      - ./shared:/shared:ro
-      - ./.local/data/inspection-cases/build:/pool
   web-audit:
     profiles: [tools]
     build:
@@ -104,7 +70,7 @@ services:
     ports: ["127.0.0.1::8080"]
   restore-db:
     profiles: [restore]
-    image: hpi-informes-local-db-vector
+    image: postgres:17-alpine@sha256:742f40ea20b9ff2ff31db5458d127452988a2164df9e17441e191f3b72252193
     command: [postgres, -c, timezone=America/Lima]
     environment:
       POSTGRES_DB: hpi_restore_check
@@ -119,7 +85,7 @@ services:
       retries: 30
   test-db:
     profiles: [test]
-    image: hpi-informes-local-db-vector
+    image: postgres:17-alpine@sha256:742f40ea20b9ff2ff31db5458d127452988a2164df9e17441e191f3b72252193
     command:
       [
         postgres,

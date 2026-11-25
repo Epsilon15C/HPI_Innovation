@@ -243,7 +243,7 @@ export interface PhotoDetailProps {
 }
 
 export type PageId =
-  'inicio' | 'evaluaciones' | 'formulario' | 'documentos' | 'revision' | 'maestros' | 'rag';
+  'inicio' | 'evaluaciones' | 'formulario' | 'documentos' | 'revision' | 'maestros';
 
 export type FormTab =
   'generales' | 'componentes' | 'dimensiones' | 'repuestos' | 'documentos' | 'cad';

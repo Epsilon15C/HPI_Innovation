@@ -16,7 +16,7 @@ import { registerClientPortals } from './client-portals.js';
 import { registerCatalogRoutes } from './routes/catalog-routes.js';
 import { registerTemplateRoutes } from './routes/template-routes.js';
 
-export function buildApp(options: { rag?: any; auth?: WorkerAuth } = {}) {
+export function buildApp(options: { auth?: WorkerAuth } = {}) {
   const dataRoot = resolveDataRoot();
   const publicBaseUrl = options.auth?.publicBaseUrl || 'http://127.0.0.1:5183';
   const app = Fastify({ logger: false, bodyLimit: 50 * 1024 * 1024, trustProxy: true });
