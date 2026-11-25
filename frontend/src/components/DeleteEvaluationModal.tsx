@@ -94,12 +94,6 @@ export const DeleteEvaluationModal: React.FC<DeleteEvaluationModalProps> = ({
   const listStatus = reportListStatus(evaluation, identity);
   const isFinalizado = listStatus === 'Finalizado';
   const showElevatedWarning = isFinalizado || activeLinks > 0;
-  const displayVersion =
-    persisted && revision > 0
-      ? isFinalizado
-        ? 'Finalizado'
-        : 'Borrador'
-      : 'Local sin guardar';
 
   const handleClose = () => {
     if (busy || submittingRef.current) return;
@@ -210,18 +204,6 @@ export const DeleteEvaluationModal: React.FC<DeleteEvaluationModalProps> = ({
               {evaluation.ot ? ` · OT ${normalizeOt(evaluation.ot)}` : ' · Sin OT'}
             </span>
             <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
-              <span
-                style={{
-                  fontSize: '11px',
-                  background: '#e2e8f0',
-                  color: '#334155',
-                  padding: '2px 7px',
-                  borderRadius: '4px',
-                  fontWeight: 600,
-                }}
-              >
-                {displayVersion}
-              </span>
               <span
                 className={`status ${
                   isFinalizado ? 'status-approved' : getStatusClass(evaluation.estado)
