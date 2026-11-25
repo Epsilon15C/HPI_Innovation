@@ -1,10 +1,17 @@
 import type { FastifyInstance } from 'fastify';
 import { createHash } from 'node:crypto';
 import { pool, transaction } from './store.js';
+import { snapshotHash } from './domain.js';
 
 const reject = (message: string, statusCode = 400): never => {
   throw Object.assign(new Error(message), { statusCode });
 };
+const DOCUMENT_METADATA_KEYS = ['pdf', 'docxBaseGenerado', 'docxBaseFecha'] as const;
+export function technicalContentHash(content: Record<string, unknown>): string {
+  const clean = { ...content };
+  for (const field of DOCUMENT_METADATA_KEYS) delete clean[field];
+  return snapshotHash(clean);
+}
 const keySchema = {
   type: 'object',
   required: ['key'],
@@ -27,14 +34,24 @@ const slug = (value: string) =>
     .slice(0, 50) || 'pendiente';
 const simpleName = (content: any, revision: number, format: string, ordinal: number) =>
   `Informe_OT-${slug(content.ot || '')}_${slug(content.documentCode || content.ev || content.id || '')}_V${revision}${ordinal > 1 ? ' (' + ordinal + ')' : ''}.${format}`;
-// Download aliases use the archived version, so editing the report never renames its old files.
 const namedMetadata = `${metadata},
- (SELECT jsonb_build_object('ot',v.content->>'ot','ev',v.content->>'ev','documentCode',s.document_code,'id',v.id) FROM local_hpi.saved_evaluation_versions v JOIN local_hpi.saved_evaluations s ON s.id=v.id WHERE v.id=report_files.report_id AND v.revision=report_files.revision) AS naming,
+ (SELECT jsonb_build_object('ot',s.content->>'ot','ev',s.content->>'ev','documentCode',s.document_code,'id',s.id) FROM local_hpi.saved_evaluations s WHERE s.id=report_files.report_id) AS naming,
  (SELECT count(*)::integer FROM local_hpi.report_files sibling WHERE sibling.report_id=report_files.report_id AND sibling.revision=report_files.revision AND sibling.format=report_files.format AND sibling.number<=report_files.number) AS ordinal`;
 function present(file: any) {
   const { naming, ordinal, ...data } = file;
-  return { ...data, filename: simpleName(naming, data.revision, data.format, ordinal) };
+  let filename = data.filename;
+  if (typeof filename !== 'string' || !filename.startsWith('Informe_')) {
+    const legacyOt = typeof filename === 'string' ? filename.match(/_OT-([^_]+)_/)?.[1] : undefined;
+    filename = simpleName(
+      { ...(naming || {}), ...(legacyOt ? { ot: legacyOt } : {}) },
+      data.revision,
+      data.format,
+      ordinal || 1,
+    );
+  }
+  return { ...data, filename };
 }
+
 export function registerReportFiles(app: FastifyInstance) {
   app.get(
     '/api/local/saved-evaluations/:key/files',
@@ -131,10 +148,21 @@ export function registerReportFiles(app: FastifyInstance) {
           b.format,
           ordinal,
         );
+        const techSha = technicalContentHash(report.content || {});
         return (
           await c.query(
-            `INSERT INTO local_hpi.report_files(number,report_id,revision,format,filename,sha256,size,bytes) OVERRIDING SYSTEM VALUE VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING ${metadata}`,
-            [number, key, b.expectedRevision, b.format, filename, sha256, bytes.length, bytes],
+            `INSERT INTO local_hpi.report_files(number,report_id,revision,format,filename,sha256,technical_sha256,size,bytes) OVERRIDING SYSTEM VALUE VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING ${metadata}`,
+            [
+              number,
+              key,
+              b.expectedRevision,
+              b.format,
+              filename,
+              sha256,
+              techSha,
+              bytes.length,
+              bytes,
+            ],
           )
         ).rows[0];
       });

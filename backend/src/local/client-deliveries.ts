@@ -5,6 +5,7 @@ import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { pool, transaction } from './store.js';
 import { snapshotHash } from './domain.js';
+import { technicalContentHash } from './report-files.js';
 import { clientProjection } from './client-projection.js';
 import { readToken, sessionCookie, tokenHash, rejectAccess } from './worker-auth.js';
 import { UUID_PATTERN as uuid, TOKEN_PATTERN as tokenPattern } from './http-utils.js';
@@ -62,8 +63,7 @@ export async function clientAsset(dataRoot: string, name: string, reply: any) {
     throw error;
   }
 }
-type DeliveryReport = { revision: number; content: { pdf?: string } };
-const documentMetadata = ['pdf', 'docxBaseGenerado', 'docxBaseFecha'];
+type DeliveryReport = { revision: number; content: Record<string, unknown> & { pdf?: string } };
 
 async function matchingPdf(
   db: Pick<PoolClient, 'query'>,
@@ -72,20 +72,19 @@ async function matchingPdf(
   fileId?: string,
 ) {
   const explicitPdf = typeof report.content.pdf === 'string' && Boolean(report.content.pdf.trim());
+  const currentTechHash = technicalContentHash(report.content || {});
   // A file uploaded in Gestión documental can precede the save of its receipt or finalization.
-  // Only documentary metadata may differ from the archived snapshot.
+  // Only documentary metadata may differ from the archived file's technical_sha256.
   const result = await db.query<{ id: string }>(
     `
    SELECT f.id FROM local_hpi.report_files f
-   JOIN local_hpi.saved_evaluation_versions v ON v.id=f.report_id AND v.revision=f.revision
    WHERE f.report_id=$1 AND f.format='pdf'
      AND ($4::uuid IS NULL OR f.id=$4)
-     AND (f.revision=$2 OR ($5::boolean AND f.revision<$2
-       AND v.content - $6::text[] = $3::jsonb - $6::text[]))
+     AND (f.revision=$2 OR ($5::boolean AND f.revision<$2 AND f.technical_sha256=$3))
    ORDER BY f.revision DESC, f.created_at DESC, f.number DESC
    LIMIT 1
  `,
-    [reportId, report.revision, report.content, fileId ?? null, explicitPdf, documentMetadata],
+    [reportId, report.revision, currentTechHash, fileId ?? null, explicitPdf],
   );
   return result.rows[0];
 }

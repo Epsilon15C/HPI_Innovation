@@ -121,15 +121,17 @@ test("PostgreSQL real · flujo de informes sin RAG", async (t) => {
         assert.ok(list.json().some((row: any) => row.id === key));
         assert.ok(!list.body.includes(photo));
         assert.equal(
-          Number(
-            (
-              await pool.query(
-                "SELECT count(*) n FROM local_hpi.saved_evaluation_versions WHERE id=$1",
-                [key],
-              )
-            ).rows[0].n,
-          ),
-          2,
+          (
+            await pool.query(
+              "SELECT to_regclass('local_hpi.saved_evaluation_versions') AS tbl",
+            )
+          ).rows[0].tbl,
+          null,
+        );
+        assert.equal(
+          (await call("GET", "/saved-evaluations/" + key + "/versions"))
+            .statusCode,
+          404,
         );
         assert.equal(
           (
@@ -287,11 +289,11 @@ test("PostgreSQL real · flujo de informes sin RAG", async (t) => {
         assert.equal(
           (
             await pool.query(
-              "SELECT content FROM local_hpi.saved_evaluation_versions WHERE id=$1 AND revision=1",
+              "SELECT count(*)::int AS n FROM local_hpi.saved_evaluations WHERE id=$1",
               [id],
             )
-          ).rows[0].content.assemblyView.parts[0].offset[1],
-          0,
+          ).rows[0].n,
+          1,
         );
       },
     );
@@ -469,14 +471,14 @@ test("PostgreSQL real · flujo de informes sin RAG", async (t) => {
           ).statusCode,
           409,
         );
-        assert.deepEqual(
+        assert.equal(
           (
             await pool.query(
-              "SELECT content FROM local_hpi.saved_evaluation_versions WHERE id=$1 AND revision=1",
+              "SELECT revision FROM local_hpi.saved_evaluations WHERE id=$1",
               [id],
             )
-          ).rows[0].content.assemblyView.points[0].photoViews,
-          point.photoViews,
+          ).rows[0].revision,
+          2,
         );
         assert.equal(
           (
@@ -558,10 +560,11 @@ test("PostgreSQL real · flujo de informes sin RAG", async (t) => {
           ).statusCode,
           200,
         );
-        const versions = (
-          await call("GET", "/saved-evaluations/" + id + "/versions")
-        ).json();
-        assert.ok(versions.length >= 2);
+        assert.equal(
+          (await call("GET", "/saved-evaluations/" + id + "/versions"))
+            .statusCode,
+          404,
+        );
         assert.equal(
           (await call("GET", "/saved-evaluations/" + id)).json().content
             .dimensiones["Cuerpo intermedio 2"].A,
@@ -647,15 +650,15 @@ test("PostgreSQL real · flujo de informes sin RAG", async (t) => {
           ).json().revision,
           4,
         );
-        assert.deepEqual(
-          (
-            await pool.query(
-              "SELECT revision,editing_status FROM local_hpi.saved_evaluation_versions WHERE id=$1 ORDER BY revision",
-              [key],
-            )
-          ).rows.map((r) => r.editing_status),
-          ["borrador", "finalizado", "borrador", "borrador"],
-        );
+        const finalState = (
+          await pool.query(
+            "SELECT revision,editing_status FROM local_hpi.saved_evaluations WHERE id=$1",
+            [key],
+          )
+        ).rows;
+        assert.equal(finalState.length, 1);
+        assert.equal(finalState[0].revision, 4);
+        assert.equal(finalState[0].editing_status, "borrador");
       },
     );
     await t.test(
@@ -882,13 +885,10 @@ test("PostgreSQL real · flujo de informes sin RAG", async (t) => {
           ).statusCode,
           200,
         );
-        const versions = (
-          await call("GET", "/saved-evaluations/" + reportKey + "/versions")
+        const currentSaved = (
+          await call("GET", "/saved-evaluations/" + reportKey)
         ).json();
-        assert.deepEqual(
-          versions.map((v: any) => v.editingStatus),
-          ["finalizado", "borrador"],
-        );
+        assert.equal(currentSaved.editingStatus, "finalizado");
       },
     );
     await t.test(

@@ -20,23 +20,8 @@ CREATE TABLE IF NOT EXISTS local_hpi.saved_evaluations (
   editing_status text NOT NULL DEFAULT 'borrador' CHECK(editing_status IN ('borrador', 'finalizado'))
 );
 
--- Preserve history and tombstones created by earlier releases.
+-- Preserve tombstones created by earlier releases.
 ALTER TABLE local_hpi.saved_evaluations ADD COLUMN IF NOT EXISTS deleted_at timestamptz;
-
-CREATE TABLE IF NOT EXISTS local_hpi.saved_evaluation_versions (
-  id text NOT NULL REFERENCES local_hpi.saved_evaluations(id),
-  revision integer NOT NULL CHECK(revision > 0),
-  content jsonb NOT NULL CHECK(jsonb_typeof(content) = 'object'),
-  sha256 text NOT NULL,
-  saved_at timestamptz NOT NULL DEFAULT now(),
-  editing_status text NOT NULL DEFAULT 'borrador' CHECK(editing_status IN ('borrador', 'finalizado')),
-  PRIMARY KEY(id, revision)
-);
-
-INSERT INTO local_hpi.saved_evaluation_versions (id, revision, content, sha256, saved_at, editing_status)
-SELECT id, revision, content, sha256, saved_at, editing_status
-FROM local_hpi.saved_evaluations
-ON CONFLICT (id, revision) DO NOTHING;
 
 CREATE UNIQUE INDEX IF NOT EXISTS saved_document_code_unique ON local_hpi.saved_evaluations(document_code);
 CREATE INDEX IF NOT EXISTS saved_evaluations_saved_at ON local_hpi.saved_evaluations(saved_at DESC);
@@ -49,15 +34,15 @@ CREATE TABLE IF NOT EXISTS local_hpi.report_files (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   number bigint GENERATED ALWAYS AS IDENTITY,
   code text GENERATED ALWAYS AS ('ARC-' || lpad(number::text, GREATEST(6, length(number::text)), '0')) STORED UNIQUE,
-  report_id text NOT NULL,
+  report_id text NOT NULL REFERENCES local_hpi.saved_evaluations(id),
   revision integer NOT NULL CHECK(revision > 0),
   format text NOT NULL CHECK(format IN ('docx', 'pdf')),
   filename text NOT NULL,
   sha256 text NOT NULL CHECK(length(sha256) = 64),
+  technical_sha256 text CHECK(technical_sha256 IS NULL OR length(technical_sha256) = 64),
   size integer NOT NULL CHECK(size > 0 AND size <= 31457280),
   bytes bytea NOT NULL,
   created_at timestamptz NOT NULL DEFAULT now(),
-  FOREIGN KEY(report_id, revision) REFERENCES local_hpi.saved_evaluation_versions(id, revision),
   UNIQUE(report_id, revision, format, sha256)
 );
 
@@ -247,10 +232,6 @@ CREATE OR REPLACE FUNCTION local_hpi.immutable_export() RETURNS trigger LANGUAGE
 BEGIN RAISE EXCEPTION 'Exportaciones inmutables'; END $$;
 DROP TRIGGER IF EXISTS report_files_immutable ON local_hpi.report_files;
 CREATE TRIGGER report_files_immutable BEFORE UPDATE OR DELETE ON local_hpi.report_files
-  FOR EACH ROW EXECUTE FUNCTION local_hpi.immutable_export();
-
-DROP TRIGGER IF EXISTS learning_source_immutable ON local_hpi.saved_evaluation_versions;
-CREATE TRIGGER learning_source_immutable BEFORE UPDATE OR DELETE ON local_hpi.saved_evaluation_versions
   FOR EACH ROW EXECUTE FUNCTION local_hpi.immutable_export();
 
 DROP TRIGGER IF EXISTS media_assets_immutable ON local_hpi.media_assets;
