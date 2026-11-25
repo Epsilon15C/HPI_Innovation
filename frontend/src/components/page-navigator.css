@@ -1,10 +1,101 @@
-.report-pagination{display:flex;align-items:center;gap:7px;min-width:0;flex-shrink:0;padding:7px;background:#fff;border:1px solid #d4e2e5;border-radius:11px;box-shadow:0 2px 5px #173d4905;color:#204854}
-.report-pagination .report-pagination-arrow{display:grid;place-items:center;flex:0 0 32px;width:32px;height:34px;padding:0;border:0;border-radius:7px;background:#eef5f6;color:#176f81;cursor:pointer}
-.report-pagination .report-pagination-arrow:hover:enabled{background:#dceef0}.report-pagination .report-pagination-arrow:disabled{background:transparent;color:#bacacf;cursor:default}
-.report-pagination-count{display:flex;align-items:baseline;white-space:nowrap;gap:3px;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;padding:0 8px 0 1px;border-right:1px solid #e2ebee}.report-pagination-count>span{font-size:11px;font-weight:500;color:#6c858e}
-.report-pagination-selection{flex:1;min-width:0}.report-pagination .report-pagination-selection select{display:block;width:100%;max-width:100%;min-width:0;margin:0;padding:7px 20px 7px 3px;border:0;border-radius:5px;background-color:transparent;color:#294e59;font-size:12px;line-height:1.4;cursor:pointer;text-overflow:ellipsis}
-.report-pagination button:focus-visible,.report-pagination select:focus-visible{outline:2px solid #168397;outline-offset:2px}.pages-modal>.report-pagination{width:min(100%,720px);align-self:center}.report-pages-panel .report-pagination{width:100%}
-@media(max-width:420px){.report-pagination{gap:4px;padding:5px}.report-pagination .report-pagination-arrow{flex-basis:29px;width:29px}.report-pagination-count{padding-right:6px}.report-pagination .report-pagination-selection select{font-size:11px}}
+.report-pagination {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  flex-shrink: 0;
+  padding: 7px;
+  background: #fff;
+  border: 1px solid #d4e2e5;
+  border-radius: 11px;
+  box-shadow: 0 2px 5px #173d4905;
+  color: #204854;
+}
+.report-pagination .report-pagination-arrow {
+  display: grid;
+  place-items: center;
+  flex: 0 0 32px;
+  width: 32px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: #eef5f6;
+  color: #176f81;
+  cursor: pointer;
+}
+.report-pagination .report-pagination-arrow:hover:enabled {
+  background: #dceef0;
+}
+.report-pagination .report-pagination-arrow:disabled {
+  background: transparent;
+  color: #bacacf;
+  cursor: default;
+}
+.report-pagination-count {
+  display: flex;
+  align-items: baseline;
+  white-space: nowrap;
+  gap: 3px;
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  padding: 0 8px 0 1px;
+  border-right: 1px solid #e2ebee;
+}
+.report-pagination-count > span {
+  font-size: 11px;
+  font-weight: 500;
+  color: #6c858e;
+}
+.report-pagination-selection {
+  flex: 1;
+  min-width: 0;
+}
+.report-pagination .report-pagination-selection select {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 7px 20px 7px 3px;
+  border: 0;
+  border-radius: 5px;
+  background-color: transparent;
+  color: #294e59;
+  font-size: 12px;
+  line-height: 1.4;
+  cursor: pointer;
+  text-overflow: ellipsis;
+}
+.report-pagination button:focus-visible,
+.report-pagination select:focus-visible {
+  outline: 2px solid #168397;
+  outline-offset: 2px;
+}
+.pages-modal > .report-pagination {
+  width: min(100%, 720px);
+  align-self: center;
+}
+.report-pages-panel .report-pagination {
+  width: 100%;
+}
+@media (max-width: 420px) {
+  .report-pagination {
+    gap: 4px;
+    padding: 5px;
+  }
+  .report-pagination .report-pagination-arrow {
+    flex-basis: 29px;
+    width: 29px;
+  }
+  .report-pagination-count {
+    padding-right: 6px;
+  }
+  .report-pagination .report-pagination-selection select {
+    font-size: 11px;
+  }
+}
 .pagination-bar {
   display: flex;
   align-items: center;

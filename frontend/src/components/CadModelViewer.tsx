@@ -1,411 +1,34 @@
-import React, { useEffect, useRef, useState, useMemo } from 'react';
-import { Canvas, useThree, type ThreeEvent } from '@react-three/fiber';
-import { OrbitControls, Html } from '@react-three/drei';
+import React, { useEffect, useState, useMemo } from 'react';
+import { Canvas } from '@react-three/fiber';
 import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { RotateCw, Play, Pause, AlertCircle, Loader2, Sliders, X } from 'lucide-react';
+import { workAssessmentColors, workAssessmentLabels } from '../../../shared/cylinder-viewer';
 import {
-  RotateCw,
-  Play,
-  Pause,
-  AlertCircle,
-  Loader2,
-  Sliders,
-  X,
-} from 'lucide-react';
-import { workAssessmentColors, workAssessmentLabels, type WorkAssessmentStatus } from '../../../shared/cylinder-viewer';
+  dataUriToArrayBuffer,
+  detectComponentFamily,
+  familyDisplayNames,
+  getObjectComponentFamily,
+  type CadComponentDetail,
+  type CadComponentPhoto,
+  type CadHotspot,
+  type CadModelStats,
+  type CadModelViewerProps,
+  type CadRenderMode,
+} from './cad/cadModelUtils';
+import { LoadedScene, SceneSetup } from './cad/CadSceneCanvas';
 
-export interface CadModelStats {
-  meshCount: number;
-  vertexCount: number;
-  dimensions: { x: number; y: number; z: number };
-  detectedParts: string[];
-}
-
-export type CadRenderMode = 'assessment' | 'original' | 'metallic' | 'wireframe';
-
-export interface CadComponentPhoto {
-  id: string;
-  nombre: string;
-  dataUrl: string;
-}
-
-export interface CadComponentDetail {
-  id: string;
-  tipo: string;
-  posicion?: string;
-  comentario?: string;
-  recomendacion?: string;
-  workAssessment?: 'good' | 'minor' | 'work' | 'pending';
-  fotos?: CadComponentPhoto[];
-}
-
-export interface CadHotspot {
-  id: string;
-  partFamily?: string;
-  position: [number, number, number];
-  label?: string;
-  status?: WorkAssessmentStatus;
-  observation?: string;
-  photoUrl?: string;
-}
-
-export interface CadModelViewerProps {
-  src: string; // Base64 dataUrl, blob url, or http url
-  filename?: string;
-  assessments?: Record<string, 'good' | 'minor' | 'work' | 'pending'>;
-  components?: CadComponentDetail[];
-  points?: CadHotspot[];
-  renderMode?: CadRenderMode;
-  autoRotate?: boolean;
-  onLoaded?: (stats: CadModelStats) => void;
-  onError?: (err: string) => void;
-  height?: string | number;
-  showControls?: boolean;
-}
-
-// Map common names from Autodesk Inventor to cylinder parts
-export function detectComponentFamily(name: string): string | null {
-  if (!name) return null;
-  const n = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-  if (n.includes('camisa') || n.includes('barrel') || n.includes('cilindro') || n.includes('tubo') || n.includes('cylinder_body')) return 'camisa';
-  if (n.includes('vastago') || n.includes('rod') || n.includes('eje') || n.includes('piston_rod') || n.includes('cancamo')) return 'vastago';
-  if (n.includes('tapa_post') || n.includes('tapa post') || n.includes('rear_cap') || n.includes('fondo') || n.includes('culata')) return 'tapa_posterior';
-  if (n.includes('tapa') || n.includes('cap') || n.includes('gland') || n.includes('head')) return 'tapa';
-  if (n.includes('piston') || n.includes('embolo')) return 'piston';
-  if (n.includes('sobretapa') || n.includes('sobre-tapa') || n.includes('front_cover')) return 'sobretapa';
-  if (n.includes('intermedio') || n.includes('intermediate') || n.includes('etapa')) return 'intermedio';
-  return null;
-}
-
-// Recursively traverse up ancestor chain until recognized family is found
-export function getObjectComponentFamily(obj: THREE.Object3D): string | null {
-  let curr: THREE.Object3D | null = obj;
-  while (curr && curr.type !== 'Scene') {
-    if (curr.name) {
-      const fam = detectComponentFamily(curr.name);
-      if (fam) return fam;
-    }
-    curr = curr.parent;
-  }
-  return null;
-}
-
-export const familyDisplayNames: Record<string, string> = {
-  camisa: 'Camisa / Cilindro',
-  vastago: 'Vástago cromado',
-  tapa: 'Tapa principal / Cabezal',
-  piston: 'Pistón hidráulico',
-  tapa_posterior: 'Tapa posterior / Fondo',
-  sobretapa: 'Sobretapa delantera',
-  intermedio: 'Cuerpo intermedio',
+export {
+  detectComponentFamily,
+  familyDisplayNames,
+  getObjectComponentFamily,
+  type CadComponentDetail,
+  type CadComponentPhoto,
+  type CadHotspot,
+  type CadModelStats,
+  type CadModelViewerProps,
+  type CadRenderMode,
 };
-
-interface LoadedSceneProps {
-  gltf: GLTF;
-  renderMode: CadRenderMode;
-  assessments?: Record<string, 'good' | 'minor' | 'work' | 'pending'>;
-  separation: number;
-  selectedFamily: string | null;
-  onSelectFamily: (family: string | null) => void;
-  hotspots?: CadHotspot[];
-  onSelectHotspot?: (id: string) => void;
-}
-
-const LoadedScene: React.FC<LoadedSceneProps> = ({
-  gltf,
-  renderMode,
-  assessments,
-  separation,
-  selectedFamily,
-  onSelectFamily,
-  hotspots = [],
-  onSelectHotspot,
-}) => {
-  const { invalidate } = useThree();
-
-  // Cache initial positions and compute cylinder orientation
-  const sceneAnalysis = useMemo(() => {
-    const scene = gltf.scene;
-
-    // Cache original child positions
-    scene.children.forEach((child) => {
-      if (!child.userData.__origPos) {
-        child.userData.__origPos = child.position.clone();
-      }
-    });
-
-    // Compute bounding box & axis
-    const overallBox = new THREE.Box3().setFromObject(scene);
-    const size = overallBox.getSize(new THREE.Vector3());
-    const center = overallBox.getCenter(new THREE.Vector3());
-
-    let axis: 'x' | 'y' | 'z' = 'z';
-    if (size.x >= size.y && size.x >= size.z) axis = 'x';
-    else if (size.y >= size.x && size.y >= size.z) axis = 'y';
-    else axis = 'z';
-
-    const maxDim = Math.max(size.x, size.y, size.z, 0.1);
-
-    // Detect front vs rear direction (+1 or -1 along axis)
-    let frontCoord = 0;
-    let rearCoord = 0;
-    let hasFront = false;
-    let hasRear = false;
-
-    scene.children.forEach((child) => {
-      const fam = getObjectComponentFamily(child);
-      const b = new THREE.Box3().setFromObject(child);
-      const cCenter = b.getCenter(new THREE.Vector3());
-      if (fam === 'vastago' || fam === 'tapa') {
-        frontCoord += cCenter[axis];
-        hasFront = true;
-      } else if (fam === 'piston' || fam === 'tapa_posterior') {
-        rearCoord += cCenter[axis];
-        hasRear = true;
-      }
-    });
-
-    let dir = 1;
-    if (hasFront && hasRear) {
-      dir = frontCoord >= rearCoord ? 1 : -1;
-    }
-
-    return { axis, dir, maxDim, center };
-  }, [gltf]);
-
-  // Handle Explosion / Despiece separation
-  useEffect(() => {
-    const { axis, dir, maxDim, center } = sceneAnalysis;
-    const factor = Math.max(0, Math.min(100, separation)) / 100;
-    const scene = gltf.scene;
-
-    scene.children.forEach((child) => {
-      const origPos = (child.userData.__origPos as THREE.Vector3) || child.position;
-      const fam = getObjectComponentFamily(child);
-      let offsetVal = 0;
-
-      if (fam === 'vastago') {
-        offsetVal = dir * maxDim * 0.90 * factor;
-      } else if (fam === 'tapa' || fam === 'sobretapa') {
-        offsetVal = dir * maxDim * 0.45 * factor;
-      } else if (fam === 'piston') {
-        offsetVal = -dir * maxDim * 0.45 * factor;
-      } else if (fam === 'tapa_posterior') {
-        offsetVal = -dir * maxDim * 0.75 * factor;
-      } else if (fam === 'camisa') {
-        offsetVal = -dir * maxDim * 0.05 * factor;
-      } else {
-        // Welds or generic parts: displace slightly along axis based on its position relative to center
-        const childBox = new THREE.Box3().setFromObject(child);
-        const centerCoord = (childBox.min[axis] + childBox.max[axis]) / 2;
-        const sign = centerCoord >= center[axis] ? 1 : -1;
-        offsetVal = sign * dir * maxDim * 0.20 * factor;
-      }
-
-      const nextPos = origPos.clone();
-      nextPos[axis] += offsetVal;
-      child.position.copy(nextPos);
-    });
-
-    invalidate();
-  }, [gltf, separation, sceneAnalysis, invalidate]);
-
-  // Handle Render Mode & Damage Semáforo materials
-  useEffect(() => {
-    const scene = gltf.scene;
-
-    // Cache original materials
-    scene.traverse((child) => {
-      if ((child as THREE.Mesh).isMesh) {
-        const mesh = child as THREE.Mesh;
-        if (!mesh.userData.__origMaterial) {
-          mesh.userData.__origMaterial = mesh.material;
-        }
-      }
-    });
-
-    const metallicMat = new THREE.MeshStandardMaterial({
-      color: '#94a3b8',
-      metalness: 0.85,
-      roughness: 0.28,
-    });
-
-    const wireframeMat = new THREE.MeshStandardMaterial({
-      color: '#007e91',
-      wireframe: true,
-    });
-
-    scene.traverse((child) => {
-      if ((child as THREE.Mesh).isMesh) {
-        const mesh = child as THREE.Mesh;
-        mesh.castShadow = true;
-        mesh.receiveShadow = true;
-
-        const fam = getObjectComponentFamily(mesh);
-        const isSelected = selectedFamily && fam === selectedFamily;
-
-        if (renderMode === 'original') {
-          mesh.material = mesh.userData.__origMaterial || mesh.material;
-        } else if (renderMode === 'metallic') {
-          if (isSelected) {
-            mesh.material = new THREE.MeshStandardMaterial({
-              color: '#38bdf8',
-              metalness: 0.85,
-              roughness: 0.28,
-              emissive: new THREE.Color('#0284c7'),
-              emissiveIntensity: 0.35,
-            });
-          } else {
-            mesh.material = metallicMat;
-          }
-        } else if (renderMode === 'wireframe') {
-          mesh.material = wireframeMat;
-        } else if (renderMode === 'assessment') {
-          let status: WorkAssessmentStatus = 'pending';
-          if (fam && assessments && assessments[fam]) {
-            status = assessments[fam];
-          }
-          const baseColor = workAssessmentColors[status] || '#94a3b8';
-
-          mesh.material = new THREE.MeshStandardMaterial({
-            color: baseColor,
-            metalness: 0.52,
-            roughness: 0.36,
-            emissive: isSelected ? new THREE.Color('#38bdf8') : new THREE.Color('#000000'),
-            emissiveIntensity: isSelected ? 0.35 : 0,
-          });
-        }
-      }
-    });
-
-    invalidate();
-  }, [gltf, renderMode, assessments, selectedFamily, invalidate]);
-
-  // Click on mesh to select part family
-  const handleMeshClick = (e: ThreeEvent<MouseEvent>) => {
-    e.stopPropagation();
-    if (e.delta > 4) return; // Ignore drag/orbit movements
-    const fam = getObjectComponentFamily(e.object);
-    if (fam) {
-      onSelectFamily(fam === selectedFamily ? null : fam);
-    }
-  };
-
-  return (
-    <group onPointerDown={handleMeshClick}>
-      <primitive object={gltf.scene} />
-
-      {/* Render Hotspot markers on the CAD model */}
-      {hotspots.map((spot, idx) => {
-        const status = spot.status || 'pending';
-        const color = workAssessmentColors[status] || '#94a3b8';
-        return (
-          <group key={spot.id || idx} position={spot.position}>
-            <mesh
-              onClick={(e) => {
-                e.stopPropagation();
-                onSelectHotspot?.(spot.id);
-              }}
-            >
-              <sphereGeometry args={[0.025, 16, 16]} />
-              <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.6} />
-            </mesh>
-            <Html center distanceFactor={8} zIndexRange={[10, 0]}>
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onSelectHotspot?.(spot.id);
-                }}
-                style={{
-                  width: '24px',
-                  height: '24px',
-                  borderRadius: '50%',
-                  background: color,
-                  color: '#ffffff',
-                  border: '2px solid #ffffff',
-                  boxShadow: '0 2px 6px rgba(0,0,0,0.4)',
-                  fontSize: '11px',
-                  fontWeight: 700,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  cursor: 'pointer',
-                  transform: 'scale(1)',
-                  transition: 'transform 0.15s ease',
-                }}
-                title={spot.label || `Punto ${idx + 1}`}
-              >
-                {idx + 1}
-              </button>
-            </Html>
-          </group>
-        );
-      })}
-    </group>
-  );
-};
-
-interface SceneSetupProps {
-  cameraDistance: number;
-  autoRotate: boolean;
-  cameraView: 'iso' | 'front' | 'side' | 'top';
-  resetSignal: number;
-}
-
-const SceneSetup: React.FC<SceneSetupProps> = ({ cameraDistance, autoRotate, cameraView, resetSignal }) => {
-  const { camera, invalidate } = useThree();
-  const controlsRef = useRef<any>(null);
-
-  useEffect(() => {
-    const d = cameraDistance || 5;
-    let pos: [number, number, number] = [d * 0.9, d * 0.6, d * 1.2];
-
-    if (cameraView === 'front') {
-      pos = [0, 0, d * 1.5];
-    } else if (cameraView === 'side') {
-      pos = [d * 1.5, 0, 0];
-    } else if (cameraView === 'top') {
-      pos = [0, d * 1.5, 0.001];
-    } else {
-      // iso
-      pos = [d * 0.85, d * 0.65, d * 1.15];
-    }
-
-    camera.position.set(...pos);
-    camera.lookAt(0, 0, 0);
-    if (controlsRef.current) {
-      controlsRef.current.target.set(0, 0, 0);
-      controlsRef.current.update();
-    }
-    invalidate();
-  }, [cameraView, resetSignal, cameraDistance, camera, invalidate]);
-
-  return (
-    <OrbitControls
-      ref={controlsRef}
-      makeDefault
-      autoRotate={autoRotate}
-      autoRotateSpeed={1.5}
-      enableDamping
-      dampingFactor={0.06}
-      minDistance={0.3}
-      maxDistance={cameraDistance * 10}
-    />
-  );
-};
-
-function dataUriToArrayBuffer(dataUri: string): ArrayBuffer {
-  const commaIdx = dataUri.indexOf(',');
-  const base64 = commaIdx >= 0 ? dataUri.slice(commaIdx + 1) : dataUri;
-  const binaryString = atob(base64);
-  const len = binaryString.length;
-  const bytes = new Uint8Array(len);
-  for (let i = 0; i < len; i++) {
-    bytes[i] = binaryString.charCodeAt(i);
-  }
-  return bytes.buffer;
-}
 
 export const CadModelViewer: React.FC<CadModelViewerProps> = ({
   src,
@@ -426,7 +49,7 @@ export const CadModelViewer: React.FC<CadModelViewerProps> = ({
   const [cameraDistance, setCameraDistance] = useState(6);
   // Default to assessment mode if assessments are provided, otherwise original
   const [activeRenderMode, setActiveRenderMode] = useState<CadRenderMode>(
-    renderMode || (assessments && Object.keys(assessments).length > 0 ? 'assessment' : 'original')
+    renderMode || (assessments && Object.keys(assessments).length > 0 ? 'assessment' : 'original'),
   );
   const [separation, setSeparation] = useState(0); // 0 to 100%
   const [isRotating, setIsRotating] = useState(autoRotate);
@@ -521,7 +144,7 @@ export const CadModelViewer: React.FC<CadModelViewerProps> = ({
         if (src.startsWith('data:')) {
           arrayBuffer = dataUriToArrayBuffer(src);
         } else {
-          const res = await fetch(src);
+          const res = await fetch(src, { credentials: 'same-origin' });
           if (!res.ok) throw new Error(`HTTP ${res.status}: ${res.statusText}`);
           arrayBuffer = await res.arrayBuffer();
         }
@@ -545,7 +168,7 @@ export const CadModelViewer: React.FC<CadModelViewerProps> = ({
             setErrorMsg(msg);
             onError?.(msg);
             setLoading(false);
-          }
+          },
         );
       } catch (err: any) {
         if (!isMounted) return;
@@ -641,7 +264,13 @@ export const CadModelViewer: React.FC<CadModelViewerProps> = ({
               <button
                 type="button"
                 className={activeRenderMode === 'assessment' ? 'primary' : 'outline'}
-                style={{ fontSize: '11px', padding: '4px 9px', display: 'flex', alignItems: 'center', gap: '5px' }}
+                style={{
+                  fontSize: '11px',
+                  padding: '4px 9px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '5px',
+                }}
                 onClick={() => setActiveRenderMode('assessment')}
                 title="Semáforo de daños HPI (Verde/Amarillo/Rojo)"
               >
@@ -713,7 +342,9 @@ export const CadModelViewer: React.FC<CadModelViewerProps> = ({
               style={{ width: '100px', cursor: 'pointer', accentColor: '#007e91' }}
               title="Desliza para separar las piezas en vista explosionada"
             />
-            <span style={{ minWidth: '32px', textAlign: 'right', fontWeight: 700, color: '#38bdf8' }}>
+            <span
+              style={{ minWidth: '32px', textAlign: 'right', fontWeight: 700, color: '#38bdf8' }}
+            >
               {separation}%
             </span>
             <button
@@ -752,7 +383,13 @@ export const CadModelViewer: React.FC<CadModelViewerProps> = ({
             <button
               type="button"
               className="outline"
-              style={{ fontSize: '11px', padding: '4px 8px', display: 'flex', alignItems: 'center', gap: '4px' }}
+              style={{
+                fontSize: '11px',
+                padding: '4px 8px',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '4px',
+              }}
               onClick={() => setIsRotating(!isRotating)}
               title={isRotating ? 'Pausar giro automático' : 'Giro continuo de exhibición'}
             >
@@ -821,7 +458,11 @@ export const CadModelViewer: React.FC<CadModelViewerProps> = ({
               background: 'rgba(15, 23, 42, 0.75)',
             }}
           >
-            <Loader2 size={32} className="animate-spin" style={{ color: '#007e91', marginBottom: '8px' }} />
+            <Loader2
+              size={32}
+              className="animate-spin"
+              style={{ color: '#007e91', marginBottom: '8px' }}
+            />
             <span style={{ fontSize: '13px' }}>Cargando ensamble 3D de Inventor...</span>
           </div>
         )}
@@ -843,7 +484,9 @@ export const CadModelViewer: React.FC<CadModelViewerProps> = ({
           >
             <AlertCircle size={36} style={{ marginBottom: '10px' }} />
             <b style={{ fontSize: '14px', marginBottom: '4px' }}>Error al visualizar modelo 3D</b>
-            <span style={{ fontSize: '12px', color: '#94a3b8', maxWidth: '380px' }}>{errorMsg}</span>
+            <span style={{ fontSize: '12px', color: '#94a3b8', maxWidth: '380px' }}>
+              {errorMsg}
+            </span>
           </div>
         )}
 
@@ -851,7 +494,10 @@ export const CadModelViewer: React.FC<CadModelViewerProps> = ({
           <Canvas
             shadows
             dpr={[1, 1.5]}
-            camera={{ position: [cameraDistance * 0.85, cameraDistance * 0.65, cameraDistance * 1.15], fov: 42 }}
+            camera={{
+              position: [cameraDistance * 0.85, cameraDistance * 0.65, cameraDistance * 1.15],
+              fov: 42,
+            }}
             style={{ width: '100%', height: '100%' }}
           >
             <ambientLight intensity={0.9} />
@@ -885,7 +531,11 @@ export const CadModelViewer: React.FC<CadModelViewerProps> = ({
             />
 
             {/* Sombra de piso suave */}
-            <mesh position={[0, -cameraDistance * 0.4, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+            <mesh
+              position={[0, -cameraDistance * 0.4, 0]}
+              rotation={[-Math.PI / 2, 0, 0]}
+              receiveShadow
+            >
               <planeGeometry args={[cameraDistance * 8, cameraDistance * 8]} />
               <shadowMaterial transparent opacity={0.35} />
             </mesh>
@@ -911,7 +561,14 @@ export const CadModelViewer: React.FC<CadModelViewerProps> = ({
               fontSize: '12px',
             }}
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                marginBottom: '6px',
+              }}
+            >
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                 <span
                   style={{
@@ -945,7 +602,8 @@ export const CadModelViewer: React.FC<CadModelViewerProps> = ({
               Estado taller:{' '}
               <strong
                 style={{
-                  color: workAssessmentColors[assessments?.[selectedFamily] || 'pending'] || '#cbd5e1',
+                  color:
+                    workAssessmentColors[assessments?.[selectedFamily] || 'pending'] || '#cbd5e1',
                 }}
               >
                 {workAssessmentLabels[assessments?.[selectedFamily] || 'pending']}
@@ -972,7 +630,9 @@ export const CadModelViewer: React.FC<CadModelViewerProps> = ({
                 <div style={{ fontSize: '10.5px', color: '#64748b', marginBottom: '4px' }}>
                   Fotos de inspección ({selectedComponentDetail.fotos.length}):
                 </div>
-                <div style={{ display: 'flex', gap: '6px', overflowX: 'auto', paddingBottom: '4px' }}>
+                <div
+                  style={{ display: 'flex', gap: '6px', overflowX: 'auto', paddingBottom: '4px' }}
+                >
                   {selectedComponentDetail.fotos.map((photo) => (
                     <img
                       key={photo.id}
@@ -1070,9 +730,7 @@ export const CadModelViewer: React.FC<CadModelViewerProps> = ({
             fontSize: '11px',
           }}
         >
-          <span style={{ color: '#64748b', fontWeight: 600, flexShrink: 0 }}>
-            Mapeo Semáforo:
-          </span>
+          <span style={{ color: '#64748b', fontWeight: 600, flexShrink: 0 }}>Mapeo Semáforo:</span>
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'nowrap' }}>
             {assessmentSummaryList.map((item) => {
               const isSelected = selectedFamily === item.family;
@@ -1137,7 +795,8 @@ export const CadModelViewer: React.FC<CadModelViewerProps> = ({
           )}
         </span>
         <span>
-          Clic en pieza para inspección · Desliza &quot;Despiece&quot; para explosión · Orbitar con botón izquierdo
+          Clic en pieza para inspección · Desliza &quot;Despiece&quot; para explosión · Orbitar con
+          botón izquierdo
         </span>
       </div>
     </div>

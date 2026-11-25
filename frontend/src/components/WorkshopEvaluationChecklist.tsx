@@ -50,18 +50,18 @@ export const WorkshopEvaluationChecklist: React.FC<WorkshopEvaluationChecklistPr
     (configInfo.pieceKind === 'camisa'
       ? state.fabricarCamisa
       : configInfo.pieceKind === 'vastago'
-      ? state.fabricarVastago
-      : configInfo.pieceKind === 'tapa'
-      ? state.fabricarTapa
-      : configInfo.pieceKind === 'tapa_posterior'
-      ? state.fabricarTapaPosterior
-      : configInfo.pieceKind === 'piston'
-      ? state.fabricarPiston
-      : configInfo.pieceKind === 'brida'
-      ? state.fabricarBrida
-      : configInfo.pieceKind === 'sobre_tapa'
-      ? state.fabricarSobreTapa
-      : state.fabricarCuerpoIntermedio) ||
+        ? state.fabricarVastago
+        : configInfo.pieceKind === 'tapa'
+          ? state.fabricarTapa
+          : configInfo.pieceKind === 'tapa_posterior'
+            ? state.fabricarTapaPosterior
+            : configInfo.pieceKind === 'piston'
+              ? state.fabricarPiston
+              : configInfo.pieceKind === 'brida'
+                ? state.fabricarBrida
+                : configInfo.pieceKind === 'sobre_tapa'
+                  ? state.fabricarSobreTapa
+                  : state.fabricarCuerpoIntermedio) ||
     '';
 
   const handleResultadoChange = (rowId: string, resultado: string) => {
@@ -119,11 +119,16 @@ export const WorkshopEvaluationChecklist: React.FC<WorkshopEvaluationChecklistPr
       fabricarCamisa: configInfo.pieceKind === 'camisa' ? (val as any) : state.fabricarCamisa,
       fabricarVastago: configInfo.pieceKind === 'vastago' ? (val as any) : state.fabricarVastago,
       fabricarTapa: configInfo.pieceKind === 'tapa' ? (val as any) : state.fabricarTapa,
-      fabricarTapaPosterior: configInfo.pieceKind === 'tapa_posterior' ? (val as any) : state.fabricarTapaPosterior,
+      fabricarTapaPosterior:
+        configInfo.pieceKind === 'tapa_posterior' ? (val as any) : state.fabricarTapaPosterior,
       fabricarPiston: configInfo.pieceKind === 'piston' ? (val as any) : state.fabricarPiston,
       fabricarBrida: configInfo.pieceKind === 'brida' ? (val as any) : state.fabricarBrida,
-      fabricarSobreTapa: configInfo.pieceKind === 'sobre_tapa' ? (val as any) : state.fabricarSobreTapa,
-      fabricarCuerpoIntermedio: configInfo.pieceKind === 'cuerpo_intermedio' ? (val as any) : state.fabricarCuerpoIntermedio,
+      fabricarSobreTapa:
+        configInfo.pieceKind === 'sobre_tapa' ? (val as any) : state.fabricarSobreTapa,
+      fabricarCuerpoIntermedio:
+        configInfo.pieceKind === 'cuerpo_intermedio'
+          ? (val as any)
+          : state.fabricarCuerpoIntermedio,
     };
     onChange(newState);
   };
@@ -149,7 +154,7 @@ export const WorkshopEvaluationChecklist: React.FC<WorkshopEvaluationChecklistPr
     const { comentarios, recomendaciones } = generateWorkshopTexts(
       state,
       configInfo.config,
-      configInfo.fabricarOptions
+      configInfo.fabricarOptions,
     );
     const newComentario = mergeWorkshopText(currentComentario, comentarios);
     const newRecomendacion = mergeWorkshopText(currentRecomendacion, recomendaciones);
@@ -161,7 +166,7 @@ export const WorkshopEvaluationChecklist: React.FC<WorkshopEvaluationChecklistPr
   // Conteo de ítems marcados con daño, inspección o recomendación
   const countEvaluated =
     Object.entries(state.items).filter(
-      ([_, val]) => (!!val.resultado && val.resultado !== '') || !!val.recomendacion
+      ([_, val]) => (!!val.resultado && val.resultado !== '') || !!val.recomendacion,
     ).length + (fabricarValue ? 1 : 0);
 
   return (
@@ -201,7 +206,8 @@ export const WorkshopEvaluationChecklist: React.FC<WorkshopEvaluationChecklistPr
                 fontWeight: 600,
               }}
             >
-              {countEvaluated} {countEvaluated === 1 ? 'punto seleccionado' : 'puntos seleccionados'}
+              {countEvaluated}{' '}
+              {countEvaluated === 1 ? 'punto seleccionado' : 'puntos seleccionados'}
             </span>
           ) : (
             <span style={{ fontSize: '11px', color: '#94a3b8' }}>
@@ -224,7 +230,8 @@ export const WorkshopEvaluationChecklist: React.FC<WorkshopEvaluationChecklistPr
 
       <div style={{ padding: '12px 14px', borderTop: '1px solid #e2e8f0', background: '#fafbfc' }}>
         <p style={{ margin: '0 0 10px 0', fontSize: '11px', color: '#64748b' }}>
-          Selecciona el resultado de la inspección visual y la recomendación técnica para cada zona del componente:
+          Selecciona el resultado de la inspección visual y la recomendación técnica para cada zona
+          del componente:
         </p>
 
         <div style={{ overflowX: 'auto', marginBottom: '12px' }}>
@@ -239,14 +246,26 @@ export const WorkshopEvaluationChecklist: React.FC<WorkshopEvaluationChecklistPr
             }}
           >
             <thead>
-              <tr style={{ background: '#f1f5f9', borderBottom: '1px solid #cbd5e1', textAlign: 'left' }}>
-                <th style={{ padding: '7px 10px', color: '#334155', fontWeight: 600, width: '32%' }}>
+              <tr
+                style={{
+                  background: '#f1f5f9',
+                  borderBottom: '1px solid #cbd5e1',
+                  textAlign: 'left',
+                }}
+              >
+                <th
+                  style={{ padding: '7px 10px', color: '#334155', fontWeight: 600, width: '32%' }}
+                >
                   Parte / Zona
                 </th>
-                <th style={{ padding: '7px 10px', color: '#334155', fontWeight: 600, width: '34%' }}>
+                <th
+                  style={{ padding: '7px 10px', color: '#334155', fontWeight: 600, width: '34%' }}
+                >
                   Resultado de Evaluación
                 </th>
-                <th style={{ padding: '7px 10px', color: '#334155', fontWeight: 600, width: '34%' }}>
+                <th
+                  style={{ padding: '7px 10px', color: '#334155', fontWeight: 600, width: '34%' }}
+                >
                   Recomendación Técnica
                 </th>
               </tr>
@@ -325,7 +344,9 @@ export const WorkshopEvaluationChecklist: React.FC<WorkshopEvaluationChecklistPr
                             placeholder="Cant."
                             title="Cantidad de insertos"
                             value={val.cantidad || ''}
-                            onChange={(e) => handleCantidadChange(row.id, parseInt(e.target.value, 10) || 0)}
+                            onChange={(e) =>
+                              handleCantidadChange(row.id, parseInt(e.target.value, 10) || 0)
+                            }
                             style={{
                               width: '52px',
                               padding: '5px 6px',
@@ -359,8 +380,18 @@ export const WorkshopEvaluationChecklist: React.FC<WorkshopEvaluationChecklistPr
             marginBottom: '14px',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1, minWidth: '240px' }}>
-            <span style={{ fontSize: '12px', fontWeight: 600, color: '#0f172a', whiteSpace: 'nowrap' }}>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '10px',
+              flex: 1,
+              minWidth: '240px',
+            }}
+          >
+            <span
+              style={{ fontSize: '12px', fontWeight: 600, color: '#0f172a', whiteSpace: 'nowrap' }}
+            >
               {configInfo.fabricarLabel}
             </span>
             <select
@@ -402,7 +433,13 @@ export const WorkshopEvaluationChecklist: React.FC<WorkshopEvaluationChecklistPr
             className="outline"
             onClick={handleReset}
             disabled={countEvaluated === 0}
-            style={{ fontSize: '12px', padding: '6px 12px', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+            style={{
+              fontSize: '12px',
+              padding: '6px 12px',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+            }}
           >
             <RotateCcw size={13} /> Limpiar selecciones
           </button>

@@ -24,7 +24,7 @@ export async function listReportFiles(id: string): Promise<ReportFile[]> {
 export async function prepareReportDownload(
   report: Evaluation,
   blob: Blob,
-  format: 'docx' | 'pdf'
+  format: 'docx' | 'pdf',
 ): Promise<{ url: string; name: string; code: string; archived: boolean }> {
   if (blob.size > 30 * 1024 * 1024) {
     throw new Error('El archivo supera 30 MiB. Reduce el tamaño antes de subirlo.');
@@ -55,12 +55,15 @@ export async function prepareReportDownload(
       reader.readAsDataURL(blob);
     });
 
-    const response = await fetch('/api/local/saved-evaluations/' + encodeURIComponent(report.id) + '/files', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ expectedRevision: revision, format, base64 }),
-      signal: AbortSignal.timeout(120000),
-    });
+    const response = await fetch(
+      '/api/local/saved-evaluations/' + encodeURIComponent(report.id) + '/files',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ expectedRevision: revision, format, base64 }),
+        signal: AbortSignal.timeout(120000),
+      },
+    );
 
     const file = (await response.json()) as ReportFile & { error?: string };
     if (!response.ok) {
@@ -70,7 +73,11 @@ export async function prepareReportDownload(
   }
 
   const slug = (value: string) =>
-    value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 40) || 'pendiente';
+    value
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-zA-Z0-9_-]/g, '_')
+      .slice(0, 40) || 'pendiente';
   return {
     url: URL.createObjectURL(blob),
     name: `Informe_OT-${slug(report.ot)}_${slug(report.documentCode || report.id)}_sin-guardar.${format}`,

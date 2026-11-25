@@ -81,7 +81,9 @@ export function CustomerPanelShare({
       setLinks([]);
       return;
     }
-    const value = await answer(await fetch('/api/local/client-portals/customer/' + id, { cache: 'no-store' }));
+    const value = await answer(
+      await fetch('/api/local/client-portals/customer/' + id, { cache: 'no-store' }),
+    );
     if (alive.current && generation === loadId.current) {
       setPortalId(value.portalId || '');
       setLinks(value.links);
@@ -113,7 +115,7 @@ export function CustomerPanelShare({
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ customerId }),
-        })
+        }),
       );
       if (alive.current) {
         await refresh();
@@ -139,7 +141,7 @@ export function CustomerPanelShare({
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(prepared.current),
-        })
+        }),
       );
       if (alive.current) {
         setLink(value.clientBaseUrl + '#acceso=' + prepared.current.token);
@@ -159,7 +161,7 @@ export function CustomerPanelShare({
       await answer(
         await fetch('/api/local/client-portal-links/' + revoke + '/revoke', {
           method: 'POST',
-        })
+        }),
       );
       if (alive.current) {
         setRevoke('');
@@ -195,7 +197,16 @@ export function CustomerPanelShare({
       </h3>
 
       <div style={{ display: 'flex', gap: '10px', alignItems: 'flex-end', flexWrap: 'wrap' }}>
-        <label style={{ flex: '1 1 auto', minWidth: '0', display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '13px' }}>
+        <label
+          style={{
+            flex: '1 1 auto',
+            minWidth: '0',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '4px',
+            fontSize: '13px',
+          }}
+        >
           <span style={{ color: '#475569', fontWeight: 500 }}>Cliente</span>
           <select
             aria-label="Cliente del panel"
@@ -226,7 +237,12 @@ export function CustomerPanelShare({
           type="button"
           onClick={() => setEditor(true)}
           disabled={!!busy}
-          style={{ padding: '8px 14px', fontSize: '12px', borderRadius: '6px', whiteSpace: 'nowrap' }}
+          style={{
+            padding: '8px 14px',
+            fontSize: '12px',
+            borderRadius: '6px',
+            whiteSpace: 'nowrap',
+          }}
         >
           Nuevo cliente
         </button>
@@ -238,7 +254,12 @@ export function CustomerPanelShare({
           className="outline"
           disabled={!!busy}
           onClick={() => attach(active.id)}
-          style={{ padding: '7px 12px', fontSize: '12px', borderRadius: '6px', alignSelf: 'flex-start' }}
+          style={{
+            padding: '7px 12px',
+            fontSize: '12px',
+            borderRadius: '6px',
+            alignSelf: 'flex-start',
+          }}
         >
           Añadir esta entrega al panel
         </button>
@@ -251,8 +272,24 @@ export function CustomerPanelShare({
       )}
 
       {portalId && !link && (
-        <div style={{ margin: '4px 0 0', display: 'flex', gap: '10px', alignItems: 'flex-end', flexWrap: 'wrap' }}>
-          <label style={{ flex: '0 0 auto', display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '13px' }}>
+        <div
+          style={{
+            margin: '4px 0 0',
+            display: 'flex',
+            gap: '10px',
+            alignItems: 'flex-end',
+            flexWrap: 'wrap',
+          }}
+        >
+          <label
+            style={{
+              flex: '0 0 auto',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '4px',
+              fontSize: '13px',
+            }}
+          >
             <span style={{ color: '#475569', fontWeight: 500 }}>Vigencia del panel</span>
             <select
               aria-label="Vigencia del panel"
@@ -288,7 +325,10 @@ export function CustomerPanelShare({
       )}
 
       {link && (
-        <div className="share-ready" style={{ margin: '4px 0 0', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+        <div
+          className="share-ready"
+          style={{ margin: '4px 0 0', display: 'flex', flexDirection: 'column', gap: '8px' }}
+        >
           <label style={{ fontSize: '13px', color: '#475569', fontWeight: 500 }}>
             Enlace del panel
             <input
@@ -396,8 +436,8 @@ export function CustomerPanelShare({
                   {l.revokedAt
                     ? 'Revocado'
                     : new Date(l.expiresAt) < new Date()
-                    ? 'Vencido'
-                    : 'Vence ' + peruDateTime(new Date(l.expiresAt))}
+                      ? 'Vencido'
+                      : 'Vence ' + peruDateTime(new Date(l.expiresAt))}
                 </span>
                 {!l.revokedAt && new Date(l.expiresAt) > new Date() && (
                   <button
@@ -419,7 +459,8 @@ export function CustomerPanelShare({
       {revoke && (
         <div className="share-confirm" style={{ margin: '6px 0 0' }}>
           <p style={{ margin: '0 0 10px', fontSize: '13px' }}>
-            ¿Revocar este acceso al panel de {customers.find((c) => c.id === customerId)?.data.name}?
+            ¿Revocar este acceso al panel de {customers.find((c) => c.id === customerId)?.data.name}
+            ?
           </p>
           <div style={{ display: 'flex', gap: '8px' }}>
             <button

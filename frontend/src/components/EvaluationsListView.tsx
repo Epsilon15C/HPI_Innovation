@@ -16,7 +16,7 @@ interface EvaluationsListViewProps {
   onDelete?: (evaluation: Evaluation) => void;
   onStateChange?: (
     item: { id: string; documentCode?: string; ot: string; revision: number },
-    target: 'borrador' | 'finalizado'
+    target: 'borrador' | 'finalizado',
   ) => void;
 }
 
@@ -64,9 +64,12 @@ export const EvaluationsListView: React.FC<EvaluationsListViewProps> = ({
     setCurrentPage(1);
   };
 
-  const filtered = records.filter(r => {
-    const matchesFilter = statusFilter === 'Todos' || reportListStatus(r, identities?.get(r.id)) === statusFilter;
-    const searchTarget = [r.ot, r.cil, r.documentCode, r.cliente, identities?.get(r.id)?.primary].join(' ').toLowerCase();
+  const filtered = records.filter((r) => {
+    const matchesFilter =
+      statusFilter === 'Todos' || reportListStatus(r, identities?.get(r.id)) === statusFilter;
+    const searchTarget = [r.ot, r.cil, r.documentCode, r.cliente, identities?.get(r.id)?.primary]
+      .join(' ')
+      .toLowerCase();
     const matchesQuery = searchTarget.includes(query.toLowerCase().trim());
     return matchesFilter && matchesQuery;
   });
@@ -99,13 +102,10 @@ export const EvaluationsListView: React.FC<EvaluationsListViewProps> = ({
             <input
               placeholder="Buscar por informe, OT o cliente…"
               value={query}
-              onChange={e => handleQueryChange(e.target.value)}
+              onChange={(e) => handleQueryChange(e.target.value)}
             />
           </div>
-          <select 
-            value={statusFilter} 
-            onChange={e => handleStatusFilterChange(e.target.value)}
-          >
+          <select value={statusFilter} onChange={(e) => handleStatusFilterChange(e.target.value)}>
             <option>Todos</option>
             <option>Borrador</option>
             <option>Finalizado</option>
@@ -130,7 +130,11 @@ export const EvaluationsListView: React.FC<EvaluationsListViewProps> = ({
           <div className="pagination-info">
             {totalRows > 0 ? (
               <>
-                Mostrando <strong>{startIndex + 1}–{endIndex}</strong> de <strong>{totalRows}</strong> {totalRows === 1 ? 'evaluación' : 'evaluaciones'}
+                Mostrando{' '}
+                <strong>
+                  {startIndex + 1}–{endIndex}
+                </strong>{' '}
+                de <strong>{totalRows}</strong> {totalRows === 1 ? 'evaluación' : 'evaluaciones'}
                 {(query || statusFilter !== 'Todos') && ' (filtradas)'}
               </>
             ) : (
@@ -144,7 +148,7 @@ export const EvaluationsListView: React.FC<EvaluationsListViewProps> = ({
               <select
                 aria-label="Filas por página"
                 value={pageSize}
-                onChange={e => handlePageSizeChange(Number(e.target.value))}
+                onChange={(e) => handlePageSizeChange(Number(e.target.value))}
               >
                 <option value={10}>10</option>
                 <option value={15}>15</option>
@@ -169,15 +173,17 @@ export const EvaluationsListView: React.FC<EvaluationsListViewProps> = ({
                   type="button"
                   className="page-btn"
                   disabled={safePage === 1}
-                  onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                   title="Página anterior"
                 >
                   <ChevronLeft size={15} />
                 </button>
 
-                {getPageNumbers(safePage, totalPages).map((pageNum, idx) => (
+                {getPageNumbers(safePage, totalPages).map((pageNum, idx) =>
                   pageNum === '...' ? (
-                    <span key={'ellipsis-' + idx} className="page-ellipsis">…</span>
+                    <span key={'ellipsis-' + idx} className="page-ellipsis">
+                      …
+                    </span>
                   ) : (
                     <button
                       key={pageNum}
@@ -189,14 +195,14 @@ export const EvaluationsListView: React.FC<EvaluationsListViewProps> = ({
                     >
                       {pageNum}
                     </button>
-                  )
-                ))}
+                  ),
+                )}
 
                 <button
                   type="button"
                   className="page-btn"
                   disabled={safePage === totalPages}
-                  onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
                   title="Página siguiente"
                 >
                   <ChevronRight size={15} />
@@ -217,12 +223,8 @@ export const EvaluationsListView: React.FC<EvaluationsListViewProps> = ({
         </div>
       </div>
 
-      {filesFor && (
-        <ReportFilesDialog report={filesFor} onClose={() => setFilesFor(null)} />
-      )}
-      {shareFor && (
-        <ShareReportDialog row={shareFor} onClose={() => setShareFor(null)} />
-      )}
+      {filesFor && <ReportFilesDialog report={filesFor} onClose={() => setFilesFor(null)} />}
+      {shareFor && <ShareReportDialog row={shareFor} onClose={() => setShareFor(null)} />}
     </>
   );
 };

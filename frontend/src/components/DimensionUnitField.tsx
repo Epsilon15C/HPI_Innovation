@@ -1,4 +1,4 @@
-const defaultUnits = ["mm", "pulg"] as const;
+const defaultUnits = ['mm', 'pulg'] as const;
 
 export function DimensionUnitField({
   label,

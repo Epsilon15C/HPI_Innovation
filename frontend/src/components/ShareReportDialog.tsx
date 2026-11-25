@@ -65,7 +65,7 @@ export function ShareReportDialog({
   const refresh = async () => {
     try {
       const rows = await answer(
-        await fetch(base + '/deliveries', { signal: abort.current.signal })
+        await fetch(base + '/deliveries', { signal: abort.current.signal }),
       );
       if (alive.current) setDeliveries(rows);
     } catch {
@@ -79,10 +79,7 @@ export function ShareReportDialog({
     const controller = new AbortController();
     abort.current = controller;
 
-    Promise.all([
-      readSavedReport(row.id),
-      refresh().catch(() => []),
-    ])
+    Promise.all([readSavedReport(row.id), refresh().catch(() => [])])
       .then(([r]) => {
         if (active) {
           setReport(r);
@@ -117,7 +114,9 @@ export function ShareReportDialog({
         if (matchingPdf) {
           pdfId.current = matchingPdf.id;
         } else {
-          throw new Error('Aún no se ha cargado el archivo PDF oficial. Sube el documento PDF en la sección "Gestión documental" del formulario antes de crear el enlace.');
+          throw new Error(
+            'Aún no se ha cargado el archivo PDF oficial. Sube el documento PDF en la sección "Gestión documental" del formulario antes de crear el enlace.',
+          );
         }
       }
 
@@ -137,7 +136,7 @@ export function ShareReportDialog({
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(prepared.current),
           signal: abort.current.signal,
-        })
+        }),
       );
       if (alive.current) {
         setLink(delivered.clientBaseUrl + '#entrega=' + prepared.current.token);
@@ -148,7 +147,7 @@ export function ShareReportDialog({
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ customerId: panelCustomer }),
               signal: abort.current.signal,
-            })
+            }),
           );
         }
         await refresh();
@@ -168,7 +167,7 @@ export function ShareReportDialog({
         await fetch('/api/local/deliveries/' + encodeURIComponent(revoke) + '/revoke', {
           method: 'POST',
           signal: abort.current.signal,
-        })
+        }),
       );
       setRevoke('');
       setLink('');
@@ -341,12 +340,30 @@ export function ShareReportDialog({
             >
               <AlertCircle size={16} style={{ flexShrink: 0 }} />
               <span>
-                Para generar un enlace de entrega con PDF descargable para el cliente, primero debes marcar el informe como <strong>Finalizado</strong> en la lista de evaluaciones.
+                Para generar un enlace de entrega con PDF descargable para el cliente, primero debes
+                marcar el informe como <strong>Finalizado</strong> en la lista de evaluaciones.
               </span>
             </div>
           ) : !link ? (
-            <div className="share-create" style={{ margin: '4px 0 0', display: 'flex', gap: '10px', alignItems: 'flex-end', flexWrap: 'wrap' }}>
-              <label style={{ flex: '0 0 auto', display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '13px' }}>
+            <div
+              className="share-create"
+              style={{
+                margin: '4px 0 0',
+                display: 'flex',
+                gap: '10px',
+                alignItems: 'flex-end',
+                flexWrap: 'wrap',
+              }}
+            >
+              <label
+                style={{
+                  flex: '0 0 auto',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '4px',
+                  fontSize: '13px',
+                }}
+              >
                 <span style={{ color: '#475569', fontWeight: 500 }}>Vigencia</span>
                 <select
                   aria-label="Vigencia del enlace"
@@ -373,7 +390,10 @@ export function ShareReportDialog({
               </button>
             </div>
           ) : (
-            <div className="share-ready" style={{ margin: '4px 0 0', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            <div
+              className="share-ready"
+              style={{ margin: '4px 0 0', display: 'flex', flexDirection: 'column', gap: '8px' }}
+            >
               <label style={{ fontSize: '13px', color: '#475569', fontWeight: 500 }}>
                 Enlace generado
                 <input
@@ -381,7 +401,13 @@ export function ShareReportDialog({
                   value={link}
                   readOnly
                   onFocus={(e) => e.target.select()}
-                  style={{ marginTop: '4px', width: '100%', padding: '7px 10px', borderRadius: '6px', border: '1px solid #cbd5e1' }}
+                  style={{
+                    marginTop: '4px',
+                    width: '100%',
+                    padding: '7px 10px',
+                    borderRadius: '6px',
+                    border: '1px solid #cbd5e1',
+                  }}
                 />
               </label>
               <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
@@ -489,8 +515,8 @@ export function ShareReportDialog({
                     {d.revokedAt
                       ? 'Revocado'
                       : new Date(d.expiresAt) < new Date()
-                      ? 'Vencido'
-                      : 'Vence ' + peruDateTime(new Date(d.expiresAt))}
+                        ? 'Vencido'
+                        : 'Vence ' + peruDateTime(new Date(d.expiresAt))}
                   </span>
                   {!d.revokedAt && new Date(d.expiresAt) > new Date() && (
                     <button
@@ -515,10 +541,22 @@ export function ShareReportDialog({
               ¿Revocar este enlace del informe {docCode}?
             </p>
             <div style={{ display: 'flex', gap: '8px' }}>
-              <button type="button" className="primary" onClick={withdraw} disabled={!!busy} style={{ fontSize: '12px', padding: '6px 12px' }}>
+              <button
+                type="button"
+                className="primary"
+                onClick={withdraw}
+                disabled={!!busy}
+                style={{ fontSize: '12px', padding: '6px 12px' }}
+              >
                 Aceptar
               </button>
-              <button type="button" className="outline" onClick={() => setRevoke('')} disabled={!!busy} style={{ fontSize: '12px', padding: '6px 12px' }}>
+              <button
+                type="button"
+                className="outline"
+                onClick={() => setRevoke('')}
+                disabled={!!busy}
+                style={{ fontSize: '12px', padding: '6px 12px' }}
+              >
                 Cancelar
               </button>
             </div>

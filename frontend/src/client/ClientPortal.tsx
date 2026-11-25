@@ -1,12 +1,24 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Evaluation, PhotoItem } from '../types/hpi';
 import { peruDateTime } from '../../../shared/calendar-date';
-import { clientReportPhotos, selectClientPhotos, type ClientPhotoEntry } from '../../../shared/client-report-presentation';
+import {
+  clientReportPhotos,
+  selectClientPhotos,
+  type ClientPhotoEntry,
+} from '../../../shared/client-report-presentation';
 import { ClientPhotoDetail } from './ClientPhotoDetail';
 import { photoDisplayRotation, photoImageFrame } from '../../../shared/photo-presentation';
 import { ClientDashboard } from './ClientDashboard';
 import { useTabMotion } from '../components/useReportMotion';
-import { Download, ExternalLink, FileText, ZoomIn, Camera, AlertCircle, CheckCircle2 } from 'lucide-react';
+import {
+  Download,
+  ExternalLink,
+  FileText,
+  ZoomIn,
+  Camera,
+  AlertCircle,
+  CheckCircle2,
+} from 'lucide-react';
 import { DeferredNotice, deferredComponent } from '../components/DeferredFeature';
 import type { CadModelViewerProps } from '../components/CadModelViewer';
 
@@ -130,7 +142,11 @@ function ComponentGallery({
       </div>
 
       {entries.length > 1 && (
-        <div className="client-gallery-thumbs" role="tablist" aria-label="Fotografías del componente">
+        <div
+          className="client-gallery-thumbs"
+          role="tablist"
+          aria-label="Fotografías del componente"
+        >
           {entries.map((entry, idx) => {
             const isSelected = idx === activeIndex;
             return (
@@ -193,7 +209,7 @@ export function ClientReport({
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ token }),
               signal: abort.signal,
-            })
+            }),
           );
           deliveryId = session.deliveryId;
           history.replaceState(null, '', '/cliente/' + deliveryId + '/');
@@ -208,10 +224,10 @@ export function ClientReport({
             portalId
               ? '/api/client-portal/' + portalId + '/deliveries/' + portalDeliveryId + '/report'
               : preview
-              ? '/api/local/saved-evaluations/' + encodeURIComponent(preview) + '/client-preview'
-              : '/api/client/' + deliveryId + '/report',
-            { signal: abort.signal, cache: 'no-store' }
-          )
+                ? '/api/local/saved-evaluations/' + encodeURIComponent(preview) + '/client-preview'
+                : '/api/client/' + deliveryId + '/report',
+            { signal: abort.signal, cache: 'no-store' },
+          ),
         );
 
         if (!abort.signal.aborted) setData(value);
@@ -225,7 +241,9 @@ export function ClientReport({
   const report = data?.report;
   const photos = useMemo(() => (report ? clientReportPhotos(report) : []), [report]);
 
-  const hasCadModel = Boolean(report?.cadModel && (report.cadModel.dataUrl || report.cadModel.fileUrl));
+  const hasCadModel = Boolean(
+    report?.cadModel && (report.cadModel.dataUrl || report.cadModel.fileUrl),
+  );
 
   useEffect(() => {
     if (hasCadModel) {
@@ -248,13 +266,24 @@ export function ClientReport({
   const componentAssessments = useMemo(() => {
     const map: Record<string, 'good' | 'minor' | 'work' | 'pending'> = {};
     (report?.componentesEvaluados || []).forEach((c) => {
-      const norm = c.tipo.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+      const norm = c.tipo
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase();
       let key = '';
-      if (norm.includes('camisa') || norm.includes('cilindro') || norm.includes('tubo')) key = 'camisa';
+      if (norm.includes('camisa') || norm.includes('cilindro') || norm.includes('tubo'))
+        key = 'camisa';
       else if (norm.includes('vastago') || norm.includes('vástago')) key = 'vastago';
-      else if (norm.includes('tapa posterior') || norm.includes('tapa fondo') || norm.includes('culata')) key = 'tapa_posterior';
-      else if (norm.includes('tapa') || norm.includes('cabezal') || norm.includes('delantera')) key = 'tapa';
-      else if (norm.includes('piston') || norm.includes('pistón') || norm.includes('embolo')) key = 'piston';
+      else if (
+        norm.includes('tapa posterior') ||
+        norm.includes('tapa fondo') ||
+        norm.includes('culata')
+      )
+        key = 'tapa_posterior';
+      else if (norm.includes('tapa') || norm.includes('cabezal') || norm.includes('delantera'))
+        key = 'tapa';
+      else if (norm.includes('piston') || norm.includes('pistón') || norm.includes('embolo'))
+        key = 'piston';
       else if (norm.includes('sobretapa') || norm.includes('sobre-tapa')) key = 'sobretapa';
       else if (norm.includes('intermedio')) key = 'intermedio';
 
@@ -283,7 +312,10 @@ export function ClientReport({
           <strong>{data?.delivery.clientName || 'Portal de clientes'}</strong>
         </div>
         {portalId && (
-          <a className="client-back outline" href={'/cliente/panel/' + portalId + '/' + backQuery()}>
+          <a
+            className="client-back outline"
+            href={'/cliente/panel/' + portalId + '/' + backQuery()}
+          >
             Mis informes
           </a>
         )}
@@ -324,7 +356,9 @@ export function ClientReport({
               )}
 
               {data?.delivery.createdAt && (
-                <p className="client-date">Entregado el {peruDateTime(new Date(data.delivery.createdAt))}</p>
+                <p className="client-date">
+                  Entregado el {peruDateTime(new Date(data.delivery.createdAt))}
+                </p>
               )}
             </div>
           </section>
@@ -339,7 +373,7 @@ export function ClientReport({
 
           {tab === 'inspeccion' && hasCadModel && report.cadModel && (
             <div className="client-inspection-wrapper">
-              <div className="client-cad-container" style={{ marginBottom: '24px' }}>
+              <div className="client-cad-container">
                 <CadModelViewer
                   src={report.cadModel.dataUrl || report.cadModel.fileUrl || ''}
                   filename={report.cadModel.filename}
@@ -349,32 +383,30 @@ export function ClientReport({
                   height="540px"
                   showControls
                 />
-                {(report.cadModel.designer || report.cadModel.software || report.cadModel.notes || report.cadModel.drawingCode) && (
-                  <div
-                    style={{
-                      marginTop: '10px',
-                      padding: '10px 14px',
-                      background: '#ffffff',
-                      border: '1px solid #e2e8f0',
-                      borderRadius: '6px',
-                      fontSize: '12px',
-                      color: '#475569',
-                      display: 'flex',
-                      gap: '16px',
-                      flexWrap: 'wrap',
-                    }}
-                  >
+                {(report.cadModel.designer ||
+                  report.cadModel.software ||
+                  report.cadModel.notes ||
+                  report.cadModel.drawingCode) && (
+                  <div className="client-cad-meta">
                     {report.cadModel.drawingCode && (
-                      <span>Plano / Ensamble: <strong style={{ color: '#0f172a' }}>{report.cadModel.drawingCode}</strong></span>
+                      <span>
+                        Plano / Ensamble: <strong>{report.cadModel.drawingCode}</strong>
+                      </span>
                     )}
                     {report.cadModel.software && (
-                      <span>Software: <strong>{report.cadModel.software}</strong></span>
+                      <span>
+                        Software: <strong>{report.cadModel.software}</strong>
+                      </span>
                     )}
                     {report.cadModel.designer && (
-                      <span>Proyectista: <strong>{report.cadModel.designer}</strong></span>
+                      <span>
+                        Proyectista: <strong>{report.cadModel.designer}</strong>
+                      </span>
                     )}
                     {report.cadModel.notes && (
-                      <span>Observaciones: <em>{report.cadModel.notes}</em></span>
+                      <span>
+                        Observaciones: <em>{report.cadModel.notes}</em>
+                      </span>
                     )}
                   </div>
                 )}
@@ -389,19 +421,30 @@ export function ClientReport({
                   <h2 id="client-findings-title">Componentes evaluados</h2>
                   <span className="client-component-total-badge">
                     {report.componentesEvaluados.length}{' '}
-                    {report.componentesEvaluados.length === 1 ? 'componente inspeccionado' : 'componentes inspeccionados'}
+                    {report.componentesEvaluados.length === 1
+                      ? 'componente inspeccionado'
+                      : 'componentes inspeccionados'}
                   </span>
                 </div>
                 {report.componentesEvaluados.map((component, index) => {
                   const entries = selectClientPhotos(photos, component.id);
                   return (
-                    <article key={component.id} className={'client-component-card' + (!entries.length ? ' without-photo' : '')}>
+                    <article
+                      key={component.id}
+                      className={
+                        'client-component-card' + (!entries.length ? ' without-photo' : '')
+                      }
+                    >
                       <header className="client-card-header">
                         <div className="client-card-header-main">
-                          <span className="client-card-num">{String(index + 1).padStart(2, '0')}</span>
+                          <span className="client-card-num">
+                            {String(index + 1).padStart(2, '0')}
+                          </span>
                           <h3 className="client-card-title">
                             {component.tipo}
-                            {component.posicion ? <span className="client-card-pos"> · {component.posicion}</span> : null}
+                            {component.posicion ? (
+                              <span className="client-card-pos"> · {component.posicion}</span>
+                            ) : null}
                           </h3>
                         </div>
                         {entries.length > 0 && (
@@ -513,11 +556,14 @@ export function ClientReport({
                   <FileText size={48} style={{ color: '#007e91', marginBottom: '12px' }} />
                   <h3>Informe PDF aún no disponible</h3>
                   <p>
-                    El documento PDF oficial de este informe se encuentra en proceso de edición y validación técnica.
+                    El documento PDF oficial de este informe se encuentra en proceso de edición y
+                    validación técnica.
                   </p>
                   {data.preview && (
                     <p className="client-preview-hint">
-                      (Modo vista previa: Recuerda subir el archivo PDF final desde la sección <strong>Gestión documental</strong> del formulario para que esté disponible aquí).
+                      (Modo vista previa: Recuerda subir el archivo PDF final desde la sección{' '}
+                      <strong>Gestión documental</strong> del formulario para que esté disponible
+                      aquí).
                     </p>
                   )}
                 </div>
@@ -527,7 +573,9 @@ export function ClientReport({
         </main>
       )}
 
-      {photo && <ClientPhotoDetail detailKey={photo.id} photo={photo} onClose={() => setPhoto(null)} />}
+      {photo && (
+        <ClientPhotoDetail detailKey={photo.id} photo={photo} onClose={() => setPhoto(null)} />
+      )}
 
       <footer className="client-footer">
         HPI Manufacturing <span>Informe técnico de evaluación</span>

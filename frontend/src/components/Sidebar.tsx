@@ -1,9 +1,5 @@
 import React from 'react';
-import {
-  LayoutDashboard,
-  ClipboardList,
-  Users
-} from 'lucide-react';
+import { LayoutDashboard, ClipboardList, Users } from 'lucide-react';
 import { PageId } from '../types/hpi';
 
 interface SidebarProps {
@@ -15,16 +11,16 @@ interface SidebarProps {
 export const navigationItems = [
   { id: 'inicio' as PageId, label: 'Resumen', icon: LayoutDashboard },
   { id: 'evaluaciones' as PageId, label: 'Evaluaciones', icon: ClipboardList },
-  { id: 'maestros' as PageId, label: 'Gestión de datos', icon: Users }
+  { id: 'maestros' as PageId, label: 'Gestión de datos', icon: Users },
 ];
 
-export const Sidebar: React.FC<SidebarProps> = ({
-  active,
-  onNavigate,
-  open
-}) => {
+export const Sidebar: React.FC<SidebarProps> = ({ active, onNavigate, open }) => {
   return (
-    <aside id="workspace-sidebar" className={`sidebar ${open ? 'sidebar-open' : ''}`} aria-label="Navegación principal">
+    <aside
+      id="workspace-sidebar"
+      className={`sidebar ${open ? 'sidebar-open' : ''}`}
+      aria-label="Navegación principal"
+    >
       <div className="brand">
         <div className="brand-mark">HPI</div>
         <div>
@@ -36,7 +32,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       <div className="nav-title">ESPACIO DE TRABAJO</div>
 
       <nav>
-        {navigationItems.map(item => {
+        {navigationItems.map((item) => {
           const Icon = item.icon;
           const isActive = active === item.id;
           return (

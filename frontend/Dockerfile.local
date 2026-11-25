@@ -5,7 +5,6 @@ RUN npm ci --ignore-scripts
 COPY frontend/ ./
 COPY brand ./public/brand
 COPY shared /shared
-COPY backend/src/local/text-safety.ts /backend/src/local/text-safety.ts
 COPY backend/src/local/report-overview.ts /backend/src/local/report-overview.ts
 ENV VITE_API_URL=/api/original-disabled
 FROM source AS audit
@@ -13,7 +12,6 @@ CMD ["node", "scripts/audit-loading.mjs", "--check"]
 FROM source AS build
 RUN ./node_modules/.bin/tsc -b \
  && node scripts/audit-loading.mjs --build --check \
- && ./node_modules/.bin/vite build --config vite.local.config.ts \
  && node scripts/precompress.mjs
 FROM nginx:1.27-alpine
 COPY frontend/nginx.local.conf /etc/nginx/conf.d/default.conf

@@ -1,32 +1,86 @@
 {
-  "$schema":"https://json-schema.org/draft/2020-12/schema",
-  "$id":"urn:hpi:report-content:v1",
-  "title":"Borrador local HPI v1",
-  "type":"object",
-  "required":["title","reportType","chart","header","components","conclusions","notes"],
-  "properties":{
-    "title":{"type":"string","maxLength":250},
-    "reportType":{"enum":["evaluacion","reparacion"]},
-    "chart":{"enum":["ninguno","lecturas"]},
-    "header":{"type":"object","propertyNames":{"maxLength":80},"additionalProperties":{"type":["string","null"],"maxLength":2000}},
-    "conclusions":{"type":"string","maxLength":100000},
-    "notes":{"type":"string","maxLength":100000},
-    "components":{"type":"array","maxItems":100,"items":{"$ref":"#/$defs/component"}}
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:hpi:report-content:v2",
+  "title": "Borrador local HPI v2 (activos binarios por referencia)",
+  "type": "object",
+  "required": ["title", "reportType", "chart", "header", "components", "conclusions", "notes"],
+  "properties": {
+    "title": { "type": "string", "maxLength": 250 },
+    "reportType": { "enum": ["evaluacion", "reparacion"] },
+    "chart": { "enum": ["ninguno", "lecturas"] },
+    "header": {
+      "type": "object",
+      "propertyNames": { "maxLength": 80 },
+      "additionalProperties": { "type": ["string", "null"], "maxLength": 2000 }
+    },
+    "conclusions": { "type": "string", "maxLength": 100000 },
+    "notes": { "type": "string", "maxLength": 100000 },
+    "cadModel": { "$ref": "#/$defs/cadModel" },
+    "components": {
+      "type": "array",
+      "maxItems": 100,
+      "items": { "$ref": "#/$defs/component" }
+    }
   },
-  "$defs":{
-    "text":{"type":"string","maxLength":100000},
-    "measurement":{"type":"object","required":["label","value","unit","criterion"],"properties":{
-      "label":{"type":"string","maxLength":250},"value":{"type":["string","number","null"],"maxLength":250},
-      "unit":{"type":["string","null"],"maxLength":80},"criterion":{"type":["string","null"],"maxLength":1000}
-    }},
-    "photo":{"type":"object","required":["evidenceId","page","caption"],"properties":{
-      "evidenceId":{"type":"string","maxLength":100},"page":{"type":"integer","minimum":1,"maximum":1000},"caption":{"type":"string","maxLength":2000}
-    }},
-    "component":{"type":"object","required":["id","name","observation","recommendation","plannedWork","completedWork","measurements","photos"],"properties":{
-      "id":{"type":"string","minLength":1,"maxLength":100},"name":{"type":"string","minLength":1,"maxLength":250},
-      "observation":{"$ref":"#/$defs/text"},"recommendation":{"$ref":"#/$defs/text"},"plannedWork":{"$ref":"#/$defs/text"},"completedWork":{"$ref":"#/$defs/text"},
-      "measurements":{"type":"array","maxItems":500,"items":{"$ref":"#/$defs/measurement"}},"photos":{"type":"array","maxItems":200,"items":{"$ref":"#/$defs/photo"}}
-    }}
+  "$defs": {
+    "uuid": { "type": "string", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$" },
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "text": { "type": "string", "maxLength": 100000 },
+    "measurement": {
+      "type": "object",
+      "required": ["label", "value", "unit", "criterion"],
+      "properties": {
+        "label": { "type": "string", "maxLength": 250 },
+        "value": { "type": ["string", "number", "null"], "maxLength": 250 },
+        "unit": { "type": ["string", "null"], "maxLength": 80 },
+        "criterion": { "type": ["string", "null"], "maxLength": 1000 }
+      }
+    },
+    "photo": {
+      "type": "object",
+      "required": ["evidenceId", "page", "caption"],
+      "properties": {
+        "evidenceId": { "type": "string", "maxLength": 100 },
+        "assetId": { "$ref": "#/$defs/uuid" },
+        "sha256": { "$ref": "#/$defs/sha256" },
+        "mimeType": { "enum": ["image/jpeg", "image/png", "image/svg+xml"] },
+        "size": { "type": "integer", "minimum": 1, "maximum": 15728640 },
+        "url": { "type": "string", "pattern": "^/api/(local|client|client-portal)/" },
+        "page": { "type": "integer", "minimum": 1, "maximum": 1000 },
+        "caption": { "type": "string", "maxLength": 2000 }
+      }
+    },
+    "cadModel": {
+      "type": "object",
+      "required": ["assetId", "filename", "sha256", "size", "fileUrl"],
+      "properties": {
+        "assetId": { "$ref": "#/$defs/uuid" },
+        "filename": { "type": "string", "minLength": 1, "maxLength": 255 },
+        "sha256": { "$ref": "#/$defs/sha256" },
+        "size": { "type": "integer", "minimum": 1, "maximum": 36700160 },
+        "mimeType": { "const": "model/gltf-binary" },
+        "fileUrl": { "type": "string", "pattern": "^/api/(local|client|client-portal)/" },
+        "uploadedAt": { "type": "string", "maxLength": 64 },
+        "designer": { "type": "string", "maxLength": 200 },
+        "drawingCode": { "type": "string", "maxLength": 200 },
+        "software": { "type": "string", "maxLength": 120 },
+        "notes": { "type": "string", "maxLength": 2000 }
+      }
+    },
+    "component": {
+      "type": "object",
+      "required": ["id", "name", "observation", "recommendation", "plannedWork", "completedWork", "measurements", "photos"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 250 },
+        "observation": { "$ref": "#/$defs/text" },
+        "recommendation": { "$ref": "#/$defs/text" },
+        "plannedWork": { "$ref": "#/$defs/text" },
+        "completedWork": { "$ref": "#/$defs/text" },
+        "measurements": { "type": "array", "maxItems": 500, "items": { "$ref": "#/$defs/measurement" } },
+        "photos": { "type": "array", "maxItems": 200, "items": { "$ref": "#/$defs/photo" } }
+      }
+    }
   },
-  "$comment":"Además del esquema, domain.ts valida IDs únicos, nombres no vacíos, números finitos y unidades para gráficos; API verifica revisión y pertenencia de imágenes."
+  "$comment": "Los binarios de fotografías y modelos .glb se persisten en local_hpi.media_assets deduplicados por sha256; el JSONB sólo conserva referencias (assetId/sha256/url) sin Base64."
 }

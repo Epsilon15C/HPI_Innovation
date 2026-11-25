@@ -28,7 +28,7 @@
   overflow-wrap: anywhere;
 }
 
-.dimension-piece-tabs button[aria-selected="true"] {
+.dimension-piece-tabs button[aria-selected='true'] {
   border-color: #007e91;
   background: #e6f2f3;
   color: #145b68;
@@ -41,7 +41,6 @@
   color: #5c747c;
   margin-top: 4px;
 }
-
 
 .dimension-groups {
   display: grid;
@@ -71,7 +70,9 @@
   background: #f7fafb;
   border: 1px solid #dbe6e9;
   border-radius: 7px;
-  transition: border-color 0.15s, background-color 0.15s;
+  transition:
+    border-color 0.15s,
+    background-color 0.15s;
   display: flex;
   flex-direction: column;
 }
@@ -171,17 +172,17 @@
   background: #fee2e2;
 }
 
-.dimension-field[data-status="invalid"] {
+.dimension-field[data-status='invalid'] {
   border-color: #c74646;
   background: #fff6f5;
 }
 
-.dimension-field[data-status="invalid"] input[aria-invalid="true"] {
+.dimension-field[data-status='invalid'] input[aria-invalid='true'] {
   border-color: #c74646;
   color: #a52121;
 }
 
-.dimension-field[data-status="pending"] {
+.dimension-field[data-status='pending'] {
   border-color: #d5ad49;
 }
 
@@ -193,7 +194,7 @@
   color: #966a08;
 }
 
-.dimension-field[data-status="invalid"] .dimension-capture-message {
+.dimension-field[data-status='invalid'] .dimension-capture-message {
   color: #ac2828;
 }
 

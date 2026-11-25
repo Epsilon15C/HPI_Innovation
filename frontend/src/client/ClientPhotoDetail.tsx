@@ -45,7 +45,7 @@ export function ClientPhotoDetail({ photo, onClose }: PhotoDetailProps) {
           -(turned ? h : w) / 2,
           -(turned ? w : h) / 2,
           turned ? h : w,
-          turned ? w : h
+          turned ? w : h,
         );
 
         setLoaded(true);
@@ -144,7 +144,7 @@ export function ClientPhotoDetail({ photo, onClose }: PhotoDetailProps) {
     } else if (e.touches.length === 2) {
       const dist = Math.hypot(
         e.touches[0].clientX - e.touches[1].clientX,
-        e.touches[0].clientY - e.touches[1].clientY
+        e.touches[0].clientY - e.touches[1].clientY,
       );
       touchState.current.dist = dist;
     }
@@ -161,7 +161,7 @@ export function ClientPhotoDetail({ photo, onClose }: PhotoDetailProps) {
     } else if (e.touches.length === 2) {
       const dist = Math.hypot(
         e.touches[0].clientX - e.touches[1].clientX,
-        e.touches[0].clientY - e.touches[1].clientY
+        e.touches[0].clientY - e.touches[1].clientY,
       );
       if (touchState.current.dist > 0) {
         const factor = dist / touchState.current.dist;

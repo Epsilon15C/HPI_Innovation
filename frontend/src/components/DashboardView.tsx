@@ -16,12 +16,7 @@ type DashboardProps = {
   refreshKey: number;
 };
 
-export function DashboardView({
-  onCreate,
-  onEdit,
-  onViewAll,
-  refreshKey,
-}: DashboardProps) {
+export function DashboardView({ onCreate, onEdit, onViewAll, refreshKey }: DashboardProps) {
   const [data, setData] = useState<ReportOverview | null>(null);
   const [reload, setReload] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -148,19 +143,33 @@ export function DashboardView({
         }}
       >
         <div className="overview-stat">
-          <span style={{ fontSize: '12px', fontWeight: 600, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+          <span
+            style={{
+              fontSize: '12px',
+              fontWeight: 600,
+              color: '#475569',
+              textTransform: 'uppercase',
+              letterSpacing: '0.04em',
+            }}
+          >
             Total Informes
           </span>
           <strong style={{ fontSize: '36px', color: '#0f172a', fontWeight: 700, margin: '4px 0' }}>
             {data ? data.counts.reports : '—'}
           </strong>
-          <small style={{ fontSize: '11px', color: '#64748b' }}>
-            Registrados en el sistema
-          </small>
+          <small style={{ fontSize: '11px', color: '#64748b' }}>Registrados en el sistema</small>
         </div>
 
         <div className="overview-stat">
-          <span style={{ fontSize: '12px', fontWeight: 600, color: '#d97706', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+          <span
+            style={{
+              fontSize: '12px',
+              fontWeight: 600,
+              color: '#d97706',
+              textTransform: 'uppercase',
+              letterSpacing: '0.04em',
+            }}
+          >
             Borradores
           </span>
           <strong style={{ fontSize: '36px', color: '#d97706', fontWeight: 700, margin: '4px 0' }}>
@@ -172,7 +181,15 @@ export function DashboardView({
         </div>
 
         <div className="overview-stat">
-          <span style={{ fontSize: '12px', fontWeight: 600, color: '#059669', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+          <span
+            style={{
+              fontSize: '12px',
+              fontWeight: 600,
+              color: '#059669',
+              textTransform: 'uppercase',
+              letterSpacing: '0.04em',
+            }}
+          >
             Finalizados
           </span>
           <strong style={{ fontSize: '36px', color: '#059669', fontWeight: 700, margin: '4px 0' }}>
@@ -224,7 +241,10 @@ export function DashboardView({
         </div>
 
         {loading ? (
-          <p role="status" style={{ padding: '24px 0', color: '#64748b', textAlign: 'center', fontSize: '13px' }}>
+          <p
+            role="status"
+            style={{ padding: '24px 0', color: '#64748b', textAlign: 'center', fontSize: '13px' }}
+          >
             Cargando evaluaciones recientes…
           </p>
         ) : recentItems.length > 0 ? (

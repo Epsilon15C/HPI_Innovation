@@ -1,0 +1,9 @@
+node_modules/
+dist/
+dist-client/
+build/
+.local/
+entregables/
+frontend/src/data/raw_matrix.txt
+package-lock.json
+*.min.*

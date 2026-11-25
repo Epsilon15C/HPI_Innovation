@@ -1,21 +1,20 @@
-import React, { useState, useEffect, useRef, useCallback } from "react";
-import { Info } from "lucide-react";
-import { Evaluation, PageId } from "./types/hpi";
+import React, { useState, useRef, useCallback } from 'react';
+import { Info } from 'lucide-react';
+import { Evaluation, PageId } from './types/hpi';
+import { createEmptyEvaluation, getMissingRequirements } from './utils/hpiRules';
+import { deleteEvaluationDraft } from './utils/storage';
+import { useDraftStorage } from './components/useDraftStorage';
 import {
-  createEmptyEvaluation,
-  getMissingRequirements,
-} from "./utils/hpiRules";
-import {
-  loadEvaluations,
-  readLegacyDrafts,
-  deleteEvaluationDraft,
-} from "./utils/storage";
-import { useDraftStorage } from "./components/useDraftStorage";
-import { DraftStorageStatus } from "./components/DraftStorageStatus";
-import { Sidebar } from "./components/Sidebar";
-import { Topbar } from "./components/Topbar";
-import { DashboardView } from "./components/DashboardView";
-import { EvaluationsListView } from "./components/EvaluationsListView";
+  useAutoSaveDraft,
+  useBeforeUnloadGuard,
+  useInitialDrafts,
+  useMobileSidebarGuard,
+} from './components/useWorkspaceGuards';
+import { DraftStorageStatus } from './components/DraftStorageStatus';
+import { Sidebar } from './components/Sidebar';
+import { Topbar } from './components/Topbar';
+import { DashboardView } from './components/DashboardView';
+import { EvaluationsListView } from './components/EvaluationsListView';
 import {
   saveReport,
   readSavedReport,
@@ -23,84 +22,46 @@ import {
   fetchNextDocumentCode,
   deleteSavedReport,
   SavedReportApiError,
-} from "./services/savedReports";
+} from './services/savedReports';
 import {
   DeleteEvaluationModal,
   type DeleteEvaluationTarget,
-} from "./components/DeleteEvaluationModal";
-import { reportIdentity } from "./services/reportIdentity";
-import {
-  SavedReportStateDialog,
-  type SavedStateItem,
-} from "./components/SavedReportStateDialog";
-import { prepareReportPhotos } from "./utils/photoOrientation";
-import { ReviewApprovalView } from "./components/ReviewApprovalView";
-import { peruDateTime } from "../../shared/calendar-date";
-import { MasterDataView } from "./components/MasterDataView";
-import { NewEvaluationModal } from "./components/NewEvaluationModal";
-import { CloneEvaluationModal } from "./components/CloneEvaluationModal";
-import { cloneEvaluationAsTwin } from "./utils/hpiRules";
-import { UnsavedChangesModal } from "./components/UnsavedChangesModal";
-import "./styles.css";
-import {
-  materializeClassification,
-  reconcileAssessmentEdit,
-} from "./services/classificationState";
+} from './components/DeleteEvaluationModal';
+import { reportIdentity } from './services/reportIdentity';
+import { SavedReportStateDialog, type SavedStateItem } from './components/SavedReportStateDialog';
+import { prepareReportPhotos } from './utils/photoOrientation';
+import { ReviewApprovalView } from './components/ReviewApprovalView';
+import { peruDateTime } from '../../shared/calendar-date';
+import { MasterDataView } from './components/MasterDataView';
+import { NewEvaluationModal } from './components/NewEvaluationModal';
+import { CloneEvaluationModal } from './components/CloneEvaluationModal';
+import { cloneEvaluationAsTwin } from './utils/hpiRules';
+import { UnsavedChangesModal } from './components/UnsavedChangesModal';
+import './styles.css';
+import { materializeClassification, reconcileAssessmentEdit } from './services/classificationState';
 import {
   canUndoSuggestion,
   restoreSuggestion,
   type SuggestionUndo,
-} from "./services/suggestionUndo";
-import { ReportWorkspace } from "./services/reportWorkspace";
-import { useReportIdentities } from "./components/useReportIdentities";
-import "./components/report-identity.css";
-import {
-  deferredComponent,
-  DeferredNotice,
-} from "./components/DeferredFeature";
+} from './services/suggestionUndo';
+import { ReportWorkspace } from './services/reportWorkspace';
+import { useReportIdentities } from './components/useReportIdentities';
+import './components/report-identity.css';
+import { deferredComponent, DeferredNotice } from './components/DeferredFeature';
 const EvaluationFormView = deferredComponent<
-  React.ComponentProps<
-    typeof import("./components/EvaluationFormView").EvaluationFormView
-  >
+  React.ComponentProps<typeof import('./components/EvaluationFormView').EvaluationFormView>
 >(
   () =>
-    import("./components/EvaluationFormView").then((m) => ({
+    import('./components/EvaluationFormView').then((m) => ({
       default: m.EvaluationFormView,
     })),
-  (_props, failed, retry) => (
-    <DeferredNotice name="el formulario" failed={failed} retry={retry} />
-  ),
+  (_props, failed, retry) => <DeferredNotice name="el formulario" failed={failed} retry={retry} />,
 );
 
 export const App: React.FC = () => {
-  const [initial, setInitial] = useState<{
-    records: Evaluation[];
-    error: string;
-  } | null>(null);
-  useEffect(() => {
-    let active = true;
-    loadEvaluations()
-      .then((records) => {
-        if (active) setInitial({ records, error: "" });
-      })
-      .catch((e) => {
-        let records: Evaluation[] = [];
-        try {
-          records = readLegacyDrafts(globalThis.localStorage);
-        } catch {
-          /* Keep unreadable legacy data untouched and allow access to PostgreSQL. */
-        }
-        if (active) setInitial({ records, error: (e as Error).message });
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
+  const initial = useInitialDrafts();
   return initial ? (
-    <WorkspaceApp
-      initialRecords={initial.records}
-      initialError={initial.error}
-    />
+    <WorkspaceApp initialRecords={initial.records} initialError={initial.error} />
   ) : (
     <p className="draft-loading" role="status">
       Abriendo borradores…
@@ -112,114 +73,68 @@ const WorkspaceApp: React.FC<{
   initialError: string;
 }> = ({ initialRecords, initialError }) => {
   const workspace = useRef<ReportWorkspace | null>(null);
-  if (!workspace.current)
-    workspace.current = new ReportWorkspace(initialRecords);
-  const [records, setRecordState] = useState<Evaluation[]>(
-    () => workspace.current!.records,
-  );
+  if (!workspace.current) workspace.current = new ReportWorkspace(initialRecords);
+  const [records, setRecordState] = useState<Evaluation[]>(() => workspace.current!.records);
   const setRecords = useCallback(
     (change: React.SetStateAction<Evaluation[]>) =>
       setRecordState(workspace.current!.update(change)),
     [],
   );
-  const [activePage, setActivePage] = useState<PageId>("inicio");
+  const [activePage, setActivePage] = useState<PageId>('inicio');
   const savingNavigation = useRef(false);
   const [navigationBusy, setNavigationBusy] = useState(false);
-  const [pendingNavigation, setPendingNavigation] = useState<
-      (() => void) | null
-    >(null),
-    [navigationError, setNavigationError] = useState("");
+  const [pendingNavigation, setPendingNavigation] = useState<(() => void) | null>(null),
+    [navigationError, setNavigationError] = useState('');
   const [newEvaluationOpen, setNewEvaluationOpen] = useState(false),
     [createEvaluationBusy, setCreateEvaluationBusy] = useState(false),
-    [createEvaluationError, setCreateEvaluationError] = useState(""),
-    [nextDocumentCode, setNextDocumentCode] = useState(""),
+    [createEvaluationError, setCreateEvaluationError] = useState(''),
+    [nextDocumentCode, setNextDocumentCode] = useState(''),
     [loadingNextCode, setLoadingNextCode] = useState(false),
     [cloneSource, setCloneSource] = useState<Evaluation | null>(null),
     [deleteTarget, setDeleteTarget] = useState<Evaluation | null>(null);
-  const [selectedId, setSelectedId] = useState<string>(
-    () => records[0]?.id || "",
-  );
-  const [notice, setNotice] = useState<string>("");
+  const [selectedId, setSelectedId] = useState<string>(() => records[0]?.id || '');
+  const [notice, setNotice] = useState<string>('');
   const [sidebarOpen, setSidebarOpen] = useState(() => window.innerWidth > 780);
   const [savedRefresh, setSavedRefresh] = useState(0),
     [savedTransition, setSavedTransition] = useState<{
       item: SavedStateItem;
-      target: "borrador" | "finalizado";
+      target: 'borrador' | 'finalizado';
       draft?: Evaluation;
     } | null>(null);
-
 
   const localDraft = useDraftStorage(records, initialError, setRecords),
     localDraftRef = useRef(localDraft);
   localDraftRef.current = localDraft;
   const identities = useReportIdentities(records, savedRefresh);
-  useEffect(() => {
-    const mobile = window.matchMedia("(max-width:780px)");
-    const closeSidebar = (event: MediaQueryListEvent) => {
-      if (event.matches) {
-        const focused = document
-          .getElementById("workspace-sidebar")
-          ?.contains(document.activeElement);
-        setSidebarOpen(false);
-        if (focused) document.getElementById("show-workspace-sidebar")?.focus();
-      }
-    };
-    mobile.addEventListener("change", closeSidebar);
-    return () => {
-      mobile.removeEventListener("change", closeSidebar);
-    };
-  }, []);
+  useMobileSidebarGuard(setSidebarOpen);
 
   const current = records.find((r) => r.id === selectedId) || records[0];
   const currentTitle = current
-    ? identities.values.get(current.id)?.primary || current.documentCode || "Informe"
-    : "";
-  // Auto-guardado periódico en la base de datos (cada 8 minutos)
-  const autoSaveBusy = useRef(false);
-  useEffect(() => {
-    if (activePage !== "formulario" || !current || current.savedEditingStatus === "finalizado") {
-      return;
-    }
-    const interval = setInterval(() => {
-      if (
-        workspace.current &&
-        workspace.current.isDirty(current) &&
-        !autoSaveBusy.current
-      ) {
-        autoSaveBusy.current = true;
-        persistReport(current)
-          .then(() => {
-            showToast("Avance guardado automáticamente en el servidor.");
-          })
-          .catch((err) => {
-            console.warn("Auto-guardado en servidor postergado:", err);
-          })
-          .finally(() => {
-            autoSaveBusy.current = false;
-          });
-      }
-    }, 8 * 60 * 1000); // 8 minutos
-
-    return () => clearInterval(interval);
-  }, [activePage, current]);
+    ? identities.values.get(current.id)?.primary || current.documentCode || 'Informe'
+    : '';
 
   const showToast = (message: string) => {
     setNotice(message);
-    window.setTimeout(() => setNotice(""), 4500);
+    window.setTimeout(() => setNotice(''), 4500);
   };
 
+  useAutoSaveDraft({
+    enabled: activePage === 'formulario',
+    report: current,
+    isDirty: (report) => Boolean(workspace.current?.isDirty(report)),
+    onPersist: (report) => persistReport(report),
+    onSaved: () => showToast('Avance guardado automáticamente en el servidor.'),
+  });
+
   const handleUpdate = (
-    changes:
-      | Partial<Evaluation>
-      | ((latest: Evaluation) => Partial<Evaluation>),
+    changes: Partial<Evaluation> | ((latest: Evaluation) => Partial<Evaluation>),
   ) => {
-    if (current?.savedEditingStatus === "finalizado") return;
+    if (current?.savedEditingStatus === 'finalizado') return;
     setRecords((prev) =>
       prev.map((r) => {
-        if (r.id !== selectedId || r.savedEditingStatus === "finalizado")
-          return r;
+        if (r.id !== selectedId || r.savedEditingStatus === 'finalizado') return r;
         const base = materializeClassification(r),
-          patch = typeof changes === "function" ? changes(base) : changes;
+          patch = typeof changes === 'function' ? changes(base) : changes;
         if (!Object.keys(patch).length) return r;
         return reconcileAssessmentEdit(r, { ...base, ...patch });
       }),
@@ -227,8 +142,7 @@ const WorkspaceApp: React.FC<{
   };
 
   const handleRestoreSuggestion = (token: SuggestionUndo) => {
-    if (!current || !canUndoSuggestion(current, token))
-      return;
+    if (!current || !canUndoSuggestion(current, token)) return;
     setRecords((previous) =>
       previous.map((report) => {
         if (report.id !== selectedId) return report;
@@ -240,37 +154,26 @@ const WorkspaceApp: React.FC<{
 
   const handleNavigate = (page: PageId) => {
     setActivePage(page);
-    if (window.matchMedia("(max-width:780px)").matches) setSidebarOpen(false);
+    if (window.matchMedia('(max-width:780px)').matches) setSidebarOpen(false);
   };
   const attemptNavigate = (page: PageId) => {
     if (
-      activePage === "formulario" &&
+      activePage === 'formulario' &&
       current &&
       workspace.current!.isDirtyId(current.id) &&
       page !== activePage
     ) {
-      setNavigationError("");
+      setNavigationError('');
       setPendingNavigation(() => () => handleNavigate(page));
       return;
     }
     handleNavigate(page);
   };
-  useEffect(() => {
-    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
-      if (
-        activePage === "formulario" &&
-        current &&
-        workspace.current &&
-        workspace.current.isDirtyId(current.id)
-      ) {
-        event.preventDefault();
-        event.returnValue = "Hay cambios pendientes de guardar en esta evaluación.";
-        return "Hay cambios pendientes de guardar en esta evaluación.";
-      }
-    };
-    window.addEventListener("beforeunload", handleBeforeUnload);
-    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
-  }, [activePage, current]);
+  useBeforeUnloadGuard(
+    () =>
+      activePage === 'formulario' &&
+      Boolean(current && workspace.current && workspace.current.isDirtyId(current.id)),
+  );
 
   const handleOpenEvaluation = async (id: string) => {
     const original = records.find((row) => row.id === id);
@@ -282,27 +185,22 @@ const WorkspaceApp: React.FC<{
           openSavedForEdit(saved);
           return;
         } catch (e) {
-          showToast(
-            "No se pudo comprobar el estado del informe. " +
-              (e as Error).message,
-          );
+          showToast('No se pudo comprobar el estado del informe. ' + (e as Error).message);
           return;
         }
       }
       const prepared = await prepareReportPhotos(record);
       setRecords((previous) =>
-        previous.map((row) =>
-          row.id === id && row === original ? prepared : row,
-        ),
+        previous.map((row) => (row.id === id && row === original ? prepared : row)),
       );
     }
     setSelectedId(id);
-    handleNavigate("formulario");
+    handleNavigate('formulario');
   };
 
   const handleCreateNew = () => {
-    setCreateEvaluationError("");
-    setNextDocumentCode("");
+    setCreateEvaluationError('');
+    setNextDocumentCode('');
     setLoadingNextCode(true);
     setNewEvaluationOpen(true);
     fetchNextDocumentCode()
@@ -310,10 +208,8 @@ const WorkspaceApp: React.FC<{
         setNextDocumentCode(code);
       })
       .catch((err) => {
-        setNextDocumentCode("");
-        setCreateEvaluationError(
-          "No se pudo consultar el correlativo: " + (err as Error).message,
-        );
+        setNextDocumentCode('');
+        setCreateEvaluationError('No se pudo consultar el correlativo: ' + (err as Error).message);
       })
       .finally(() => {
         setLoadingNextCode(false);
@@ -322,19 +218,18 @@ const WorkspaceApp: React.FC<{
   const confirmCreateNew = async () => {
     if (createEvaluationBusy) return;
     setCreateEvaluationBusy(true);
-    setCreateEvaluationError("");
+    setCreateEvaluationError('');
     try {
       const newEval = createEmptyEvaluation(records);
       const receipt = await persistReport(newEval);
       setNewEvaluationOpen(false);
       setSelectedId(receipt.id);
       setSavedRefresh((n) => n + 1);
-      handleNavigate("formulario");
+      handleNavigate('formulario');
       showToast(`Nuevo borrador creado (${receipt.documentCode}).`);
     } catch (error) {
       setCreateEvaluationError(
-        "No se pudo crear el borrador en la base de datos: " +
-          (error as Error).message,
+        'No se pudo crear el borrador en la base de datos: ' + (error as Error).message,
       );
     } finally {
       setCreateEvaluationBusy(false);
@@ -345,9 +240,9 @@ const WorkspaceApp: React.FC<{
     if (!current) return;
     try {
       await persistReport(current);
-      showToast("Informe guardado en la base local.");
+      showToast('Informe guardado en la base local.');
     } catch (error) {
-      showToast("No se guardó en la base: " + (error as Error).message);
+      showToast('No se guardó en la base: ' + (error as Error).message);
     }
   };
   const persistReport = async (report: Evaluation) => {
@@ -365,21 +260,16 @@ const WorkspaceApp: React.FC<{
         : [report, ...previous],
     );
     setSelectedId(report.id);
-    handleNavigate("formulario");
+    handleNavigate('formulario');
   };
 
-  const requestSavedState = (
-    item: SavedStateItem,
-    target: "borrador" | "finalizado",
-  ) => {
+  const requestSavedState = (item: SavedStateItem, target: 'borrador' | 'finalizado') => {
     const local = workspace.current!.records.find((row) => row.id === item.id);
     setSavedTransition({
       item,
       target,
       draft:
-        target === "finalizado" && local && workspace.current!.isDirty(local)
-          ? local
-          : undefined,
+        target === 'finalizado' && local && workspace.current!.isDirty(local) ? local : undefined,
     });
   };
   const confirmSavedState = async () => {
@@ -400,20 +290,18 @@ const WorkspaceApp: React.FC<{
     setSavedRefresh((n) => n + 1);
     setSavedTransition(null);
     setSelectedId(report.id);
-    if (report.savedEditingStatus === "borrador") {
-      handleNavigate("formulario");
-      showToast("Edición habilitada. La versión anterior se conserva.");
+    if (report.savedEditingStatus === 'borrador') {
+      handleNavigate('formulario');
+      showToast('Edición habilitada. La versión anterior se conserva.');
     } else {
-      showToast("Informe finalizado. Edición bloqueada.");
+      showToast('Informe finalizado. Edición bloqueada.');
     }
   };
 
   const deleteModalTarget: DeleteEvaluationTarget | null = deleteTarget
     ? (() => {
-        const evaluation =
-          records.find((row) => row.id === deleteTarget.id) || deleteTarget;
-        const identity =
-          identities.values.get(evaluation.id) || reportIdentity(evaluation);
+        const evaluation = records.find((row) => row.id === deleteTarget.id) || deleteTarget;
+        const identity = identities.values.get(evaluation.id) || reportIdentity(evaluation);
         const revision = Math.max(
           evaluation.savedRevision || 0,
           identities.revisions.get(evaluation.id) || 0,
@@ -433,7 +321,7 @@ const WorkspaceApp: React.FC<{
 
     if (!persisted && identities.error) {
       throw new Error(
-        "No se pudo verificar si este informe existe en la base de datos. Reintenta conexión antes de eliminar.",
+        'No se pudo verificar si este informe existe en la base de datos. Reintenta conexión antes de eliminar.',
       );
     }
 
@@ -441,7 +329,7 @@ const WorkspaceApp: React.FC<{
       if (target.revision < 1) {
         identities.reload();
         throw new Error(
-          "No se pudo determinar la versión actual del informe. Actualiza e intenta de nuevo.",
+          'No se pudo determinar la versión actual del informe. Actualiza e intenta de nuevo.',
         );
       }
       try {
@@ -463,9 +351,7 @@ const WorkspaceApp: React.FC<{
     workspace.current!.forget(row.id);
 
     setSelectedId((prev) =>
-      prev === row.id
-        ? workspace.current!.records.find((r) => r.id !== row.id)?.id || ""
-        : prev,
+      prev === row.id ? workspace.current!.records.find((r) => r.id !== row.id)?.id || '' : prev,
     );
     setCloneSource((prev) => (prev?.id === row.id ? null : prev));
     setSavedTransition((prev) => (prev?.item.id === row.id ? null : prev));
@@ -474,7 +360,7 @@ const WorkspaceApp: React.FC<{
 
     const label = target.identity.persisted
       ? target.identity.primary
-      : row.documentCode || "Borrador";
+      : row.documentCode || 'Borrador';
     showToast(
       alreadyMissingOnServer
         ? `El informe (${label}) ya no figuraba en el servidor; se retiró de este navegador.`
@@ -486,65 +372,55 @@ const WorkspaceApp: React.FC<{
     if (!current) return;
     const missing = getMissingRequirements(current);
     if (missing.length > 0) {
-      showToast(
-        `Faltan ${missing.length} requisitos obligatorios para enviar a revisión.`,
-      );
-      handleNavigate("formulario");
+      showToast(`Faltan ${missing.length} requisitos obligatorios para enviar a revisión.`);
+      handleNavigate('formulario');
       return;
     }
 
-    handleUpdate({ estado: "En revisión" });
-    showToast("Evaluación enviada a revisión técnica satisfactoriamente.");
+    handleUpdate({ estado: 'En revisión' });
+    showToast('Evaluación enviada a revisión técnica satisfactoriamente.');
   };
 
   const handleApprove = () => {
     if (!current) return;
-    if (current.estado !== "En revisión") {
-      showToast(
-        'La evaluación debe estar en estado "En revisión" para ser aprobada.',
-      );
+    if (current.estado !== 'En revisión') {
+      showToast('La evaluación debe estar en estado "En revisión" para ser aprobada.');
       return;
     }
 
     const missing = getMissingRequirements(current);
     if (missing.length > 0) {
-      showToast("No se puede aprobar: Existen requisitos técnicos pendientes.");
+      showToast('No se puede aprobar: Existen requisitos técnicos pendientes.');
       return;
     }
 
     if (!current.docx || !current.pdf) {
-      showToast(
-        "No se puede aprobar: Se requiere la pareja completa de archivos DOCX y PDF.",
-      );
+      showToast('No se puede aprobar: Se requiere la pareja completa de archivos DOCX y PDF.');
       return;
     }
 
-    handleUpdate({ estado: "Aprobada" });
-    showToast("Aprobación técnica registrada con éxito.");
+    handleUpdate({ estado: 'Aprobada' });
+    showToast('Aprobación técnica registrada con éxito.');
   };
 
   const handleIssue = () => {
     if (!current) return;
-    if (current.estado !== "Aprobada") {
-      showToast("Solo pueden emitirse evaluaciones con aprobación vigente.");
+    if (current.estado !== 'Aprobada') {
+      showToast('Solo pueden emitirse evaluaciones con aprobación vigente.');
       return;
     }
 
-    const newIssueEntry = `Emisión Oficial R${String(current.revision).padStart(2, "0")} · ${peruDateTime()}`;
+    const newIssueEntry = `Emisión Oficial R${String(current.revision).padStart(2, '0')} · ${peruDateTime()}`;
     handleUpdate({
-      estado: "Emitida",
+      estado: 'Emitida',
       emitidos: [...current.emitidos, newIssueEntry],
     });
-    showToast("Informe emitido oficialmente.");
+    showToast('Informe emitido oficialmente.');
   };
 
   return (
-    <div className={"app" + (!sidebarOpen ? " sidebar-hidden" : "")}>
-      <Sidebar
-        active={activePage}
-        onNavigate={attemptNavigate}
-        open={sidebarOpen}
-      />
+    <div className={'app' + (!sidebarOpen ? ' sidebar-hidden' : '')}>
+      <Sidebar active={activePage} onNavigate={attemptNavigate} open={sidebarOpen} />
 
       <div className="main">
         <Topbar
@@ -559,33 +435,29 @@ const WorkspaceApp: React.FC<{
             error={localDraft.error}
             records={records}
             onRetry={() => void localDraft.flush().catch(() => {})}
-            showSuccess={activePage === "formulario"}
+            showSuccess={activePage === 'formulario'}
           />
 
           {identities.error && (
             <p className="identity-index-error" role="status">
-              No se pudieron consultar los códigos de informes guardados.{" "}
-              <button
-                type="button"
-                className="text-link"
-                onClick={identities.reload}
-              >
+              No se pudieron consultar los códigos de informes guardados.{' '}
+              <button type="button" className="text-link" onClick={identities.reload}>
                 Reintentar
               </button>
             </p>
           )}
-          {activePage === "maestros" && <MasterDataView />}
-          {activePage === "inicio" && (
+          {activePage === 'maestros' && <MasterDataView />}
+          {activePage === 'inicio' && (
             <DashboardView
               onCreate={handleCreateNew}
               onEdit={openSavedForEdit}
-              onViewAll={() => handleNavigate("evaluaciones")}
-              onViewLocal={() => handleNavigate("evaluaciones")}
+              onViewAll={() => handleNavigate('evaluaciones')}
+              onViewLocal={() => handleNavigate('evaluaciones')}
               refreshKey={savedRefresh}
             />
           )}
 
-          {activePage === "evaluaciones" && (
+          {activePage === 'evaluaciones' && (
             <EvaluationsListView
               records={records}
               identities={identities.values}
@@ -597,42 +469,38 @@ const WorkspaceApp: React.FC<{
             />
           )}
 
-          {activePage === "formulario" &&
-            current?.savedEditingStatus === "finalizado" && (
-              <div className="section" style={{ padding: "28px 32px" }}>
-                <h1 style={{ marginTop: 0 }}>{currentTitle} · Finalizado</h1>
-                <p style={{ color: "#617c82", marginBottom: "20px" }}>
-                  Este informe tiene la edición bloqueada.
-                </p>
-                <div className="button-row">
-                  <button
-                    className="primary"
-                    onClick={() =>
-                      requestSavedState(
-                        {
-                          id: current.id,
-                          documentCode: current.documentCode,
-                          ot: current.ot,
-                          revision: current.savedRevision || 1,
-                        },
-                        "borrador",
-                      )
-                    }
-                  >
-                    Volver a editar
-                  </button>
-                  <button
-                    className="outline"
-                    onClick={() => handleNavigate("evaluaciones")}
-                  >
-                    Ir a evaluaciones
-                  </button>
-                </div>
+          {activePage === 'formulario' && current?.savedEditingStatus === 'finalizado' && (
+            <div className="section" style={{ padding: '28px 32px' }}>
+              <h1 style={{ marginTop: 0 }}>{currentTitle} · Finalizado</h1>
+              <p style={{ color: '#617c82', marginBottom: '20px' }}>
+                Este informe tiene la edición bloqueada.
+              </p>
+              <div className="button-row">
+                <button
+                  className="primary"
+                  onClick={() =>
+                    requestSavedState(
+                      {
+                        id: current.id,
+                        documentCode: current.documentCode,
+                        ot: current.ot,
+                        revision: current.savedRevision || 1,
+                      },
+                      'borrador',
+                    )
+                  }
+                >
+                  Volver a editar
+                </button>
+                <button className="outline" onClick={() => handleNavigate('evaluaciones')}>
+                  Ir a evaluaciones
+                </button>
               </div>
-            )}
-          {activePage === "formulario" &&
+            </div>
+          )}
+          {activePage === 'formulario' &&
             current &&
-            current.savedEditingStatus !== "finalizado" && (
+            current.savedEditingStatus !== 'finalizado' && (
               <EvaluationFormView
                 identity={identities.values.get(current.id)?.primary}
                 current={current}
@@ -654,19 +522,17 @@ const WorkspaceApp: React.FC<{
                 onLoadOriginal={(source) => {
                   // Additive import: keep an existing edited draft and every other evaluation.
                   setRecords((previous) =>
-                    previous.some((r) => r.id === source.id)
-                      ? previous
-                      : [source, ...previous],
+                    previous.some((r) => r.id === source.id) ? previous : [source, ...previous],
                   );
                   setSelectedId(source.id);
                   showToast(
-                    "OT 2321 cargada como borrador local. La fuente original permanece intacta.",
+                    'OT 2321 cargada como borrador local. La fuente original permanece intacta.',
                   );
                 }}
               />
             )}
 
-          {activePage === "revision" && current && (
+          {activePage === 'revision' && current && (
             <ReviewApprovalView
               records={records}
               selectedId={selectedId}
@@ -676,8 +542,6 @@ const WorkspaceApp: React.FC<{
               onIssue={handleIssue}
             />
           )}
-
-
         </main>
       </div>
 
@@ -702,7 +566,7 @@ const WorkspaceApp: React.FC<{
             if (savingNavigation.current) return;
             savingNavigation.current = true;
             setNavigationBusy(true);
-            setNavigationError("");
+            setNavigationError('');
             const snapshot = current;
             const action = pendingNavigation;
             try {
@@ -712,23 +576,21 @@ const WorkspaceApp: React.FC<{
               // 2. Intentar guardar en la base de datos
               try {
                 await persistReport(snapshot);
-                showToast("Avance guardado en el servidor.");
+                showToast('Avance guardado en el servidor.');
               } catch (serverErr) {
                 console.warn(
-                  "No se pudo guardar en el servidor, guardado local seguro:",
+                  'No se pudo guardar en el servidor, guardado local seguro:',
                   serverErr,
                 );
                 showToast(
-                  "Sin conexión con el servidor. Tu avance quedó protegido en este navegador.",
+                  'Sin conexión con el servidor. Tu avance quedó protegido en este navegador.',
                 );
               }
 
               setPendingNavigation(null);
               action();
             } catch (e) {
-              setNavigationError(
-                "No se pudo asegurar el borrador: " + (e as Error).message,
-              );
+              setNavigationError('No se pudo asegurar el borrador: ' + (e as Error).message);
             } finally {
               savingNavigation.current = false;
               setNavigationBusy(false);
@@ -743,7 +605,8 @@ const WorkspaceApp: React.FC<{
             ev:
               identities.values.get(savedTransition.item.id)?.primary ||
               savedTransition.item.documentCode ||
-              savedTransition.item.documentCode || "Informe",
+              savedTransition.item.documentCode ||
+              'Informe',
           }}
           target={savedTransition.target}
           saveDraft={!!savedTransition.draft}
@@ -761,7 +624,7 @@ const WorkspaceApp: React.FC<{
         onClose={() => {
           if (!createEvaluationBusy) {
             setNewEvaluationOpen(false);
-            setCreateEvaluationError("");
+            setCreateEvaluationError('');
           }
         }}
         onConfirm={confirmCreateNew}
@@ -769,21 +632,15 @@ const WorkspaceApp: React.FC<{
       <CloneEvaluationModal
         isOpen={!!cloneSource}
         sourceEvaluation={cloneSource}
-        sourceTitle={
-          cloneSource
-            ? identities.values.get(cloneSource.id)?.primary
-            : undefined
-        }
+        sourceTitle={cloneSource ? identities.values.get(cloneSource.id)?.primary : undefined}
         onClose={() => setCloneSource(null)}
         onConfirm={(source, ot) => {
           const twin = cloneEvaluationAsTwin(source, records, ot || undefined);
           setRecords((previous) => [twin, ...previous]);
           setSelectedId(twin.id);
           setCloneSource(null);
-          handleNavigate("formulario");
-          showToast(
-            "Nueva evaluación creada sin fotografías ni observaciones anteriores.",
-          );
+          handleNavigate('formulario');
+          showToast('Nueva evaluación creada sin fotografías ni observaciones anteriores.');
         }}
       />
       <DeleteEvaluationModal
@@ -792,7 +649,6 @@ const WorkspaceApp: React.FC<{
         onClose={() => setDeleteTarget(null)}
         onConfirm={confirmDeleteEvaluation}
       />
-
     </div>
   );
 };

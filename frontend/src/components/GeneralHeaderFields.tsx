@@ -1,20 +1,17 @@
-import { useEffect, useRef, useState } from "react";
-import type { Evaluation } from "../types/hpi";
-import type { Customer } from "../../../shared/customer";
-import { listCustomers } from "../services/customers";
-import { CustomerCreateDialog } from "./ReferenceCreateDialogs";
-import { DatePickerField } from "./DatePickerField";
-import { ChevronDown, Plus } from "lucide-react";
+import { useEffect, useRef, useState } from 'react';
+import type { Evaluation } from '../types/hpi';
+import type { Customer } from '../../../shared/customer';
+import { listCustomers } from '../services/customers';
+import { CustomerCreateDialog } from './ReferenceCreateDialogs';
+import { DatePickerField } from './DatePickerField';
+import { ChevronDown, Plus } from 'lucide-react';
 
 interface GeneralHeaderFieldsProps {
   current: Evaluation;
   onUpdate: (patch: Partial<Evaluation>) => void;
 }
 
-export function GeneralHeaderFields({
-  current,
-  onUpdate,
-}: GeneralHeaderFieldsProps) {
+export function GeneralHeaderFields({ current, onUpdate }: GeneralHeaderFieldsProps) {
   const [rows, setRows] = useState<Customer[]>([]);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [creatingCustomer, setCreatingCustomer] = useState(false);
@@ -37,16 +34,12 @@ export function GeneralHeaderFields({
   useEffect(() => {
     if (!dropdownOpen) return;
     const handleClickOutside = (e: MouseEvent) => {
-      if (
-        containerRef.current &&
-        !containerRef.current.contains(e.target as Node)
-      ) {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
         setDropdownOpen(false);
       }
     };
-    document.addEventListener("pointerdown", handleClickOutside);
-    return () =>
-      document.removeEventListener("pointerdown", handleClickOutside);
+    document.addEventListener('pointerdown', handleClickOutside);
+    return () => document.removeEventListener('pointerdown', handleClickOutside);
   }, [dropdownOpen]);
 
   const chooseCustomer = (customer?: Customer) => {
@@ -58,27 +51,24 @@ export function GeneralHeaderFields({
       });
       return;
     }
-    const defaultAttention =
-      customer.data.atencion || customer.data.contacts?.[0]?.name || "";
+    const defaultAttention = customer.data.atencion || customer.data.contacts?.[0]?.name || '';
     onUpdate({
       cliente: customer.data.name,
       customerId: customer.id,
       customerSnapshot: {
         name: customer.data.name,
-        ruc: customer.data.ruc || "",
-        address: customer.data.address || "",
+        ruc: customer.data.ruc || '',
+        address: customer.data.address || '',
       },
       contactSnapshot: undefined,
-      atencion: defaultAttention || current.atencion || "",
+      atencion: defaultAttention || current.atencion || '',
     });
     setDropdownOpen(false);
   };
 
   const handleManualCustomerChange = (val: string) => {
     setDropdownOpen(true);
-    const matched = rows.find(
-      (r) => r.data.name.trim().toLowerCase() === val.trim().toLowerCase(),
-    );
+    const matched = rows.find((r) => r.data.name.trim().toLowerCase() === val.trim().toLowerCase());
     if (matched) {
       onUpdate({
         cliente: val,
@@ -99,10 +89,10 @@ export function GeneralHeaderFields({
   };
 
   // Filtrado dinámico en tiempo real según lo que escribe el usuario
-  const searchTerm = (current.cliente || "").trim().toLowerCase();
+  const searchTerm = (current.cliente || '').trim().toLowerCase();
   const filteredCustomers = searchTerm
     ? rows.filter((c) => {
-        const atencion = c.data.atencion || c.data.contacts?.[0]?.name || "";
+        const atencion = c.data.atencion || c.data.contacts?.[0]?.name || '';
         return (
           c.data.name.toLowerCase().includes(searchTerm) ||
           atencion.toLowerCase().includes(searchTerm)
@@ -111,55 +101,53 @@ export function GeneralHeaderFields({
     : rows;
 
   const filledCustomer = Boolean(current.cliente?.trim());
-  const customerState = filledCustomer ? "green" : "red";
+  const customerState = filledCustomer ? 'green' : 'red';
 
   const filledOt = Boolean(current.ot?.trim());
-  const otState = filledOt ? "green" : "red";
+  const otState = filledOt ? 'green' : 'red';
 
   const filledContact = Boolean(current.atencion?.trim());
-  const contactState = filledContact ? "green" : "yellow";
+  const contactState = filledContact ? 'green' : 'yellow';
 
   const filledRef = Boolean(current.referencia?.trim());
-  const refState = filledRef ? "green" : "yellow";
+  const refState = filledRef ? 'green' : 'yellow';
 
   const filledGuia = Boolean(current.guia?.trim());
-  const guiaState = filledGuia ? "green" : "yellow";
+  const guiaState = filledGuia ? 'green' : 'yellow';
 
   return (
     <>
-      <div className="grid-2 general-header-grid" style={{ gap: "20px 14px" }}>
+      <div className="grid-2 general-header-grid" style={{ gap: '20px 14px' }}>
         {/* Fila 1 - Columna Izquierda: Cliente / Razón Social con buscador dinámico */}
         <div
           ref={containerRef}
           className={`field field-${customerState}`}
-          style={{ position: "relative" }}
+          style={{ position: 'relative' }}
         >
           <div
             style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
             }}
           >
             <span>
               Cliente / Razón Social
-              <small className="field-state">
-                {filledCustomer ? "✓" : "Obligatorio"}
-              </small>
+              <small className="field-state">{filledCustomer ? '✓' : 'Obligatorio'}</small>
             </span>
             <button
               type="button"
               className="text-link"
               style={{
-                fontSize: "12px",
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "3px",
-                border: "none",
-                background: "transparent",
-                color: "#0284c7",
-                cursor: "pointer",
-                padding: "0 4px",
+                fontSize: '12px',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '3px',
+                border: 'none',
+                background: 'transparent',
+                color: '#0284c7',
+                cursor: 'pointer',
+                padding: '0 4px',
                 fontWeight: 600,
               }}
               onClick={() => setCreatingCustomer(true)}
@@ -168,9 +156,9 @@ export function GeneralHeaderFields({
             </button>
           </div>
 
-          <div style={{ display: "flex", position: "relative", width: "100%" }}>
+          <div style={{ display: 'flex', position: 'relative', width: '100%' }}>
             <input
-              value={current.cliente || ""}
+              value={current.cliente || ''}
               placeholder="Escribe para buscar o selecciona de la lista…"
               aria-required="true"
               onChange={(e) => handleManualCustomerChange(e.target.value)}
@@ -178,8 +166,8 @@ export function GeneralHeaderFields({
                 if (rows.length > 0) setDropdownOpen(true);
               }}
               style={{
-                width: "100%",
-                paddingRight: rows.length > 0 ? "34px" : undefined,
+                width: '100%',
+                paddingRight: rows.length > 0 ? '34px' : undefined,
               }}
             />
             {rows.length > 0 && (
@@ -188,17 +176,17 @@ export function GeneralHeaderFields({
                 aria-label="Ver clientes registrados"
                 onClick={() => setDropdownOpen((prev) => !prev)}
                 style={{
-                  position: "absolute",
-                  right: "4px",
-                  top: "50%",
-                  transform: "translateY(-50%)",
-                  background: "transparent",
-                  border: "none",
-                  color: "#64748b",
-                  cursor: "pointer",
-                  padding: "6px",
-                  display: "flex",
-                  alignItems: "center",
+                  position: 'absolute',
+                  right: '4px',
+                  top: '50%',
+                  transform: 'translateY(-50%)',
+                  background: 'transparent',
+                  border: 'none',
+                  color: '#64748b',
+                  cursor: 'pointer',
+                  padding: '6px',
+                  display: 'flex',
+                  alignItems: 'center',
                 }}
               >
                 <ChevronDown size={16} />
@@ -210,28 +198,28 @@ export function GeneralHeaderFields({
           {dropdownOpen && (
             <div
               style={{
-                position: "absolute",
-                top: "100%",
+                position: 'absolute',
+                top: '100%',
                 left: 0,
                 right: 0,
                 zIndex: 1000,
-                background: "#ffffff",
-                border: "1px solid #cbd5e1",
-                borderRadius: "6px",
-                boxShadow: "0 4px 16px rgba(0,0,0,0.12)",
-                marginTop: "4px",
-                maxHeight: "220px",
-                overflowY: "auto",
+                background: '#ffffff',
+                border: '1px solid #cbd5e1',
+                borderRadius: '6px',
+                boxShadow: '0 4px 16px rgba(0,0,0,0.12)',
+                marginTop: '4px',
+                maxHeight: '220px',
+                overflowY: 'auto',
               }}
             >
               <div
                 style={{
-                  padding: "7px 12px",
-                  fontSize: "11px",
+                  padding: '7px 12px',
+                  fontSize: '11px',
                   fontWeight: 700,
-                  color: "#64748b",
-                  background: "#f8fafc",
-                  borderBottom: "1px solid #e2e8f0",
+                  color: '#64748b',
+                  background: '#f8fafc',
+                  borderBottom: '1px solid #e2e8f0',
                 }}
               >
                 {searchTerm
@@ -248,33 +236,28 @@ export function GeneralHeaderFields({
                       type="button"
                       onClick={() => chooseCustomer(c)}
                       style={{
-                        display: "block",
-                        width: "100%",
-                        textAlign: "left",
-                        padding: "8px 12px",
-                        border: "none",
-                        borderBottom: "1px solid #f1f5f9",
-                        background: isSelected ? "#e0f2fe" : "transparent",
-                        color: isSelected ? "#0369a1" : "#1e293b",
-                        cursor: "pointer",
-                        fontSize: "12px",
+                        display: 'block',
+                        width: '100%',
+                        textAlign: 'left',
+                        padding: '8px 12px',
+                        border: 'none',
+                        borderBottom: '1px solid #f1f5f9',
+                        background: isSelected ? '#e0f2fe' : 'transparent',
+                        color: isSelected ? '#0369a1' : '#1e293b',
+                        cursor: 'pointer',
+                        fontSize: '12px',
                       }}
                       onMouseEnter={(e) =>
-                        (e.currentTarget.style.background = isSelected
-                          ? "#e0f2fe"
-                          : "#f8fafc")
+                        (e.currentTarget.style.background = isSelected ? '#e0f2fe' : '#f8fafc')
                       }
                       onMouseLeave={(e) =>
-                        (e.currentTarget.style.background = isSelected
-                          ? "#e0f2fe"
-                          : "transparent")
+                        (e.currentTarget.style.background = isSelected ? '#e0f2fe' : 'transparent')
                       }
                     >
                       <div style={{ fontWeight: 600 }}>{c.data.name}</div>
                       {(c.data.atencion || c.data.contacts?.[0]?.name) && (
-                        <small style={{ color: "#64748b", fontSize: "11px" }}>
-                          Atención Sr.:{" "}
-                          {c.data.atencion || c.data.contacts?.[0]?.name}
+                        <small style={{ color: '#64748b', fontSize: '11px' }}>
+                          Atención Sr.: {c.data.atencion || c.data.contacts?.[0]?.name}
                         </small>
                       )}
                     </button>
@@ -283,10 +266,10 @@ export function GeneralHeaderFields({
               ) : (
                 <div
                   style={{
-                    padding: "12px 14px",
-                    fontSize: "12px",
-                    color: "#64748b",
-                    textAlign: "center",
+                    padding: '12px 14px',
+                    fontSize: '12px',
+                    color: '#64748b',
+                    textAlign: 'center',
                   }}
                 >
                   No hay clientes registrados que coincidan con &ldquo;
@@ -296,22 +279,22 @@ export function GeneralHeaderFields({
 
               <div
                 style={{
-                  padding: "6px",
-                  background: "#f8fafc",
-                  borderTop: "1px solid #e2e8f0",
+                  padding: '6px',
+                  background: '#f8fafc',
+                  borderTop: '1px solid #e2e8f0',
                 }}
               >
                 <button
                   type="button"
                   className="outline"
                   style={{
-                    width: "100%",
-                    fontSize: "12px",
-                    padding: "7px",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    gap: "4px",
+                    width: '100%',
+                    fontSize: '12px',
+                    padding: '7px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '4px',
                   }}
                   onClick={() => {
                     setDropdownOpen(false);
@@ -321,7 +304,7 @@ export function GeneralHeaderFields({
                   <Plus size={14} />
                   {current.cliente?.trim()
                     ? `Registrar "${current.cliente.trim()}" como nuevo cliente`
-                    : "Registrar nuevo cliente"}
+                    : 'Registrar nuevo cliente'}
                 </button>
               </div>
             </div>
@@ -332,12 +315,10 @@ export function GeneralHeaderFields({
         <label className={`field field-${otState}`}>
           <span>
             Orden de Trabajo (OT)
-            <small className="field-state">
-              {filledOt ? "✓" : "Obligatorio"}
-            </small>
+            <small className="field-state">{filledOt ? '✓' : 'Obligatorio'}</small>
           </span>
           <input
-            value={current.ot || ""}
+            value={current.ot || ''}
             placeholder="Ej: 2044"
             aria-required="true"
             onChange={(e) => onUpdate({ ot: e.target.value })}
@@ -348,12 +329,10 @@ export function GeneralHeaderFields({
         <label className={`field field-${contactState}`}>
           <span>
             Atención Sr.
-            <small className="field-state">
-              {filledContact ? "✓" : "Opcional"}
-            </small>
+            <small className="field-state">{filledContact ? '✓' : 'Opcional'}</small>
           </span>
           <input
-            value={current.atencion || ""}
+            value={current.atencion || ''}
             placeholder="Contacto o responsable"
             onChange={(e) => onUpdate({ atencion: e.target.value })}
           />
@@ -370,12 +349,10 @@ export function GeneralHeaderFields({
         <label className={`field field-${refState}`}>
           <span>
             Referencia del cliente
-            <small className="field-state">
-              {filledRef ? "✓" : "Opcional"}
-            </small>
+            <small className="field-state">{filledRef ? '✓' : 'Opcional'}</small>
           </span>
           <input
-            value={current.referencia || ""}
+            value={current.referencia || ''}
             placeholder="Solicitud u orden de compra del cliente"
             onChange={(e) => onUpdate({ referencia: e.target.value })}
           />
@@ -385,12 +362,10 @@ export function GeneralHeaderFields({
         <label className={`field field-${guiaState}`}>
           <span>
             N° Guía de remisión
-            <small className="field-state">
-              {filledGuia ? "✓" : "Opcional"}
-            </small>
+            <small className="field-state">{filledGuia ? '✓' : 'Opcional'}</small>
           </span>
           <input
-            value={current.guia || ""}
+            value={current.guia || ''}
             placeholder="GR-XXXXX"
             onChange={(e) => onUpdate({ guia: e.target.value })}
           />
@@ -400,14 +375,11 @@ export function GeneralHeaderFields({
       {/* Diálogo modal para Cliente */}
       {creatingCustomer && (
         <CustomerCreateDialog
-          initialName={current.cliente || ""}
-          initialAtencion={current.atencion || ""}
+          initialName={current.cliente || ''}
+          initialAtencion={current.atencion || ''}
           onClose={() => setCreatingCustomer(false)}
           onCreated={(row) => {
-            setRows((prev) => [
-              row,
-              ...prev.filter((item) => item.id !== row.id),
-            ]);
+            setRows((prev) => [row, ...prev.filter((item) => item.id !== row.id)]);
             chooseCustomer(row);
             setCreatingCustomer(false);
           }}
