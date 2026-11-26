@@ -7,7 +7,6 @@ export type WorkerJwtConfig = {
   jwtKey: string;
   publicBaseUrl: string;
 };
-export const workerJwtVersion = 1;
 export const workerJwtLifetime = 43200;
 function key(config: WorkerJwtConfig) {
   if (!/^[a-f0-9]{64}$/.test(config.jwtKey)) throw new Error('Clave JWT inválida');

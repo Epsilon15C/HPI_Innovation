@@ -115,17 +115,6 @@ export const COMPONENTS: ComponentName[] = [
 ];
 
 /**
- * Normaliza el código CIL según la regla aprobada:
- * - Quita espacios en blanco de los extremos (trim).
- * - Comparación insensible a mayúsculas/minúsculas (uppercase).
- * - PRESERVA guiones, ceros a la izquierda y espacios internos.
- */
-export function normalizeCil(cil: string): string {
-  if (!cil) return '';
-  return cil.trim().toUpperCase();
-}
-
-/**
  * Normaliza la Orden de Trabajo (OT):
  * - Extrae el número correlativo continuo (ej. '2045', 'OT-2045', 'OT 2045' -> '2045').
  * - Preserva mayúsculas y quita espacios en blanco.
@@ -136,43 +125,6 @@ export function normalizeOt(ot: string): string {
   // Si viene con prefijo 'OT-', 'OT ', 'OT_', 'OT', se limpia para uniformizar al número puro
   const stripped = trimmed.replace(/^OT\s*[-_]?\s*/i, '');
   return stripped || trimmed;
-}
-
-/**
- * Calcula el siguiente código CIL automático para una OT dada:
- * - Si no hay ninguna evaluación con esa OT, asigna 'CIL-01' por defecto.
- * - Si bajo la misma OT ya existe una evaluación con 'CIL-01', asigna 'CIL-02', 'CIL-03', etc.
- * - El evaluador no tiene que escribirlo ni preocuparse por él.
- */
-export function getNextCilForOt(records: Evaluation[], ot: string, currentEvalId?: string): string {
-  const normOt = normalizeOt(ot);
-  if (!normOt) return 'CIL-01';
-
-  // Buscar otras evaluaciones registradas con la misma OT normalizada
-  const existingWithOt = records.filter(
-    (r) => (!currentEvalId || r.id !== currentEvalId) && normalizeOt(r.ot) === normOt,
-  );
-
-  if (existingWithOt.length === 0) {
-    return 'CIL-01';
-  }
-
-  // Extraer los correlativos numéricos de CIL ya utilizados
-  const usedNumbers = new Set<number>();
-  for (const r of existingWithOt) {
-    const match = (r.cil || '').match(/(\d+)/);
-    if (match) {
-      usedNumbers.add(parseInt(match[1], 10));
-    }
-  }
-
-  // Asignar el siguiente correlativo libre (1 -> CIL-01, 2 -> CIL-02, etc.)
-  let nextNum = 1;
-  while (usedNumbers.has(nextNum)) {
-    nextNum++;
-  }
-
-  return `CIL-${String(nextNum).padStart(2, '0')}`;
 }
 
 /**
@@ -366,15 +318,6 @@ export function syncLegacyComponentsMap(
   };
 
   return result;
-}
-
-/**
- * Genera la estructura vacía para compatibilidad legacy
- */
-export function createEmptyComponents(): Record<string, ComponentInfo> {
-  return Object.fromEntries(
-    COMPONENTS.map((k) => [k, { fotos: [], comentario: '', recomendacion: '' }]),
-  );
 }
 
 /**
@@ -619,18 +562,6 @@ export function getMissingRequirements(r: Evaluation): string[] {
   }
 
   return missing;
-}
-
-/**
- * La identidad de cada evaluación es su UUID; EV es una referencia histórica/local.
- * Múltiples evaluaciones pueden compartir legítimamente la misma OT si el cliente trajo más de un cilindro.
- */
-export function findDuplicateEvaluation(
-  _records: Evaluation[],
-  _current: Evaluation,
-): Evaluation | undefined {
-  // Una OT compartida no demuestra duplicidad: puede contener varios cilindros/informes.
-  return undefined;
 }
 
 // Compatibility for the retained main document/stepper views; editor has five capture tabs.

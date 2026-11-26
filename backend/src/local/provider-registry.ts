@@ -150,19 +150,6 @@ function registry(data: unknown): ProviderSettings {
   }
   return output;
 }
-// Explicit file loaders remain available; startup uses one coherent directory snapshot below.
-export async function loadProviderRole(path: string, role: Role): Promise<DecisionSettings> {
-  const value = await read(path);
-  if (!value.exists) return disabled();
-  if (value.invalid) return { ...disabled(), invalid: true };
-  try {
-    return object(value.data) && value.data.schemaVersion === 2
-      ? registry(value.data)[role === 'classification' ? 'decisions' : 'generation']
-      : legacy(value.data);
-  } catch {
-    return { ...disabled(), invalid: true };
-  }
-}
 export async function loadProviderSettings(directory = '/run/hpi-auth'): Promise<ProviderSettings> {
   const [current, decisions, generation] = await Promise.all([
     read(join(directory, 'provider-registry.json')),
@@ -197,39 +184,4 @@ export async function loadProviderSettings(directory = '/run/hpi-auth'): Promise
   } catch {
     return invalid();
   }
-}
-// Safe operational projection. Never serialize the full settings object to logs or APIs.
-export function providerConfigurationSummary(settings: ProviderSettings) {
-  return {
-    ...settings.configuration,
-    roles: {
-      classification: {
-        externalTextAllowed: settings.decisions.externalTextAllowed,
-        providers: providers.map((id) => ({
-          id,
-          configured: !!settings.decisions[id]?.apiKey,
-          enabled: settings.decisions[id]?.enabled ?? false,
-          model:
-            settings.decisions[id] && pinnedProviderModel(id, settings.decisions[id]!.model)
-              ? settings.decisions[id]!.model
-              : null,
-        })),
-      },
-      generation: {
-        externalTextAllowed: settings.generation.externalTextAllowed,
-        providers: [
-          {
-            id: 'openai',
-            configured: !!settings.generation.openai?.apiKey,
-            enabled: settings.generation.openai?.enabled ?? false,
-            model:
-              settings.generation.openai &&
-              pinnedProviderModel('openai', settings.generation.openai.model)
-                ? settings.generation.openai.model
-                : null,
-          },
-        ],
-      },
-    },
-  };
 }

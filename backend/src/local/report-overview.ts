@@ -1,13 +1,6 @@
 // Pure projection contract shared with the worker UI; no PostgreSQL or browser dependencies.
 export type OverviewReason =
   'components' | 'photos' | 'observation' | 'recommendation' | 'classification';
-export const overviewReasonLabels: Record<OverviewReason, string> = {
-  components: 'Sin piezas',
-  photos: 'Sin fotos',
-  observation: 'Sin observación',
-  recommendation: 'Sin recomendación',
-  classification: 'Sin clasificación vigente',
-};
 export type DecisionSource = {
   type: 'manual' | 'classification';
   runId?: string;
@@ -205,24 +198,6 @@ export type AssessmentKind = 'component' | 'point';
 export type AssessmentState = 'current' | 'stale' | 'unclassified';
 export type AssessmentOrigin = 'manual' | 'classification' | 'legacy' | 'none';
 export type AssessmentBucket = 'good' | 'minor' | 'work' | 'mixed' | 'pending';
-export const assessmentStateLabels: Record<AssessmentState, string> = {
-  current: 'Vigente',
-  stale: 'Por actualizar',
-  unclassified: 'Sin clasificar',
-};
-export const assessmentOriginLabels: Record<AssessmentOrigin, string> = {
-  manual: 'Manual',
-  classification: 'Clasificación',
-  legacy: 'Sin procedencia',
-  none: 'Sin decisión',
-};
-export const assessmentBucketLabels: Record<AssessmentBucket, string> = {
-  good: 'Buen estado',
-  minor: 'Trabajo menor',
-  work: 'Requiere trabajo',
-  mixed: 'Menor + trabajo',
-  pending: 'Pendiente',
-};
 export type AssessmentRow = OverviewReport & {
   kind: AssessmentKind;
   componentId: string | null;

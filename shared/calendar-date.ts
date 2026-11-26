@@ -1,5 +1,4 @@
 export const HPI_TIME_ZONE = 'America/Lima';
-export const HPI_UTC_OFFSET = '-05:00';
 export function localDateISO(value = new Date()): string {
   const parts = new Intl.DateTimeFormat('en', {
     timeZone: HPI_TIME_ZONE,

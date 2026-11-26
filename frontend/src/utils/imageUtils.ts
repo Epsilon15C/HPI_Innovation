@@ -133,19 +133,3 @@ export async function processImageFile(file: File): Promise<PhotoItem> {
     }
   });
 }
-
-/**
- * Genera un Data URL SVG representativo para los datos demo.
- */
-export function createDemoSvgPhoto(title: string, subtitle = 'Inspección HPI'): string {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="260" viewBox="0 0 400 260">
-    <rect width="100%" height="100%" fill="#e6f2f4"/>
-    <rect x="15" y="15" width="370" height="230" rx="8" fill="#ffffff" stroke="#c2dfe4" stroke-width="2"/>
-    <circle cx="200" cy="105" r="38" fill="#1b6073" opacity="0.12"/>
-    <path d="M185 105 L215 105 M200 90 L200 120" stroke="#176f81" stroke-width="3" stroke-linecap="round"/>
-    <text x="200" y="165" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#173645" text-anchor="middle">${title}</text>
-    <text x="200" y="188" font-family="Arial, sans-serif" font-size="11" fill="#71909d" text-anchor="middle">${subtitle}</text>
-  </svg>`;
-
-  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
-}

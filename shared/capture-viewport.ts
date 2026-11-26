@@ -39,7 +39,6 @@ export function catalogPosition(
     left: Math.max(8, Math.min(anchor.left, viewport.width - width - 8)),
   };
 }
-export const previewPageWidth = (594.96 * 4) / 3;
 export function wheelPreviewZoom(current: number, delta: number) {
   return delta === 0
     ? current

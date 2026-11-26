@@ -336,14 +336,6 @@ export function assessmentLevels(value?: {
     ? [...value.workAssessments]
     : [workAssessmentStatus(value?.workAssessment)];
 }
-export function assessmentFill(levels: WorkAssessmentStatus[]): string {
-  return levels.length > 1
-    ? `repeating-linear-gradient(135deg,${workAssessmentColors[levels[0]]} 0 6px,${workAssessmentColors[levels[1]]} 6px 12px)`
-    : workAssessmentColors[levels[0] || 'pending'];
-}
-export function assessmentLabel(levels: WorkAssessmentStatus[]): string {
-  return levels.map((v) => workAssessmentLabels[v]).join(' + ');
-}
 export type WorkAssessmentSource =
   { type: 'manual' } | { type: 'classification'; runId: string; status: 'current' | 'stale' };
 export type AssessmentState = {
@@ -415,7 +407,6 @@ export const basicPieceNames: Record<BasicPiece, string> = {
   piston: 'Pistón',
   intermedio: 'Cuerpo intermedio',
 };
-export const basicFamilies = Object.keys(basicPieceNames) as BasicPiece[];
 export function defaultAssembly(components: AssemblyComponent[]): AssemblyView {
   const counts: Partial<Record<BasicPiece, number>> = {};
   const parts = components.flatMap((component) => {
@@ -475,12 +466,6 @@ export function makeAssemblyPoint(
   )
     throw new Error('Selecciona fotos de esta pieza.');
   return { ...input, position: [...input.position], photoIds: [...new Set(input.photoIds)] };
-}
-export function pointWithPhotos(point: AssemblyPoint, photoIds: string[]): AssemblyPoint {
-  return {
-    ...point,
-    photoIds: [...new Set(photoIds)],
-  };
 }
 export function assemblyPointDetails(
   state: AssemblyView,

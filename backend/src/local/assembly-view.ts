@@ -75,7 +75,6 @@ export function validateRawAssemblyVectors(content: any) {
       }
     });
 }
-export const assemblyViewSchema = AssemblyViewSchema;
 export function validateAssemblyReferences(content: any) {
   const state = content.assemblyView;
   if (!state) return;

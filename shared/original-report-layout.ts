@@ -708,8 +708,3 @@ export function originalReportPages(input: LayoutInput): OriginalPage[] {
       page.frameHeight = Math.min(641.4, Math.max(70, page.usedHeight + 27.7));
   return pages;
 }
-
-export const reportReviewPayload = (page: OriginalPage) => ({
-  content: page.payload,
-  header: page.header,
-});
