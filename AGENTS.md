@@ -17,3 +17,9 @@ Precisión de Bryan del 21-10-2026: R59–R62 autoriza ejecutar un modelo de emb
 - `.agents/skills/hpi-ux-informes/SKILL.md`: imágenes pulsables, editor flotante y preview continuo, sin Gemini.
 
 Se descubren en `.agents/skills/` y permanecen acotadas a este clon; no son instalación global ni cambian otros proyectos. Seleccionar las que correspondan al trabajo. Scripts reproducibles en `harness/` y marca portable en `brand/`.
+
+## Convenciones de UI, estilos y código
+
+- **Reutilización base:** botones y enlaces con aspecto de botón usan `.primary` o `.outline` (`frontend/src/styles/layout.css`); todo `<DialogFrame>` envuelve su contenido en `<div className="modal-content">`; los colores de marca salen de `frontend/src/styles/tokens.css`.
+- **Regla incremental de CSS:** en componentes nuevos no acumular bloques `style={{...}}` repetidos — escribir clases en `frontend/src/styles/` (como `seal-catalog.css`) y reservar `style={{...}}` solo para valores dinámicos en tiempo real. Limpiar estilos inline de componentes antiguos solo cuando toque modificarlos por una mejora real.
+- **Sin diálogos ni parsers duplicados:** unificar creación y edición en un solo modal reutilizable con props opcionales (ej. `ComponentCatalogEditorDialog`). Para formatos como `.xlsx`, preferir librerías livianas con carga *lazy* (`read-excel-file/browser`) y mapeo por nombre de encabezado en lugar de parsers XML manuales o índices fijos.
