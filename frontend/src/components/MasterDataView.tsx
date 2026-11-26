@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Users,
   Wrench,
   Truck,
+  Layers,
+  Upload,
   Plus,
   Search,
   ChevronLeft,
@@ -16,17 +18,25 @@ import {
 import type { Customer } from '../../../shared/customer';
 import { filterComponentCatalog, type HydraulicComponent } from '../../../shared/component-catalog';
 import { filterMachineCatalog, type MachineCatalogItem } from '../../../shared/machine-catalog';
+import { filterSealCatalog, type SealKit } from '../../../shared/seal-catalog';
 import { listCustomers, deleteCustomer } from '../services/customers';
 import { listComponentCatalog, deleteComponentCatalog } from '../services/componentCatalog';
 import { listMachineCatalog, deleteMachineCatalog } from '../services/machineCatalog';
+import {
+  listSealKits,
+  deleteSealKit,
+  importSealKits,
+  parseSealExcelFile,
+} from '../services/sealCatalog';
 import { DialogFrame } from './DialogFrame';
 import { CustomerEditorDialog } from './CustomerEditorDialog';
 import { ComponentCatalogEditorDialog } from './ComponentCatalogDialogs';
 import { MachineCatalogEditorDialog } from './MachineCatalogDialogs';
+import { SealKitEditorDialog } from './SealKitEditorDialog';
 import './management.css';
 import './page-navigator.css';
 
-type Tab = 'clientes' | 'componentes' | 'equipos';
+type Tab = 'clientes' | 'componentes' | 'equipos' | 'sellos';
 
 interface DeleteTarget {
   id: string;
@@ -63,13 +73,17 @@ export function MasterDataView() {
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [components, setComponents] = useState<HydraulicComponent[]>([]);
   const [machines, setMachines] = useState<MachineCatalogItem[]>([]);
+  const [sealKits, setSealKits] = useState<SealKit[]>([]);
   const [loading, setLoading] = useState(true);
+  const [importingSeals, setImportingSeals] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
+  const sealExcelInputRef = useRef<HTMLInputElement>(null);
 
   const [customerEditor, setCustomerEditor] = useState<Customer | null | false>(false);
   const [componentEditor, setComponentEditor] = useState<HydraulicComponent | null | false>(false);
   const [machineEditor, setMachineEditor] = useState<MachineCatalogItem | null | false>(false);
+  const [sealEditor, setSealEditor] = useState<SealKit | null | false>(false);
 
   const [deleteTarget, setDeleteTarget] = useState<DeleteTarget | null>(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
@@ -79,14 +93,16 @@ export function MasterDataView() {
     setLoading(true);
     setError('');
     try {
-      const [c, comp, mach] = await Promise.all([
+      const [c, comp, mach, seals] = await Promise.all([
         listCustomers(),
         listComponentCatalog(),
         listMachineCatalog(),
+        listSealKits(),
       ]);
       setCustomers(c);
       setComponents(comp);
       setMachines(mach);
+      setSealKits(seals);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -110,6 +126,7 @@ export function MasterDataView() {
     { id: 'clientes' as const, label: 'Clientes', icon: Users, count: customers.length },
     { id: 'componentes' as const, label: 'Componentes', icon: Wrench, count: components.length },
     { id: 'equipos' as const, label: 'Equipos', icon: Truck, count: machines.length },
+    { id: 'sellos' as const, label: 'Sellos', icon: Layers, count: sealKits.length },
   ];
 
   const add = () =>
@@ -117,7 +134,29 @@ export function MasterDataView() {
       ? setCustomerEditor(null)
       : tab === 'componentes'
         ? setComponentEditor(null)
-        : setMachineEditor(null);
+        : tab === 'equipos'
+          ? setMachineEditor(null)
+          : setSealEditor(null);
+
+  const handleImportSealExcel = async (file: File | undefined) => {
+    if (!file) return;
+    setImportingSeals(true);
+    setError('');
+    setMessage('');
+    try {
+      const parsed = await parseSealExcelFile(file);
+      const res = await importSealKits(parsed);
+      setMessage(
+        `Catálogo de sellos importado: ${res.created} nuevos, ${res.updated} actualizados (${res.total} kits en total).`,
+      );
+      await refresh();
+    } catch (e) {
+      setError((e as Error).message || 'No se pudo importar el archivo Excel de sellos.');
+    } finally {
+      setImportingSeals(false);
+      if (sealExcelInputRef.current) sealExcelInputRef.current.value = '';
+    }
+  };
 
   const handleTabChange = (newTab: Tab) => {
     setTab(newTab);
@@ -148,13 +187,16 @@ export function MasterDataView() {
   );
   const filteredComponents = filterComponentCatalog(components, query);
   const filteredMachines = filterMachineCatalog(machines, query);
+  const filteredSeals = filterSealCatalog(sealKits, query);
 
   const currentList =
     tab === 'clientes'
       ? filteredCustomers
       : tab === 'componentes'
         ? filteredComponents
-        : filteredMachines;
+        : tab === 'equipos'
+          ? filteredMachines
+          : filteredSeals;
 
   const totalRows = currentList.length;
   const totalPages = Math.max(1, Math.ceil(totalRows / pageSize));
@@ -167,6 +209,7 @@ export function MasterDataView() {
     clientes: { singular: 'cliente', plural: 'clientes' },
     componentes: { singular: 'componente', plural: 'componentes' },
     equipos: { singular: 'equipo', plural: 'equipos' },
+    sellos: { singular: 'kit de sellos', plural: 'kits de sellos' },
   };
   const entityLabel = totalRows === 1 ? entityLabels[tab].singular : entityLabels[tab].plural;
 
@@ -181,6 +224,8 @@ export function MasterDataView() {
         await deleteComponentCatalog(deleteTarget.id);
       } else if (deleteTarget.type === 'equipos') {
         await deleteMachineCatalog(deleteTarget.id);
+      } else if (deleteTarget.type === 'sellos') {
+        await deleteSealKit(deleteTarget.id);
       }
       const label = entityLabels[deleteTarget.type].singular;
       setMessage(`Se eliminó el registro de ${label} ${deleteTarget.code} (${deleteTarget.name}).`);
@@ -232,14 +277,38 @@ export function MasterDataView() {
               onChange={(e) => handleQueryChange(e.target.value)}
             />
           </label>
-          <button className="primary" onClick={add}>
-            <Plus size={17} />
-            {tab === 'clientes'
-              ? 'Nuevo cliente'
-              : tab === 'componentes'
-                ? 'Nuevo componente'
-                : 'Nuevo equipo'}
-          </button>
+          <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+            {tab === 'sellos' && (
+              <>
+                <input
+                  ref={sealExcelInputRef}
+                  type="file"
+                  accept=".xlsx"
+                  style={{ display: 'none' }}
+                  onChange={(e) => void handleImportSealExcel(e.target.files?.[0])}
+                />
+                <button
+                  type="button"
+                  className="outline"
+                  disabled={importingSeals}
+                  onClick={() => sealExcelInputRef.current?.click()}
+                >
+                  <Upload size={16} />
+                  {importingSeals ? 'Importando Excel…' : 'Importar Excel (.xlsx)'}
+                </button>
+              </>
+            )}
+            <button className="primary" onClick={add}>
+              <Plus size={17} />
+              {tab === 'clientes'
+                ? 'Nuevo cliente'
+                : tab === 'componentes'
+                  ? 'Nuevo componente'
+                  : tab === 'equipos'
+                    ? 'Nuevo equipo'
+                    : 'Nuevo kit de sellos'}
+            </button>
+          </div>
         </div>
 
         {message && (
@@ -265,7 +334,9 @@ export function MasterDataView() {
                       ? ['CÓDIGO', 'CLIENTE / RAZÓN SOCIAL', 'ATENCIÓN SR.', '']
                       : tab === 'componentes'
                         ? ['CÓDIGO', 'COMPONENTE', 'MARCA / MODELO', 'N° PARTE / APLICACIÓN', '']
-                        : ['CÓDIGO', 'DESCRIPCIÓN DE LA MÁQUINA', 'MARCA', 'MODELO', '']
+                        : tab === 'equipos'
+                          ? ['CÓDIGO', 'DESCRIPCIÓN DE LA MÁQUINA', 'MARCA', 'MODELO', '']
+                          : ['CÓDIGO', 'P/N CILINDRO / KIT', 'COMPONENTE / EQUIPO', 'SELLOS', '']
                     ).map((label, i) => (
                       <th key={i}>{label}</th>
                     ))}
@@ -411,6 +482,62 @@ export function MasterDataView() {
                                   code: machine.code || 'Sin código',
                                   name: machine.data.descripcion,
                                   type: 'equipos',
+                                });
+                              }}
+                            >
+                              <Trash2 size={15} />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+
+                  {tab === 'sellos' &&
+                    (paginatedList as SealKit[]).map((kit) => (
+                      <tr key={kit.id}>
+                        <td>
+                          <b>{kit.code}</b>
+                        </td>
+                        <td>
+                          <b>{kit.data.cylinderPn || 'Sin P/N cilindro'}</b>
+                          {kit.data.kitPn && <small>Kit: {kit.data.kitPn}</small>}
+                        </td>
+                        <td>
+                          <b>{kit.data.componentName || 'Sin descripción'}</b>
+                          {(kit.data.brand || kit.data.model) && (
+                            <small>
+                              {[kit.data.brand, kit.data.model].filter(Boolean).join(' · ')}
+                            </small>
+                          )}
+                        </td>
+                        <td>{kit.data.items.length} ítems</td>
+                        <td>
+                          <div className="table-actions">
+                            <button
+                              type="button"
+                              className="outline icon-action-btn"
+                              aria-label={'Editar kit ' + kit.code}
+                              title="Editar kit de sellos"
+                              onClick={() => setSealEditor(kit)}
+                            >
+                              <Pencil size={15} />
+                            </button>
+                            <button
+                              type="button"
+                              className="outline icon-action-btn action-delete-btn"
+                              aria-label={'Eliminar kit ' + kit.code}
+                              title="Eliminar kit de sellos"
+                              onClick={() => {
+                                setDeleteError('');
+                                setDeleteTarget({
+                                  id: kit.id,
+                                  code: kit.code || 'Sin código',
+                                  name:
+                                    kit.data.cylinderPn ||
+                                    kit.data.kitPn ||
+                                    kit.data.componentName ||
+                                    'Kit de sellos',
+                                  type: 'sellos',
                                 });
                               }}
                             >
@@ -704,6 +831,13 @@ export function MasterDataView() {
         <MachineCatalogEditorDialog
           machine={machineEditor || undefined}
           onClose={() => setMachineEditor(false)}
+          onSaved={saved}
+        />
+      )}
+      {sealEditor !== false && (
+        <SealKitEditorDialog
+          kit={sealEditor || undefined}
+          onClose={() => setSealEditor(false)}
           onSaved={saved}
         />
       )}

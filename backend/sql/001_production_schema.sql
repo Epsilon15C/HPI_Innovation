@@ -109,6 +109,27 @@ CREATE TABLE IF NOT EXISTS local_hpi.machine_catalog (
 
 CREATE INDEX IF NOT EXISTS machine_catalog_updated_idx ON local_hpi.machine_catalog(updated_at DESC);
 
+CREATE TABLE IF NOT EXISTS local_hpi.seal_kits (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  number bigint GENERATED ALWAYS AS IDENTITY,
+  code text GENERATED ALWAYS AS ('SEL-' || lpad(number::text, GREATEST(6, length(number::text)), '0')) STORED UNIQUE,
+  revision integer NOT NULL DEFAULT 1 CHECK(revision > 0),
+  signature text NOT NULL UNIQUE CHECK(length(trim(signature)) > 0),
+  cylinder_pn text NOT NULL DEFAULT '',
+  cylinder_pn_norm text NOT NULL DEFAULT '',
+  kit_pn text NOT NULL DEFAULT '',
+  kit_pn_norm text NOT NULL DEFAULT '',
+  component_name text NOT NULL DEFAULT '',
+  model text NOT NULL DEFAULT '',
+  brand text NOT NULL DEFAULT '',
+  items jsonb NOT NULL DEFAULT '[]'::jsonb CHECK(jsonb_typeof(items) = 'array'),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS seal_kits_cylinder_pn_norm_idx ON local_hpi.seal_kits(cylinder_pn_norm);
+CREATE INDEX IF NOT EXISTS seal_kits_kit_pn_norm_idx ON local_hpi.seal_kits(kit_pn_norm);
+CREATE INDEX IF NOT EXISTS seal_kits_updated_idx ON local_hpi.seal_kits(updated_at DESC);
+
 -- ============================================================================
 -- 5. ENTREGAS A CLIENTE Y PORTAL DIGITAL
 -- ============================================================================

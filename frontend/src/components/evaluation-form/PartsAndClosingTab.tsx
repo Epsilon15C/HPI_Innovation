@@ -3,6 +3,7 @@ import { Plus, Sparkles, Trash2 } from 'lucide-react';
 import type { Evaluation } from '../../types/hpi';
 import { AdaptiveTextarea } from '../AdaptiveTextarea';
 import { DeferredNotice, deferredComponent } from '../DeferredFeature';
+import { SealKitReferencePanel } from './SealKitReferencePanel';
 
 const AiConclusionsModal = deferredComponent(
   () => import('../AiConclusionsModal'),
@@ -31,6 +32,8 @@ export const PartsAndClosingTab: React.FC<PartsAndClosingTabProps> = ({
 
   return (
     <>
+      <SealKitReferencePanel current={current} onUpdate={onUpdate} />
+
       <div className="section form-section">
         <h2>7. Listado de repuestos requeridos</h2>
         <p className="subtle">

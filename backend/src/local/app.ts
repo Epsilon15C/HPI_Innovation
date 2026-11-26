@@ -7,6 +7,7 @@ import { registerSavedEvaluations } from './saved-evaluations.js';
 import { registerOverview } from './overview.js';
 import { registerCustomers } from './customers.js';
 import { registerManagement } from './management.js';
+import { registerSealKits } from './seal-kits.js';
 import { registerReportFiles } from './report-files.js';
 import { registerMediaAssets } from './media-assets.js';
 import { registerConclusionGeneration } from './conclusion-generation.js';
@@ -40,6 +41,7 @@ export function buildApp(options: { auth?: WorkerAuth } = {}) {
   registerOverview(app);
   registerCustomers(app);
   registerManagement(app);
+  registerSealKits(app);
   registerReportFiles(app);
   registerMediaAssets(app);
   registerConclusionGeneration(app);
