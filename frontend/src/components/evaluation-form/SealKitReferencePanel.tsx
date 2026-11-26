@@ -1,7 +1,8 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Check, EyeOff, Layers, Plus, RefreshCw, Search } from 'lucide-react';
 import type { Evaluation } from '../../types/hpi';
 import {
+  componentSignature,
   filterComponentCatalog,
   type HydraulicComponent,
 } from '../../../../shared/component-catalog';
@@ -44,6 +45,25 @@ export const SealKitReferencePanel: React.FC<SealKitReferencePanelProps> = ({
     }
   };
 
+  const hasCurrentComponent = Boolean((current.descripcion || '').trim());
+  const currentSig = useMemo(
+    () =>
+      componentSignature({
+        descripcion: current.descripcion || '',
+        marca: current.marca || '',
+        modelo: current.modelo || '',
+        parte: current.parte || '',
+        aplicacion: current.aplicacion || '',
+      }),
+    [current.descripcion, current.marca, current.modelo, current.parte, current.aplicacion],
+  );
+
+  useEffect(() => {
+    if (hasCurrentComponent && catalog === null) {
+      void ensureCatalogLoaded();
+    }
+  }, [hasCurrentComponent, catalog]);
+
   const handleQueryChange = (value: string) => {
     setQuery(value);
     if (value.trim() && catalog === null) {
@@ -51,18 +71,26 @@ export const SealKitReferencePanel: React.FC<SealKitReferencePanelProps> = ({
     }
   };
 
+  const withSeals = useMemo(
+    () =>
+      (catalog || []).filter((c) => Boolean(c.seals?.kitPn) || Boolean(c.seals?.items?.length)),
+    [catalog],
+  );
+
   const matches = useMemo(() => {
     const q = query.trim();
-    if (!q || !catalog) return [];
-    const withSeals = catalog.filter(
-      (c) => Boolean(c.seals?.kitPn) || Boolean(c.seals?.items?.length),
-    );
+    if (!q) return [];
     return filterComponentCatalog(withSeals, q).slice(0, 25);
-  }, [catalog, query]);
+  }, [withSeals, query]);
+
+  const autoMatch = useMemo(() => {
+    if (query.trim() || !hasCurrentComponent) return undefined;
+    return withSeals.find((c) => componentSignature(c.data) === currentSig);
+  }, [query, hasCurrentComponent, withSeals, currentSig]);
 
   const selected: HydraulicComponent | undefined = useMemo(
-    () => matches.find((m) => m.id === selectedId) || matches[0],
-    [matches, selectedId],
+    () => (query.trim() ? matches.find((m) => m.id === selectedId) || matches[0] : autoMatch),
+    [query, matches, selectedId, autoMatch],
   );
 
   const existingKitIndex = current.repuestos.findIndex((r) => isKitRow(r.descripcion || ''));

@@ -37,38 +37,42 @@ const sampleComponents = [
   },
 ];
 
-describe('SealKitReferencePanel (SDD 060 - búsqueda manual)', () => {
+describe('SealKitReferencePanel (SDD 060 - precarga exacta + búsqueda manual)', () => {
   afterEach(() => {
     vi.restoreAllMocks();
   });
 
-  it('no realiza búsqueda automática al abrir; busca manualmente y agrega Kit de sellos al punto 7', async () => {
+  it('precarga automáticamente los sellos cuando el componente de la sección 2 coincide exactamente con el catálogo', async () => {
     const user = userEvent.setup();
-    const fetchMock = vi.fn().mockResolvedValue({
-      ok: true,
-      json: async () => sampleComponents,
-    });
-    vi.stubGlobal('fetch', fetchMock);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => sampleComponents,
+      }),
+    );
 
     const onUpdate = vi.fn();
-    const evaluation = makeEvaluation({ parte: '56013865', repuestos: [] });
+    const evaluation = makeEvaluation({
+      descripcion: 'CILINDRO HIDRAULICO',
+      marca: 'SANDVICK',
+      modelo: 'LH203',
+      parte: '56013865',
+      aplicacion: 'LEVANTE',
+      repuestos: [],
+    });
 
     render(<SealKitReferencePanel current={evaluation} onUpdate={onUpdate} />);
 
-    // Sin búsqueda manual previa: no consulta automáticamente ni muestra resultados
-    expect(fetchMock).not.toHaveBeenCalled();
-    expect(screen.queryByText('SDK-56019158')).not.toBeInTheDocument();
-
-    const searchInput = screen.getByRole('searchbox', {
-      name: /Buscar sellos por P\/N cilindro/i,
-    });
-    await user.type(searchInput, '56013865');
-
+    // Sin escribir en el buscador, muestra automáticamente el kit y despiece del componente elegido
     await waitFor(() => {
       expect(screen.getByText('SDK-56019158')).toBeInTheDocument();
     });
     expect(screen.getByText('LIMPIADOR')).toBeInTheDocument();
     expect(screen.getByText('AN-49')).toBeInTheDocument();
+
+    // No agrega al punto 7 automáticamente hasta que el evaluador haga clic
+    expect(onUpdate).not.toHaveBeenCalled();
 
     await user.click(screen.getByRole('button', { name: /Agregar Kit de sellos al punto 7/i }));
     expect(onUpdate).toHaveBeenCalledWith({
@@ -80,6 +84,32 @@ describe('SealKitReferencePanel (SDD 060 - búsqueda manual)', () => {
           cantidad: '1',
         },
       ],
+    });
+  });
+
+  it('no muestra falsos positivos si solo coincide parcialmente; permite buscar manualmente', async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => sampleComponents,
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const onUpdate = vi.fn();
+    const evaluation = makeEvaluation({ descripcion: '', parte: '56013865', repuestos: [] });
+
+    render(<SealKitReferencePanel current={evaluation} onUpdate={onUpdate} />);
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(screen.queryByText('SDK-56019158')).not.toBeInTheDocument();
+
+    const searchInput = screen.getByRole('searchbox', {
+      name: /Buscar sellos por P\/N cilindro/i,
+    });
+    await user.type(searchInput, '56013865');
+
+    await waitFor(() => {
+      expect(screen.getByText('SDK-56019158')).toBeInTheDocument();
     });
   });
 
