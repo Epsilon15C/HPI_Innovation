@@ -8,7 +8,7 @@ import {
 } from '../../../shared/component-catalog';
 import { listComponentCatalog } from '../services/componentCatalog';
 import type { Evaluation } from '../types/hpi';
-import { ComponentCatalogCreateDialog } from './ComponentCatalogDialogs';
+import { ComponentCatalogEditorDialog } from './ComponentCatalogDialogs';
 
 export function ComponentDescriptionField({
   current,
@@ -264,7 +264,7 @@ export function ComponentDescriptionField({
       </div>
 
       {creating && (
-        <ComponentCatalogCreateDialog
+        <ComponentCatalogEditorDialog
           initial={{
             descripcion: current.descripcion || '',
             marca: current.marca || '',

@@ -9,9 +9,8 @@ import {
 } from '../../../shared/component-catalog';
 import { saveComponentCatalog } from '../services/componentCatalog';
 import { DialogFrame } from './DialogFrame';
-import { QuickCreateDialog } from './QuickCreateDialog';
 
-export function ComponentCatalogCreateDialog({
+export function ComponentCatalogEditorDialog({
   component,
   initial,
   onClose,
@@ -25,85 +24,12 @@ export function ComponentCatalogCreateDialog({
   onUseLocal?: (data: HydraulicComponentData) => void;
 }) {
   const isEditing = !!component;
-  const title = isEditing
-    ? 'Editar componente' + (component.code ? ' · ' + component.code : '')
-    : 'Registrar componente';
-  const saveLabel = isEditing ? 'Guardar cambios' : 'Guardar y usar';
-
-  const data = component?.data || initial || {};
-
-  return (
-    <QuickCreateDialog
-      title={title}
-      saveLabel={saveLabel}
-      description="Guarda esta ficha para reutilizar descripción, marca, modelo, N° de parte y aplicación en futuros informes. El N° de serie se llena manualmente en cada evaluación."
-      fields={[
-        {
-          key: 'descripcion',
-          label: 'Descripción del componente',
-          value: data.descripcion || '',
-          required: true,
-          maxLength: 300,
-        },
-        {
-          key: 'marca',
-          label: 'Marca',
-          value: data.marca || '',
-          required: true,
-          maxLength: 250,
-        },
-        {
-          key: 'modelo',
-          label: 'Modelo',
-          value: data.modelo || '',
-          required: true,
-          maxLength: 250,
-        },
-        {
-          key: 'parte',
-          label: 'N° de parte',
-          value: data.parte || '',
-          required: true,
-          maxLength: 250,
-        },
-        {
-          key: 'aplicacion',
-          label: 'Aplicación del componente',
-          value: data.aplicacion || '',
-          required: true,
-          maxLength: 300,
-        },
-      ]}
-      onClose={onClose}
-      onSave={async (values) => {
-        const clean = cleanComponentData(values);
-        const saved = await saveComponentCatalog(
-          component?.id || crypto.randomUUID(),
-          component?.revision || 0,
-          clean,
-        );
-        onSaved(saved);
-      }}
-      onUseLocal={onUseLocal ? (values) => onUseLocal(cleanComponentData(values)) : undefined}
-    />
-  );
-}
-
-export function ComponentCatalogEditorDialog({
-  component,
-  onClose,
-  onSaved,
-}: {
-  component?: HydraulicComponent;
-  onClose: () => void;
-  onSaved: (item: HydraulicComponent) => void;
-}) {
-  const isEditing = !!component;
-  const [descripcion, setDescripcion] = useState(component?.data.descripcion || '');
-  const [marca, setMarca] = useState(component?.data.marca || '');
-  const [modelo, setModelo] = useState(component?.data.modelo || '');
-  const [parte, setParte] = useState(component?.data.parte || '');
-  const [aplicacion, setAplicacion] = useState(component?.data.aplicacion || '');
+  const seed = component?.data || initial || {};
+  const [descripcion, setDescripcion] = useState(seed.descripcion || '');
+  const [marca, setMarca] = useState(seed.marca || '');
+  const [modelo, setModelo] = useState(seed.modelo || '');
+  const [parte, setParte] = useState(seed.parte || '');
+  const [aplicacion, setAplicacion] = useState(seed.aplicacion || '');
   const [kitPn, setKitPn] = useState(component?.seals?.kitPn || '');
   const [sealItems, setSealItems] = useState<ComponentSealItem[]>(
     component?.seals?.items?.length ? component.seals.items.map((i) => ({ ...i })) : [],
@@ -422,6 +348,7 @@ export function ComponentCatalogEditorDialog({
             display: 'flex',
             justifyContent: 'flex-end',
             gap: '8px',
+            flexWrap: 'wrap',
             marginTop: '14px',
             paddingTop: '12px',
             borderTop: '1px solid #e2e8f0',
@@ -430,8 +357,21 @@ export function ComponentCatalogEditorDialog({
           <button type="button" className="outline" disabled={busy} onClick={onClose}>
             Cancelar
           </button>
+          {onUseLocal && (
+            <button
+              type="button"
+              className="outline"
+              disabled={busy}
+              onClick={() => {
+                onUseLocal(cleanComponentData({ descripcion, marca, modelo, parte, aplicacion }));
+                onClose();
+              }}
+            >
+              Usar solo en este informe
+            </button>
+          )}
           <button type="button" className="primary" disabled={busy} onClick={() => void handleSubmit()}>
-            {busy ? 'Guardando…' : isEditing ? 'Guardar cambios' : 'Guardar componente'}
+            {busy ? 'Guardando…' : isEditing ? 'Guardar cambios' : onUseLocal ? 'Guardar y usar' : 'Guardar componente'}
           </button>
         </div>
       </div>
