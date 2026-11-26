@@ -267,20 +267,7 @@ export function MasterDataView() {
                 <a
                   href="/plantilla_componentes_sellos.xlsx"
                   download="HPI_Plantilla_Componentes_Sellos.xlsx"
-                  className="outline"
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                    textDecoration: 'none',
-                    padding: '8px 12px',
-                    borderRadius: '8px',
-                    fontSize: '13px',
-                    fontWeight: 600,
-                    border: '1px solid #cbd5e1',
-                    color: '#173645',
-                    background: '#ffffff',
-                  }}
+                  className="outline seal-template-link"
                   title="Descargar plantilla estándar de Excel para cargar componentes y sellos"
                 >
                   <Download size={16} />

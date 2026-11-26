@@ -70,17 +70,9 @@ export function ComponentCatalogEditorDialog({
       label={isEditing ? `Editar componente ${component.code || ''}` : 'Nuevo componente'}
       onClose={onClose}
     >
-      <div className="modal-content" style={{ maxWidth: '760px', width: '94vw' }}>
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'flex-start',
-            justifyContent: 'space-between',
-            gap: '12px',
-            marginBottom: '6px',
-          }}
-        >
-          <h3 style={{ margin: 0, fontSize: '18px', color: '#173645' }}>
+      <div className="modal-content comp-dialog">
+        <div className="comp-dialog-head">
+          <h3>
             {isEditing
               ? 'Editar componente' + (component.code ? ' · ' + component.code : '')
               : 'Nuevo componente'}
@@ -94,20 +86,13 @@ export function ComponentCatalogEditorDialog({
             <X size={16} />
           </button>
         </div>
-        <p className="subtle" style={{ marginTop: 0, marginBottom: '14px', fontSize: '13px' }}>
+        <p className="subtle comp-dialog-sub">
           Los 5 datos del componente se reutilizan en Datos generales; el kit y despiece de sellos
           se muestran solo en el panel interno de taller.
         </p>
 
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-            gap: '12px',
-            marginBottom: '16px',
-          }}
-        >
-          <label className="field" style={{ gridColumn: '1 / -1', margin: 0 }}>
+        <div className="comp-dialog-grid">
+          <label className="field comp-dialog-full">
             <span>Descripción del componente *</span>
             <input
               value={descripcion}
@@ -116,7 +101,7 @@ export function ComponentCatalogEditorDialog({
               maxLength={300}
             />
           </label>
-          <label className="field" style={{ margin: 0 }}>
+          <label className="field">
             <span>Marca {!isEditing ? '*' : ''}</span>
             <input
               value={marca}
@@ -125,7 +110,7 @@ export function ComponentCatalogEditorDialog({
               maxLength={250}
             />
           </label>
-          <label className="field" style={{ margin: 0 }}>
+          <label className="field">
             <span>Modelo {!isEditing ? '*' : ''}</span>
             <input
               value={modelo}
@@ -134,7 +119,7 @@ export function ComponentCatalogEditorDialog({
               maxLength={250}
             />
           </label>
-          <label className="field" style={{ margin: 0 }}>
+          <label className="field">
             <span>N° de parte (NP Cilindro) {!isEditing ? '*' : ''}</span>
             <input
               value={parte}
@@ -143,7 +128,7 @@ export function ComponentCatalogEditorDialog({
               maxLength={250}
             />
           </label>
-          <label className="field" style={{ margin: 0 }}>
+          <label className="field">
             <span>Aplicación {!isEditing ? '*' : ''}</span>
             <input
               value={aplicacion}
@@ -154,56 +139,24 @@ export function ComponentCatalogEditorDialog({
           </label>
         </div>
 
-        <div
-          style={{
-            border: '1px solid #cbd5e1',
-            borderRadius: '10px',
-            background: '#f8fafc',
-            padding: '12px 14px',
-            marginBottom: '14px',
-          }}
-        >
+        <div className="comp-seals-box">
           <button
             type="button"
+            className="comp-seals-toggle"
             onClick={() => setShowSeals((v) => !v)}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              width: '100%',
-              background: 'transparent',
-              border: 'none',
-              padding: 0,
-              cursor: 'pointer',
-              fontWeight: 600,
-              fontSize: '13px',
-              color: '#0f172a',
-            }}
           >
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+            <span className="comp-seals-toggle-label">
               {showSeals ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
-              <Layers size={15} style={{ color: '#0369a1' }} />
+              <Layers size={15} className="seal-ref-icon" />
               Kit de sellos y despiece interno ({sealItems.length} ítems)
             </span>
-            {kitPn && (
-              <span style={{ fontSize: '12px', fontFamily: 'monospace', color: '#0369a1' }}>
-                Kit: {kitPn}
-              </span>
-            )}
+            {kitPn && <span className="comp-seals-kit-tag">Kit: {kitPn}</span>}
           </button>
 
           {showSeals && (
-            <div style={{ marginTop: '12px' }}>
-              <div
-                style={{
-                  display: 'flex',
-                  gap: '10px',
-                  alignItems: 'flex-end',
-                  flexWrap: 'wrap',
-                  marginBottom: '12px',
-                }}
-              >
-                <label className="field" style={{ flex: '1 1 220px', margin: 0 }}>
+            <div className="comp-seals-body">
+              <div className="comp-seals-top">
+                <label className="field">
                   <span>NP Kit sellos</span>
                   <input
                     value={kitPn}
@@ -214,8 +167,7 @@ export function ComponentCatalogEditorDialog({
                 </label>
                 <button
                   type="button"
-                  className="outline"
-                  style={{ fontSize: '12px', padding: '8px 12px' }}
+                  className="outline comp-seals-add-btn"
                   onClick={() =>
                     setSealItems((prev) => [
                       ...prev,
@@ -229,78 +181,27 @@ export function ComponentCatalogEditorDialog({
 
               {sealItems.length > 0 && (
                 <>
-                  <div
-                    style={{
-                      display: 'grid',
-                      gridTemplateColumns: '1.2fr 1fr 1.3fr 68px 34px',
-                      gap: '6px',
-                      padding: '0 4px 4px',
-                      fontSize: '11px',
-                      fontWeight: 600,
-                      color: '#475569',
-                      textTransform: 'uppercase',
-                    }}
-                  >
+                  <div className="comp-seals-cols">
                     <span>Descripción sello</span>
                     <span>NP sello</span>
                     <span>Dimensiones</span>
                     <span>Cant.</span>
                     <span />
                   </div>
-                  <div
-                    style={{
-                      maxHeight: '220px',
-                      overflowY: 'auto',
-                      display: 'grid',
-                      gap: '6px',
-                      paddingRight: '4px',
-                    }}
-                  >
+                  <div className="comp-seals-list">
                     {sealItems.map((item, idx) => (
-                      <div
-                        key={idx}
-                        style={{
-                          display: 'grid',
-                          gridTemplateColumns: '1.2fr 1fr 1.3fr 68px 34px',
-                          gap: '6px',
-                          alignItems: 'center',
-                        }}
-                      >
+                      <div key={idx} className="comp-seals-row">
                         <input
-                          style={{
-                            width: '100%',
-                            padding: '6px 8px',
-                            border: '1px solid #cbd5e1',
-                            borderRadius: '6px',
-                            fontSize: '13px',
-                            background: '#ffffff',
-                          }}
                           placeholder="ORING, LIMPIADOR..."
                           value={item.descripcion}
                           onChange={(e) => updateSeal(idx, { descripcion: e.target.value })}
                         />
                         <input
-                          style={{
-                            width: '100%',
-                            padding: '6px 8px',
-                            border: '1px solid #cbd5e1',
-                            borderRadius: '6px',
-                            fontSize: '13px',
-                            background: '#ffffff',
-                          }}
                           placeholder="NP sello"
                           value={item.partNumber}
                           onChange={(e) => updateSeal(idx, { partNumber: e.target.value })}
                         />
                         <input
-                          style={{
-                            width: '100%',
-                            padding: '6px 8px',
-                            border: '1px solid #cbd5e1',
-                            borderRadius: '6px',
-                            fontSize: '13px',
-                            background: '#ffffff',
-                          }}
                           placeholder="Dimensiones"
                           value={item.dimensions}
                           onChange={(e) => updateSeal(idx, { dimensions: e.target.value })}
@@ -309,14 +210,6 @@ export function ComponentCatalogEditorDialog({
                           type="number"
                           min={1}
                           max={999}
-                          style={{
-                            width: '100%',
-                            padding: '6px 8px',
-                            border: '1px solid #cbd5e1',
-                            borderRadius: '6px',
-                            fontSize: '13px',
-                            background: '#ffffff',
-                          }}
                           value={item.quantity}
                           onChange={(e) => updateSeal(idx, { quantity: Number(e.target.value) || 1 })}
                         />
@@ -343,17 +236,7 @@ export function ComponentCatalogEditorDialog({
           </p>
         )}
 
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'flex-end',
-            gap: '8px',
-            flexWrap: 'wrap',
-            marginTop: '14px',
-            paddingTop: '12px',
-            borderTop: '1px solid #e2e8f0',
-          }}
-        >
+        <div className="comp-dialog-foot">
           <button type="button" className="outline" disabled={busy} onClick={onClose}>
             Cancelar
           </button>
