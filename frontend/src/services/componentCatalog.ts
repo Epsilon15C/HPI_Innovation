@@ -52,12 +52,26 @@ function normalizeHeader(value: string): string {
 }
 
 const EXCEL_HEADER_ALIASES: Record<keyof RawComponentExcelRow, readonly string[]> = {
-  cylinderPn: ['p n cilindro', 'pn cilindro', 'n parte cilindro', 'parte cilindro'],
+  cylinderPn: [
+    'np cilindro',
+    'n p cilindro',
+    'p n cilindro',
+    'pn cilindro',
+    'n parte cilindro',
+    'parte cilindro',
+  ],
   kitPn: [
+    'np kit sellos',
+    'np kit de sellos',
+    'np kit sello',
+    'np kit de sello',
+    'n p kit sellos',
+    'n p kit de sellos',
     'p n kit de sello',
     'p n kit de sellos',
     'pn kit de sello',
     'pn kit de sellos',
+    'pn kit sellos',
     'kit de sello',
     'kit de sellos',
   ],
@@ -65,10 +79,10 @@ const EXCEL_HEADER_ALIASES: Record<keyof RawComponentExcelRow, readonly string[]
   aplicacion: ['aplicacion'],
   model: ['modelo'],
   brand: ['marca'],
-  descripcion: ['descripcion', 'descripcion sello'],
-  partNumber: ['n parte', 'n de parte', 'p n', 'pn', 'n parte sello'],
+  descripcion: ['descripcion sello', 'descripcion', 'sello'],
+  partNumber: ['np sello', 'n p sello', 'np', 'n p', 'n parte', 'n de parte', 'p n', 'pn', 'n parte sello', 'pn sello'],
   dimensions: ['dimensiones', 'medidas'],
-  quantity: ['cant', 'cantidad'],
+  quantity: ['cantidad', 'cant'],
 };
 
 type HeaderColumnMap = Partial<Record<keyof RawComponentExcelRow, number>>;

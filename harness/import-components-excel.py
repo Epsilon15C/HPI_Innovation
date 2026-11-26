@@ -25,12 +25,26 @@ def norm_header(v) -> str:
 
 
 HEADER_ALIASES = {
-    "cylinder_pn": ("p n cilindro", "pn cilindro", "n parte cilindro", "parte cilindro"),
+    "cylinder_pn": (
+        "np cilindro",
+        "n p cilindro",
+        "p n cilindro",
+        "pn cilindro",
+        "n parte cilindro",
+        "parte cilindro",
+    ),
     "kit_pn": (
+        "np kit sellos",
+        "np kit de sellos",
+        "np kit sello",
+        "np kit de sello",
+        "n p kit sellos",
+        "n p kit de sellos",
         "p n kit de sello",
         "p n kit de sellos",
         "pn kit de sello",
         "pn kit de sellos",
+        "pn kit sellos",
         "kit de sello",
         "kit de sellos",
     ),
@@ -38,10 +52,10 @@ HEADER_ALIASES = {
     "aplicacion": ("aplicacion",),
     "model": ("modelo",),
     "brand": ("marca",),
-    "desc": ("descripcion", "descripcion sello"),
-    "pn_item": ("n parte", "n de parte", "p n", "pn", "n parte sello"),
+    "desc": ("descripcion sello", "descripcion", "sello"),
+    "pn_item": ("np sello", "n p sello", "np", "n p", "n parte", "n de parte", "p n", "pn", "n parte sello", "pn sello"),
     "dims": ("dimensiones", "medidas"),
-    "qty": ("cant", "cantidad"),
+    "qty": ("cantidad", "cant"),
 }
 
 

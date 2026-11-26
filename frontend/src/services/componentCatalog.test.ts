@@ -34,16 +34,16 @@ describe('parseComponentExcelFile (mapeo por encabezado)', () => {
   it('agrupa múltiples sellos bajo un mismo componente con encabezados estándar', async () => {
     const file = makeXlsxFile([
       [
-        'P/N CILINDRO',
-        'P/N KIT DE SELLO',
+        'NP CILINDRO',
+        'NP KIT SELLOS',
         'COMPONENTE',
         'APLICACION',
         'MODELO',
         'MARCA',
-        'DESCRIPCION',
-        'N. PARTE',
+        'DESCRIPCION SELLO',
+        'NP SELLO',
         'DIMENSIONES',
-        'CANT',
+        'CANTIDAD',
       ],
       [
         '166-2142',
