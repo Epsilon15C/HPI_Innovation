@@ -33,22 +33,18 @@ export const importComponentCatalog = (
 ): Promise<{ imported: number; created: number; updated: number; total: number }> =>
   localJson('component-catalog/import', { entries }, 'POST');
 
-function colLettersToIndex(ref: string): number {
-  const letters = ref.replace(/[0-9]/g, '').toUpperCase();
-  let col = 0;
-  for (let i = 0; i < letters.length; i++) {
-    col = col * 26 + (letters.charCodeAt(i) - 64);
-  }
-  return col - 1;
-}
-
-function normalizeHeader(value: string): string {
-  return value
+function normalizeHeader(value: unknown): string {
+  return String(value ?? '')
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, ' ')
     .trim();
+}
+
+function cellToString(value: unknown, fallback = ''): string {
+  if (value === null || value === undefined) return fallback;
+  return String(value);
 }
 
 const EXCEL_HEADER_MAP: Record<string, keyof RawComponentExcelRow> = {
@@ -66,10 +62,10 @@ const EXCEL_HEADER_MAP: Record<string, keyof RawComponentExcelRow> = {
 
 type HeaderColumnMap = Partial<Record<keyof RawComponentExcelRow, number>>;
 
-function resolveExcelHeaderMap(headerRow: string[]): HeaderColumnMap {
+function resolveExcelHeaderMap(headerRow: readonly unknown[]): HeaderColumnMap {
   const map: HeaderColumnMap = {};
   for (let idx = 0; idx < headerRow.length; idx++) {
-    const field = EXCEL_HEADER_MAP[normalizeHeader(headerRow[idx] || '')];
+    const field = EXCEL_HEADER_MAP[normalizeHeader(headerRow[idx])];
     if (field && map[field] === undefined) {
       map[field] = idx;
     }
@@ -83,73 +79,29 @@ function resolveExcelHeaderMap(headerRow: string[]): HeaderColumnMap {
 }
 
 /**
- * Parsea el Excel estándar de componentes y sellos mapeando columnas por nombre de encabezado
- * (independiente del orden de columnas) usando PizZip bajo demanda.
+ * Parsea la primera hoja del Excel estándar de componentes y sellos usando `read-excel-file`
+ * bajo demanda y mapeando columnas por nombre de encabezado (independiente del orden).
  */
 export async function parseComponentExcelFile(
   file: File,
 ): Promise<ComponentCatalogImportEntry[]> {
-  const { default: PizZip } = await import('pizzip');
-  const buf = await file.arrayBuffer();
-  const zip = new PizZip(buf);
-
-  const parser = new DOMParser();
-  const sharedStrings: string[] = [];
-  const ssFile = zip.file('xl/sharedStrings.xml');
-  if (ssFile) {
-    const ssDoc = parser.parseFromString(ssFile.asText(), 'application/xml');
-    for (const si of Array.from(ssDoc.getElementsByTagName('si'))) {
-      sharedStrings.push(
-        Array.from(si.getElementsByTagName('t'))
-          .map((n) => n.textContent || '')
-          .join(''),
-      );
-    }
-  }
-
-  const sheetFile =
-    zip.file('xl/worksheets/sheet1.xml') ||
-    Object.values(zip.files).find((f) => /^xl\/worksheets\/sheet\d+\.xml$/i.test(f.name));
-  if (!sheetFile) {
-    throw new Error('El archivo Excel no contiene una hoja de cálculo válida.');
-  }
-
-  const sheetDoc = parser.parseFromString(sheetFile.asText(), 'application/xml');
-  const rowNodes = Array.from(sheetDoc.getElementsByTagName('row'));
+  const { readSheet } = await import('read-excel-file/browser');
+  const rows = await readSheet(file);
   const rawRows: RawComponentExcelRow[] = [];
   let headerMap: HeaderColumnMap | null = null;
 
-  for (let rIdx = 0; rIdx < rowNodes.length; rIdx++) {
-    const cells = Array.from(rowNodes[rIdx].getElementsByTagName('c'));
-    const values: string[] = [];
-    for (const c of cells) {
-      const ref = c.getAttribute('r') || '';
-      const colIdx = ref ? colLettersToIndex(ref) : values.length;
-      const type = c.getAttribute('t');
-      let val = '';
-      if (type === 's') {
-        const idx = Number(c.getElementsByTagName('v')[0]?.textContent || '-1');
-        val = idx >= 0 ? sharedStrings[idx] || '' : '';
-      } else if (type === 'inlineStr') {
-        val = Array.from(c.getElementsByTagName('t'))
-          .map((n) => n.textContent || '')
-          .join('');
-      } else {
-        val = c.getElementsByTagName('v')[0]?.textContent || '';
-      }
-      values[colIdx] = val;
+  for (const row of rows) {
+    if (!row.some((cell) => cell !== null && cell !== undefined && String(cell).trim() !== '')) {
+      continue;
     }
-
-    if (!values.some((v) => v && v.trim())) continue;
-
     if (!headerMap) {
-      headerMap = resolveExcelHeaderMap(values);
+      headerMap = resolveExcelHeaderMap(row);
       continue;
     }
 
     const pick = (key: keyof RawComponentExcelRow, fallback = '') => {
       const col = headerMap![key];
-      return col !== undefined ? (values[col] ?? fallback) : fallback;
+      return col !== undefined ? cellToString(row[col], fallback) : fallback;
     };
 
     rawRows.push({
