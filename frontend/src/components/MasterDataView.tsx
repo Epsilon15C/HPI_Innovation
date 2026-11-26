@@ -3,6 +3,7 @@ import {
   Users,
   Wrench,
   Truck,
+  Download,
   Upload,
   Plus,
   Search,
@@ -263,6 +264,28 @@ export function MasterDataView() {
           <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
             {tab === 'componentes' && (
               <>
+                <a
+                  href="/plantilla_componentes_sellos.xlsx"
+                  download="HPI_Plantilla_Componentes_Sellos.xlsx"
+                  className="outline"
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    textDecoration: 'none',
+                    padding: '8px 12px',
+                    borderRadius: '8px',
+                    fontSize: '13px',
+                    fontWeight: 600,
+                    border: '1px solid #cbd5e1',
+                    color: '#173645',
+                    background: '#ffffff',
+                  }}
+                  title="Descargar plantilla estándar de Excel para cargar componentes y sellos"
+                >
+                  <Download size={16} />
+                  Plantilla (.xlsx)
+                </a>
                 <input
                   ref={componentExcelInputRef}
                   type="file"

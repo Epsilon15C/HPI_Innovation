@@ -42,9 +42,63 @@ function colLettersToIndex(ref: string): number {
   return col - 1;
 }
 
+function normalizeHeader(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+const EXCEL_HEADER_ALIASES: Record<keyof RawComponentExcelRow, readonly string[]> = {
+  cylinderPn: ['p n cilindro', 'pn cilindro', 'n parte cilindro', 'parte cilindro'],
+  kitPn: [
+    'p n kit de sello',
+    'p n kit de sellos',
+    'pn kit de sello',
+    'pn kit de sellos',
+    'kit de sello',
+    'kit de sellos',
+  ],
+  componentName: ['componente', 'componentes'],
+  aplicacion: ['aplicacion'],
+  model: ['modelo'],
+  brand: ['marca'],
+  descripcion: ['descripcion', 'descripcion sello'],
+  partNumber: ['n parte', 'n de parte', 'p n', 'pn', 'n parte sello'],
+  dimensions: ['dimensiones', 'medidas'],
+  quantity: ['cant', 'cantidad'],
+};
+
+type HeaderColumnMap = Partial<Record<keyof RawComponentExcelRow, number>>;
+
+function resolveExcelHeaderMap(headerRow: string[]): HeaderColumnMap {
+  const map: HeaderColumnMap = {};
+  for (let idx = 0; idx < headerRow.length; idx++) {
+    const norm = normalizeHeader(headerRow[idx] || '');
+    if (!norm) continue;
+    for (const [field, aliases] of Object.entries(EXCEL_HEADER_ALIASES) as [
+      keyof RawComponentExcelRow,
+      readonly string[],
+    ][]) {
+      if (map[field] === undefined && aliases.includes(norm)) {
+        map[field] = idx;
+        break;
+      }
+    }
+  }
+  if (map.componentName === undefined) {
+    throw new Error(
+      'No se encontró la columna requerida "COMPONENTE" en la primera fila. Descarga la plantilla estándar (.xlsx) para ver los encabezados esperados.',
+    );
+  }
+  return map;
+}
+
 /**
- * Parsea el Excel de 10 columnas (P/N CILINDRO, P/N KIT DE SELLO, COMPONENTE, APLICACION,
- * MODELO, MARCA, DESCRIPCION, N. PARTE, DIMENSIONES, CANT) usando PizZip bajo demanda.
+ * Parsea el Excel estándar de componentes y sellos mapeando columnas por nombre de encabezado
+ * (independiente del orden de columnas) usando PizZip bajo demanda.
  */
 export async function parseComponentExcelFile(
   file: File,
@@ -77,6 +131,7 @@ export async function parseComponentExcelFile(
   const sheetDoc = parser.parseFromString(sheetFile.asText(), 'application/xml');
   const rowNodes = Array.from(sheetDoc.getElementsByTagName('row'));
   const rawRows: RawComponentExcelRow[] = [];
+  let headerMap: HeaderColumnMap | null = null;
 
   for (let rIdx = 0; rIdx < rowNodes.length; rIdx++) {
     const cells = Array.from(rowNodes[rIdx].getElementsByTagName('c'));
@@ -99,21 +154,34 @@ export async function parseComponentExcelFile(
       values[colIdx] = val;
     }
 
-    if (rIdx === 0) continue;
     if (!values.some((v) => v && v.trim())) continue;
 
+    if (!headerMap) {
+      headerMap = resolveExcelHeaderMap(values);
+      continue;
+    }
+
+    const pick = (key: keyof RawComponentExcelRow, fallback = '') => {
+      const col = headerMap![key];
+      return col !== undefined ? (values[col] ?? fallback) : fallback;
+    };
+
     rawRows.push({
-      cylinderPn: values[0] ?? '',
-      kitPn: values[1] ?? '',
-      componentName: values[2] ?? '',
-      aplicacion: values[3] ?? '',
-      model: values[4] ?? '',
-      brand: values[5] ?? '',
-      descripcion: values[6] ?? '',
-      partNumber: values[7] ?? '',
-      dimensions: values[8] ?? '',
-      quantity: values[9] ?? '1',
+      cylinderPn: pick('cylinderPn'),
+      kitPn: pick('kitPn'),
+      componentName: pick('componentName'),
+      aplicacion: pick('aplicacion'),
+      model: pick('model'),
+      brand: pick('brand'),
+      descripcion: pick('descripcion'),
+      partNumber: pick('partNumber'),
+      dimensions: pick('dimensions'),
+      quantity: pick('quantity', '1'),
     });
+  }
+
+  if (!headerMap) {
+    throw new Error('El archivo Excel está vacío.');
   }
 
   const entries = groupExcelRowsToComponents(rawRows);

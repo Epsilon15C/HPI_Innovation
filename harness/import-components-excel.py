@@ -18,23 +18,79 @@ def clean(v) -> str:
     return re.sub(r"\s+", " ", str(v if v is not None else "")).strip()
 
 
+def norm_header(v) -> str:
+    s = unicodedata.normalize("NFD", str(v if v is not None else ""))
+    s = "".join(ch for ch in s if unicodedata.category(ch) != "Mn")
+    return re.sub(r"[^a-z0-9]+", " ", s.lower()).strip()
+
+
+HEADER_ALIASES = {
+    "cylinder_pn": ("p n cilindro", "pn cilindro", "n parte cilindro", "parte cilindro"),
+    "kit_pn": (
+        "p n kit de sello",
+        "p n kit de sellos",
+        "pn kit de sello",
+        "pn kit de sellos",
+        "kit de sello",
+        "kit de sellos",
+    ),
+    "comp": ("componente", "componentes"),
+    "aplicacion": ("aplicacion",),
+    "model": ("modelo",),
+    "brand": ("marca",),
+    "desc": ("descripcion", "descripcion sello"),
+    "pn_item": ("n parte", "n de parte", "p n", "pn", "n parte sello"),
+    "dims": ("dimensiones", "medidas"),
+    "qty": ("cant", "cantidad"),
+}
+
+
+def resolve_headers(header_row):
+    col_map = {}
+    for idx, cell in enumerate(header_row):
+        norm = norm_header(cell)
+        if not norm:
+            continue
+        for key, aliases in HEADER_ALIASES.items():
+            if key not in col_map and norm in aliases:
+                col_map[key] = idx
+                break
+    if "comp" not in col_map:
+        raise ValueError(
+            'No se encontró la columna requerida "COMPONENTE" en los encabezados del Excel.'
+        )
+    return col_map
+
+
 def load_components(xlsx_path: Path):
     wb = openpyxl.load_workbook(xlsx_path, data_only=True, read_only=True)
     ws = wb[wb.sheetnames[0]]
+    rows_iter = ws.iter_rows(values_only=True)
+    col_map = None
     groups = {}
-    for row in ws.iter_rows(min_row=2, values_only=True):
-        if not any(x is not None for x in row):
+    for row in rows_iter:
+        if not any(x is not None and str(x).strip() for x in row):
             continue
-        cylinder_pn = clean(row[0] if len(row) > 0 else "")
-        kit_pn = clean(row[1] if len(row) > 1 else "")
-        comp = clean(row[2] if len(row) > 2 else "")
-        aplicacion = clean(row[3] if len(row) > 3 else "")
-        model = clean(row[4] if len(row) > 4 else "")
-        brand = clean(row[5] if len(row) > 5 else "")
-        desc = clean(row[6] if len(row) > 6 else "")
-        pn_item = clean(row[7] if len(row) > 7 else "")
-        dims = clean(row[8] if len(row) > 8 else "")
-        qty_raw = row[9] if len(row) > 9 else 1
+        if col_map is None:
+            col_map = resolve_headers(row)
+            continue
+
+        def pick(key, default=""):
+            idx = col_map.get(key)
+            if idx is None or idx >= len(row):
+                return default
+            return row[idx]
+
+        cylinder_pn = clean(pick("cylinder_pn"))
+        kit_pn = clean(pick("kit_pn"))
+        comp = clean(pick("comp"))
+        aplicacion = clean(pick("aplicacion"))
+        model = clean(pick("model"))
+        brand = clean(pick("brand"))
+        desc = clean(pick("desc"))
+        pn_item = clean(pick("pn_item"))
+        dims = clean(pick("dims"))
+        qty_raw = pick("qty", 1)
         try:
             qty = max(1, min(999, int(round(float(qty_raw)))))
         except Exception:
