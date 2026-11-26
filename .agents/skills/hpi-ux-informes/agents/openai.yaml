@@ -1,4 +1,0 @@
-interface:
-  display_name: "HPI · Edición de informes"
-  short_description: "Fotos, editor flotante y vista previa continua"
-  default_prompt: "Usa $hpi-ux-informes para mejorar la captura manual con imágenes pulsables y vista previa a la derecha."

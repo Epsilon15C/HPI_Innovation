@@ -5,10 +5,8 @@ description: Aplica la marca empresarial HPI a paneles e informes de este reposi
 
 # Marca HPI
 
-Usar `brand/hpi-logo.png` y `brand/tokens.css` desde la raíz. Son copias controladas de `E:/hpi manufacturing/compartido/marca/`; el logo original se conserva sin alteración. Para actualizar o cotejar ejecutar `harness/sync-brand.ps1`. El clon lleva sus recursos para funcionar en otro equipo; Docker los incorpora a interfaz y API.
+Usar `brand/hpi-logo.png` y `brand/tokens.css` desde la raíz (sincronizables con `harness/sync-brand.ps1`). Docker los incorpora a `frontend/public/brand` y a la API. Conservar el logo original intacto, con proporción original, fondo blanco y espacio libre.
 
-Turquesa #007E91 para acciones, petróleo #145B68 para navegación/títulos, dorado #F2AB26 para acentos, texto #173C44 y fondo #F4F7F7. La paleta procede de selección visual del logo; no llamarla especificación certificada. Mantener tres colores de marca y neutros, con estado escrito además del color. Dorado con texto oscuro. No aplicar reglas globales de encabezado que oculten títulos.
+Paleta principal en `frontend/src/styles/tokens.css`: turquesa `#007E91` para acciones (`.primary`), petróleo `#145B68` para navegación y títulos, dorado `#F2AB26` para acentos (siempre con texto oscuro), texto `#173C44` y fondo `#F4F7F7`. Acompañar siempre estados de color con texto explícito.
 
-Logo completo, proporción original, fondo blanco y espacio libre. No usar Vórtice ni pagos/identidad personales en documentos HPI. No generar un logo nuevo por falta de contraste; corregir el fondo y la jerarquía.
-
-Exportaciones HTML: incrustar logo y fotos; no depender de rutas externas. Conservar pendiente de aprobación y procedencia. El formato local es un borrador; no reemplazar silenciosamente la plantilla oficial. Revisar el panel en navegador y el documento de salida cuando cambia su composición.
+No usar marcas externas ni datos personales en documentos HPI. Conservar la plantilla oficial Word `frontend/public/HPI-OP-F004_plantilla_oficial.docx` y los esquemas dimensionales en `frontend/public/control-dim/*.png` sin alterarlos silenciosamente.

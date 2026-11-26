@@ -1,4 +1,0 @@
-interface:
-  display_name: "HPI · Docker y datos"
-  short_description: "Entorno local, corpus y respaldo PostgreSQL"
-  default_prompt: "Usa $hpi-docker-datos para levantar y verificar el entorno local y conservar fuentes y respaldos recuperables."

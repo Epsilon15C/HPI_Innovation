@@ -1,4 +1,0 @@
-interface:
-  display_name: "HPI · TDD"
-  short_description: "Pruebas de negocio con PostgreSQL aislado"
-  default_prompt: "Usa $hpi-tdd para implementar el cambio con una prueba que falle primero y evidencia local del resultado."

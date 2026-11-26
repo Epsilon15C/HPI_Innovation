@@ -1,4 +1,0 @@
-interface:
-  display_name: "HPI · Marca empresarial"
-  short_description: "Logo y paleta HPI en paneles e informes"
-  default_prompt: "Usa $hpi-branding para aplicar el logo y la paleta empresarial HPI sin perder contraste ni evidencia."
