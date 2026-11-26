@@ -24,51 +24,26 @@ def norm_header(v) -> str:
     return re.sub(r"[^a-z0-9]+", " ", s.lower()).strip()
 
 
-HEADER_ALIASES = {
-    "cylinder_pn": (
-        "np cilindro",
-        "n p cilindro",
-        "p n cilindro",
-        "pn cilindro",
-        "n parte cilindro",
-        "parte cilindro",
-    ),
-    "kit_pn": (
-        "np kit sellos",
-        "np kit de sellos",
-        "np kit sello",
-        "np kit de sello",
-        "n p kit sellos",
-        "n p kit de sellos",
-        "p n kit de sello",
-        "p n kit de sellos",
-        "pn kit de sello",
-        "pn kit de sellos",
-        "pn kit sellos",
-        "kit de sello",
-        "kit de sellos",
-    ),
-    "comp": ("componente", "componentes"),
-    "aplicacion": ("aplicacion",),
-    "model": ("modelo",),
-    "brand": ("marca",),
-    "desc": ("descripcion sello", "descripcion", "sello"),
-    "pn_item": ("np sello", "n p sello", "np", "n p", "n parte", "n de parte", "p n", "pn", "n parte sello", "pn sello"),
-    "dims": ("dimensiones", "medidas"),
-    "qty": ("cantidad", "cant"),
+HEADER_MAP = {
+    "np cilindro": "cylinder_pn",
+    "np kit sellos": "kit_pn",
+    "componente": "comp",
+    "aplicacion": "aplicacion",
+    "modelo": "model",
+    "marca": "brand",
+    "descripcion sello": "desc",
+    "np sello": "pn_item",
+    "dimensiones": "dims",
+    "cantidad": "qty",
 }
 
 
 def resolve_headers(header_row):
     col_map = {}
     for idx, cell in enumerate(header_row):
-        norm = norm_header(cell)
-        if not norm:
-            continue
-        for key, aliases in HEADER_ALIASES.items():
-            if key not in col_map and norm in aliases:
-                col_map[key] = idx
-                break
+        key = HEADER_MAP.get(norm_header(cell))
+        if key and key not in col_map:
+            col_map[key] = idx
     if "comp" not in col_map:
         raise ValueError(
             'No se encontró la columna requerida "COMPONENTE" en los encabezados del Excel.'

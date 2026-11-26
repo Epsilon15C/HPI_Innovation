@@ -51,38 +51,17 @@ function normalizeHeader(value: string): string {
     .trim();
 }
 
-const EXCEL_HEADER_ALIASES: Record<keyof RawComponentExcelRow, readonly string[]> = {
-  cylinderPn: [
-    'np cilindro',
-    'n p cilindro',
-    'p n cilindro',
-    'pn cilindro',
-    'n parte cilindro',
-    'parte cilindro',
-  ],
-  kitPn: [
-    'np kit sellos',
-    'np kit de sellos',
-    'np kit sello',
-    'np kit de sello',
-    'n p kit sellos',
-    'n p kit de sellos',
-    'p n kit de sello',
-    'p n kit de sellos',
-    'pn kit de sello',
-    'pn kit de sellos',
-    'pn kit sellos',
-    'kit de sello',
-    'kit de sellos',
-  ],
-  componentName: ['componente', 'componentes'],
-  aplicacion: ['aplicacion'],
-  model: ['modelo'],
-  brand: ['marca'],
-  descripcion: ['descripcion sello', 'descripcion', 'sello'],
-  partNumber: ['np sello', 'n p sello', 'np', 'n p', 'n parte', 'n de parte', 'p n', 'pn', 'n parte sello', 'pn sello'],
-  dimensions: ['dimensiones', 'medidas'],
-  quantity: ['cantidad', 'cant'],
+const EXCEL_HEADER_MAP: Record<string, keyof RawComponentExcelRow> = {
+  'np cilindro': 'cylinderPn',
+  'np kit sellos': 'kitPn',
+  componente: 'componentName',
+  aplicacion: 'aplicacion',
+  modelo: 'model',
+  marca: 'brand',
+  'descripcion sello': 'descripcion',
+  'np sello': 'partNumber',
+  dimensiones: 'dimensions',
+  cantidad: 'quantity',
 };
 
 type HeaderColumnMap = Partial<Record<keyof RawComponentExcelRow, number>>;
@@ -90,16 +69,9 @@ type HeaderColumnMap = Partial<Record<keyof RawComponentExcelRow, number>>;
 function resolveExcelHeaderMap(headerRow: string[]): HeaderColumnMap {
   const map: HeaderColumnMap = {};
   for (let idx = 0; idx < headerRow.length; idx++) {
-    const norm = normalizeHeader(headerRow[idx] || '');
-    if (!norm) continue;
-    for (const [field, aliases] of Object.entries(EXCEL_HEADER_ALIASES) as [
-      keyof RawComponentExcelRow,
-      readonly string[],
-    ][]) {
-      if (map[field] === undefined && aliases.includes(norm)) {
-        map[field] = idx;
-        break;
-      }
+    const field = EXCEL_HEADER_MAP[normalizeHeader(headerRow[idx] || '')];
+    if (field && map[field] === undefined) {
+      map[field] = idx;
     }
   }
   if (map.componentName === undefined) {

@@ -88,14 +88,14 @@ describe('parseComponentExcelFile (mapeo por encabezado)', () => {
     const file = makeXlsxFile([
       [
         'CANTIDAD',
-        'DESCRIPCIÓN',
+        'DESCRIPCIÓN SELLO',
         'MARCA',
-        'P/N KIT DE SELLOS',
+        'NP KIT SELLOS',
         'APLICACIÓN',
-        'N. PARTE',
+        'NP SELLO',
         'MODELO',
         'DIMENSIONES',
-        'P/N CILINDRO',
+        'NP CILINDRO',
         'COMPONENTE',
       ],
       [
