@@ -267,7 +267,7 @@ export function MasterDataView() {
                 <a
                   href="/plantilla_componentes_sellos.xlsx"
                   download="HPI_Plantilla_Componentes_Sellos.xlsx"
-                  className="outline seal-template-link"
+                  className="outline"
                   title="Descargar plantilla estándar de Excel para cargar componentes y sellos"
                 >
                   <Download size={16} />
