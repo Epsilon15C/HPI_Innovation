@@ -78,29 +78,3 @@ export type ClassificationAudit = ClassificationRun & {
   input: ClassificationInput;
   thresholds: { minScore: number; minMargin: number };
 };
-async function answer(response: Response) {
-  const body = await response.json();
-  if (!response.ok) throw new Error(body.error || 'No se pudo consultar la propuesta');
-  return body;
-}
-export async function classifyWorkText(report: Evaluation): Promise<ClassificationRun> {
-  return answer(
-    await fetch('/api/local/work-classification/runs', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(workClassificationInput(report)),
-      signal: AbortSignal.timeout(120000),
-    }),
-  );
-}
-export async function getClassificationAudit(
-  id: string,
-  signal: AbortSignal,
-): Promise<ClassificationAudit> {
-  return answer(
-    await fetch('/api/local/work-classification/runs/' + encodeURIComponent(id), {
-      signal,
-      cache: 'no-store',
-    }),
-  );
-}

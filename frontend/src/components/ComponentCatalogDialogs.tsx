@@ -359,5 +359,3 @@ export function ComponentCatalogEditorDialog({
     </DialogFrame>
   );
 }
-
-export const ComponentCatalogDialog = ComponentCatalogCreateDialog;
