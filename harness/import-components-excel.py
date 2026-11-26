@@ -1,0 +1,120 @@
+import json
+import re
+import subprocess
+import sys
+import unicodedata
+import uuid
+from pathlib import Path
+import openpyxl
+
+
+def norm_text(v: str) -> str:
+    s = unicodedata.normalize("NFD", str(v or ""))
+    s = "".join(ch for ch in s if unicodedata.category(ch) != "Mn")
+    return re.sub(r"\s+", " ", s).strip().lower()
+
+
+def clean(v) -> str:
+    return re.sub(r"\s+", " ", str(v if v is not None else "")).strip()
+
+
+def load_components(xlsx_path: Path):
+    wb = openpyxl.load_workbook(xlsx_path, data_only=True, read_only=True)
+    ws = wb[wb.sheetnames[0]]
+    groups = {}
+    for row in ws.iter_rows(min_row=2, values_only=True):
+        if not any(x is not None for x in row):
+            continue
+        cylinder_pn = clean(row[0] if len(row) > 0 else "")
+        kit_pn = clean(row[1] if len(row) > 1 else "")
+        comp = clean(row[2] if len(row) > 2 else "")
+        aplicacion = clean(row[3] if len(row) > 3 else "")
+        model = clean(row[4] if len(row) > 4 else "")
+        brand = clean(row[5] if len(row) > 5 else "")
+        desc = clean(row[6] if len(row) > 6 else "")
+        pn_item = clean(row[7] if len(row) > 7 else "")
+        dims = clean(row[8] if len(row) > 8 else "")
+        qty_raw = row[9] if len(row) > 9 else 1
+        try:
+            qty = max(1, min(999, int(round(float(qty_raw)))))
+        except Exception:
+            qty = 1
+
+        if not comp:
+            continue
+
+        data = {
+            "descripcion": comp,
+            "marca": brand,
+            "modelo": model,
+            "parte": cylinder_pn,
+            "aplicacion": aplicacion,
+        }
+        sig = "|".join(
+            [
+                norm_text(data["descripcion"]),
+                norm_text(data["marca"]),
+                norm_text(data["modelo"]),
+                norm_text(data["parte"]),
+                norm_text(data["aplicacion"]),
+            ]
+        )
+
+        if sig not in groups:
+            groups[sig] = {
+                "signature": sig,
+                "data": data,
+                "seals": {"kitPn": kit_pn, "items": []},
+            }
+        elif not groups[sig]["seals"]["kitPn"] and kit_pn:
+            groups[sig]["seals"]["kitPn"] = kit_pn
+
+        if desc or pn_item or dims:
+            groups[sig]["seals"]["items"].append(
+                {
+                    "descripcion": desc or "SELLO",
+                    "partNumber": pn_item,
+                    "dimensions": dims,
+                    "quantity": qty,
+                }
+            )
+    return list(groups.values())
+
+
+def main():
+    if len(sys.argv) < 2:
+        print("Uso: python harness/import-components-excel.py <ruta_excel.xlsx>", file=sys.stderr)
+        sys.exit(1)
+    xlsx = Path(sys.argv[1])
+    entries = load_components(xlsx)
+    sql_lines = ["BEGIN;"]
+    for e in entries:
+        def q(s: str) -> str:
+            return "'" + s.replace("'", "''") + "'"
+        data_json = json.dumps(e["data"], ensure_ascii=False)
+        seals_json = json.dumps(e["seals"], ensure_ascii=False)
+        sql_lines.append(
+            f"""INSERT INTO local_hpi.component_catalog(id, revision, signature, data, seals)
+VALUES ({q(str(uuid.uuid4()))}, 1, {q(e['signature'])}, {q(data_json)}::jsonb, {q(seals_json)}::jsonb)
+ON CONFLICT (signature) DO UPDATE SET
+  data = EXCLUDED.data,
+  seals = EXCLUDED.seals,
+  revision = local_hpi.component_catalog.revision + 1,
+  updated_at = now();"""
+        )
+    sql_lines.append("COMMIT;")
+    sql = "\n".join(sql_lines)
+    proc = subprocess.run(
+        ["docker", "compose", "exec", "-T", "db", "psql", "-v", "ON_ERROR_STOP=1", "-U", "hpi_local", "-d", "hpi_local"],
+        input=sql.encode("utf-8"),
+        capture_output=True,
+    )
+    if proc.returncode != 0:
+        print(proc.stderr.decode("utf-8", errors="replace"), file=sys.stderr)
+        sys.exit(proc.returncode)
+    total_seals = sum(len(e["seals"]["items"]) for e in entries)
+    print(f"IMPORTED_OK: components={len(entries)} seal_items={total_seals}")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,5 +1,7 @@
 # Plan de implementación local
 
+R200, 26-11-2026: unificación del catálogo de sellos en la columna `seals jsonb` de `local_hpi.component_catalog` (retirando `seal_kits`, dejando 12 tablas y 3 pestañas en Maestros) y cambio de `SealKitReferencePanel` a búsqueda 100 % manual ([SDD 060](specs/060-sellos-en-component-catalog.md)).
+
 R199, 26-11-2026: catálogo de sellos hidráulicos (`local_hpi.seal_kits`), pestaña **Sellos** en Maestros con importador `.xlsx` y panel interno de referencia de sellos antes del punto 7 con botón para agregar `Kit de sellos` ([SDD 059](specs/059-catalogo-sellos-hidraulicos.md)).
 
 R198, 25-11-2026: retiro de la tabla legada `local_hpi.field_dictionary` y de las rutas `/api/local/catalog` ([SDD 058](specs/058-retiro-field-dictionary.md)), dejando exactamente **12 tablas** activas en `local_hpi`.
