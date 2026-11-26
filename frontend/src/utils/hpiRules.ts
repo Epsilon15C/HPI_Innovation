@@ -6,7 +6,6 @@ import {
   TipoCilindro,
   Evaluation,
   FormTab,
-  ComponentName,
   ComponentInfo,
 } from '../types/hpi';
 
@@ -104,14 +103,6 @@ export const CATALOGO_COMPONENTES_DISPONIBLES: DefinicionComponenteCatalogo[] = 
     categoria: 'Sellado',
     descripcion: 'Sello de amortiguación o alivio de presión',
   },
-];
-
-export const COMPONENTS: ComponentName[] = [
-  'Cilindro',
-  'Vástago',
-  'Tapa principal',
-  'Pistón',
-  'Sellos y repuestos',
 ];
 
 /**
