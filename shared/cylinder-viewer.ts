@@ -301,8 +301,8 @@ export type WorkAssessment = 'good' | 'minor' | 'work';
 export type WorkAssessmentStatus = WorkAssessment | 'pending';
 export const workAssessmentLabels: Record<WorkAssessmentStatus, string> = {
   good: 'Buen estado',
-  minor: 'Trabajo menor',
-  work: 'Requiere trabajo',
+  minor: 'Recuperar',
+  work: 'Fabricar',
   pending: 'Sin clasificar',
 };
 export const workAssessmentColors: Record<WorkAssessmentStatus, string> = {
@@ -337,7 +337,8 @@ export function assessmentLevels(value?: {
     : [workAssessmentStatus(value?.workAssessment)];
 }
 export type WorkAssessmentSource =
-  { type: 'manual' } | { type: 'classification'; runId: string; status: 'current' | 'stale' };
+  | { type: 'manual' }
+  | { type: 'classification'; runId: string; status: 'current' | 'stale' };
 export type AssessmentState = {
   workAssessment?: WorkAssessment;
   workAssessments?: WorkAssessment[];
